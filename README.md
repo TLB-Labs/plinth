@@ -22,6 +22,8 @@ Open the [visual builder](http://127.0.0.1:4090/admin) or [dashboard](http://127
 
 ## Work on the CMS
 
+The online handbook follows `main`. If you installed v0.1.1, use a source checkout to try post-list tabs and carousels, scoped search, copy buttons on code blocks, interactive plugins and fixed-choice forms. The [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) matches that installer.
+
 To run Plinth from source, clone the repository. This starts the Forma Studio example.
 
 ```sh

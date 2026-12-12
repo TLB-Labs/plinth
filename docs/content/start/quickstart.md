@@ -4,6 +4,10 @@ Run a complete site on your computer. Start with an empty Home page or open Form
 
 If a teammate has already set up Plinth, ask them for the site address and your sign-in link. Go straight to the [builder tour](tour.md).
 
+## Choose the matching handbook
+
+The online handbook follows the `main` branch. If you installed v0.1.1, download the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) for that release. To try newer features such as post-list tabs and carousels, scoped search, code copy buttons, interactive plugins and fixed-choice forms, [run the CMS from source](#work-on-plinth-itself).
+
 ## Create a site
 
 Use Node.js 24 or newer, npm and a modern browser. Open a terminal in the folder where you keep projects. The installer comes from the [TLB Labs GitHub release](https://github.com/TLB-Labs/plinth/releases/latest). It needs an internet connection and a new or empty project folder.

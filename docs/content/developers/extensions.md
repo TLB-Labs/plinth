@@ -151,6 +151,8 @@ Keep the exact versions of operator-managed code with backups. Rolling back a si
 
 ### Add interaction to a block
 
+If you use v0.1.1, [run Plinth from source](../start/quickstart.md#work-on-plinth-itself) for the `mount` hook, deferred imports and fixed-choice forms.
+
 A trusted operator block can export a `mount(element, signal)` method alongside `render`. A visitor page loads the browser module when the active block renders nonempty HTML. **Preview** in the builder reuses the editor’s installed modules. **Preview in a new tab** loads them the same way as a visitor page. Plinth calls `mount` once per rendered instance, including new instances after a preview redraw. The editable canvas shows the rendered content without running the interaction.
 
 Create a file named `Counter.ts` in your project’s `plugins/` directory with the following code. Restart Plinth, activate **Counter** and insert it twice. Open **Preview** and check that the two buttons count independently.

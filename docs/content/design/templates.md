@@ -51,6 +51,8 @@ Template revisions appear in the builder's **History** panel. Administrators can
 
 ## Build tabs from entries
 
+If you installed v0.1.1, [run Plinth from source](../start/quickstart.md#work-on-plinth-itself) to use **Tabs** or **Carousel** on a post list.
+
 For a product selector, create a query card with a **Featured image**, **Excerpt** and a link bound to the entry permalink. Add a **Post list** to the page, select your product type under **Query** and choose the card under **Result design**. Set **Pagination → Navigation** to **Tabs**.
 
 Each entry title becomes a tab. Its full card appears underneath. With one match, only the card appears. Keep titles short and use **Limit** and the query order to choose which tabs appear. In Preview, focus the first tab and use the arrow keys, Home or End to change panels. Edit the underlying entry and publish to update both the panel and its destination.

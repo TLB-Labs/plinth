@@ -99,12 +99,14 @@ Install versioned JSON packages through **Plugins** or **Appearance**. [Updates]
 ```sh
 npm run typecheck
 npm test
+npx playwright install --only-shell chromium
+npm run test:browser
 npm run bench
 npm run bench -- 1000
 npm run bench -- 5000
 ```
 
-The strict type check covers the server, browser, shipped plugins, scripts, shared types and tests. Run `npm run docs:test` to type-check and test the documentation project separately. The [repository guide](docs/content/developers/codebase.md#testing-and-performance) explains the third-party declaration check exception.
+The strict type check covers the server, browser, shipped plugins, scripts, shared types and tests. Install the Chromium headless shell once for the separate visual editor tests. Run `npm run docs:test` to type-check and test the documentation project. With FFmpeg and ffprobe installed, `npm run docs:videos` checks workshop framing, narration and caption timing. See the [repository guide](docs/content/developers/codebase.md#testing-and-performance) for setup and test coverage.
 
 Tests and benchmarks use temporary sites. The [benchmark](docs/content/operations/performance.md) runs the client in a separate local process. It measures publishing up to 5,000 posts, reading a draft, publishing one change, home and mixed traffic, server memory and read latency during publication.
 

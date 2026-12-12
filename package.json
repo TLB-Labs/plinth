@@ -24,11 +24,13 @@
     "package": "node scripts/release.ts",
     "test:package": "node scripts/test-release.ts",
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "test:browser": "node --test --test-concurrency=1 \"tests/browser/*.browser.ts\"",
     "bench": "node scripts/bench.ts",
     "docs:build": "npm --prefix docs run build",
     "docs:previews": "node scripts/tutorial-previews.ts",
     "docs:serve": "npm --prefix docs start",
     "docs:test": "npm --prefix docs test",
+    "docs:videos": "npm --prefix docs run check:videos",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -48,6 +50,7 @@
     "@types/css-tree": "3.2.0",
     "@types/node": "24.19.5",
     "@types/yauzl": "3.4.0",
+    "playwright": "1.62.1",
     "typescript": "7.0.2"
   }
 }

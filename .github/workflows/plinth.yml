@@ -33,11 +33,24 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Exercise the visual editor in Chromium
+        if: matrix.node == 24
+        run: |
+          npx playwright install --with-deps --only-shell chromium
+          npm run test:browser
       - name: Build and check the standalone handbook
         if: matrix.node == 24
         run: |
           npm --prefix docs ci
           npm run docs:test
+      - name: Decode and check every workshop recording
+        if: matrix.node == 24
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          npm run docs:videos
       - name: Build the optional Tailwind starter
         if: matrix.node == 24
         run: |

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "node src/build.ts && node --test src/site.test.ts",
+    "check:videos": "node --test src/videos.test.ts",
     "start": "node src/serve.ts",
     "test": "npm run typecheck && npm run build",
     "typecheck": "tsc --noEmit"

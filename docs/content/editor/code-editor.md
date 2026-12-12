@@ -12,7 +12,7 @@ The caret starts at the selected layer. Use **Jump to layer** to find another la
 
 ## Try an edit
 
-1. On the starter home page select the heading “Spaces that inspire.” and open the code editor.
+1. On a blank Home page, choose **Start with a heading**, type a heading and press **Escape**. On Forma Studio, select “Spaces that inspire.” Open the code editor with the heading selected.
 2. Find its `"text"` value and replace the words inside the quotes. Use `\n` for a line break within a string. Keep the existing `"id"`.
 3. Choose **Format JSON** to indent the source. **Check blocks** asks the server to validate the layout against your saved draft. Neither action writes a draft or changes the live site.
 4. Choose **Apply changes** to return to the canvas. **⌘/Ctrl + S** and the code editor shortcut also apply the changes. The normal draft autosave resumes. Check the result in Preview before [publishing](../publishing/publishing.md).

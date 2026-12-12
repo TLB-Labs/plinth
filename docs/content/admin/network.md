@@ -8,7 +8,7 @@ The dashboard follows the site and user management model in [WordPress Network A
 
 1. Choose **Create site**. Enter a site name and a permanent local address, or choose an approved address on a hosted network. Site keys use up to 63 lowercase letters, digits and single hyphens, starting and ending with a letter or digit.
 2. Enter the site owner’s display name, email and a unique password of 15–256 characters. Give the owner those credentials privately. Plinth sends no email. The owner can change their password in **People → My profile**.
-3. Choose **Dashboard** to sign in on the new site. It starts with its own draft. Publish it there when ready.
+3. Choose **Dashboard** to sign in on the new site. The new site starts with the Forma Studio pages, post and images, even if the primary site started blank. Replace or remove the sample content before publishing.
 
 Locally, a site called `studio` on port 4090 opens at `http://studio.localhost:4090`. Plinth uses the existing loopback listener and the current primary port. Use a browser that resolves `*.localhost` to loopback. No DNS, hosts file or additional port setup is needed.
 

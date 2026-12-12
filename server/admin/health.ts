@@ -130,9 +130,10 @@ async function checkFiles(db:DB,uploads:string,sources:Map<string,Source>) {
     if (checked===maxFiles) break
     checked++
     const record = row.get(src)
-    const path = join(src.startsWith('/images/')?images:uploads,src.slice(src.lastIndexOf('/')+1))
+    const bundled = src.startsWith('/images/')
+    const path = join(bundled?images:uploads,src.slice(src.lastIndexOf('/')+1))
     const file = await lstat(path).catch(()=>null)
-    if (!record || !file?.isFile() || file.size!==record.size) missing.add(source)
+    if (!file?.isFile() || (record ? file.size!==record.size : !bundled)) missing.add(source)
   }
   return {...missing.result(),checked}
 }

@@ -1,0 +1,93 @@
+# Build Romy Park, an illustrator’s portfolio
+
+Design a two-page portfolio on a blank canvas. Build the menu, set the type, arrange two prints in a gallery and give visitors a way to commission a piece. Every step uses Plinth’s visual controls.
+
+Start in a fresh [Plinth installation](../start/quickstart.md). Choose **Blank**, **Native CSS** and the **Forma** theme. Open the builder. You should see **Start designing Home** with nothing under Home in Layers. If you already have a site, use a separate project for this exercise.
+
+## Choose the colours and upload the art
+
+[Start with an empty canvas](../videos/romy-start.mp4)
+
+1. Click the **Plinth** logo at the top left to open the dashboard. In **Settings → General**, set **Site name** to **Romy Park** and **Tagline** to **Paper artist and illustrator**. Choose **Save changes**.
+2. Open **Appearance**. Scroll to **Global styles** and set both **Heading font** and **Body font** to **Inter**.
+3. Set **Background** to `#fff9ed`, **Text** to `#192664` and **Accent** to `#2144ca`. Watch the sample change to dark blue on ivory. Choose **Save changes**.
+4. Unzip the artwork from this page. In **Media → Upload files**, select all three pictures inside **uploads**. You should see a hare, a swimmer and a jug of tulips. You can substitute three landscape pictures of your own.
+
+## Make the pages and menu
+
+[Create About and link both pages](../videos/romy-pages.mp4)
+
+1. Open **Pages**. Keep Home at the root of the site. Choose **New page** and enter **About**. Leave the slug empty and keep **Default layout**. Plinth makes the address from the title.
+2. Under **Publishing**, choose **Ready for publication** and **Close comments**. Leave visibility at **Public**. In **SEO → SEO description**, type “Meet Romy Park, a Brighton paper artist making illustrations for books, magazines and posters.” Choose **Save**.
+3. About opens in the editor with a title and a sample paragraph. Leave them for now. Click the Plinth logo, then **Navigation**.
+4. In **Main navigation**, choose **Add entry**. Leave **Home** selected, change **Link label** to **Work** and choose **Save link**. Add a second entry, select **About** and save the link. Using entries keeps the links connected if you change the page addresses.
+5. Keep **Use for primary navigation** checked. Choose **Never** for **Show menu button**. Both names are short enough to stay visible on a phone. Choose **Save menus**. In **Pages**, open **Home**.
+
+## Build a shared header
+
+[Insert and customise the header](../videos/romy-header.mp4)
+
+1. Choose **Insert a block**, search for **Header** and click the result. In **Layers**, expand **Header** if needed. You should see **Brand**, **Navigation** and **Button**. The navigation already shows Work and About.
+2. Select the **Button** layer and press **Delete**. We’ll put the contact link on About instead.
+3. Select **Brand**. In the inspector on the right, open **Content** and change the text from Forma to **Romy Park**. Leave **Destination** at `/` so the name links home.
+4. In Layers, select **Header** itself. Under **Style**, choose **Share header site-wide**. Confirm that only one other page will change and choose **Share header**. Edits to this header will now appear on both pages.
+
+## Write on the canvas
+
+[Add a section, heading and introduction](../videos/romy-intro.mp4)
+
+1. Select **Header** and click **Insert** in the left rail. Set **Block placement** to **After Header** and choose **Section**. Look in Layers. Header and Section should be at the same level. If the new section is inside Header, undo and check the placement. Only the header should be shared.
+2. Keep the new empty **Section** selected. Click **Insert → Heading**. It sits one level inside Section. Under **Content → Heading level**, choose **H1**. This is the page’s main heading.
+3. Double-click **New heading** on the canvas. Select the placeholder with **⌘ A** on Mac or **Ctrl + A** elsewhere. Type “I cut stories out of paper.” and press **Escape**.
+4. In **Style**, set **Size** to **78**, **Line height** to **102%**, **Tracking** to **−3.3** and **Font weight** to **Extra bold**.
+5. Select **Mobile** in the top bar. Change **Size** to **46** and **Tracking** to **−1.8**. Return to **Desktop**. The large type should be intact.
+6. Select **Section** in Layers. Choose **Insert → Paragraph**. In **Content**, enter “I’m Romy, a Brighton illustrator making pictures for books, magazines and posters.” Under **Style**, change **Size** to **21**. The paragraph and heading should now sit together inside Section.
+
+## Hang a pair of prints
+
+[Lay out a responsive gallery](../videos/romy-gallery.mp4)
+
+1. Select **Section** again, click **Insert**, search for **Gallery** and choose it. The three sample photos show how the layout works.
+2. In **Content**, keep **Grid** and set **Columns** to **2** and **Mobile** to **1**. Leave **Gap** at **16** and **Fit** at **Cover**. Choose **3:2** for **Aspect ratio**, **0** for **Image radius** and **Expand image** for **Image click**. If your pictures have different shapes and you want to keep every edge, choose **Original ratio**.
+3. Scroll down the inspector to **Image 3**. Click its **Remove image** bin. The gallery now has two places. Under **Image 1**, choose **Replace image** and pick the hare. Enter the alternative text and caption below. Repeat for **Image 2** with the tulips.
+
+| Picture | Alternative text | Caption |
+| --- | --- | --- |
+| Hare | A blue hare leaps across an orange sun on a bright yellow background. | 01 / Daybreak |
+| Tulips | A blackbird balances on a striped jug full of red tulips. | 02 / House guest |
+
+Choose **Preview**, then **Mobile**. You should see the title and introduction above the two prints. The tulips follow the hare on a phone. The captions stay with their pictures.
+
+## Put a picture beside the bio
+
+[Arrange an image and a heading in columns](../videos/romy-about.mp4)
+
+1. Go back to **Desktop** and choose **Exit preview**. Open **Pages → About**. The shared header should already be there.
+2. In Layers, select the **Section** underneath Header. Check that it contains the starter title and paragraph, then press **Delete**. The header remains.
+3. With Header selected, open **Insert**, set **Block placement** to **After Header** and add **Columns**. Expand both columns in Layers. Each contains a photo and a heading.
+4. Delete the **Heading** inside **Column one**. Delete the **Image** inside **Column two**. You should be left with a picture on the left and text on the right.
+5. Select the image. Under **Content**, click its preview to replace it with the swimmer. Keep its original proportions. For **Alternative text**, enter “A swimmer in a red suit glides past yellow and white stripes on a life ring.”
+6. Select the heading in **Column two**. Change **Content** to “Hello, I’m Romy.” Choose **H1**, then open **Style**. Set **Size** to **52**, **Tracking** to **−2** and **Font weight** to **Extra bold**.
+
+## Invite a commission
+
+[Write the biography and link the email button](../videos/romy-contact.mp4)
+
+1. Select **Column two**. Choose **Insert → Paragraph**. In **Content**, introduce the artist in her own words.
+
+> I work from a bright little room in Brighton. Every picture starts with a pair of scissors and a pile of painted paper. Have a book, cover or poster in mind? Tell me about it.
+
+2. Select **Column two** again and choose **Insert → Button**. Change **Content** to **Email Romy**. In **Destination**, type `mailto:romy@example.com`. Leave the arrow on. This is a sample address. For a real portfolio, replace it with an inbox you check.
+3. Under **Style**, scroll to **Background** and use `#2144ca` for the fill. Select **Columns** in Layers, one level above the two individual columns. Choose **Align center** under **Layout** to centre the text beside the picture.
+4. Preview on **Desktop** and **Mobile**. On a phone the picture sits above the greeting and the email button follows the invitation.
+
+## Test and publish
+
+[Check both pages and publish the portfolio](../videos/romy-live.mp4)
+
+1. Switch to **Desktop**, exit the preview and open **Pages**. Click the settings icon beside **Home**. In **SEO**, set **Search title** to “Paper illustrations by Romy Park” and **SEO description** to “Two cut-paper illustrations by Romy Park. Meet a leaping blue hare and a blackbird among tulips.” Choose **Save**.
+2. Open **Home**. Check **Preview → Tablet**. The prints should still sit side by side. Return to **Desktop** and exit the preview.
+3. Choose **Publish**. Check that **2 entries** are ready. If you see one, check the publication status of About. Choose **Publish site**, then **View live site**. This serves the portfolio on your local Plinth installation. See [hosting](../operations/hosting.md) to put your own work online.
+4. Click the hare and use **Next photo** to see the tulips. Press **Escape**. Follow **About** and check the destination of **Email Romy**. Clicking **Romy Park** or **Work** should bring you back to the two prints.
+
+Try swapping the pictures using **Move image up** in the gallery. Check the titles and alternative text travelled with them. You can [preview changes](../publishing/publishing.md) before publishing a new version.

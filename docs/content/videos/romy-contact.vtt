@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.570
+What would you want to know before commissioning a picture?
+
+00:00:03.570 --> 00:00:08.340
+Select Column two. Insert a paragraph under the greeting.
+
+00:00:08.340 --> 00:00:13.820
+Write a few lines about the studio. Finish with a question your visitor can answer.
+
+00:00:13.820 --> 00:00:19.420
+Let’s give them a way to answer it. Select Column two again and add a button.
+
+00:00:19.420 --> 00:00:23.030
+Use a clear label. Email Romy.
+
+00:00:23.030 --> 00:00:30.910
+For Destination, type mailto:romy@example.com. Use your own address for a real site.
+
+00:00:30.910 --> 00:00:36.410
+In Style, scroll to Background and set the fill to #2144ca.
+
+00:00:36.410 --> 00:00:42.000
+Select Columns, the parent of both sides. Align them to the centre.
+
+00:00:42.000 --> 00:00:46.730
+Open Preview. See how the text sits halfway up the picture?
+
+00:00:46.730 --> 00:00:53.118
+On a phone, the columns become a single stack. The button is right under the invitation.

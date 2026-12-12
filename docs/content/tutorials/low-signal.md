@@ -1,0 +1,164 @@
+# Build Low Signal with Tailwind
+
+Turn a festival poster into a four-page site. Connect six set times to artist profiles, make a mobile menu and use Tailwind to give the whole festival a shared palette.
+
+[Set up a practice site](practice-site.md) covers installation, artwork and importing a finished draft. Choose **Tailwind** for this project. The festival, venue, directions and email addresses are fictional.
+
+## Prepare the theme and artwork
+
+[Install Plinth and compile the festival theme](../videos/low-signal-start.mp4)
+
+Start from a blank project to build each page. To explore the finished version, use the same theme and artwork steps first, then import `site.json` with **Replace draft** in the practice site. The import already includes all four pages and their shared sections. Skip the layout pastes and try [changing a set time](#change-a-set-time) or [extending the theme](#extend-the-theme).
+
+1. Choose **Download project**. In a fresh working folder, unzip `low-signal.zip` into a folder called `files`. On macOS you can use the first command below. Skip it if you already extracted the kit. Check that Node.js is version 24 or newer.
+
+```sh
+unzip -q low-signal.zip -d files
+node --version
+npx --yes https://github.com/TLB-Labs/plinth/releases/latest/download/create-plinth-cms.tgz low-signal --starter blank --css tailwind --name "Low Signal" --yes
+cd low-signal
+```
+
+2. Inside `low-signal`, copy the seven prints before the first start. Check that `low-signal-knot.webp` sits beside the six artist prints. Keep the filenames intact.
+
+```sh
+mkdir -p data/uploads
+cp ../files/uploads/*.webp data/uploads/
+ls data/uploads
+```
+
+3. Replace the starter stylesheet with the one from the kit and compile it. Both folders should be side by side. You can also paste **Tailwind source** from the end of this guide into `themes/tailwind/theme.css` instead of copying the file.
+
+```sh
+cp ../files/themes/tailwind/theme.css themes/tailwind/theme.css
+npm run build:css
+ls -lh themes/Tailwind.css
+PORT=4096 npm run dev
+```
+
+Open the [local builder](http://127.0.0.1:4096/admin). The blank canvas should be almost black. The installer selected **Tailwind** and the build wrote `themes/Tailwind.css`. Keep the terminal running while you work.
+
+## Build Home from the layout
+
+[Build the poster and adapt it to phones](../videos/low-signal-poster.mp4)
+
+Use **Copy the layouts** in this guide. Each page layout is an array of editable Plinth blocks. The Home layout includes the header and footer. The other three layouts contain only the body of the page so you can share those two sections later.
+
+1. In the guide, copy **Home**. In the builder, open the site name at the top left and choose **Code editor**. If you started with an empty Home, the **Block JSON** field contains `[]`.
+2. Select the entire field and paste the Home layout. This replaces every block on the current page. Only do this on your new practice page. Keep `site.json` for the separate whole-site import.
+3. Choose **Check blocks**. Look for **Blocks checked. No changes saved.** Choose **Apply changes** and wait for **Saved**. If you see a JSON error, copy the complete layout again, including the outer square brackets.
+4. Open **Layers**. Look for **Header**, **Festival poster**, **Line-up**, **The event** and **Footer** in that order. Select **Festival poster** and open **Style → Layout**.
+
+![Low Signal in the builder with Festival poster selected and two equal grid columns in the inspector](../images/low-signal-grid.jpg)
+
+The [grid](../editor/grid.md) has two equal columns, **Align center** and a **Column gap** of `16`. The first column holds a stack named **Festival details**. The second contains a single **Image**. The title, venue and button stay editable because the image contains only the illustration.
+
+### Set the type and spacing
+
+1. Expand **Festival details** and select **Heading**. In **Content → Structure**, check **Heading level** is **H1**. Double-click the words on the canvas. Type `LOW`, press **Shift + Enter**, type `SIGNAL` and press **Escape**. Both lines should stay in one heading.
+2. Under **Style → Typography**, check **Size** is `119` and **Line height** is `85` percent on Desktop. Switch to **Tablet**, then **Mobile**. The sizes change to `70` and `82`. The phone title gets more space because the image now sits below it.
+3. Still on Mobile, select **Festival poster**. It has one column and a gap of `26`. Switch back to **Desktop** and select **Image**. Check **Content → Image → Alternative text** reads “A striped chartreuse knot twists over a vermilion sun.”
+
+### Style the programme button
+
+[Change the button and line-up colours with Tailwind](../videos/low-signal-colour.mp4)
+
+Select **Festival details → Button**. In **Content**, use `View programme` for the text and `/programme` for **Destination**. Leave **Show arrow** on. Under **Settings → Additional CSS classes**, find the following utilities.
+
+```text
+tw:bg-signal! tw:text-carbon! tw:hover:bg-flare! tw:transition-colors tw:px-5! tw:py-3! tw:@2xl:px-7! tw:@2xl:py-4!
+```
+
+![View programme selected in the poster with its Tailwind color, hover and padding classes visible in Settings](../images/low-signal-classes.jpg)
+
+The theme defines `signal` as chartreuse, `carbon` as near-black and `flare` as vermilion. The final `!` gives these utilities priority over existing button styles. The `@2xl` classes increase the padding when the site canvas reaches 42 rem. Choose **Preview** and hover over the button to see the fill change. Press **Escape** to return.
+
+Try a color change without rebuilding. Select **Line-up** and change `bill tw:bg-flare tw:text-carbon` to `bill tw:bg-signal tw:text-carbon` in **Additional CSS classes**. Click outside the field. The strip behind all six names should turn chartreuse. Choose **Undo** to restore the vermilion version.
+
+## Make the other three pages
+
+[Build Programme, Artists and Visit, then share the navigation](../videos/low-signal-pages.mp4)
+
+For each row in the table, choose **Pages → New page**. Enter the **Title** and **URL slug**, leave **Parent page** at **None** and use the default layout. Under **Publishing**, choose **Ready for publication**, public visibility and no scheduled date. Add the description under **SEO → SEO description**, then choose **Save**.
+
+| Title | URL slug | SEO description |
+| --- | --- | --- |
+| Programme | `programme` | See all six set times at Line Works, plus doors, the supper break and last entry. |
+| Artists | `artists` | Listening notes for Neve Sen, Coil Choir, Order Form, Yara Quill, Ferrite and Kiln Index. |
+| Visit | `visit` | Find Line Works, check door prices and plan a step-free visit to Low Signal in Sheffield. |
+
+On each new page, copy the layout with the matching title. Use **Code editor** to replace the starter array, then **Check blocks → Apply changes**. The default layout may have copied Home’s header and footer. They disappear when you paste these body layouts. You’ll put them back together in the next step.
+
+Open **Pages → Page settings for Home → SEO**. Set **SEO description** to “Six experimental music sets in a former cutlery works in Sheffield. Saturday 4 September 2027, 16:00–23:30.” Save and return to Home.
+
+## Share the menu and footer
+
+1. In **Layers**, expand **Header**. The **Low Signal** link goes to `/`. Select **Navigation** and open **Content → Menu**. Check **Navigation links** is **Local links** and **Collapse menu** is **Mobile**.
+2. The three links inside Navigation lead to `/programme`, `/artists` and `/visit`. The **Tickets** button sits beside Navigation and links to `/visit#tickets`. Keeping it outside the menu makes it visible even when the menu is closed.
+3. Select the top-level **Header** in Layers. Choose **Share header site-wide**, check the dialog lists three other layouts and choose **Share header**.
+4. Select **Footer** and choose **Share footer site-wide → Share footer**. Open **Visit** to check both sections are there. Future edits to either [shared section](../design/patterns.md#share-headers-and-footers) update every linked copy in the draft.
+
+## Link each set to its artist
+
+[Connect artist profiles and edit a set time](../videos/low-signal-links.mp4)
+
+On **Programme**, expand **Running order → Neve Sen**. Its three blocks give the time, artist link and instruments. On Desktop, the **Wide middle column** preset gives the name twice as much space as the time. On Mobile, the three blocks stack in reading order.
+
+Select **Link** and find **Content → Link → Destination**. The path `/artists#neve-sen` sends the visitor to Artists, then to the section called `neve-sen`.
+
+![Mobile Programme with the Neve Sen link selected and its destination set to /artists#neve-sen](../images/low-signal-programme.jpg)
+
+Return to Desktop. Open **Artists → Layers → Artist index** and select the **Neve Sen** section around the entire profile. Its **Settings → Anchor ID** is `neve-sen`, without the `#`. The theme outlines that profile when a visitor follows the link.
+
+![The whole Neve Sen profile selected with neve-sen in the Anchor ID field](../images/low-signal-anchor.jpg)
+
+Use the same pairs on **Home → Line-up** and in the running order. Each artist needs one unique anchor on Artists.
+
+The six abstract prints are decoration alongside each artist’s name. Their **Alternative text** fields are empty on purpose. Site Health lists them for review. If you replace one with a photo that adds information, describe what a visitor needs to know.
+
+| Set | Artist | Destination |
+| --- | --- | --- |
+| 16:30–17:05 | Neve Sen | `/artists#neve-sen` |
+| 17:25–18:05 | Coil Choir | `/artists#coil-choir` |
+| 18:25–19:05 | Order Form | `/artists#order-form` |
+| 19:45–20:30 | Yara Quill | `/artists#yara-quill` |
+| 20:55–21:45 | Ferrite | `/artists#ferrite` |
+| 22:10–23:15 | Kiln Index | `/artists#kiln-index` |
+
+On **Visit**, check the **Tickets** section has the anchor `tickets`. Expand **On the night → On the night details** and select a **Details** block. **Content → Disclosure → Summary** holds the question. The answer goes in **Content → Text**. Leave **Open by default** off so visitors can scan the questions.
+
+## Change a set time
+
+Suppose Coil Choir needs another five minutes to set up. Open **Programme → Running order → Coil Choir** and change the first paragraph to `17:30–18:05`. On **Artists → Artist index → Coil Choir**, change the time in the paragraph above the name to match. Leave the anchor alone. The name links should still land on the same profile.
+
+These two paragraphs are independent. When updating a real timetable, compare both pages before publishing. For the original programme, put `17:25–18:05` back in both places.
+
+## Extend the theme
+
+[Add a utility and watch Tailwind rebuild](../videos/low-signal-theme.mp4)
+
+Tailwind builds the classes listed in the source file. It cannot scan a class typed into the saved draft. Try adding an underline to the first artist link.
+
+1. Wait for **Saved**. Open `themes/tailwind/theme.css` in your text editor and add this line beside the other `@source inline` lines.
+
+```css
+@source inline("tw:underline! tw:underline-offset-4");
+```
+
+2. Save the file. With `npm run dev` running, watch the terminal for the compiler to finish and Plinth to restart. Choose **Reload when ready** if the builder offers it.
+3. In **Programme → Running order → Neve Sen → Link**, set **Settings → Additional CSS classes** to `tw:hover:text-signal! tw:underline! tw:underline-offset-4`. The artist name should now have an underline four pixels below the text.
+4. Choose **Undo** to restore the link. Wait for **Saved**, remove the extra source line and save the stylesheet. See [using Tailwind in Plinth](../developers/tailwind.md) for other utilities and deployment.
+
+## Check the visitor journey and publish
+
+[Check the programme and publish the festival](../videos/low-signal-live.mp4)
+
+1. On Home choose **Preview**. Compare Desktop, Tablet and Mobile. On Mobile, open **Menu** and follow **Programme**. Check that the first set is easy to find. The canvas opens linked pages at the top, so test the jumps to individual profiles on the published site.
+2. Press **Escape** and wait for **Saved**. Choose **Publish**. Check that four entries are ready, then choose **Publish site → View live site**. This releases the four pages together on your [local site](http://127.0.0.1:4096/).
+3. From Programme, follow **Coil Choir**. Check the address ends in `/artists#coil-choir` and the outline frames the red and black print, name and set time. Return to the top and follow **Tickets**. Check the £18 and £10 prices, the step-free route and the quiet room details. Open **Where can I eat?** and compare the supper break with **Between sets** on Programme.
+
+Before adapting this project for a real audience, replace the sample details and both `.example` email addresses. Build the theme with `npm run build:css` before deployment and include the generated `themes/Tailwind.css`. Follow the [hosting guide](../operations/hosting.md) when you’re ready to put the site online.
+
+## Copy the layouts
+
+Expand a layout and copy its entire contents. Use each layout only on its matching new entry. Home includes the shared header and footer.

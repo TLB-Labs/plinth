@@ -314,12 +314,16 @@ export function updatePatternDesign(site:PatternSite,pattern:Pattern,newChild:Bl
   }
 }
 
+function partTargets(site:PatternSite,page:Pick<Entry,'children'>) {
+  return [...site.pages,...(site.templates||[])].filter(target=>
+    target!==page && !target.trashedAt && !(target.type==='template' && target.slug==='query-card'))
+}
+
 export function sharePart(site:PatternSite,page:Pick<Entry,'children'>,root:Block,invalidate?:Invalidate):Pattern|undefined {
   const kind = part(root)
   if (!kind || !page.children.includes(root)) return
   const pattern = synced(site).get(root.syncId||'') || savePattern(site,root,kind==='header'?'Header':'Footer','synced')
-  for (const target of [...site.pages,...(site.templates||[])]) {
-    if (target===page || target.trashedAt) continue
+  for (const target of partTargets(site,page)) {
     invalidate?.(target)
     const old = target.children.find(b=>part(b)===kind)
     if (old) replace(old,replica(pattern.children[0],old,pattern.id))
@@ -725,8 +729,8 @@ export function installPatterns({left,right,context,remember,changed,insert,sele
       toast(template?'Template saved':'Pattern saved')
     } else if (action==='share' && selected) {
       const kind=part(selected)
-      const count=site.pages.filter(p=>p!==page && !p.trashedAt).length
-      if (!await confirmAction('Share this '+kind+'?', 'Replace the '+kind+' on '+count+' other pages and posts, adding it where missing. Later edits will update all linked copies. This changes the draft only.','Share '+kind)) return
+      const count=partTargets(site,page).length
+      if (!await confirmAction('Share this '+kind+'?', 'Add or replace the '+kind+' in '+count+' other '+(count===1?'layout':'layouts')+'. This includes entries and site templates except query cards. Later edits will update all linked copies. This changes the draft only.','Share '+kind)) return
       remember()
       sharePart(site,page,selected,invalidate)
       changed()

@@ -10,7 +10,7 @@ Export content with WordPress Tools → Export. Keep a separate copy of the orig
 
 ## Prepare a local destination
 
-1. [Start Plinth](../start/quickstart.md) on a new data directory and create an owner.
+1. [Start Plinth](../start/quickstart.md) with the **blank** starter in a new data directory and create an owner. This avoids slug conflicts with sample pages.
 2. Choose **Settings → General** to check the site name, language and time zone. Leave the public URL empty for a local rehearsal.
 3. Set up the people who will own the imported content. Review [permissions](../admin/accounts.md) before assigning unpublished entries.
 4. If you are merging into a working site, take a [backup](../operations/backup.md) first.
@@ -25,6 +25,8 @@ In **Tools**, select the WordPress XML file. Preview the proposed changes. Start
 - Review [comment import](transfer.md#wordpress-wxr) before enabling it. Imported comments need moderation.
 
 Confirm the import into the working draft. Compare the content and omissions against your inventory. Review confidential drafts with the correct account.
+
+The import keeps the destination’s home page. In [**Settings → Reading**](../publishing/publishing.md#home-and-posts-pages), select the imported front page or choose **Your latest posts**. After switching to a new static front page, move the old empty Home page to Trash if you no longer need it.
 
 ## Rebuild the design
 

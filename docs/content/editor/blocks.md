@@ -41,7 +41,7 @@ Double-click a passage, select the words to cite, then choose **Footnote** in th
 - Removing the Footnotes block keeps the annotations and leaves the numbers unlinked. Choose **Insert → Text → Footnotes** to restore the list and its links.
 - In Preview or on the published page, follow a number to its note and use **↩** to return. Each part of a split entry, template and repeated query card has its own numbering and link targets. A synced pattern’s text overrides include its notes.
 
-The native JSON backup retains editable annotations. WordPress XML exports include readable notes and links. Importing HTML does not turn arbitrary superscripts into editable annotations.
+The native [draft JSON export](../wordpress/transfer.md) retains editable annotations. WordPress XML exports include readable notes and links. Importing HTML does not turn arbitrary superscripts into editable annotations.
 
 ## Writing shortcuts
 
@@ -164,4 +164,4 @@ To inspect these values on a page, open the [code editor](code-editor.md). The `
 }
 ```
 
-The allowed mark types are `bold`, `italic`, `underline`, `strike`, `highlight`, `code` and `link`. The same renderer escapes text and generates the markup for both the editor and published pages.
+The allowed mark types are `bold`, `italic`, `underline`, `strike`, `highlight`, `code`, `subscript`, `superscript`, `link` and `footnote`. A footnote spans one non-whitespace character and stores its text in `note` with an optional source `url`. The same renderer escapes text and generates the markup for both the editor and published pages.

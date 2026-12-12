@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.360
+How do we add a class the theme hasn’t seen?
+
+00:00:03.360 --> 00:00:06.040
+Let’s underline our first artist.
+
+00:00:06.040 --> 00:00:11.160
+Plinth stores classes in a database. Tailwind scans files.
+
+00:00:11.160 --> 00:00:14.910
+Open themes/tailwind/theme.css and find the inline rules.
+
+00:00:14.910 --> 00:00:18.100
+Add @source inline("tw:underline! tw:underline-offset-4"); and save.
+
+00:00:18.100 --> 00:00:21.100
+Our development server rebuilds the theme.
+
+00:00:21.100 --> 00:00:25.360
+Reopen Programme. Select the link, then Settings.
+
+00:00:25.360 --> 00:00:28.800
+Keep the hover colour and add tw:underline! tw:underline-offset-4.
+
+00:00:28.800 --> 00:00:30.940
+See the line just below the name?
+
+00:00:30.940 --> 00:00:33.840
+Undo that edit and wait for Saved.
+
+00:00:33.840 --> 00:00:37.300
+Remove the extra rule and save the file.
+
+00:00:37.300 --> 00:00:41.258
+Here’s our original link, ready to publish.

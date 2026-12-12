@@ -1,0 +1,53 @@
+// Snapshot the trusted handbook projects with Plinth's renderer. The standalone
+// handbook can then ship these pages without depending on a running CMS.
+import {execFileSync} from 'node:child_process'
+import {globSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
+import {join,resolve} from 'node:path'
+import {buildSync} from 'esbuild'
+import {escape,publicStyles,renderPage,themeCSS} from '../public/site/render.ts'
+import type {Site} from '../types/content.ts'
+
+const root=resolve(import.meta.dirname,'..')
+const content=join(root,'docs/content')
+const output=join(content,'previews')
+const read=(path:string)=>readFileSync(path,'utf8')
+function save(name:string,value:string) {
+  const path=join(output,name)
+  if(process.argv.includes('--check')) {
+    if(read(path)!==value) throw Error('Outdated preview '+name+'. Run npm run docs:previews.')
+  } else writeFileSync(path,value)
+}
+
+mkdirSync(output,{recursive:true})
+const styles=publicStyles.map(name=>read(globSync(join(root,'public/*/'+name+'.css'))[0])).join('\n')
+save('plinth.css',styles.replace('url(inter.woff2)','url(../inter.woff2)'))
+const browser=buildSync({entryPoints:[join(root,'public/site/site.ts')],
+  bundle:true,write:false,format:'iife',minify:true})
+save('site.js','// Generated from public/site/site.ts by npm run docs:previews.\n'+browser.outputFiles[0].text)
+
+for(const id of readdirSync(join(content,'projects'))) {
+  if(!/^[a-z-]+$/.test(id)) continue
+  const dir=join(content,'projects',id)
+  const {site}:{site:Site}=JSON.parse(read(join(dir,'site.json')))
+  const theme=site.theme==='Tailwind'?
+    execFileSync(process.execPath,['node_modules/@tailwindcss/cli/dist/index.mjs','-i','-','--minify'],{
+      cwd:join(root,'themes/tailwind'),input:read(join(dir,'themes/tailwind/theme.css')),encoding:'utf8'
+    }):read(join(root,'themes/Forma.css'))
+  mkdirSync(join(output,id),{recursive:true})
+  save(id+'/theme.css',themeCSS(site,theme)+'\n')
+  for(const page of site.pages) {
+    if(!/^[a-z-]*$/.test(page.slug)) throw Error('Expected a flat tutorial page URL.')
+    const html=renderPage(site,page,{})
+      .replaceAll('src="/uploads/','src="uploads/')
+      .replace(/href="\/([a-z-]*)(#[-\w]+)?"/g,(_,slug,hash)=>'href="'+(slug||'index')+'.html'+(hash||'')+'"')
+    save(id+'/'+(page.slug||'index')+'.html',`<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${escape(page.title)} — ${escape(site.name)}</title>
+<link rel="stylesheet" href="../plinth.css"><link rel="stylesheet" href="theme.css">
+<script defer src="../site.js"></script>
+</head><body style="margin:0"><main class="site">${html}</main></body></html>
+`)
+  }
+}

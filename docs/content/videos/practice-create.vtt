@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.100
+Let’s build a site for Morrow, a little bakery in Bristol.
+
+00:00:04.100 --> 00:00:09.080
+First, check your version of Node. You’ll need 24 or later.
+
+00:00:09.080 --> 00:00:13.021
+From your projects folder, paste this command from the guide.
+
+00:00:13.021 --> 00:00:16.218
+It gives us a blank site in a folder called morrow,
+
+00:00:16.218 --> 00:00:18.350
+so we’ve got room to experiment.
+
+00:00:18.350 --> 00:00:20.190
+Let’s step inside.
+
+00:00:20.190 --> 00:00:22.890
+Here’s where your themes and plugins live.
+
+00:00:22.890 --> 00:00:27.490
+I’ve got another site running, so I’ll use port 4095.
+
+00:00:27.490 --> 00:00:31.150
+Leave that running, and open the editor link in your browser.
+
+00:00:31.150 --> 00:00:34.410
+See Morrow Bakehouse at the top? We’re in.
+
+00:00:34.410 --> 00:00:38.057
+Let’s give that empty page a bit of character.

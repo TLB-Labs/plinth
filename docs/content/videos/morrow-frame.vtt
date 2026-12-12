@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.661
+Let’s give Morrow a shop window.
+
+00:00:02.661 --> 00:00:05.740
+Jump to Copy layouts. Open Home frame,
+
+00:00:05.740 --> 00:00:09.436
+and copy it. I’ve left a space for us to design.
+
+00:00:09.436 --> 00:00:13.410
+In Plinth, click the site name, then Code editor.
+
+00:00:13.410 --> 00:00:18.270
+This replaces the whole page. If yours is empty, paste away.
+
+00:00:18.270 --> 00:00:20.710
+Check the blocks, then apply.
+
+00:00:20.710 --> 00:00:24.634
+See that pink panel? Select Welcome in Layers.
+
+00:00:24.634 --> 00:00:29.450
+Insert a heading. It lands inside the stack, just under our label.
+
+00:00:29.450 --> 00:00:32.950
+In Content, break the line after “Bread worth”.
+
+00:00:32.950 --> 00:00:36.702
+Make this our main heading (H1), then switch to Style.
+
+00:00:36.702 --> 00:00:40.544
+At 69 pixels, the lines feel a bit far apart.
+
+00:00:40.544 --> 00:00:45.230
+Try 98% line height, with tracking at −2.5.
+
+00:00:45.230 --> 00:00:48.330
+Regular weight brings out those fine strokes.
+
+00:00:48.330 --> 00:00:50.190
+How does it look on a phone?
+
+00:00:50.190 --> 00:00:54.650
+Let’s go down to 52, with tracking at −1.6.
+
+00:00:54.650 --> 00:00:58.369
+Back on desktop, it’s still 69.

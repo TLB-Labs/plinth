@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.910
+Let’s make a header that follows us from page to page.
+
+00:00:03.910 --> 00:00:07.580
+Choose Insert a block and search for Header.
+
+00:00:07.580 --> 00:00:12.150
+Look at Layers on the left. Plinth has picked up our links.
+
+00:00:12.150 --> 00:00:18.390
+We’ll put contact details on About. Select the Button layer and press Delete.
+
+00:00:18.390 --> 00:00:23.810
+Select Brand. In Content, change Forma to Romy Park.
+
+00:00:23.810 --> 00:00:29.740
+Leave the slash in Destination. Clicking Romy’s name will always take you home.
+
+00:00:29.740 --> 00:00:35.720
+Choose the whole Header in Layers. Switch to Style and share it site wide.
+
+00:00:35.720 --> 00:00:42.239
+Only About will change. Confirm, and we’ve got a single header for both pages.

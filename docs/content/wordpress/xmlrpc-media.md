@@ -6,7 +6,7 @@ Enable and publish the site's remote publishing setting first. Use a publishing 
 | --- | --- | --- |
 | `wp.uploadFile` or `metaWeblog.newMediaObject` | Upload struct | New attachment plus `id`, `file` and `url` aliases |
 | `wp.getMediaItem` | Positive integer media ID or its decimal string | One active attachment |
-| `wp.getMediaLibrary` | Optional filter struct | Array of active attachments, newest uploads first, followed by starter images |
+| `wp.getMediaLibrary` | Optional filter struct | Array of active attachments, newest uploads first, followed by any starter images |
 
 ## Uploading
 
@@ -14,7 +14,7 @@ Send a plain filename including its extension in `name` and the bytes in an XML-
 
 Optional Plinth text fields are `title` (up to 255 characters), `alt` (1,000), `caption` (2,000) and `description` (4,000). Without a title the library derives one from the filename.
 
-Every upload creates a separate file. Omit `overwrite` and `post_id`, or use false and zero respectively. Plinth has no attachment parent relationship. Insert the returned `url` in the post's HTML. The bridge cannot overwrite or delete files.
+Every upload creates a separate file. Omit `overwrite` and `post_id`, or use false and zero respectively. XML-RPC leaves uploads unattached and omits any [entry assignments](../publishing/media.md#organize-uploads-by-entry) made in the media library. Insert the returned `url` in the post's HTML. The bridge cannot overwrite or delete files.
 
 ## Reading
 

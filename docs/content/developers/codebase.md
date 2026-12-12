@@ -79,7 +79,7 @@ The [performance guide](../operations/performance.md) explains how to compare fu
 
 Run `npm run package` to produce the installer and runtime archives in `output/release/`. Run `npm run test:package` to install both starters in temporary folders using those archives. The check needs npm registry access for dependencies. It exercises strict plugin types, browser assets, publishing, backup and restore.
 
-GitHub Actions tests pull requests and pushes to main on Node.js 24 and 26. Successful main builds publish the standalone handbook. A pushed version tag matching the root manifest, such as `v0.1.0`, runs the same checks and publishes the two archives, static docs ZIP and SHA-256 checksums as a [GitHub release](https://github.com/TLB-Labs/plinth/releases). The installer and runtime are distributed through GitHub only.
+GitHub Actions tests pull requests and pushes to main on Node.js 24 and 26. Successful main builds publish the standalone handbook. A pushed version tag matching the root manifest, such as `v0.1.1`, runs the same checks and publishes the two archives, static docs ZIP and SHA-256 checksums as a [GitHub release](https://github.com/TLB-Labs/plinth/releases). The installer and runtime are distributed through GitHub only.
 
 ## Build the documentation separately
 
@@ -93,3 +93,5 @@ npm start
 ```
 
 Open [the documentation preview](http://127.0.0.1:4092/). To deploy, copy the contents of `site/` to a static web root or subdirectory. Serve `index.html` as the directory index. All local links are relative. No CMS credentials, rewrite rules or server runtime are needed on the public host.
+
+The [workshops](../tutorials/practice-site.md) include static previews of the published sites. When changing the renderer, a theme or a sample project, run `npm --prefix themes/tailwind ci` once and `npm run docs:previews` from the CMS root. Review the generated pages in `docs/content/previews/` and run `npm run docs:test`. CI compares the previews with the current renderer and compiled theme. Readers who only build the handbook use the saved snapshots.

@@ -94,7 +94,7 @@ When returning-reader approval is enabled, guests can opt in to **Remember this 
 
 The server checks a digest of the cookie, site origin and normalized email against an approved guest comment submitted within 90 days. An email alone cannot bypass review. The digest stays out of comment exports and public responses. Erasing a comment’s personal data removes its digest too.
 
-An authenticated administrator can download a private JSON export with **Export JSON**. Protect this download like the database. For individual data requests use **Tools → Personal data** and complete [verification](../admin/privacy.md) before exporting or erasing that person's information.
+An authenticated administrator can download a private JSON export with **Export JSON**. Protect this download like the database. For individual data requests use **Tools → Privacy** and complete [verification](../admin/privacy.md) before exporting or erasing that person's information.
 
 Public comments accept up to 4,000 characters. The server limits public submissions to ten per minute per account or guest IP, and 120 per minute overall. Trackbacks have separate limits of ten requests per IP and 120 overall per minute. IPs are used in memory for throttling and are not saved with comments. Writes under `/api/comments` require the same origin, an `X-Plinth: editor` header and a JSON body. Application passwords used by authorized reviewers can moderate through the [REST edit context](../developers/community-api.md). They cannot use the dashboard endpoints or export personal data.
 

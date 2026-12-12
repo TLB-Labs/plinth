@@ -43,6 +43,7 @@ jobs:
         run: |
           npm --prefix themes/tailwind ci
           npm --prefix themes/tailwind run build
+          npm run docs:previews -- --check
       - name: Build and install the release archives
         if: matrix.node == 24
         run: |
@@ -111,5 +112,7 @@ jobs:
           npm run dev
           ```
 
-          Read the [installation guide](https://tlb-labs.github.io/plinth/quickstart.html) and [upgrade instructions](https://tlb-labs.github.io/plinth/hosting.html#updates). The CMS runtime is pinned to this release. Unzip plinth-docs.zip to host the handbook separately.' \
+          Read the [installation guide](https://tlb-labs.github.io/plinth/quickstart.html) and [upgrade instructions](https://tlb-labs.github.io/plinth/hosting.html#updates). The CMS runtime is pinned to this release.
+
+          [Build four sites with the video workshops](https://tlb-labs.github.io/plinth/practice-site.html) or unzip plinth-docs.zip to host the complete handbook separately.' \
             create-plinth-cms.tgz plinth-cms.tgz plinth-docs.zip SHA256SUMS

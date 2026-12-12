@@ -49,7 +49,7 @@ Choose **Publish site**. Once the release completes, open [the local page](http:
 
 ## Add the page to navigation
 
-The following steps use the Forma Studio header and **Main navigation** menu. If you started blank, [create a menu and place it on the page](../design/navigation.md) first.
+If you started blank, follow [Show a menu on a blank site](../design/navigation.md#show-a-menu-on-a-blank-site) to link Home and Visit the studio, then skip to [Try a second edit](#try-a-second-edit). On Forma Studio, the header already contains a Navigation block.
 
 1. Select the Plinth logo to return to the dashboard. Open [Navigation](../design/navigation.md) and choose **Main navigation**.
 2. Choose **Add entry**. Select **Visit the studio · /visit** and set **Link label** to `Visit`. Leave **Parent link** at **Top level** and choose **Save link**.
@@ -62,3 +62,5 @@ The following steps use the Forma Studio header and **Main navigation** menu. If
 ## Try a second edit
 
 Return to **Visit the studio** in the builder and change the hours to **11 am to 5 pm**. Wait for **Saved** and refresh the public page. Visitors still see **10 am to 4 pm**. Choose **Publish → Publish page** to release just this entry. Refresh the visitor tab and check the new hours. See [visibility and releases](../publishing/publishing.md#visibility-and-releases) for schedules, private pages and review.
+
+Ready to design a whole site? [Choose a workshop](../tutorials/practice-site.md) and follow a narrated build from a blank project to publication.

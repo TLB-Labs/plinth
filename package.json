@@ -1,6 +1,6 @@
 {
   "name": "plinth-cms",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "license": "MIT",
   "description": "Self-hosted TypeScript CMS with a visual page builder, extensible themes and pre-rendered publishing.",
@@ -26,6 +26,7 @@
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.ts\"",
     "bench": "node scripts/bench.ts",
     "docs:build": "npm --prefix docs run build",
+    "docs:previews": "node scripts/tutorial-previews.ts",
     "docs:serve": "npm --prefix docs start",
     "docs:test": "npm --prefix docs test",
     "typecheck": "tsc --noEmit"

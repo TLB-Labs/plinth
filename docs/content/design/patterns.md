@@ -2,6 +2,8 @@
 
 Open **Patterns** on the editor rail. Search by name and select a thumbnail to preview the layout. The library includes five starter sections and four full layouts for a studio landing page, a portfolio, an article and a contact page.
 
+The starter designs are available on blank sites too. Before publishing, replace sample photos, contact details and links such as `/studio` with your own.
+
 ## Reuse a section
 
 1. Select a block or section on the canvas or in **Layers**.
@@ -29,9 +31,13 @@ Only administrators manage the shared design and library. Other users can change
 
 ## Share headers and footers
 
-Select the top-level header or footer in **Layers**. Choose **Share header site-wide** or **Share footer site-wide** and confirm the affected entries. Plinth replaces matching sections on other pages and posts and adds missing ones. It skips the trash. The rest of each page stays intact.
+If the page has no header or footer, open **Insert** and add **Header** at **Start of page** or **Footer** at **End of page**. Replace the sample brand, links and contact details.
 
-New default pages copy the home page’s header and footer when available. Starter templates carry over the current page’s header and footer. Saved templates use the sections they contained when saved.
+As an administrator, select the top-level header or footer in **Layers**. Choose **Share header site-wide** or **Share footer site-wide** and check the number of other layouts before confirming. Plinth replaces matching sections in entries and site templates and adds missing ones. It skips Trash and [query cards](templates.md#query-cards). The rest of each page stays intact.
+
+In **v0.1.0**, share headers and footers before creating query cards. That release also adds the shared sections to existing cards. If you see a header or footer repeated inside each result, open the card in **Site templates** and remove the extra sections before publishing.
+
+New default pages copy the home page’s header and footer when available. Starter templates carry over the current page’s header and footer, falling back to the home page for either missing part. Saved templates use the sections they contained when saved.
 
 ## Use a complete layout
 

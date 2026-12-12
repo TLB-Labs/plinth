@@ -18,7 +18,7 @@ Renaming an entry in the editor updates known internal paths while retaining que
 
 ## Home and posts pages
 
-In **Settings → Reading**, choose **Your latest posts** to use the home address as a paginated journal. Choose **A static page** to use a design of your own. You can assign a separate public page to show posts. The assigned page keeps its original design in the draft. Switching back restores that design. **Preview** shows what readers will see.
+In **Settings → Reading**, choose **Your latest posts** to use the home address as a paginated journal. Choose **A static page** to use a design of your own. Under **Front page**, choose a public page marked **Ready for publication** with no future date. Saving gives that page the address `/` and assigns the old home page a slug based on its title. You can assign a separate public page to show posts. The assigned page keeps its original design in the draft. Switching back restores that design. **Preview** shows what readers will see.
 
 The **Posts page** design under **Site templates** controls both kinds of post index. It falls back to the general archive template or the default listing. Use **Entries per archive page** to choose the page size. Publish the site to release the change.
 
@@ -41,8 +41,8 @@ Article and posts-index pagination stay in preview. Other links and search go to
 - The editor autosaves to the working draft. A draft save leaves the published snapshot in place.
 - Mark content **Draft** or **In review** to hold it back. An author can publish their own posts after the initial site release. A contributor submits a public draft for review.
 - Start with **Publish site**. It includes ready entries, site-wide settings, templates, active plugins and the current design. Entries marked draft, in review or trashed cease to appear in that release.
-- **Publish page** or **Publish post** updates one entry in the existing release. Unrelated page drafts and design changes stay out. A new content type or a block from a newly installed package can require a site release first.
-- A future publication date uses the site time zone. Publish the schedule. Plinth serves the released copy when its time arrives and updates indexes together. Later unsent edits remain drafts.
+- **Publish page** or **Publish post** marks the entry ready and updates it in the existing release. For editors and administrators this also releases the current categories, tags and terms for previously published taxonomies. Unrelated page drafts and design changes stay out. A new content type or a block from a newly installed package can require a site release first.
+- A future **Publish date** uses the site time zone. Set the status to **Ready for publication** and choose **Publish site**, or choose **Schedule** for a single entry after the first release. Plinth serves the released copy when its time arrives and updates indexes together. Later unsent edits remain drafts.
 - **Private** uses signed-in role checks. **Password protected** requires a page password. Neither appears in public lists, the sitemap, REST listings or search. Protecting a page does not restrict direct access to its uploaded media. Media URLs are public.
 - **History** keeps page revisions and recent site releases. Restore into a draft and review before publishing. Site rollback does not change account records, moderation or files.
 

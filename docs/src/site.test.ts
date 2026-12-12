@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync,readdirSync} from 'node:fs'
-import {guides,type Topic} from './guides.ts'
+import {unzipSync} from 'fflate'
+import {guides,projects,type Topic} from './guides.ts'
 
 const output=new URL('../site/',import.meta.url)
 const content=new URL('../content/',import.meta.url)
@@ -33,7 +34,7 @@ test('links, assets, search results and section anchors resolve inside the deplo
     assert.equal(text.match(/<h1[ >]/g)?.length,1,page)
     const ids=[...text.matchAll(/\sid="([^"]+)"/g)].map(match=>match[1])
     assert.equal(ids.length,new Set(ids).size,'Repeated ID in '+page)
-    for(const [,attr,target] of text.matchAll(/\b(href|src)="([^"]+)"/g)) {
+    for(const [,attr,target] of text.matchAll(/\b(href|src|poster)="([^"]+)"/g)) {
       if(attr==='href' && /^(https?:|mailto:)/.test(target)) continue
       checkTarget(page,target)
     }
@@ -41,6 +42,58 @@ test('links, assets, search results and section anchors resolve inside the deplo
   }
   for(const topic of search) checkTarget('search.js',topic.url)
   for(const [,asset] of read('assets/site.css').matchAll(/url\(([^)]+)\)/g)) checkTarget('site.css','assets/'+asset)
+})
+
+test('project downloads carry the exact layouts, pictures and theme used by each tutorial',()=>{
+  for(const {id} of projects) {
+    const zip=unzipSync(readFileSync(new URL('assets/'+id+'.zip',output)))
+    const folder=new URL('projects/'+id+'/',content)
+    const files=readdirSync(folder,{recursive:true,encoding:'utf8'}).filter(name=>
+      /\.(css|webp)$/.test(name) || (id!=='romy-park' && name==='site.json'))
+    assert.deepEqual(Object.keys(zip).sort(),[...files,'LICENSE.txt'].sort())
+    for(const path of files) assert.deepEqual(Buffer.from(zip[path]),readFileSync(new URL(path,folder)))
+    if(id==='romy-park') {
+      assert.equal(files.length,3)
+      assert.match(read(id+'.html'),/Download artwork/)
+      assert.doesNotMatch(read(id+'.html'),/Copy layouts|<pre>|class="layouts"/)
+    }
+    const json=readFileSync(new URL('site.json',folder),'utf8')
+    const {site}:{site:{pages:{slug:string;title:string}[]}}=JSON.parse(json)
+    for(const [,path] of json.matchAll(/"(\/uploads\/[^"]+)"/g)) assert.ok(zip[path.slice(1)],path)
+    for(const entry of site.pages) {
+      const name='assets/previews/'+id+'/'+(entry.slug||'index')+'.html'
+      const preview=read(name)
+      assert.equal(preview.match(/<h1[ >]/g)?.length,1,name)
+      for(const [,url] of preview.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+        if(url.startsWith('mailto:')) continue
+        const target=new URL(url,new URL(name,output))
+        assert.ok(target.href.startsWith(new URL('assets/previews/',output).href),name+' → '+url)
+        assert.ok(existsSync(target),name+' → '+url)
+        if(target.hash) assert.ok(readFileSync(target,'utf8').includes(' id="'+target.hash.slice(1)+'"'),name+' → '+url)
+      }
+    }
+  }
+})
+
+test('every recording has local captions, a poster and a transcript linked to the player',()=>{
+  for(const name of readdirSync(new URL('videos/',content)).filter(f=>f.endsWith('.mp4'))) {
+    const path='assets/videos/'+name.slice(0,-4)
+    const page=[...html.values()].find(s=>s.includes('<source src="'+path+'.mp4"'))
+    assert.ok(page?.includes('poster="'+path+'.jpg"'),name)
+    assert.ok(page?.includes('<track src="'+path+'.vtt"'),name)
+    const cues=read(path+'.vtt').trim().split(/\r?\n\r?\n/)
+    assert.equal(cues.shift(),'WEBVTT')
+    assert.ok(cues.length>0)
+    let previous='00:00:00.000'
+    for(const cue of cues) {
+      const [range,text]=cue.split(/\r?\n/)
+      const [start,end]=range.split(' --> ')
+      assert.ok(start>=previous && start<end && text,name+' '+range)
+      const [h,m,s]=start.split(':').map(Number)
+      assert.ok(page?.includes('data-time="'+(h*3600+m*60+s)+'"'),range)
+      previous=end
+    }
+  }
 })
 
 test('each screenshot is used by a guide',()=>{

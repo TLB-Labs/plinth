@@ -1,0 +1,414 @@
+{
+  "format": "plinth-draft",
+  "version": 1,
+  "site": {
+    "name": "Romy Park",
+    "theme": "Forma",
+    "plugins": [],
+    "pages": [
+      {
+        "id": "rp-3",
+        "title": "Home",
+        "slug": "",
+        "type": "page",
+        "description": "Two cut-paper illustrations by Romy Park. Meet a leaping blue hare and a blackbird among tulips.",
+        "children": [
+          {
+            "id": "rp-4",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "rp-5",
+                "type": "brand",
+                "text": "Romy Park",
+                "url": "/",
+                "syncKey": "rp-6"
+              },
+              {
+                "id": "rp-7",
+                "type": "nav",
+                "name": "Navigation",
+                "children": [
+                  {
+                    "id": "rp-8",
+                    "type": "link",
+                    "text": "Projects",
+                    "url": "/projects",
+                    "syncKey": "rp-9"
+                  },
+                  {
+                    "id": "rp-10",
+                    "type": "link",
+                    "text": "Studio",
+                    "url": "/studio",
+                    "syncKey": "rp-11"
+                  },
+                  {
+                    "id": "rp-12",
+                    "type": "link",
+                    "text": "Journal",
+                    "url": "/journal",
+                    "syncKey": "rp-13"
+                  }
+                ],
+                "syncKey": "rp-14"
+              }
+            ],
+            "padding": [
+              20,
+              65,
+              20,
+              65
+            ],
+            "gap": 24,
+            "row": true,
+            "align": "center",
+            "justify": "space-between",
+            "kind": "header",
+            "syncId": "rp-15"
+          },
+          {
+            "id": "rp-16",
+            "type": "section",
+            "name": "Section",
+            "children": [
+              {
+                "id": "rp-17",
+                "type": "heading",
+                "text": "I cut stories out of paper.",
+                "size": 78,
+                "level": 1,
+                "leading": 102,
+                "tracking": -3.3,
+                "weight": 800,
+                "mobile": {
+                  "size": 46,
+                  "tracking": -1.8
+                }
+              },
+              {
+                "id": "rp-18",
+                "type": "paragraph",
+                "text": "I’m Romy, a Brighton illustrator making pictures for books, magazines and posters.",
+                "size": 21
+              },
+              {
+                "id": "rp-19",
+                "type": "gallery",
+                "items": [
+                  {
+                    "src": "/uploads/hare.webp",
+                    "alt": "A blue hare leaps across an orange sun on a bright yellow background.",
+                    "caption": "01 / Daybreak"
+                  },
+                  {
+                    "src": "/uploads/tulips.webp",
+                    "alt": "A blackbird balances on a striped jug full of red tulips.",
+                    "caption": "02 / House guest"
+                  }
+                ],
+                "columns": 2,
+                "gutter": 16,
+                "crop": true,
+                "mobileColumns": "1",
+                "photo": {
+                  "ratio": "3:2",
+                  "radius": 0,
+                  "action": "expand"
+                }
+              }
+            ],
+            "padding": [
+              56,
+              65,
+              56,
+              65
+            ],
+            "gap": 24,
+            "minHeight": 160
+          }
+        ],
+        "authorId": "local",
+        "excerpt": "",
+        "seoTitle": "Paper illustrations by Romy Park",
+        "noIndex": false,
+        "featuredImage": "",
+        "imageAlt": "",
+        "fields": {},
+        "publishedAt": "2026-12-12T14:28:21.458Z"
+      },
+      {
+        "id": "rp-20",
+        "title": "About",
+        "slug": "about",
+        "type": "page",
+        "draft": false,
+        "authorId": "local",
+        "description": "Meet Romy Park, a Brighton paper artist making illustrations for books, magazines and posters.",
+        "children": [
+          {
+            "id": "rp-21",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "rp-22",
+                "type": "brand",
+                "text": "Romy Park",
+                "url": "/",
+                "syncKey": "rp-6"
+              },
+              {
+                "id": "rp-23",
+                "type": "nav",
+                "name": "Navigation",
+                "children": [
+                  {
+                    "id": "rp-24",
+                    "type": "link",
+                    "text": "Projects",
+                    "url": "/projects",
+                    "syncKey": "rp-9"
+                  },
+                  {
+                    "id": "rp-25",
+                    "type": "link",
+                    "text": "Studio",
+                    "url": "/studio",
+                    "syncKey": "rp-11"
+                  },
+                  {
+                    "id": "rp-26",
+                    "type": "link",
+                    "text": "Journal",
+                    "url": "/journal",
+                    "syncKey": "rp-13"
+                  }
+                ],
+                "syncKey": "rp-14"
+              }
+            ],
+            "padding": [
+              20,
+              65,
+              20,
+              65
+            ],
+            "gap": 24,
+            "row": true,
+            "align": "center",
+            "justify": "space-between",
+            "kind": "header",
+            "syncId": "rp-15"
+          },
+          {
+            "id": "rp-27",
+            "type": "section",
+            "name": "Columns",
+            "children": [
+              {
+                "id": "rp-28",
+                "type": "section",
+                "name": "Column one",
+                "children": [
+                  {
+                    "id": "rp-29",
+                    "type": "image",
+                    "src": "/uploads/swim.webp",
+                    "alt": "A swimmer in a red suit glides past yellow and white stripes on a life ring.",
+                    "caption": ""
+                  }
+                ],
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "gap": 16
+              },
+              {
+                "id": "rp-30",
+                "type": "section",
+                "name": "Column two",
+                "children": [
+                  {
+                    "id": "rp-31",
+                    "type": "heading",
+                    "text": "Hello, I’m Romy.",
+                    "size": 52,
+                    "level": 1,
+                    "tracking": -2,
+                    "weight": 800
+                  },
+                  {
+                    "id": "rp-32",
+                    "type": "paragraph",
+                    "text": "I work from a bright little room in Brighton. Every picture starts with a pair of scissors and a pile of painted paper. Have a book, cover or poster in mind? Tell me about it.",
+                    "size": 18
+                  },
+                  {
+                    "id": "rp-33",
+                    "type": "button",
+                    "text": "Email Romy",
+                    "url": "mailto:romy@example.com",
+                    "arrow": true,
+                    "bg": "#2144ca",
+                    "color": "#ffffff",
+                    "radius": 50
+                  }
+                ],
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "gap": 16
+              }
+            ],
+            "padding": [
+              56,
+              65,
+              56,
+              65
+            ],
+            "gap": 24,
+            "layoutMode": "grid",
+            "gridColumns": 2,
+            "align": "center",
+            "mobile": {
+              "gridColumns": 1
+            }
+          }
+        ],
+        "pending": false,
+        "visibility": "public",
+        "publishAt": "",
+        "parentId": "",
+        "comments": false,
+        "excerpt": "",
+        "seoTitle": "",
+        "noIndex": false,
+        "featuredImage": "",
+        "imageAlt": "",
+        "fields": {},
+        "publishedAt": "2026-12-12T14:28:21.458Z"
+      }
+    ],
+    "settings": {
+      "tagline": "Paper artist and illustrator",
+      "url": "",
+      "language": "en-GB",
+      "timezone": "UTC",
+      "dateStyle": "medium",
+      "clock": "short",
+      "weekStarts": 1,
+      "rtl": false,
+      "registration": false,
+      "logo": "",
+      "icon": ""
+    },
+    "styles": {
+      "heading": "Inter",
+      "body": "Inter",
+      "paper": "#fff9ed",
+      "ink": "#192664",
+      "accent": "#2144ca"
+    },
+    "menus": [
+      {
+        "id": "rp-34",
+        "name": "Main navigation",
+        "items": [
+          {
+            "id": "rp-35",
+            "text": "Work",
+            "url": "/",
+            "external": false,
+            "rel": "",
+            "title": "",
+            "description": "",
+            "entryId": "rp-3"
+          },
+          {
+            "id": "rp-36",
+            "text": "About",
+            "url": "/about",
+            "external": false,
+            "rel": "",
+            "title": "",
+            "description": "",
+            "entryId": "rp-20"
+          }
+        ],
+        "collapse": "never"
+      }
+    ],
+    "primaryMenu": "rp-34",
+    "patterns": [
+      {
+        "id": "rp-15",
+        "name": "Header",
+        "kind": "synced",
+        "children": [
+          {
+            "id": "rp-37",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "rp-38",
+                "type": "brand",
+                "text": "Romy Park",
+                "url": "/",
+                "syncKey": "rp-6"
+              },
+              {
+                "id": "rp-39",
+                "type": "nav",
+                "name": "Navigation",
+                "children": [
+                  {
+                    "id": "rp-40",
+                    "type": "link",
+                    "text": "Projects",
+                    "url": "/projects",
+                    "syncKey": "rp-9"
+                  },
+                  {
+                    "id": "rp-41",
+                    "type": "link",
+                    "text": "Studio",
+                    "url": "/studio",
+                    "syncKey": "rp-11"
+                  },
+                  {
+                    "id": "rp-42",
+                    "type": "link",
+                    "text": "Journal",
+                    "url": "/journal",
+                    "syncKey": "rp-13"
+                  }
+                ],
+                "syncKey": "rp-14"
+              }
+            ],
+            "padding": [
+              20,
+              65,
+              20,
+              65
+            ],
+            "gap": 24,
+            "row": true,
+            "align": "center",
+            "justify": "space-between",
+            "kind": "header"
+          }
+        ]
+      }
+    ]
+  }
+}

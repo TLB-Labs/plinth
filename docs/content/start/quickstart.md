@@ -16,13 +16,15 @@ npm run dev
 
 Choose **blank** or **studio**, then **native** or **tailwind**. Press Enter twice for a blank site with native CSS. The installer creates the project and downloads the matching CMS version. Leave optional dependencies enabled for Sharp and esbuild. If you chose Tailwind, the installer also builds your stylesheet.
 
-For a repeatable setup, pass the choices after the project name. The first `--yes` belongs to npx. The second accepts defaults for any remaining installer questions.
+For a repeatable setup, use the installer for a specific release and pass the choices after the project name. The first `--yes` belongs to npx. The second accepts defaults for any remaining installer questions.
 
 ```sh
-npx --yes https://github.com/TLB-Labs/plinth/releases/latest/download/create-plinth-cms.tgz studio --starter studio --css tailwind --name "Studio North" --yes
+npx --yes https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/create-plinth-cms.tgz studio --starter studio --css tailwind --name "Studio North" --yes
 ```
 
-Use `--no-install` to inspect the generated files first. Then run `npm install` in the site directory. On future checkouts of a site with a lockfile, use `npm ci`. See [Develop a site](../developers/site-project.md) for the project structure and commands.
+The `--name` option sets the site title. The studio sample’s **Brand** blocks still say Forma. Edit those separately on the canvas.
+
+Use `--no-install` to inspect the generated files first. Then run `npm install` in the site directory. For Tailwind, `npm run dev` builds the missing stylesheet automatically. Run `npm run build:css` before using `npm start`. On future checkouts of a site with a lockfile, use `npm ci`. See [Develop a site](../developers/site-project.md) for the project structure and commands.
 
 The server creates `data/plinth.sqlite` and `data/uploads/` on first start. Keep this folder private. Leave the terminal open.
 

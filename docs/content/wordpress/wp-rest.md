@@ -8,7 +8,7 @@ Public reads require no login, PHP installation, remote service or XML-RPC setti
 
 For [automatic discovery](https://developer.wordpress.org/rest-api/using-the-rest-api/discovery/), send `HEAD /` to the published site and follow the HTTP `Link` relation `https://api.w.org/`. The same relation appears in the HTML head. Its target belongs to the serving installation even when the site has a different public URL for canonical links.
 
-This TypeScript example asks for three public posts with author and featured image data. Save it as `posts.mts` and run `node posts.mts` with Node.js 24 or newer after you publish the local site.
+This TypeScript example asks for up to three public posts with author and featured image data. A blank site has no posts. [Create and publish a post](../publishing/publishing.md#create-content) first to see output. Save it as `posts.mts` and run `node posts.mts` with Node.js 24 or newer after you publish the local site.
 
 ```ts
 const base = 'http://127.0.0.1:4090/wp-json/wp/v2'

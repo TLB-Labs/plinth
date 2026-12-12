@@ -39,10 +39,10 @@ Do not cache the editor, API, sign-in, private pages or password responses at th
 
 Startup can change SQLite tables and rebuilds the published cache. Keep the previous application, lockfile, runtime version, environment and operator extensions together until the new installation is verified.
 
-For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In that copy, update the runtime URL and lockfile with the following command, replacing `v0.1.0` with the target tag.
+For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In that copy, update the runtime URL and lockfile with the following command, replacing `v0.1.1` with the target tag.
 
 ```sh
-npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.1.0/plinth-cms.tgz
+npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-cms.tgz
 npm run typecheck
 ```
 

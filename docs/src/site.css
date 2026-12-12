@@ -88,14 +88,17 @@ kbd{font:500 11px/1.5 Inter,sans-serif;border:1px solid var(--line);border-radiu
   border-radius:18px;border:1px solid color-mix(in srgb,var(--dots) 56%,transparent)
 }
 .studio img{position:absolute;width:109%;max-width:none;left:6.8%;top:10%;border-radius:10px;box-shadow:0 12px 32px #122a6830,0 1px 6px #2446751a;border:1px solid #7088bf47}
-.routes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.routes a{border-radius:14px;border:1px solid var(--line);padding:24px 26px 25px;transition:border-color .16s,box-shadow .16s}
+#workshops .guide-head{border:0;flex-wrap:wrap;gap:12px}
+#workshops .guide-head a{font-size:14px;font-weight:550;color:var(--link)}
+.routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.routes a{border-radius:14px;overflow:hidden;border:1px solid var(--line);transition:border-color .16s,box-shadow .16s}
 .routes a:hover{box-shadow:var(--shadow);border-color:var(--dots)}
-.routes a div{display:flex;justify-content:space-between;align-items:center}
-.routes a div svg:first-child{width:38px;height:38px;padding:8px;border-radius:10px;color:var(--link);background:var(--wash)}
-.routes a div svg+svg{color:var(--quiet)}
-.routes a:hover div svg+svg{color:var(--link)}
-.routes h2{margin:20px 0 7px;font-size:19px;letter-spacing:-.03em}
+.routes img{width:100%;border-bottom:1px solid var(--line)}
+.routes a div{padding:16px 21px 22px}
+.routes small{font-weight:520;color:var(--quiet)}
+.routes h3{display:flex;justify-content:space-between;align-items:center;margin:5px 0 7px;letter-spacing:-.03em}
+.routes svg{color:var(--quiet)}
+.routes a:hover svg{color:var(--link)}
 .routes p,.catalog p{font-size:15px;color:var(--quiet);line-height:1.6}
 #guides{margin:66px 0 95px}
 .guide-head{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:19px}
@@ -189,6 +192,26 @@ pre{tab-size:2;border-radius:10px;border:1px solid var(--line);font-size:13.5px;
 .code pre{padding-top:44px}
 .copy{position:absolute;top:9px;right:10px;padding:4px 10px;font:500 12px Inter,sans-serif;border:1px solid var(--line);color:var(--body);background:var(--bg);border-radius:6px}
 .copy:hover{color:var(--link)}
+.project-links{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0 28px}
+.project-links a{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:550;padding:8px 14px;text-decoration:none;color:var(--body);border-radius:8px;border:1px solid var(--line)}
+.project-links a:first-child{color:white;background:var(--action);border-color:var(--action)}
+.project-links a:hover{box-shadow:var(--shadow);border-color:var(--link)}
+.project-links svg{width:16px}
+.lesson,.layouts{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:24px 0;font-size:14px}
+.lesson video{display:block;width:100%;height:auto;background:#101d35}
+.lesson figcaption,.lesson summary,.layouts summary{display:flex;align-items:center;gap:12px;padding:12px 17px}
+.lesson figcaption{flex-wrap:wrap;gap:6px 12px;color:var(--quiet);font-variant-numeric:tabular-nums}
+.lesson figcaption a{display:flex;gap:5px;align-items:center;margin-left:auto;text-decoration:none;font-weight:550}
+.lesson details,.layouts details+details{border-top:1px solid var(--line)}
+.lesson summary,.layouts summary{font-weight:550}
+.lesson summary:hover,.layouts summary:hover{background:var(--light)}
+.lesson ol{list-style:none;padding:0 16px 10px;margin:0;max-height:300px;overflow:auto}
+.lesson li{display:flex;align-items:baseline;gap:12px;margin:0;padding:.35em 0}
+.lesson li button{font-variant-numeric:tabular-nums;color:var(--link);font-weight:550;padding:2px}
+.lesson li button:hover{text-decoration:underline}
+.layouts .code{background:var(--light);padding-top:40px}
+.layouts pre{margin:0;border:0;border-radius:0;max-height:300px;padding:10px 20px 18px}
+.layouts .copy{padding:7px 12px}
 .table-wrap{max-width:100%;overflow:auto;border-radius:10px;border:1px solid var(--line)}
 table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.56;text-align:left}
 th,td{padding:12px 15px;vertical-align:top;min-width:118px}
@@ -240,7 +263,6 @@ dialog::backdrop{background:#0e183a60;backdrop-filter:blur(3px)}
   .bar nav{gap:22px}
   .search-toggle{width:196px}
   .hero{padding:50px 0 42px;gap:4%}
-  .routes a{padding:21px}
   .catalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:35px 8%}
 }
 @media(max-width:880px){
@@ -260,8 +282,8 @@ dialog::backdrop{background:#0e183a60;backdrop-filter:blur(3px)}
   .studio{aspect-ratio:1.16}
   .studio img{width:132%;left:7%}
   .routes{gap:12px}
-  .routes a{padding:17px}
-  .routes h2{font-size:17px}
+  .routes a div{padding:14px}
+  .routes h3{font-size:17px}
   .routes p,.catalog p{font-size:14px}
 }
 @media(max-width:700px){
@@ -273,10 +295,9 @@ dialog::backdrop{background:#0e183a60;backdrop-filter:blur(3px)}
   .studio{margin-top:30px;aspect-ratio:1.65;border-radius:13px}
   .studio img{width:106%}
   .routes,.catalog{grid-template-columns:1fr}
-  .routes a{position:relative;padding:19px 32px 19px 71px}
-  .routes h2{font-size:18px;margin:0 0 5px}
-  .routes a div svg:first-child{position:absolute;top:18px;left:17px}
-  .routes a div svg+svg{position:absolute;top:22px;right:14px;width:16px;height:16px}
+  .routes a div{padding:15px 18px 20px}
+  .routes h3{font-size:20px}
+  .project-links a{font-size:13px;padding:7px 11px}
   #guides{margin:45px 0 52px}
   .guide-head h2{font-size:27px}
   .footer>div{flex-wrap:wrap;gap:12px 20px;font-size:12px}

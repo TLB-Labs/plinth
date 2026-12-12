@@ -2,7 +2,7 @@
 
 ## Choose a policy page
 
-Open **Settings → Privacy** at `/admin/settings#privacy`. Choose a page and **Save changes**, or select **Create a blank draft** to save a new selection and open it in the builder. The draft uses your site's usual header and footer and leaves the policy text empty. Write and review the policy for your own site.
+Open **Settings → Privacy** at `/admin/settings#privacy`. Choose a page and **Save changes**, or select **Create a blank draft** to save a new selection and open it in the builder. The draft copies the home page’s header and footer when present and leaves the policy text empty. Write and review the policy for your own site.
 
 Make the page public and publish the site to apply the selection. Sign-in, registration and guest comment forms then link to the published page. The link follows page URL changes. Drafts, future publications, private or password-protected pages, trashed pages and posts indexes do not supply public links. Publishing an individual page does not publish a pending change to the selected page in Settings.
 
@@ -37,4 +37,4 @@ Protect the JSON file. It can contain private notes and personal information. It
 
 The tool does not inspect text for names or quotations, attribute uploads to people, or rewrite media, editorial content, revision history, releases, prior exports or backups. Review these separately, including imported bylines, embedded metadata, third-party integrations and information copied by others. Erasure updates current records. It cannot recall copies already distributed or guarantee physical removal from SQLite journals or storage.
 
-New [backups](../operations/backup.md) exclude outstanding requests and credentials. Restoring an earlier copy can bring back personal data. Check for completed erasure requests before using a restored site.
+New [backups](../operations/backup.md) exclude outstanding requests, sessions, application passwords and account links. They retain password hashes and personal data. Restoring an earlier copy can bring back personal data. Check for completed erasure requests before using a restored site.

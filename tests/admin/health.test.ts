@@ -15,9 +15,9 @@ import { block,id } from '../../public/blocks/model.ts'
 
 const hash = (text:string)=>createHash('sha256').update(text).digest('hex')
 
-async function setup(t:TestContext) {
+async function setup(t:TestContext,starter?:'blank'|'studio') {
   const dir=mkdtempSync(join(tmpdir(),'plinth-health-'))
-  const server=createCMS(dir)
+  const server=createCMS(dir,{starter})
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
   const db=new DatabaseSync(join(dir,'plinth.sqlite'))
   t.after(async()=>{
@@ -110,6 +110,18 @@ test('reports draft problems and release counts without disclosing content or li
   assert.equal(result.info.uploadBytes,gif.length)
   writeFileSync(join(dir,src),'damaged')
   assert.match((await report()).checks.media.detail,/1 missing or inconsistent/)
+})
+
+test('blank sites can use bundled images but still report missing files and unindexed uploads',async t=>{
+  const {dir,site,version,save,report}=await setup(t,'blank')
+  const home=site.pages[0]
+  home.children.push(block('image',{src:'/images/coast.webp',alt:'Coast'}))
+  const next=await save(site,version)
+  assert.equal((await report()).checks.media.level,'ok')
+  writeFileSync(join(dir,'uploads/unindexed.webp'),'unindexed')
+  home.children.push(block('image',{src:'/images/missing.webp'}),block('image',{src:'/uploads/unindexed.webp'}))
+  await save(site,next)
+  assert.match((await report()).checks.media.detail,/Checked 3 of 3 distinct files\. 2 missing or inconsistent/)
 })
 
 test('checks enabled package URLs and limits file inspection to 200 distinct references',async t=>{

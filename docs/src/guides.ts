@@ -13,6 +13,13 @@ export interface Heading {id:string;text:string;depth:number}
 export interface Article {title:string;description:string;html:string;sections:Heading[]}
 export interface Topic {url:string;title:string;guide:string;group:string;body:string}
 
+export const projects=[
+  {id:'romy-park',name:'Romy Park',label:'Illustrator · Visual builder',focus:'Start here to build a portfolio block by block. Upload the art, design both pages and publish without writing code.'},
+  {id:'morrow',name:'Morrow Bakehouse',label:'Bakery · Native CSS',focus:'Design a responsive shop window and share the same menu across three pages.'},
+  {id:'low-signal',name:'Low Signal',label:'Festival · Tailwind CSS',focus:'Build a poster, a running order and artist profiles with a custom Tailwind theme.'},
+  {id:'tide-table',name:'Tide Table',label:'Journal · Native CSS',focus:'Publish an illustrated journal with custom fields, post templates and dynamic lists.'}
+]
+
 export const sections:Section[]=[
   {
     id:'start',name:'Get started',icon:'compass',
@@ -23,6 +30,14 @@ export const sections:Section[]=[
       ['first-page','Your first page'],
       ['dashboard','Dashboard'],
       ['glossary','Glossary']
+    ]
+  },
+  {
+    id:'tutorials',name:'Site tutorials',icon:'clapperboard',
+    intro:'Follow a narrated build from a blank canvas to a published site.',
+    pages:[
+      ['practice-site','Set up a practice site'],
+      ...projects.map(({id,name}):[string,string]=>[id,name])
     ]
   },
   {

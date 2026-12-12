@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.480
+What would tempt you through the door?
+
+00:00:02.480 --> 00:00:05.710
+In Welcome, add a paragraph below the heading.
+
+00:00:05.710 --> 00:00:10.180
+One sentence will do. Give people a taste of what’s baking.
+
+00:00:10.180 --> 00:00:13.206
+In Style, I’ll give those lines a bit of space. Size 15, line height 155%.
+
+00:00:13.206 --> 00:00:16.100
+Cap the width at 420 pixels to keep it easy to read.
+
+00:00:16.100 --> 00:00:20.080
+A touch larger on tablet (16), and that carries through to mobile.
+
+00:00:20.080 --> 00:00:23.320
+Now, back to Welcome. Let’s add a button.
+
+00:00:23.320 --> 00:00:26.660
+Give it a label, then link it to /bake-list.
+
+00:00:26.660 --> 00:00:30.320
+We’ll make that page next. Leave the arrow on.
+
+00:00:30.320 --> 00:00:33.770
+Try cream lettering (#fff8ed) on a dark red background (#7f281c). Size 13.
+
+00:00:33.770 --> 00:00:37.480
+In Spacing, give the sides a little more room. Use 12, 22, 12, 22.
+
+00:00:37.480 --> 00:00:39.300
+Round the corners. Set radius to 45.
+
+00:00:39.300 --> 00:00:43.780
+Bump up the size (15) and padding (14, 21, 14, 21) on tablet, so it’s easier to tap.
+
+00:00:43.780 --> 00:00:47.954
+On desktop, select Bakery window, the whole grid.
+
+00:00:47.954 --> 00:00:50.880
+Add an image. It gets a column of its own.
+
+00:00:50.880 --> 00:00:53.940
+Choose Replace image and find the loaf.
+
+00:00:53.940 --> 00:00:56.880
+Pick Cover and keep the square crop.
+
+00:00:56.880 --> 00:01:00.100
+Describe the picture for someone who can’t see it.
+
+00:01:00.100 --> 00:01:03.878
+On a phone, the loaf drops below the button.

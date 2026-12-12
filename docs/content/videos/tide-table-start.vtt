@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.080
+Let’s publish an illustrated journal called Tide Table.
+
+00:00:04.080 --> 00:00:07.940
+Download the kit. We’ll be using all five prints.
+
+00:00:07.940 --> 00:00:12.280
+In a fresh working folder, unzip the kit into files.
+
+00:00:12.280 --> 00:00:15.430
+Check you’ve got Node 24 or later.
+
+00:00:15.430 --> 00:00:19.890
+Run the installer with a blank start and native styles.
+
+00:00:19.890 --> 00:00:24.140
+Inside Tide Table, make a folder for the illustrations.
+
+00:00:24.140 --> 00:00:28.350
+Copy the prints across, then check all five names.
+
+00:00:28.350 --> 00:00:32.090
+Start the server on port 4097.
+
+00:00:32.090 --> 00:00:35.650
+Open the editor and click the logo for the dashboard.
+
+00:00:35.650 --> 00:00:39.643
+Our first job is choosing the type and paper.

@@ -1,0 +1,136 @@
+.site { --paper: #fff; --ink: #161714; --display: Inter, sans-serif; }
+
+.site{--body:Georgia;--accent:#b73c1a;--display:Georgia;--paper:#faf6eb;--ink:#102e3e}
+@scope (.site) {
+.node.heading, .node.paragraph, .post-excerpt, .site-title {
+  font-family: Georgia, serif;
+}
+.node.folio {
+  width: 89%;
+  max-width: 1260px;
+  margin-inline: auto !important;
+}
+.node.header {
+  padding-block: clamp(24px, 2.5cqw, 42px);
+  border-bottom: 4px double;
+}
+.node.masthead {width: auto; gap: clamp(10px, 1.1cqw, 18px)}
+.masthead .image {width: clamp(40px, 4.6cqw, 72px)}
+.masthead .site-title {
+  font-size: clamp(35px, 4.8cqw, 76px);
+  font-weight: bold;
+  line-height: 1;
+  letter-spacing: -.065em;
+  white-space: nowrap;
+}
+.masthead .site-tagline {
+  margin-left: 1cqw;
+  padding-left: 2cqw;
+  border-left: 1px solid;
+  width: 15em;
+  font: 500 12px/1.6 Inter, sans-serif;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.nav .nav-root {gap: 3cqw}
+.nav .link, .colophon .link {
+  font: 550 clamp(14px, 1.1cqw, 17px)/1.5 Inter, sans-serif;
+  letter-spacing: -.01em;
+}
+.nav .link:hover {text-decoration: underline; text-underline-offset: 5px}
+.node.plate {
+  grid-template-columns: minmax(0, 41fr) minmax(0, 59fr) !important;
+  gap: clamp(24px, 4cqw, 70px);
+}
+.plate.folio {padding-block: clamp(28px, 3.6cqw, 58px)}
+.plate .standfirst {gap: clamp(14px, 1.45cqw, 26px)}
+.standfirst .rubric {
+  color: var(--accent);
+  font: 650 clamp(11px, .95cqw, 14px)/1.4 Inter, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .15em;
+}
+.standfirst .heading {
+  font-size: clamp(40px, 5.5cqw, 82px);
+  font-weight: 400;
+  letter-spacing: -.055em;
+  line-height: .99;
+  text-wrap: balance;
+}
+.standfirst .post-title a {color: inherit; text-decoration: none}
+.standfirst .post-excerpt, .standfirst > .paragraph:not(.rubric) {
+  font-size: clamp(18px, 1.74cqw, 26px);
+  letter-spacing: -.012em;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+.standfirst .credit {
+  font: 450 clamp(13px, 1cqw, 16px)/1.4 Inter, sans-serif;
+  gap: .45em 1em;
+}
+.credit .paragraph {font: inherit; font-weight: 630}
+.credit .post-date {border-left: 1px solid; padding-left: 1em}
+.standfirst .post-link, .standfirst .return {
+  margin-top: .65em;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--accent);
+  font: 600 clamp(14px, 1.15cqw, 17px)/1.35 Inter, sans-serif;
+  letter-spacing: -.01em;
+}
+.standfirst .post-link a {text-decoration: none}
+.shelf.folio {
+  border-top: 1px solid;
+  gap: 2cqw;
+  padding-block: clamp(22px, 2cqw, 34px) clamp(46px, 6cqw, 86px);
+}
+.lead > .heading, .shelf > .heading, .essay .heading {
+  font-size: clamp(30px, 3.05cqw, 46px);
+  letter-spacing: -.04em;
+  font-style: italic;
+}
+.shelf .plate {gap: 24px}
+.shelf .featured-image {order: -1}
+.shelf .standfirst {gap: 12px}
+.shelf .post-title {font-size: clamp(30px, 3.3cqw, 52px)}
+.shelf .post-excerpt {font-size: clamp(17px, 1.5cqw, 22px)}
+.shelf .post-link {display: none}
+.essay.node.section {
+  margin-inline: auto !important;
+  width: 89%;
+  max-width: 670px;
+  gap: 1.15em;
+  font-size: clamp(19px, 1.58cqw, 23px);
+  padding-block: 1em 3.4em;
+}
+.essay .paragraph {line-height: 1.65; text-wrap: pretty}
+.essay .heading {margin-top: .65em}
+.essay .paragraph:first-child::first-letter {
+  font-size: 2.1em;
+  color: var(--accent);
+  line-height: .9;
+}
+.node.colophon {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 40px max(5.5cqw, (100% - 1260px) / 2);
+}
+.colophon .site-title {font-weight: bold; font-size: 34px; letter-spacing: -.06em}
+@container (max-width: 1170px) {
+  .shelf .plate {grid-template-columns: 1fr !important; gap: 20px}
+}
+@container (max-width: 800px) {
+  .node.plate {
+    grid-template-columns: 1fr !important;
+    gap: 24px;
+  }
+  .plate > .image, .plate > .featured-image {order: -1}
+  .standfirst .heading {font-size: clamp(42px, 8.8cqw, 62px)}
+  .shelf .post-title {font-size: 32px}
+  .shelf.folio {gap: 22px}
+}
+.lead.folio {
+  gap: clamp(20px, 2cqw, 32px);
+  padding-block: clamp(22px, 2cqw, 34px) clamp(28px, 3.6cqw, 58px);
+}
+}

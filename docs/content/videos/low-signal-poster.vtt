@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.380
+How do we keep a poster legible on a phone?
+
+00:00:03.380 --> 00:00:07.300
+In the guide, jump to the layouts and copy Home.
+
+00:00:07.300 --> 00:00:11.140
+Open the site menu in Plinth, then Code editor.
+
+00:00:11.140 --> 00:00:15.440
+We’re replacing the whole page, so start with an empty Home.
+
+00:00:15.440 --> 00:00:19.250
+Check the blocks, then apply. There’s our poster.
+
+00:00:19.250 --> 00:00:23.530
+Select Festival poster. See those two equal columns?
+
+00:00:23.530 --> 00:00:27.970
+Words on the left, artwork on the right. Each is editable.
+
+00:00:27.970 --> 00:00:33.930
+It’s one heading. Double-click, then use Shift + Enter to split the lines.
+
+00:00:33.930 --> 00:00:38.410
+In Style, the letters are almost touching. Size 119, line height 85%.
+
+00:00:38.410 --> 00:00:41.730
+On tablet, we take the size down to 70.
+
+00:00:41.730 --> 00:00:45.710
+On mobile it goes back up to 82. Why?
+
+00:00:45.710 --> 00:00:49.930
+We’ve switched to one column. The title gets the whole width.
+
+00:00:49.930 --> 00:00:54.070
+Back on desktop, select the picture and open Content.
+
+00:00:54.070 --> 00:01:00.221
+Describe the knot and the sun. The festival name is already real text.

@@ -34,7 +34,7 @@ Choose **Manage → Remove account** for a permanent departure. Use deactivation
 
 Reassignment and account retirement happen in the same database transaction. Plinth revokes sessions, application passwords and outstanding account links, removes the sign-in email, password, website, biography and profile image reference, and makes the email available for a new account with a different ID. The changes apply to this site only.
 
-**Removal preserves the editorial record.** The original account ID and display name remain for earlier bylines and revision history. Old releases, comments and editorial notes remain intact. If someone requests anonymization, use [Tools → Personal data](privacy.md) **before removing the account**. After removal, the original email no longer identifies that account for privacy requests. Anonymization preserves content ownership, so reassign entries first if needed.
+**Removal preserves the editorial record.** The original account ID and display name remain for earlier bylines and revision history. Old releases, comments and editorial notes remain intact. If someone requests anonymization, use [Tools → Privacy](privacy.md) **before removing the account**. After removal, the original email no longer identifies that account for privacy requests. Anonymization preserves content ownership, so reassign entries first if needed.
 
 ## Subscriber registration
 
@@ -72,7 +72,7 @@ Replace `owner@example.com` with the account’s email. Recovery only updates an
 
 ## Application passwords
 
-Under **My profile → New application password**, name the client and enter your current sign-in password. Save the generated value when it appears. Send it to the REST API in the `Authorization` header as `Bearer <application password>`. Each credential has the account’s content permissions. It cannot manage people or other credentials. An administrator can also enable [XML-RPC publishing](../wordpress/xmlrpc.md) for desktop clients. Choose **Revoke** to disconnect one client from both interfaces.
+Under **My profile → New application password**, name the client and enter your current sign-in password. Save the generated value when it appears. Send it to the REST API in the `Authorization` header as `Bearer <application password>`. The client inherits the account’s API permissions. An administrator’s application password can [invite, change access for or remove non-administrators](../developers/community-api.md#manage-accounts). Use an account with only the permissions the client needs. Manage passwords and sessions in People. An administrator can also enable [XML-RPC publishing](../wordpress/xmlrpc.md) for desktop clients. Choose **Revoke** to disconnect one client from both interfaces.
 
 ## Enforcement
 

@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.860
+Let’s turn a gig poster into a festival website.
+
+00:00:03.860 --> 00:00:07.130
+Grab the project for the artwork and the theme.
+
+00:00:07.130 --> 00:00:11.820
+In your projects folder, unzip it into a directory called files.
+
+00:00:11.820 --> 00:00:14.880
+Check you’ve got Node 24 or newer.
+
+00:00:14.880 --> 00:00:19.760
+Paste the install command. Take a look at those last few options.
+
+00:00:19.760 --> 00:00:23.430
+A blank page, and Tailwind ready to go.
+
+00:00:23.430 --> 00:00:27.290
+Step into Low Signal and make an uploads folder.
+
+00:00:27.290 --> 00:00:31.730
+Copy in the six artist prints and the knot for our poster.
+
+00:00:31.730 --> 00:00:35.300
+Replace the starter stylesheet with the one in the kit.
+
+00:00:35.300 --> 00:00:40.620
+Build the theme. Tailwind turns our utilities into ordinary styles.
+
+00:00:40.620 --> 00:00:44.120
+There’s the compiled file, with a capital T.
+
+00:00:44.120 --> 00:00:47.840
+I’ll start Plinth on port 4096.
+
+00:00:47.840 --> 00:00:52.869
+Open the editor. A dark canvas means the theme’s working.

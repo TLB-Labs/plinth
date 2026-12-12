@@ -3,8 +3,9 @@ import {basename, dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {Marked} from 'marked'
 import {build,stop} from 'esbuild'
-import {guides,type Guide,type Article,type Topic,type Heading} from './guides.ts'
+import {guides,projects,type Guide,type Article,type Topic,type Heading} from './guides.ts'
 import {escape, icon, page, home} from './templates.ts'
+import {copyProjects,lesson,projectLayouts} from './projects.ts'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const output=join(root,'site')
@@ -16,6 +17,7 @@ try {
 } finally {await stop()}
 for(const name of ['site.css','plinth.svg']) copyFileSync(join(root,'src',name),join(assets,name))
 cpSync(join(root,'content/images'),join(assets,'images'),{recursive:true})
+copyProjects(assets)
 const font=join(root,'node_modules/@fontsource-variable/inter')
 copyFileSync(join(font,'files/inter-latin-wght-normal.woff2'),join(assets,'inter.woff2'))
 copyFileSync(join(root,'LICENSE'),join(assets,'plinth-license.txt'))
@@ -36,18 +38,27 @@ function article(path:string,guide:Guide):Article {
   const heading=source.match(/^# (.+)\n/)
   if(!heading) throw Error('Expected a title in '+path)
   const title=heading[1]
+  const project=projects.find(p=>p.id===guide.id)
   const sections:Heading[]=[]
   const used=new Set<string>()
   const markdown=new Marked({
     gfm:true,
     walkTokens(token) {
       if(token.type!=='link' || /^(https?:|mailto:|#)/.test(token.href)) return
+      if(/^\.\.\/videos\/[a-z-]+\.mp4$/.test(token.href)) return
       const [file,fragment]=token.href.split('#')
       const target=paths.get(resolve(dirname(path),file))
       if(!target) throw Error('Unknown guide in '+basename(path)+': '+token.href)
       token.href=target.id+'.html'+(fragment?'#'+fragment:'')
     },
     renderer:{
+      paragraph({tokens}) {
+        const [link]=tokens
+        if(tokens.length===1 && link.type==='link' && link.href.startsWith('../videos/')) {
+          return lesson(basename(link.href,'.mp4'),link.text)
+        }
+        return false
+      },
       heading({tokens,depth}) {
         const label=this.parser.parseInline(tokens)
         const text=plain(label)
@@ -64,8 +75,16 @@ function article(path:string,guide:Guide):Article {
       }
     }
   })
-  const html=markdown.parse(source.slice(heading[0].length),{async:false})
+  let html=markdown.parse(source.slice(heading[0].length),{async:false})
     .replaceAll('<table>','<div class="table-wrap" tabindex="0"><table>').replaceAll('</table>','</table></div>')
+  if(project) {
+    const manual=project.id==='romy-park'
+    html=html.replace('</p>',`</p><div class="project-links">
+      <a href="assets/previews/${project.id}/index.html">${icon('panels-top-left')} View site</a>
+      <a href="assets/${project.id}.zip" download>${icon('download')} Download ${manual?'artwork':'project'}</a>
+      ${manual?'':`<a href="#copy-the-layouts">${icon('copy')} Copy layouts</a>`}</div>`)
+    if(!manual) html+=projectLayouts(project.id)
+  }
   const parts=html.split(/<h[2-6] id="[^"]+">.*?<\/h[2-6]>/)
   for(const [i,part] of parts.entries()) {
     const section=sections[i-1]

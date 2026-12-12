@@ -1,0 +1,84 @@
+# Set up a practice site
+
+Use a fresh copy of Plinth to follow a complete build or open a finished project. You can keep a working site running in a separate folder while you practise.
+
+## Choose a project
+
+**New to the visual builder?** Start with [Romy Park](romy-park.md). Choose **Blank** and **Native CSS** in a fresh [Plinth installation](../start/quickstart.md). Open the builder and follow the portfolio guide from there. Its download contains just the artwork and licence. You’ll upload the pictures in Media and build both pages on screen.
+
+| Project | What you will make | What you will learn |
+| --- | --- | --- |
+| [Romy Park](romy-park.md) | An illustrator’s portfolio | Build every section in the visual editor, arrange a gallery and link pages without code. |
+| [Morrow Bakehouse](morrow.md) | A bakery with a menu and a visitor guide | Style a two-column opening, work with photos and share a header and footer. |
+| [Low Signal](low-signal.md) | A festival with a programme and six artist profiles | Compile a Tailwind theme, change utility classes and link times to performers. |
+| [Tide Table](tide-table.md) | An illustrated journal with three stories | Turn an entry into a reusable design and make the latest story lead automatically. |
+
+Each tutorial includes a working site preview, a download and short narrated chapters. Watch full screen to see the inspector. In **Transcript**, choose a timestamp to replay a step. The captions are also visible when the sound is off.
+
+The rest of this guide covers the three projects that use prepared layouts. You can build along with the recordings or import a complete draft in a separate practice site.
+
+## Create a project
+
+Use Node.js 24 or newer with npm. Start in a folder where you keep projects. Run just **one** of these commands for the site you want to build. Use an empty project directory and leave npm’s optional dependencies enabled.
+
+### Morrow Bakehouse
+
+[Create a blank site](../videos/practice-create.mp4)
+
+```sh
+npx --yes https://github.com/TLB-Labs/plinth/releases/latest/download/create-plinth-cms.tgz morrow --starter blank --css native --name "Morrow Bakehouse" --yes
+cd morrow
+```
+
+### Low Signal
+
+```sh
+npx --yes https://github.com/TLB-Labs/plinth/releases/latest/download/create-plinth-cms.tgz low-signal --starter blank --css tailwind --name "Low Signal" --yes
+cd low-signal
+```
+
+### Tide Table
+
+```sh
+npx --yes https://github.com/TLB-Labs/plinth/releases/latest/download/create-plinth-cms.tgz tide-table --starter blank --css native --name "Tide Table" --yes
+cd tide-table
+```
+
+The installer downloads the matching CMS from GitHub. You should see `package.json`, `plugins` and `themes` in your project. The two native CSS projects need no theme build. See [Install Plinth](../start/quickstart.md) for interactive installation.
+
+## Add the project files
+
+1. Choose **Download project** at the top of your tutorial. Unzip the file separately. The ZIP contains a finished `site.json`, the original `uploads` folder and a licence. The Low Signal kit also has a Tailwind source file.
+2. If you started the editor to look around, press **Ctrl + C** in its terminal. In your new project, create a folder called `data` if necessary. Put the kit’s `uploads` folder inside it. If Plinth already made an empty `data/uploads` folder, copy the files into that folder. Keep their original names. For example, the bakery loaf should be at `data/uploads/morrow-loaf.webp`.
+3. **For Low Signal only**, copy the supplied `themes/tailwind/theme.css` over the default stylesheet at that path in the new project. Run `npm run build:css` from the project folder. You should now have `themes/Tailwind.css`.
+
+Plinth indexes the files at startup. Uploading them one by one in the dashboard gives them different URLs, so the supplied layouts would lose their pictures. Use these steps only with the practice files in a fresh project. Every upload has a public URL.
+
+## Start the editor
+
+Run `npm run dev` to use the default [editor on port 4090](http://127.0.0.1:4090/admin). If that port is in use, choose a free one. The recordings use the following command on macOS. On Windows PowerShell, set `$env:PORT = "4095"` and run `npm run dev`.
+
+```sh
+PORT=4095 npm run dev
+```
+
+Leave the terminal running. Open the editor address printed there. The recordings use [4095](http://127.0.0.1:4095/admin) for Morrow, [4096](http://127.0.0.1:4096/admin) for Low Signal and [4097](http://127.0.0.1:4097/admin) for Tide Table. Keep each project in its own folder with its own data. Open **Media** from the dashboard. Expect three images for the bakery, seven for the festival or five for the journal.
+
+> Anyone who can reach this unconfigured editor can administer the site. Keep it local. [Create an owner](../start/quickstart.md#create-an-owner) before you share access or configure a public address.
+
+## Build along with the videos
+
+Leave Home blank and keep `site.json` aside. Open the tutorial in a second tab. **Copy layouts** takes you to the editable building blocks for this project. Expand an item, choose **Copy layout** and follow the instructions for the matching page. Copy the full array if your browser only selects the code. The [code editor](../editor/code-editor.md) replaces the current layout. Only paste into the new practice entry named in the lesson.
+
+The videos use the supplied layouts to save time entering the repeated sections. You’ll edit the individual blocks on the canvas. Each project has its own sequence, so start at the first design step for [Morrow](morrow.md), [Low Signal](low-signal.md) or [Tide Table](tide-table.md).
+
+## Open the finished version
+
+Use this route to inspect the result before you build or to compare your version in a separate practice project.
+
+1. Install the project and add the files as described above. Use a fresh project for this copy. **Replace draft** overwrites all its draft pages and settings.
+2. In **Dashboard → Tools**, find the content import. Choose the extracted `site.json` and select **Replace draft**. Preview the file. Expect three entries for Morrow, four for Low Signal or five for Tide Table. If you see skipped entries, check you chose the right mode.
+3. Read the summary, confirm the replacement and apply it. Return to the builder. Check the headings, navigation and images on Home. If pictures are missing, check the filenames, folder depth and that you restarted after copying.
+4. Choose **Publish → Publish site**. Follow the live link and try each page. Publishing here only serves the site at your configured address. The handbook preview is an independent static copy.
+
+Use **Ctrl + C** to stop the server. Restart from the same project folder to keep working. For a real site, read [hosting and storage](../operations/hosting.md) and [back up the database and media](../operations/backup.md). A project ZIP contains no account, password, publishing history or database.

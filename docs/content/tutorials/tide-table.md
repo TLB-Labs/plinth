@@ -1,0 +1,210 @@
+# Build Tide Table, an illustrated field journal
+
+Publish three dispatches from a fictional island. Give the newest story the front page, then let Plinth move it into the back issues when you publish the next one.
+
+Follow [Set up a practice site](practice-site.md) first. For the full build, start with **Blank** and native CSS. Copy the kit’s `uploads` folder into the new site’s `data` directory before starting Plinth. You should have five files in `data/uploads/`. Leave `site.json` aside. If you imported the finished journal, go straight to [Check the first edition](#check-the-first-edition).
+
+## Start the journal
+
+[Install the journal and add the prints](../videos/tide-table-start.mp4)
+
+In a fresh working folder, download the project above. Extract `tide-table.zip` into `files` and create a blank native CSS site alongside it. These commands match the recording on macOS. Skip the first line if you already unzipped the kit.
+
+```sh
+unzip -q tide-table.zip -d files
+node --version
+npx --yes https://github.com/TLB-Labs/plinth/releases/latest/download/create-plinth-cms.tgz tide-table --starter blank --css native --name "Tide Table" --yes
+cd tide-table
+mkdir -p data/uploads
+cp ../files/uploads/*.webp data/uploads/
+ls data/uploads
+PORT=4097 npm run dev
+```
+
+Open [the local builder](http://127.0.0.1:4097/admin). Click the Plinth logo at the top left to reach the dashboard. If you’re using the [finished project](practice-site.md#open-the-finished-version), import `site.json` here, then skip to [Check the first edition](#check-the-first-edition).
+
+## Set the type and paper
+
+[Choose type, paper and ink](../videos/tide-table-paper.mp4)
+
+1. In the dashboard, open **Settings → General**. Set **Site name** to `Tide Table` and **Tagline** to `An island field journal`. Keep `en-GB` and `UTC`. For **Date format**, choose the example with the month written out and no weekday. Choose **Save changes**.
+2. In **Appearance**, keep **Forma**. Under **Global styles**, set **Heading font** and **Body font** to **Georgia**. Set **Background** to `#faf6eb`, **Text** to `#102e3e` and **Accent** to `#b73c1a`.
+3. Copy **Additional CSS** from **Copy the layouts** into the **Additional CSS** box. Wait for the check to finish and choose **Save changes**. These rules give the masthead its double line and each story its coloured initial.
+4. Open **Media**. Check for a wave mark, a cove, two birds, seaweed and shells. The layouts use the supplied filenames.
+
+Site Health can flag the repeated wave mark for review. It sits beside the journal name and adds no information, so the alternative text is intentionally empty. The story illustrations need their own descriptions.
+
+Leave **Home** empty for now. Plinth copies its header and footer into new entries. You’ll share those parts once the stories are in place.
+
+## Write the first field note
+
+[Add the shell print, excerpt and byline](../videos/tide-table-first.mp4)
+
+Start with **Posts → New post**. On **General**, enter `A fan in the sand`. Let Plinth generate the URL slug and keep **Default layout**. Enter the excerpt below. Choose **Set featured image**, select the shell print and fill in **Image description**.
+
+| Post | Excerpt |
+| --- | --- |
+| A fan in the sand | My father could draw a scallop in five strokes. I took a whole afternoon over one edge. |
+| The floating forest | For three mornings I drew the same clump of bladderwrack. On the fourth, the tide came in. |
+| A whistle on the rocks | Two oystercatchers, one narrow ledge and a small mystery about who gets the dry spot. |
+
+| Image | Image description |
+| --- | --- |
+| `tide-table-shells.webp` | An orange scallop shell, two blue mussel shells and a fine strand of red weed on pale sand. |
+| `tide-table-wrack.webp` | Forked golden fronds of bladderwrack floating over dark stones in clear green water. |
+| `tide-table-oystercatchers.webp` | Two oystercatchers on a ledge above breaking waves. One has its bill tucked into its feathers. |
+
+Under **Publishing**, set **Status** to **Ready for publication**, **Visibility** to **Public** and **Discussion** to **Close comments**. Enter the **Publish date** at 09:00 UTC. Leave the post unpinned. Use the same account as **Author** throughout.
+
+Under **Details → Custom fields**, choose **Add a field** twice. Enter `note` and `byline` on the left and the matching values on the right. Include “By” in the value. The writers are fictional, so the public byline is separate from the account that owns the post.
+
+| Post | Publish date | `note` | `byline` |
+| --- | --- | --- | --- |
+| A fan in the sand | 4 June 2026 | `No. 01   /   Shells` | `By Mara Bell` |
+| The floating forest | 11 June 2026 | `No. 02   /   Seaweeds` | `By Kit Orr` |
+| A whistle on the rocks | 18 June 2026 | `No. 03   /   Shorebirds` | `By Mara Bell` |
+
+![Post settings for the third note with the public note and byline fields filled in](../images/tide-table-entry-details.jpg)
+
+Choose **Save** to open the builder. To add the story, use the following steps each time this guide asks you to apply a layout.
+
+1. Under **Copy the layouts**, find **A fan in the sand** and choose **Copy layout**.
+2. In the builder, open the site menu beside the Plinth logo and choose [Code editor](../editor/code-editor.md). Select everything in **Block JSON** and paste the copied array. This replaces the starter blocks on this new entry.
+3. Choose **Check blocks**, then **Apply changes**. Wait for **Saved**. The canvas shows the essay and its subheading. You’ll add the title, image and byline once for all three stories.
+
+## Add the seaweed and bird stories
+
+[Complete the set of three field notes](../videos/tide-table-stories.mp4)
+
+Use the Plinth logo to return to the dashboard. Repeat **Posts → New post** for **The floating forest**, then **A whistle on the rocks**. Use the matching rows in the tables above for each post’s excerpt, print, description, date and fields. After saving, apply the layout with that post’s title. In **Posts** the bird story should be the most recent of the three.
+
+## Introduce the writers
+
+[Build About and edit the story on the canvas](../videos/tide-table-about.mp4)
+
+Choose **Pages → New page**. Set **Title** to `About` and **URL slug** to `about`. Keep **Parent page** at **None**. Under **Publishing**, choose **Ready for publication**, **Public** and **Close comments**. Under **SEO → SEO description**, enter “Meet Mara Bell and Kit Orr, the two notebook keepers behind Tide Table.” Save and apply the **About** layout.
+
+The cove print should appear beside “One bay, two notebooks” on desktop. Double-click the opening paragraph to try an edit, press Escape and use **Undo** to restore the original.
+
+## Give every post the same opening
+
+[Make a single template for the three essays](../videos/tide-table-template.mp4)
+
+1. Open **Site templates → New template** on the dashboard. Set **Use for** to **Posts**, enter `Field note` in **Template name** and choose **Open editor**.
+2. In **Layers**, select **Entry content**. Open **Layer actions** beside its name in the inspector and choose **Unlock block**. The new design moves this block down one place, so it needs to be unlocked for this edit.
+
+![The Posts template showing the shell essay and the Unlock block command for Entry content](../images/tide-table-unlock.jpg)
+
+3. Apply the **Field note** layout. Check that **Layers** shows **Story opening**, **Entry content** and **More from the shore**, in that order. Select **Entry content** again and choose **Layer actions → Lock block**.
+4. In **Preview with**, switch from **A fan in the sand** to **The floating forest**. Look for Kit Orr’s byline, the seaweed print and the opening sentence about a pool shaped like a boot.
+
+The [Posts template](../design/templates.md#individual-pages-and-posts) supplies the opening and a list of other stories. Its single **Entry content** block displays the selected post’s own paragraphs. You’ll style the list shortly.
+
+## Assemble Home and share the masthead
+
+[Arrange the front page and share the header and footer](../videos/tide-table-masthead.mp4)
+
+In the dashboard, open **Pages → Quick edit** for **Home**. Under **SEO → SEO description**, enter “An illustrated field journal from the shores of Inish Bay. Read the latest observations from Mara Bell and Kit Orr.” Save, open **Home** and apply the **Home** layout. Look for the H1 “Latest field note” and two lists of linked titles. The first has one result. The second skips that result, so the lead can’t appear twice.
+
+1. Select **Header** in **Layers**. Choose **Share header site-wide**, review the other layouts and confirm **Share header**.
+2. Select **Footer** and repeat with **Share footer site-wide** and **Share footer**. Both parts now appear on About and around each story.
+3. Expand **Header → Journal navigation**. Check the three links. **Latest** leads to `/`, **Earlier notes** jumps to `/#earlier` and **About** opens `/about`.
+
+You can now change the [shared header](../design/patterns.md#share-headers-and-footers) in one place. Keep the linked blocks in position if you return to the code editor.
+
+In Plinth 0.1.1 the confirmation counts five other layouts here, including the post template. The original recording uses 0.1.0, which counts only the four other entries in its message. On that version, share both parts before creating the query card so the card stays free of the site header and footer.
+
+## Design one card for all the lists
+
+[Build an illustrated query card](../videos/tide-table-card.mp4)
+
+In **Site templates → New template**, choose **Query card** for **Use for**. Name it `Field note card`, choose **Open editor** and apply the **Field note card** layout.
+
+Select **Post title** and check **Content → Entry → Link to entry**. Check the same setting on **Featured image**. On **Entry link**, **Destination** should be **This entry**. Those links follow the current result, even when a new story takes the lead.
+
+Choose two different posts in **Preview with**. The title, picture, excerpt and date change together. The label and byline come from the [custom fields](../design/bindings.md) you filled in earlier.
+
+## Connect the three lists
+
+[Connect the lead, archive and related stories](../videos/tide-table-connect.mp4)
+
+Open **Home** and expand **Latest note**. Select **Lead story** and open **Content**. Under **Result design → Layout**, choose **Field note card**. Repeat for **Earlier notes → Earlier field notes**, then open the **Field note** template and do the same for **More from the shore → Related notes**.
+
+Each new card design has its own ID. Choosing the layout here connects your lists to the card you just made. Keep **Content type** at **Posts** and **Order** at **Newest first** for all three. Check the following values in **Query**, **Result design** and **Pagination**.
+
+| Post list | Limit | Columns | Skip | Skip current entry |
+| --- | --- | --- | --- | --- |
+| Lead story | 1 | 1 | 0 | Off |
+| Earlier field notes | 12 | 2 | 1 | Off |
+| Related notes | 2 | 2 | 0 | On |
+
+![The Lead story post list showing the newest post, a limit of one and Field note card selected under Result design](../images/tide-table-lead.jpg)
+
+On **Earlier field notes**, **Navigation** is **Load more** with **Per page** set to `4`. The button appears once there are more than four earlier stories. Leave the other lists on **No pagination**.
+
+For one final check, open **Field note**, preview **The floating forest** and select **Story opening → Introduction → Note label**. Under **Content → Dynamic content**, **Text source** should be `note`. If you see the fallback “Field note”, check the spelling of the post’s field name.
+
+![The Field note template previewing The floating forest with its note field selected and Entry content locked](../images/tide-table-note-label.jpg)
+
+## Check the first edition
+
+[Preview and publish the first edition](../videos/tide-table-live.mp4)
+
+1. Open **Home → Preview**. At desktop width the birds should face the headline. Switch to **Tablet** and **Mobile**. The picture moves above the headline and the two earlier notes stack on a phone.
+2. Choose **Exit preview → Publish**. Expect **5 entries ready**. If one is missing, check its **Publishing** tab for a draft or review status. Choose **Publish site** to include the design and all ready entries.
+3. On the live site, follow **Read field note**. Under **More from the shore**, the bird story should be absent. Open **The floating forest** and check that the birds return as a suggestion. Follow **Back to top**, open **About** and use **Read the journal** to return home.
+4. On a phone or in Mobile preview, open **Menu → Earlier notes**. Follow the shell story, then **Back to top**.
+
+![Mobile preview of Tide Table with the bird print above the title, byline, date and reading link](../images/tide-table-preview.jpg)
+
+## Edit the next edition
+
+[Change one excerpt in two places](../videos/tide-table-edit.mp4)
+
+The preview and the download show the first edition. These last exercises take your own practice site one edition further.
+
+In **Posts**, choose **Quick edit** beside **The floating forest**. Replace the excerpt with “A pool shaped like a boot and a forest that stands up when the tide comes in.” Save. Open the post and choose **Preview**. Follow **Latest** and scroll to **Earlier notes**. Both the post and its card should use the same excerpt. Follow the title back to the story, exit preview and choose **Publish → Publish post** to update both views on the live site.
+
+## Prepare a fourth story
+
+[Duplicate and date the weather story for review](../videos/tide-table-weather.mp4)
+
+In **Posts**, open **More actions** for **A fan in the sand** and choose **Duplicate as draft**. Use **Quick edit** on the copy. Leave the original alone.
+
+| Field | Value |
+| --- | --- |
+| Title | The vanishing light |
+| URL slug | `the-vanishing-light` |
+| Excerpt | By seven the lighthouse had gone. I could still see its reflection. |
+| Featured image | Choose **Replace** and pick the cove from About. |
+| Image description | A red boat pulled up beside the cottages and a winding path to the lighthouse above Inish Bay. |
+| Publish date | 25 June 2026 at 09:00 UTC |
+| Status | In review |
+| Details → note | No. 04 / Weather |
+| Details → byline | By Kit Orr |
+
+Save and open **The vanishing light**. The copied shell essay is still in the body. Keep the header, footer and **Field journal** section.
+
+## Write and review the copy
+
+[Edit the essay and ask a question about a passage](../videos/tide-table-review.mp4)
+
+1. Expand **Field journal** and choose **Select multiple layers**. Leave the first paragraph alone. Select the five other paragraphs and one heading. Check that **6 selected** appears before clicking **Delete layers**.
+2. Double-click the remaining paragraph. Select the text and type the two paragraphs below. Press **Enter** between them and **Escape** at the end. Wait for **Saved**.
+
+> At seven the fog took the lighthouse. For half a minute its reflection stayed in the water, trembling beside the red boat.
+>
+> I drew the boat. By the time I had finished the rope, the lighthouse was back and the boat had gone.
+
+3. Double-click the opening words and select the first paragraph’s text. Use **Command + Option + M** on Mac or **Ctrl + Alt + M** elsewhere to open [Editorial notes](../publishing/collaboration.md#page-and-block-notes). Under **Attach to**, check for **Selected text** with the quote.
+4. Type “Is the red boat clear enough in the print?” and choose **Add note**. The question is private to editors. The public site still has three stories.
+
+## Publish the next edition
+
+[Resolve the note and publish a new lead story](../videos/tide-table-next.mp4)
+
+Check the picture in the preview and resolve the note once you’re happy with it. In **Pages**, choose the settings beside **The vanishing light**. Under **Publishing**, set **Status** to **Ready for publication** once approved and save. Choose **Publish → Publish post**. Open the live story and follow **Latest**. The cove should lead and the oystercatchers should have moved into **Earlier notes**.
+
+## Copy the layouts
+
+Expand a layout and copy its entire contents. Use each layout only on its matching new entry. Home includes the shared header and footer.

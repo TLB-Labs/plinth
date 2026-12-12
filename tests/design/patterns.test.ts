@@ -8,6 +8,7 @@ import { validBlock } from '../../public/blocks/blocks.ts'
 import { starter, block, copy } from '../../public/blocks/model.ts'
 import { walkBlocks } from '../../public/site/content.ts'
 import { renderPage } from '../../public/site/render.ts'
+import { newLayout } from '../../public/design/layouts.ts'
 import { applyTemplate, detachUnmatched, patternCopy, removePattern, savePattern, sharePart,
   syncPatterns, templateSelect, validatePatterns } from '../../public/design/patterns.ts'
 
@@ -115,6 +116,23 @@ test('site-wide header and footer changes preserve other content, fill missing p
   assert.deepEqual(page.children.slice(1,-1),oldPage.children.slice(1,-1))
   assert.deepEqual(trash,oldTrash)
   uniqueIds(site)
+})
+
+test('site-wide parts update full layouts and leave query cards untouched',()=>{
+  const site=starter(),[home,page]=site.pages
+  page.slug='query-card'
+  const card=newLayout(site,'query-card','Story card')
+  const layout=newLayout(site,'single-post','Story')
+  site.templates=[card,layout]
+  const before=structuredClone(card)
+  for(const root of [home.children[0],home.children.at(-1)!]) {
+    const updated:string[]=[]
+    const pattern=sharePart(site,home,root,tree=>updated.push(tree.id))
+    assert.ok(pattern)
+    assert.deepEqual(updated,[...site.pages.slice(1),layout].map(item=>item.id))
+    assert.ok(layout.children.some(b=>b.syncId===pattern.id))
+    assert.deepEqual(card,before)
+  }
 })
 
 test('deleting a synced definition preserves all visible content and detaches its template copies',()=>{

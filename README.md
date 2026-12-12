@@ -62,6 +62,8 @@ The editor and public site use native CSS. Add your own stylesheet in `themes/` 
 
 ## Documentation site
 
+[Build four complete sites](https://tlb-labs.github.io/plinth/#workshops) with narrated videos, transcripts and downloadable assets. Start with [Romy Park](https://tlb-labs.github.io/plinth/romy-park.html) to make a portfolio entirely in the visual builder. Three workshops use editable layouts. [Morrow Bakehouse](https://tlb-labs.github.io/plinth/morrow.html) introduces responsive design, [Low Signal](https://tlb-labs.github.io/plinth/low-signal.html) uses Tailwind, and [Tide Table](https://tlb-labs.github.io/plinth/tide-table.html) connects posts to reusable templates and query cards.
+
 [Read Plinth Docs](https://tlb-labs.github.io/plinth/) or [download the static site](https://github.com/TLB-Labs/plinth/releases/latest/download/plinth-docs.zip). To build and preview all guides, run the following commands from the repository root.
 
 ```sh

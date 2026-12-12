@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.840
+Let’s pick out the colours for our bakery.
+
+00:00:02.840 --> 00:00:05.656
+First, grab the project from the guide.
+
+00:00:05.656 --> 00:00:09.460
+Unzip it next to morrow and call the folder files.
+
+00:00:09.460 --> 00:00:12.820
+Now, stop the server with Ctrl + C.
+
+00:00:12.820 --> 00:00:15.420
+In morrow, make a folder for uploads,
+
+00:00:15.420 --> 00:00:19.340
+and copy the photos across, keeping their names intact.
+
+00:00:19.340 --> 00:00:22.660
+There’s the bench, the buns, and the loaf.
+
+00:00:22.660 --> 00:00:25.440
+Restart Plinth so it can find them.
+
+00:00:25.440 --> 00:00:27.780
+Click the logo, then Media.
+
+00:00:27.780 --> 00:00:29.180
+There they are.
+
+00:00:29.180 --> 00:00:32.752
+In Appearance, scroll down to Global styles.
+
+00:00:32.752 --> 00:00:34.600
+I like Georgia for the sign,
+
+00:00:34.600 --> 00:00:36.900
+and Inter for the smaller print.
+
+00:00:36.900 --> 00:00:39.124
+Try a warm cream for the paper, #fff8ed,
+
+00:00:39.124 --> 00:00:42.500
+with a deep red for both the text and the accent, #7f281c.
+
+00:00:42.500 --> 00:00:45.484
+Happy with that? Save your changes.
+
+00:00:45.484 --> 00:00:49.402
+Open the builder, and there’s our cream canvas.

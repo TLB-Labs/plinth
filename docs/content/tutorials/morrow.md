@@ -1,0 +1,109 @@
+# Build Morrow Bakehouse
+
+Design a neighbourhood bakery with a shop window, a bake list and a visitor guide. Learn how to change one header across three pages and keep a two-column layout readable on a phone.
+
+## Create a blank site
+
+[Create a blank site](../videos/practice-create.mp4)
+
+Use [Set up a practice site](practice-site.md#morrow-bakehouse) to create the project. This tutorial uses the blank starter and native CSS. The bakery, address and contact details are fictional.
+
+```sh
+npx --yes https://github.com/TLB-Labs/plinth/releases/latest/download/create-plinth-cms.tgz morrow --starter blank --css native --name "Morrow Bakehouse" --yes
+cd morrow
+PORT=4095 npm run dev
+```
+
+Open [the local builder](http://127.0.0.1:4095/admin). Look for **Morrow Bakehouse** in the toolbar and **Start designing Home** on an empty canvas. The project is unpublished.
+
+## Bring in the photographs
+
+[Add the photographs and choose your colours](../videos/morrow-photos.mp4)
+
+Download the project at the top of this page. Unzip the kit into a separate folder beside `morrow` called `files`. Stop the server using **Ctrl + C**. In your project make sure the three files inside `files/uploads` end up directly inside `data/uploads`. The macOS terminal commands below assume the two folders sit side by side.
+
+```sh
+mkdir -p data/uploads
+cp ../files/uploads/*.webp data/uploads/
+ls data/uploads
+PORT=4095 npm run dev
+```
+
+You should see a loaf, cardamom knots and a baker at the bench in **Media**. Keep the names intact so the layouts can find them. Leave `site.json` aside to follow the build. To start with the finished site, follow [Open the finished version](practice-site.md#open-the-finished-version).
+
+## Set the colours and type
+
+In **Appearance**, keep the Forma theme. In **Global styles**, set the heading font to Georgia and the body to Inter. Use `#fff8ed` for Background and `#7f281c` for both Text and Accent. Choose **Save changes** and return to the builder.
+
+## Build the shop window
+
+[Build and size the shop-window heading](../videos/morrow-frame.mp4)
+
+We’ll use a starter frame for the parts you’ll reuse, then build the missing section in the visual editor. Have this guide and the builder open side by side.
+
+1. Jump to [Copy the layouts](#copy-the-layouts) below. Expand **Home frame** and choose **Copy layout**. If your browser selects the text instead, use **⌘ + C** or **Ctrl + C**.
+2. Back in the builder, make sure you’re on the empty **Home** page. Open **Morrow Bakehouse → Code editor**. Select the entire **Block JSON** field, including the two brackets, and paste the layout. This replaces all the blocks on this page.
+3. Choose **Check blocks**. When you see **Blocks checked. No changes saved.**, choose **Apply changes**. Wait for **Saved**. If the check fails, copy the full array again. Keep `site.json` for the separate whole-site import.
+4. In **Layers**, expand **Bakery window** and select **Welcome**. The pink area is a [two-column grid](../editor/grid.md). Welcome is a stack in the left column. Its first child is a small label. Choose **Insert → Heading** to add a second child.
+5. In the inspector, open **Content**. Replace **New heading** with the following two lines in one field. Under **Structure**, set **Heading level** to **H1**.
+
+```text
+Bread worth
+rising for.
+```
+
+![The shop window with the two-line H1 selected in Welcome and the desktop typography settings open](../images/morrow-heading.jpg)
+
+In **Style → Typography**, set **Size** to `69`, **Line height** to `98` percent, **Tracking** to `-2.5` and **Weight** to **Regular**. The heading inherits Georgia from the global styles. Switch to **Mobile** and set **Size** to `52` and **Tracking** to `-1.6`. Return to **Desktop**. You should see `69` again. See [Responsive design](../editor/responsive.md) for how values carry between sizes.
+
+## Add the invitation and the loaf
+
+[Add the text, button and loaf](../videos/morrow-invite.mp4)
+
+Select **Welcome** again before inserting each text block. The new block goes at the bottom of the selected stack.
+
+1. Choose **Insert → Paragraph**. In **Content**, enter “Sourdough, cardamom knots and a pot of coffee on the corner of Mill Lane.” In **Style**, set **Size** to `15`, **Line height** to `155` percent and **Max width** to `420`. On **Tablet**, change **Size** to `16`. Return to Desktop.
+2. Choose **Welcome → Insert → Button**. In **Content**, enter “See the bake list”. Set **Destination** to `/bake-list` and leave **Show arrow** on. We’ll create this page next.
+3. In **Style**, set **Text color** to `#fff8ed` and **Background** to `#7f281c`. Open **Spacing** and **Border & shadow**. Keep the padding sides unlinked. Enter the padding in top, right, bottom, left order.
+
+| View | Size | Padding | Radius |
+| --- | --- | --- | --- |
+| Desktop | 13 | 12, 22, 12, 22 | 45 |
+| Tablet | 15 | 14, 21, 14, 21 | Inherit |
+
+4. Back on **Desktop**, select **Bakery window** itself, one level above Welcome. Choose **Insert → Image**. In the inspector choose **Replace image** and select **morrow loaf**. Use **Fit → Cover** and the square **1:1** aspect ratio.
+5. Set **Alternative text** to “A scored sourdough loaf and a thick slice on a blue striped cloth.” On Mobile the picture should sit below the button. If it’s underneath the button on desktop too, check that the image and Welcome are siblings inside Bakery window. Use **Layers** to move the image out one level.
+
+![The phone layout with the loaf below Welcome, selected as the second child of Bakery window](../images/morrow-mobile.jpg)
+
+## Make the bake list and visitor guide
+
+[Create the bake list and visitor guide](../videos/morrow-pages.mp4)
+
+Open **Pages → New page** on Desktop. Add the following pages one at a time. The slug is the part after the initial slash in each link. Keep **Parent page** at **None** and **Template** at **Default layout**.
+
+| Title | URL slug | SEO description |
+| --- | --- | --- |
+| Bake list | `bake-list` | See today’s loaves, buns, prices and baking times at Morrow Bakehouse. |
+| Visit us | `visit` | Find Morrow Bakehouse on Mill Lane and check opening hours, access and large orders. |
+
+1. In **Publishing** choose **Ready for publication**, keep **Visibility** at **Public** and leave the publish date empty. Under **SEO**, paste the matching **SEO description**. Choose **Save**.
+2. Back in this guide, copy **Bake list**. On the new Bake list page, use **Code editor** to replace the current array. **Check blocks → Apply changes** puts the two counters on the canvas. The header and footer that Plinth copied from Home disappear for now.
+3. Try a price change. Select **£4.80** beside Morrow sourdough and open **Content**. Enter `£5.00` and click outside the field. Check that only the sourdough price changes. Choose **Undo** to restore `£4.80`.
+4. Create **Visit us** the same way. Its slug is `visit`. Apply the **Visit us** layout. **See opening hours** points to `#hours`. On that page, select **Hours** under **Plan your visit**. Its **Settings → Anchor ID** should read `hours`, without the hash.
+5. In **Pages → Page settings for Home → SEO**, set **SEO description** to “Neighbourhood bread, buns and coffee in Bristol. Open Wednesday to Sunday from 8 am.” Choose **Save**.
+
+## Share the menu and publish
+
+[Share the menu, preview on a phone and publish](../videos/morrow-live.mp4)
+
+1. On Home, select **Header** in **Layers** and choose **Share header site-wide**. Check the confirmation names two other layouts. Choose **Share header**. Repeat for **Footer** using **Share footer site-wide** and **Share footer**.
+2. Open **Bake list** under **Pages**. Check the logo and navigation sit above the two counters, with the red footer at the bottom. The [linked sections](../design/patterns.md#share-headers-and-footers) let you update all three pages from one place.
+3. Choose **Preview → Mobile**, then open **Menu**. You should see Home, Bake list and Visit us. Close the menu, switch back to Desktop and exit the preview.
+4. Choose **Publish → Publish site**. Check all three pages are ready. Open **View live site**. From Home, follow **See the bake list → Find the bakehouse → See opening hours**. Check the address and hours are visible. Click the Morrow logo to return Home.
+
+Before using the site for a real business, replace the example address, email, hours, prices and allergen information. Set up an [owner account](../start/quickstart.md#create-an-owner) before making the editor accessible to others.
+
+## Copy the layouts
+
+Start with **Home frame** for practice. **Home** contains the complete page for comparison. **Bake list** and **Visit us** leave room for a shared header and footer. Copy only one layout at a time.

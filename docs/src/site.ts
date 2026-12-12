@@ -155,11 +155,29 @@ for(const shot of document.querySelectorAll<HTMLAnchorElement>('.shot')) {
     viewer.showModal()
   }
 }
+for(const figure of document.querySelectorAll('.lesson')) {
+  const video=figure.querySelector('video')!
+  video.onplay=()=>{
+    for(const other of document.querySelectorAll('video')) if(other!==video) other.pause()
+  }
+  for(const button of figure.querySelectorAll<HTMLButtonElement>('button[data-time]')) {
+    button.disabled=false
+    button.onclick=()=>{
+      video.currentTime=Number(button.dataset.time)
+      video.scrollIntoView({block:'center'})
+      video.focus({preventScroll:true})
+      void video.play()
+    }
+  }
+}
 for(const pre of document.querySelectorAll('article pre')) {
+  const layout=pre.closest('.layouts details')
+  const title=layout?.querySelector('summary')?.textContent
+  const prompt=title?(title.includes('CSS')||title==='Tailwind source'?'Copy CSS':'Copy layout'):'Copy'
   const copy=document.createElement('button')
-  copy.textContent='Copy'
+  copy.textContent=prompt
   copy.className='copy'
-  copy.setAttribute('aria-label','Copy code')
+  copy.setAttribute('aria-label',title?prompt+' · '+title:'Copy code')
   copy.setAttribute('aria-live','polite')
   copy.onclick=async()=>{
     try {
@@ -173,7 +191,7 @@ for(const pre of document.querySelectorAll('article pre')) {
       selection.addRange(range)
       copy.textContent='Selected'
     }
-    setTimeout(()=>copy.textContent='Copy',1800)
+    setTimeout(()=>copy.textContent=prompt,1800)
   }
   const wrapper=document.createElement('div')
   wrapper.className='code'

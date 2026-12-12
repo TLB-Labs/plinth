@@ -21,7 +21,7 @@ Choose [**Patterns and parts**](patterns.md#manage-and-publish) to browse reusab
 3. A single-entry template needs exactly one visible **Entry content** block. The editor can save an incomplete template as a draft. Publish validates the design before replacing the live release.
 4. Use **Preview** on an entry to check the whole result. **Publish site** applies the template. The ordinary editor keeps the entry's blocks directly editable.
 
-The new template copies the front page’s header and footer. Use **Share header site-wide** or **Share footer site-wide** to link those parts across entries and templates. When a template wraps an entry, the template’s header and footer replace the entry’s own outer header and footer.
+The new template copies the front page’s header and footer when present. Use [**Share header site-wide** or **Share footer site-wide**](patterns.md#share-headers-and-footers) to link those parts across entries and full-page templates. When a template wraps an entry, the template’s header and footer replace the entry’s own outer header and footer.
 
 In an entry’s settings, **Site layout** can pick a named individual template, use the entry alone or select the automatic hierarchy. An explicit active template wins, followed by the front page template on the home page, then the type-specific default. Without an active match the entry renders as designed. Deactivating or deleting a template keeps the entry content.
 

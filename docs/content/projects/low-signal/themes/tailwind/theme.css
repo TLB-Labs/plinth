@@ -1,0 +1,89 @@
+/* Load utilities without resetting the Plinth editor. */
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" source(none) prefix(tw);
+
+@source "../../plugins";
+@source inline("tw:bg-flare tw:bg-signal tw:text-carbon tw:text-signal tw:text-mist");
+@source inline("tw:font-mono tw:tabular-nums tw:uppercase tw:font-extrabold! tw:tracking-wide!");
+@source inline("tw:border-b tw:border-t tw:border-rule");
+@source inline("tw:bg-signal! tw:text-carbon! tw:hover:bg-flare! tw:hover:text-signal!");
+@source inline("tw:transition-colors tw:px-5! tw:py-3! tw:@2xl:px-7! tw:@2xl:py-4!");
+
+@theme {
+  --color-carbon: #0f0f0e;
+  --color-chalk: #f6f4ec;
+  --color-mist: #c7c6bd;
+  --color-signal: #ceff1c;
+  --color-flare: #ff4c28;
+  --color-rule: #45453e;
+}
+
+.site {
+  --paper: var(--tw-color-carbon);
+  --ink: var(--tw-color-chalk);
+  --accent: var(--tw-color-signal);
+  --display: Inter, sans-serif;
+
+  & .heading {
+    @apply tw:font-bold;
+  }
+
+  & .nav .link, & .button {
+    font-size: clamp(15px, 1.35cqw, 21px);
+    @apply tw:font-semibold;
+  }
+
+  & .wordmark {
+    gap: .45em;
+    letter-spacing: -.055em;
+    font-size: clamp(19px, 2.1cqw, 34px);
+    @apply tw:font-extrabold;
+  }
+
+  & .wordmark::before {
+    content: "";
+    width: 1.6em;
+    height: 1.1em;
+    background: var(--accent);
+    clip-path: polygon(0 37%, 10% 37%, 10% 63%, 0 63%, 0 37%,
+      15% 37%, 15% 19%, 25% 19%, 25% 81%, 15% 81%, 15% 37%,
+      30% 37%, 30% 0, 40% 0, 40% 100%, 30% 100%, 30% 37%,
+      45% 37%, 45% 26%, 55% 26%, 55% 74%, 45% 74%, 45% 37%,
+      60% 37%, 60% 9%, 70% 9%, 70% 91%, 60% 91%, 60% 37%,
+      75% 37%, 75% 25%, 85% 25%, 85% 75%, 75% 75%, 75% 37%,
+      90% 37%, 100% 37%, 100% 63%, 90% 63%, 90% 37%);
+  }
+
+  & .bill .link {
+    gap: .6em;
+    @apply tw:font-bold tw:uppercase;
+  }
+
+  & .bill .link::before {
+    content: "✳";
+    font-size: 1.35em;
+  }
+
+  & .section .section:target {
+    scroll-margin-top: 1.5rem;
+    outline: 2px solid var(--accent);
+    outline-offset: 8px;
+  }
+
+  & .slot .link {
+    justify-self: start;
+    letter-spacing: -.05em;
+    @apply tw:font-bold;
+  }
+}
+
+/* Keep the title and ticket link together on the narrowest canvases. */
+@container (width < 350px) {
+  .site .header .wordmark::before, .site .header .button .arrow {
+    display: none;
+  }
+
+  .site h1.heading .copy {
+    font-size: .82em;
+  }
+}

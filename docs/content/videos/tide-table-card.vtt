@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.820
+How do we turn those plain links into illustrated cards?
+
+00:00:04.820 --> 00:00:10.950
+In Site templates, start a new template. This time, choose Query card.
+
+00:00:10.950 --> 00:00:14.970
+Name it Field note card and open the editor.
+
+00:00:14.970 --> 00:00:20.240
+Apply the Field note card layout. Pick the shell story for a preview.
+
+00:00:20.240 --> 00:00:26.626
+Click Post title and open Content. Link to entry makes the title clickable.
+
+00:00:26.626 --> 00:00:29.650
+The picture links to the same post.
+
+00:00:29.650 --> 00:00:35.490
+So does Read field note. Its destination is always the current result.
+
+00:00:35.490 --> 00:00:41.389
+Switch to the birds. Even the little number and the byline come from the post.

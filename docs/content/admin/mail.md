@@ -32,7 +32,7 @@ In **Tools → Privacy**, an administrator can explicitly choose **Email to this
 
 ## Owner notices
 
-Under **Settings → General → Owner notifications**, enable either new subscriber registrations or comments waiting for moderation, then publish the site. Both start off. Each notice type is limited to one per five minutes per process. Notices link to the relevant management page and omit subscriber details and comment content. A mail failure leaves the registration or pending comment intact.
+Under **Settings → General → Email notifications**, enable either new subscriber registrations or comments waiting for moderation, then publish the site. Both start off. Each notice type is limited to one per five minutes per process. Notices link to the relevant management page and omit subscriber details and comment content. A mail failure leaves the registration or pending comment intact.
 
 ## Editorial notes
 

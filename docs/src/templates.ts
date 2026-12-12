@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs'
-import {guides,sections,type Guide,type Section,type Article} from './guides.ts'
+import {guides,projects,sections,type Guide,type Section,type Article} from './guides.ts'
 
 export const escape=(value:unknown)=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icons=new Map<string,string>()
@@ -13,7 +13,7 @@ export function icon(name:string) {
 
 const brand=`<a class="brand" href="index.html" aria-label="Plinth Docs home"><img src="assets/plinth.svg" width="29" height="29" alt="">Plinth<span>Docs</span></a>`
 function frame(title:string,description:string,content:string,guide?:Guide) {
-  const active=['developers','operations'].includes(guide?.section.id||'')?guide!.section.id:'guides'
+  const active=['developers','operations','tutorials'].includes(guide?.section.id||'')?guide!.section.id:'guides'
   const nav=(id:string,href:string,text:string)=>`<a href="${href}" ${id===active?'class="current"':''}>${text}</a>`
   return `<!doctype html>
 <html lang="en">
@@ -32,7 +32,7 @@ function frame(title:string,description:string,content:string,guide?:Guide) {
 <a class="skip" href="#main">Skip to content</a>
 <header class="mast"><div class="wrap bar">
   ${brand}
-  <nav aria-label="Main">${nav('guides','index.html#guides','Guides')}${nav('developers','architecture.html','Developers')}${nav('operations','hosting.html','Hosting')}</nav>
+  <nav aria-label="Main">${nav('guides','index.html#guides','Guides')}${nav('tutorials','index.html#workshops','Tutorials')}${nav('developers','architecture.html','Developers')}${nav('operations','hosting.html','Hosting')}</nav>
   <div class="actions">
     <button class="search-toggle" aria-label="Search documentation" aria-keyshortcuts="Meta+k Control+k" data-dialog="search" hidden>${icon('search')}<span>Search docs</span><kbd>⌘ K</kbd></button>
     <button class="theme" type="button" aria-label="Change color theme" hidden>${icon('moon')}${icon('sun')}</button>
@@ -87,11 +87,6 @@ export function page(guide:Guide,{title,description,html,sections:headings}:Arti
 
 export function home() {
   const intro='Design pages, publish your work and extend your site with themes and plugins.'
-  const cards=[
-    ['tour','mouse-pointer-2','Learn the builder','Find your way around the canvas, layers and style controls.'],
-    ['publishing','files','Publish content','Plan a release, schedule a post and collaborate with your team.'],
-    ['first-plugin','blocks','Build a plugin','Create an editable block and test it in the visual editor.']
-  ]
   return frame('Documentation',intro,`<main id="main" class="wrap">
     <section class="hero">
       <div>
@@ -100,7 +95,13 @@ export function home() {
       </div>
       <a href="tour.html" class="studio" aria-label="Take a tour of the visual editor"><img src="assets/images/editor.jpg" alt="Forma Studio home page in the Plinth visual editor" width="1400" height="880" fetchpriority="high"></a>
     </section>
-    <section class="routes" aria-label="Popular guides">${cards.map(([href,glyph,name,text])=>`<a href="${href}.html"><div>${icon(glyph)}${icon('arrow-up-right')}</div><h2>${name}</h2><p>${text}</p></a>`).join('')}</section>
+    <section id="workshops" aria-labelledby="learn">
+      <div class="guide-head"><h2 id="learn">Build a complete site</h2><a href="practice-site.html">Set up a practice site ${icon('arrow-right')}</a></div>
+      <div class="routes">${projects.map(({id,label,name,focus})=>`<a href="${id}.html">
+        <img width="1400" height="880" src="assets/images/${id}-site.jpg" alt="">
+        <div><small>${label}</small><h3>${name} ${icon('arrow-up-right')}</h3><p>${focus}</p></div>
+      </a>`).join('')}</div>
+    </section>
     <section id="guides">
       <div class="guide-head"><h2>All guides</h2><span>${guides.length} guides</span></div>
       <div class="catalog">${sections.map(section=>`<section id="${section.id}"><h3>${icon(section.icon)}${escape(section.name)}</h3>

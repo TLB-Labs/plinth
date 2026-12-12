@@ -2,6 +2,8 @@
 
 The library, editor picker, photo preparation and image editor follow your dashboard language (English, French, Spanish or German). File names, titles, captions, descriptions and alternative text stay as entered. Your browser or operating system controls the language of native file choosers and playback controls.
 
+The blank starter has an empty library. The three photographs shown below come with Forma Studio.
+
 ![A grid of starter photographs in the media library](../images/media.jpg)
 
 Open **Media library** at `/admin/media`. Upload one or more files, then filter by file type or upload month (UTC) and choose grid or list view. Search includes file names, titles, alternative text, captions and descriptions. Each page shows up to 24 items. The editor’s picker filters files by the selected block’s media type.
@@ -93,7 +95,7 @@ Install dependencies with the platform-specific optional packages enabled for Sh
 
 ## Storage and deletion
 
-Back up the SQLite database and its adjacent `uploads/` directory together. The [backup command](../operations/backup.md) includes originals and omits the regenerable `uploads/.sizes/` cache. Startup indexes existing uploads and bundled starter images. Each new file gets its own immutable public URL. Uploads are public to anyone who knows the URL, including before publishing and while in Trash. Trash removes items from pickers. Restore returns them to the library.
+Back up the SQLite database and its adjacent `uploads/` directory together. The [backup command](../operations/backup.md) includes originals and omits the regenerable `uploads/.sizes/` cache. Startup indexes existing uploads. Sites created with the studio starter also index the bundled photographs. Each new file gets its own immutable public URL. Uploads are public to anyone who knows the URL, including before publishing and while in Trash. Trash removes items from pickers. Restore returns them to the library.
 
 Permanent deletion removes the original and its local cached sizes. It requires a trashed upload with no URL references in the stored draft, saved releases, revisions, previous extension packages or profile pictures. Starter images cannot be deleted. Plinth cannot check links on other sites or in unsaved edits. Previously cached copies may remain available.
 
@@ -102,8 +104,8 @@ Permanent deletion removes the original and its local cached sizes. It requires 
 The editor sends one raw file per `POST /api/uploads?name=...` request. The name is optional. The response includes `src` and the library record. Public `GET` and `HEAD /uploads/<filename>` support single byte ranges.
 
 - `GET /api/media` takes optional `q`, `kind` (image, video, audio, document or track), `page` (one-based), `trash=1` and `month=YYYY-MM`. It returns `items`, `total`, `page` and `pages`. Add `months=1` to include available upload months.
-- Editors and administrators can filter with `unused=1`, fetch `GET /api/media/<id>/usage` for sources and entries, and send `POST /api/media/bulk` with `{"ids":[1,2],"action":"trash"}` or action `restore`.
-- `GET /api/media/<id>` returns one record. Image records include a `variants` array with `src`, `width` and `height` for each smaller image. POST to the same URL with JSON fields `title`, `alt`, `caption` and `description` to save its details.
+- Editors and administrators can request `attachments=1` for each upload’s `attachedTo` value and `parents=1` for available entries. Filter by `attachedTo=<entry-id>` or use `attachedTo=` for unattached uploads. They can also filter with `unused=1`, fetch `GET /api/media/<id>/usage` for sources and entries, and send `POST /api/media/bulk` with `{"ids":[1,2],"action":"trash"}` or action `restore`.
+- `GET /api/media/<id>` returns one record. Image records include a `variants` array with `src`, `width` and `height` for each smaller image. POST to the same URL with JSON fields `title`, `alt`, `caption` and `description` to save its details. To change an active upload’s assignment, include both `previousAttachment` and `attachedTo` as entry IDs. Use an empty string for an unassigned value.
 - POST to `/api/media/<id>/trash` or `/api/media/<id>/restore`. DELETE at `/api/media/<id>` permanently removes an eligible file.
 
 API writes use the same origin and `X-Plinth: editor` header as the rest of the editor.

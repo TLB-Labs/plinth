@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.560
+What gives this button its colour?
+
+00:00:02.560 --> 00:00:07.420
+Select View programme. Check the destination in Content, /programme.
+
+00:00:07.420 --> 00:00:11.240
+Open Settings. Here are the Tailwind classes.
+
+00:00:11.240 --> 00:00:16.700
+The tw: prefix belongs to our theme. Exclamation marks give a style priority.
+
+00:00:16.700 --> 00:00:20.620
+Signal is yellow-green. Flare is red.
+
+00:00:20.620 --> 00:00:23.940
+In Preview, watch the fill change as I hover.
+
+00:00:23.940 --> 00:00:26.680
+Press Escape and select Line-up.
+
+00:00:26.680 --> 00:00:29.980
+Swap tw:bg-flare for tw:bg-signal.
+
+00:00:29.980 --> 00:00:32.420
+Both colours are already in our theme.
+
+00:00:32.420 --> 00:00:35.302
+Let’s undo that change.

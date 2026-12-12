@@ -7,7 +7,7 @@ Plinth has two installation paths. Editors can use packages installed by an admi
 ## Install a package
 
 1. Open **Plugins → Install plugin** or **Appearance → Install theme**. Select a gallery item or a JSON file. The package summary shows its identity, version and capabilities.
-2. Select **Activate** or **Apply** to try it in the draft. Install with that box cleared to leave a new package inactive.
+2. Keep **Activate in this draft** or **Apply to this draft** checked to try the package. Clear the box to install it inactive. Choose **Install plugin** or **Install theme** to confirm.
 3. Use **Configure** on a plugin row for global fields. A block plugin appears in **Insert** while active. Select a block and use **Content** to edit its fields. Deactivation hides the block on the next publication and keeps its values.
 4. Preview the draft. Publish the **site** to release plugin and theme changes across all pages.
 5. **Download JSON** exports a portable copy of the package. Check its default values, links and included designs before sharing.
@@ -136,7 +136,7 @@ The desktop value lives in `block.values`. Tablet and mobile overrides use `bloc
 
 For a guided example, [create a typed block and a CSS theme](site-project.md#add-a-block-and-a-theme). Both generated projects and source checkouts support `npm run generate -- plugin StudioNote` and `npm run generate -- theme Linen`. The `plinth-cms` module exports the shared plugin types. Import `record` from it in server companions to narrow unknown JSON values to objects.
 
-Place trusted TypeScript or JavaScript ES modules in `plugins/` and CSS in `themes/`. Use one source extension per plugin. The browser module can be `Quote.ts` or `Quote.js`, with a matching `.server.ts` or `.server.js` companion. Plinth serves browser code as JavaScript. Keep browser modules self-contained and use type-only imports for contracts. Choose TypeScript syntax Node.js can erase directly. Run `npm run typecheck` from the CMS root before restarting. Filenames use letters, digits, underscores and hyphens. Run `npm run dev` for automatic discovery on save, or restart a server started with `npm start`. Files are shared by sites running this installation. The editor imports plugin modules in the browser and the publisher imports them under Node. Module top-level code runs even before activation. Protect these directories and never put credentials or private logic in browser-visible modules.
+Place trusted TypeScript or JavaScript ES modules in `plugins/` and CSS in `themes/`. Use one source extension per plugin. The browser module can be `Quote.ts` or `Quote.js`, with a matching `.server.ts` or `.server.js` companion. Plinth serves browser code as JavaScript. Keep browser modules self-contained and use type-only imports for contracts. Choose TypeScript syntax Node.js can erase directly. Run `npm run typecheck` from the project root to check TypeScript plugins. Filenames use letters, digits, underscores and hyphens. Run `npm run dev` for automatic discovery on save, or restart a server started with `npm start`. Files are shared by sites running this installation. The editor imports plugin modules in the browser and the publisher imports them under Node. Module top-level code runs even before activation. Protect these directories and never put credentials or private logic in browser-visible modules.
 
 A plugin can expose a synchronous `render(block, escape, context)`, `beforeContent(context)`, `afterContent(context)` or `shortcode(attributes, context)` function. Hook output is trusted HTML. Escape every user-provided string. Context includes the current site and entry, editor mode, global settings, text extraction, permalink and safe link/media helpers. Keep output deterministic, as public HTML is rendered at publication and cached. See Quote (`plugins/Quote.ts`) and ReadingTime (`plugins/ReadingTime.ts`).
 
@@ -193,7 +193,7 @@ All hooks receive `id`, `siteName`, resolved `settings`, `escape` and `getOption
 
 ### Extension endpoints
 
-Discover routes with `GET /api/v1`. Try `/api/v1/extensions/ReadingTime/estimate?slug=designing-for-light` after activating Reading time and publishing. The result is wrapped in `{item}`. Missing items return 404. Deactivating a plugin removes its routes on publication.
+Discover routes with `GET /api/v1`. Activate Reading time and publish the site with at least one public post. On Forma Studio, try `/api/v1/extensions/ReadingTime/estimate?slug=designing-for-light`. On your own site, replace `designing-for-light` with a published post’s slug. The result is wrapped in `{item}`. Missing items return 404. Deactivating a plugin removes its routes on publication.
 
 Declare a route as an object under `routes` with `method`, `permission` and `handle(context)`. Use simple route names made of letters, digits, hyphens and underscores. Public routes accept GET and HEAD. Authenticated GET or POST routes use the [REST authentication rules](api.md). The `write` permission covers writers, `site` requires an editor or administrator, and `admin` requires an administrator.
 

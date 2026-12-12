@@ -15,12 +15,12 @@ GET and HEAD default to the public release, even when you include credentials. D
 | `/posts`, `/pages`, `/content/{type}` | Entries by type. Append `/{id}` for one entry with plain-text content. |
 | `/search?q=studio` | Search across types. Set `type=post`, `type=page` or a custom type slug to narrow the results. |
 | `/categories`, `/tags`, `/types` | Public term assignments and their ancestors, or content types. Append `/{slug}` for details. |
-| `/users`, `/users/{id}` | Author IDs and display names for public content. |
+| `/users`, `/users/{id}` | Author IDs and display names for public content, with biography, website and avatar when available. |
 | `/media`, `/media/{id}` | Technical metadata for non-trashed media referenced by public content, including video posters and timed text. Filter by `kind`, for example `?kind=track` for WebVTT. |
-| `/comments?pageId={id}` | Approved comments on a public entry with discussion enabled, 20 per page. |
+| `/comments?pageId={id}` | Approved comments on a public entry with discussion enabled. The [published discussion settings](../publishing/discussion.md#publication-settings) control order and page size (default 20). |
 | `/settings` | Site name and selected display, language, URL and feed settings. |
 
-Single resources use `{item}`. Collections use `{items,total,page,pages,perPage}` with one-based `page` and `per_page` from 1 to 100 (default 20). Comments use fixed pagination and omit `perPage`. Entry lists accept `search` or `q`, `slug`, `author` (ID), `category` and `tag` (slugs), `orderby=date|updated|title` and `order=asc|desc`. The default is newest first.
+Single resources use `{item}`. Collections use `{items,total,page,pages,perPage}` with one-based `page` and `per_page` from 1 to 100 (default 20). Public comment threads accept `page`, ignore `per_page` and omit `perPage`. Entry lists accept `search` or `q`, `slug`, `author` (ID), `category` and `tag` (slugs), `orderby=date|updated|title` and `order=asc|desc`. The default is newest first.
 
 ## Authentication and draft versions
 
@@ -72,7 +72,7 @@ The following operations work on `/posts`, `/pages` and `/content/{type}`. Permi
 
 Use `content` for plain text in the first paragraph of the first body section. This resets that paragraph's formatting. For precise layout changes, supply the full `children` array from edit context with unique block IDs. Supply only one of these fields.
 
-Other writable fields include `title`, `slug`, `description`, `excerpt`, `seoTitle`, `featuredImage`, `imageAlt`, `authorId`, `parentId`, `fields` (a map of text values), `categories` and `tags` (slug arrays), `comments`, `sticky`, `noIndex`, `visibility`, `draft`, `pending` and `publishAt` (an ISO date). Set passwords through the editor. Use `publish:true` on create or update to release only that entry and the shared term library. New custom types must exist in the published configuration before publishing an individual entry.
+Other writable fields include `title`, `slug`, `description`, `excerpt`, `seoTitle`, `featuredImage`, `imageAlt`, `authorId`, `parentId`, `fields` (a map of text values), `categories` and `tags` (slug arrays), `comments`, `sticky`, `noIndex`, `visibility`, `draft`, `pending` and `publishAt` (an ISO date). Set passwords through the editor. Use `publish:true` on create or update to release that entry. For editors and administrators, this also releases categories, tags and terms for existing public taxonomies. New custom types must exist in the published configuration before publishing an individual entry.
 
 Edit lists exclude Trash by default. Use `status=all|draft|pending|ready|private|protected|scheduled|trash` for a specific view.
 

@@ -1,6 +1,13 @@
 # Navigation menus
 
-Open **Navigation** at `/admin/navigation` as an administrator. Create a menu or choose an existing one. A first menu starts with links from the homepage navigation. **Save menus** updates the draft. Publish the site when ready to release the changes.
+Open **Navigation** at `/admin/navigation` as an administrator. When you first open this screen, Plinth prepares **Main navigation** from the first Navigation block on the home page. On a blank site the menu starts empty. Choose **New menu** if you need a separate set of links.
+
+## Show a menu on a blank site
+
+1. In **Main navigation**, choose **Add entry**, select **Home** and choose **Save link**. Repeat for each destination.
+2. Under **Placement**, select **Use for primary navigation** and choose **Save menus**. This saves the links in the draft.
+3. Open Home in the visual builder. Choose **Insert**, set **Block placement** to **Start of page** and insert **Navigation**. In **Content → Menu**, leave **Navigation links** set to **Site default**.
+4. Repeat on any other pages that need the menu, or place a Navigation block in a [shared header](patterns.md#share-headers-and-footers). **Preview** the result on desktop and mobile, then choose **Publish → Publish site** to release the menu and the pages together.
 
 ## Add and arrange links
 

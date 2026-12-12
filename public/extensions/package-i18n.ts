@@ -3,6 +3,12 @@ import {adminLanguage,translateAdmin} from '../admin/admin-i18n.ts'
 
 const messages={
   "Plugin":["Extension","Plugin","Plugin"],
+  "Responses · {title}":["Réponses · {title}","Respuestas · {title}","Antworten · {title}"],
+  "No responses yet.":["Aucune réponse pour le moment.","Aún no hay respuestas.","Noch keine Antworten."],
+  "Select only the responses you want to delete permanently.":["Cochez uniquement les réponses à supprimer définitivement.","Marca solo las respuestas que quieres eliminar permanentemente.","Wähle nur Antworten aus, die du dauerhaft löschen möchtest."],
+  "Delete selected":["Supprimer la sélection","Eliminar selección","Auswahl löschen"],
+  "Select at least one response.":["Sélectionnez au moins une réponse.","Selecciona al menos una respuesta.","Wähle mindestens eine Antwort aus."],
+  "Selected responses deleted.":["Réponses sélectionnées supprimées.","Se eliminaron las respuestas seleccionadas.","Ausgewählte Antworten gelöscht."],
   "Theme":["Thème","Tema","Theme"],
   "Themes":["Thèmes","Temas","Themes"],
   "Site catalog":["Catalogue du site","Catálogo del sitio","Website-Katalog"],

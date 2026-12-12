@@ -34,6 +34,51 @@ async function start(t:TestContext, dir = mkdtempSync(join(tmpdir(),'plinth-test
   return {dir,get,post,close,origin,auth}
 }
 
+test('choice forms accept only published options and keep responses in the administrator inbox',async t=>{
+  const {serverPlugins}=await import('../../server/extensions/installed.ts')
+  serverPlugins.Quote={formChoices:{Theme:['A','B'],Size:['Small','Large']}}
+  t.after(()=>{delete serverPlugins.Quote})
+  const {origin,get,post}=await start(t,undefined,{starter:'blank'})
+  const {site,version}:EditorState=await (await get('/api/site')).json()
+  site.pages[0].children=[block('paragraph',{text:'Available soon'})]
+  site.plugins=['Quote']
+  const valid={Theme:'A',Size:'Large'}
+  const send=(data:unknown,headers:Record<string,string>={})=>fetch(origin+'/api/forms/Quote',{
+    method:'POST',headers:{origin,'content-type':'application/json','x-plinth':'form',...headers},body:JSON.stringify(data)})
+  assert.equal((await send(valid)).status,404)
+  assert.equal((await post('publish',{site,version})).status,200)
+  assert.equal((await get('/api/forms/Quote')).status,405)
+  assert.equal((await send(valid,{origin:'https://example.org'})).status,403)
+  assert.equal((await send(valid,{'x-plinth':'editor'})).status,403)
+  assert.equal((await send(valid,{'content-type':'text/plain'})).status,415)
+  assert.equal((await send({...valid,Size:'C'})).status,400)
+  assert.equal((await send({...valid,extra:'free text'})).status,400)
+  assert.equal((await send({Theme:'A'})).status,400)
+  assert.equal((await send({...valid,extra:'a'.repeat(18000)})).status,413)
+  assert.deepEqual(await (await send(valid)).json(),{received:true})
+  const password='an isolated choice form test account'
+  const login=async (route:string,info:object)=>required((await post('account/'+route,{password,...info})).headers.get('set-cookie')).split(';')[0]
+  const call=(cookie:string,path:string,data?:object)=>fetch(origin+'/api/'+path,{method:data?'POST':'GET',headers:{origin,cookie,'x-plinth':'editor'},body:JSON.stringify(data)})
+  const owner=await login('setup',{name:'Owner',email:'owner@example.test'})
+  const email='reviewer@example.test'
+  assert.ok((await call(owner,'account/users',{name:'Editor',email,password,role:'editor'})).ok)
+  const editor=await login('login',{email})
+  const path='form-inbox/Quote'
+  assert.equal((await call('',path)).status,401)
+  assert.equal((await call(editor,path)).status,403)
+  assert.equal((await call(editor,path,{remove:[1]})).status,403)
+  const inbox=await (await call(owner,path)).json()
+  assert.equal(inbox.length,1)
+  assert.deepEqual(inbox[0].answers,[['Theme','A'],['Size','Large']])
+  assert.deepEqual(Object.keys(inbox[0]).sort(),['answers','created','id'])
+  const fresh:EditorState=await (await call(owner,'site')).json()
+  assert.ok(fresh.formPlugins?.includes('Quote'))
+  fresh.site.plugins=[]
+  assert.ok((await call(owner,'publish',{site:fresh.site,version:fresh.version})).ok)
+  assert.equal((await send(valid)).status,404)
+  assert.deepEqual(await (await call(owner,path,{remove:[inbox[0].id]})).json(),[])
+})
+
 test('the starter, theme and name only initialize a new site, including its media library',async t=>{
   const {dir,get,post,close}=await start(t,undefined,{starter:'blank',initialTheme:'Folio',initialSiteName:'Studio North'})
   const {site,version,hasRelease}:EditorState=await (await get('/api/site')).json()
@@ -553,14 +598,14 @@ test('public pages share a fingerprinted stylesheet, font and modules with condi
   assert.ok(root)
   assert.equal(html.match(/rel="stylesheet"/g)?.length,1)
   for(const file of ['site.js','navigation.js','inter.woff2']) assert.ok(html.includes(root+'/'+file))
-  for(const file of ['site.js','navigation.js','photo.js','embeds.js','html.js','content.js','i18n.js','responsive-image.js','comments.js','comments.css','inter.woff2']) {
+  for(const file of ['site.js','navigation.js','photo.js','embeds.js','carousel.js','html.js','content.js','i18n.js','responsive-image.js','comments.js','comments.css','inter.woff2']) {
     const response:Response=await fetch(origin+root+'/'+file,{method:'HEAD'})
     assert.equal(response.status,200,file)
     assert.equal(response.headers.get('cache-control'),'public, max-age=31536000, immutable')
     assert.ok(Number(response.headers.get('content-length'))>0)
   }
   // Public interaction modules must not pull the editor and renderer into visitor browsers.
-  for(const [file,dependencies] of [['navigation.js',[]],['embeds.js',[]],['photo.js',['i18n.js']]] as const) {
+  for(const [file,dependencies] of [['navigation.js',[]],['carousel.js',[]],['embeds.js',[]],['photo.js',['i18n.js']]] as const) {
     const source=await (await get(root+'/'+file)).text()
     assert.deepEqual([...source.matchAll(/(?:from\s*|import\s*\(?\s*)['"]\.\/([^'"]+)['"]/g)].map(m=>m[1]),dependencies,file)
   }

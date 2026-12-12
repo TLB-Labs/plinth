@@ -9,6 +9,7 @@ const messages:Record<string,string[]>={
   "Block JSON":["JSON des blocs","JSON de los bloques","Block-JSON"],
   "Format JSON":["Formater le JSON","Formatear JSON","JSON formatieren"],
   "Copy all":["Tout copier","Copiar todo","Alles kopieren"],
+  "Show copy button":["Afficher le bouton de copie","Mostrar botón de copia","Kopierschaltfläche anzeigen"],
   "Check blocks":["Vérifier les blocs","Comprobar bloques","Blöcke prüfen"],
   "Checking blocks…":["Vérification des blocs…","Comprobando bloques…","Blöcke werden geprüft…"],
   "Blocks checked. No changes saved.":["Blocs vérifiés. Aucune modification enregistrée.","Bloques comprobados. No se ha guardado ningún cambio.","Blöcke geprüft. Keine Änderungen gespeichert."],

@@ -125,5 +125,18 @@
 .site .entry-loop>.pagination button:disabled{opacity:.4;cursor:default}
 .site .loop-set:focus{outline:none}
 .site .loop-set:focus-visible{outline:2px solid var(--accent)}
+.site .carousel-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;padding-block:8px}
+.site .carousel-controls button{display:grid;place-items:center;width:42px;height:42px;font-size:22px;border-radius:50%}
+.site .carousel-controls button:is(:hover,:focus-visible){background:color-mix(in srgb,currentColor 10%,transparent)}
+.site .carousel-controls button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.site .carousel-controls [data-carousel=select]{width:24px}
+.site .carousel-controls [data-carousel=select]:before{content:"";width:9px;height:9px;border:1px solid currentColor;border-radius:50%}
+.site .carousel-controls [aria-current]:before{background:currentColor}
+.site .carousel-controls [data-carousel=play]:before{content:"";border:7px solid transparent;border-left:11px solid currentColor;border-right:0}
+.site .carousel-controls [data-playing]:before{border:0;border-inline:4px solid currentColor;width:5px;height:15px}
+.site .carousel-controls .carousel-status{max-width:50%;font-size:14px;text-align:center}
+.site .carousel-controls [data-carousel=select]~.carousel-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.site:dir(rtl) .carousel-controls :is([data-carousel=previous],[data-carousel=next]){transform:scaleX(-1)}
+@media(scripting:none){.site .entry-carousel>.loop-set[hidden]{display:block}.site .entry-carousel>.carousel-controls{display:none}}
 @container(max-width:900px){.site .entry-grid{grid-template-columns:repeat(min(2,var(--columns)),minmax(0,1fr))}}
 @container(max-width:580px){.site .entry-grid{grid-template-columns:1fr;gap:30px}}

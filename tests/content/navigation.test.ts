@@ -47,6 +47,21 @@ test('navigation keeps legacy nesting, primary selection, explicit menu and loca
   assert.match(pageHTML(site),/nav-never.*Projects/)
 })
 
+test('saved menus optionally keep a search form inside the disclosure, including a search-only menu',()=>{
+  const site=context(links([0,1]))
+  const primary=site.menus![0]
+  assert.doesNotMatch(pageHTML(site),/nav-search/)
+  primary.showSearch=true
+  assert.doesNotThrow(()=>validate(site,extensions))
+  assert.match(pageHTML(site),/Link 1.*<\/ul><\/li><li class="nav-search"><form action="\/search" method="get"[^>]+>\s*<input type="search" name="q"/)
+  primary.items=[]
+  assert.match(pageHTML(site),/nav-root"><li class="nav-search">/)
+  site.pages[0].children[0].children!.find(b=>b.type==='nav')!.menuId='local'
+  assert.doesNotMatch(pageHTML(site),/nav-search/)
+  Object.assign(primary,{showSearch:'false'})
+  assert.throws(()=>validate(site,extensions))
+})
+
 test('six-level disclosure menus escape options, retain noopener, mark active links and hide unavailable entry branches',()=>{
   const items=links([0,1,2,3,4,5,0])
   Object.assign(items[0],{text:'Books & "<News>"',title:'" <img>',description:'<script>content</script>',rel:'nofollow noopener',external:true})

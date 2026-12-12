@@ -33,6 +33,21 @@ export function coverImage(b:BlockOptions,page:Pick<Entry,'featuredImage'>) {
 }
 const hasCover=(b:BlockOptions)=>b.type==='section' && (b.slides?.length || b.coverSource==='featured' || b.coverSource==='video')
 const hasSlides=(b:BlockOptions)=>(b.slides?.length||0)>1 && (!b.coverSource || b.coverSource==='images')
+// With object-fit:cover, the browser may have to scale a landscape photo to
+// the section's height before cropping both sides on a narrow screen.
+function coverHint(b:BlockOptions,ratio:number) {
+  const size=(full:boolean|undefined,height?:number)=>{
+    if(full) return 'max(100vw, '+Math.ceil(100*ratio)+'svh)'
+    if(height!=null) return height?'max(100vw, '+Math.ceil(height*ratio)+'px)':'100vw'
+    if(!b.minHeight) return '100vw'
+    const width=ratio*b.minHeight
+    return 'max('+Math.max(100,Math.ceil(width/10))+'vw, '+Math.ceil(width*.79)+'px)'
+  }
+  const desktop=size(b.fullHeight)
+  const tablet=size(b.tablet?.fullHeight??b.fullHeight,b.tablet?.minHeight)
+  const mobile=size(b.mobile?.fullHeight??b.tablet?.fullHeight??b.fullHeight,b.mobile?.minHeight??b.tablet?.minHeight)
+  return (mobile===tablet?'':'(max-width:580px) '+mobile+', ')+(tablet===desktop?'':'(max-width:900px) '+tablet+', ')+desktop
+}
 const coverVideo=(b:BlockOptions)=>b.type==='section' && b.coverSource==='video' ? localMedia(b.coverVideo,'video',mediaURL) : ''
 export const safeURL = (url:unknown) => typeof url==='string' && !/[\x00-\x1f\\]/.test(url) && /^(https?:\/\/|mailto:|tel:|#|\/(?!\/))/i.test(url) ? escape(url) : '#'
 const color = (c?:string) => c && /^#[0-9a-f]{6}$/i.test(c) ? c : ''
@@ -147,6 +162,7 @@ interface RenderExtras {
   staticCovers?:boolean
   thread?:string
   query?:string
+  searchType?:string
   profile?:string
 }
 type PageInput=Partial<Entry> & Pick<Entry,'title'>
@@ -251,7 +267,7 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
     } else if(type==='archive-description') {
       html=escape(page.description)+(extras.profile||'') || (edit?'<span class="empty-block">Archive description</span>':'')
     } else if(type==='search' && extras.query!==undefined) {
-      html=searchForm(escape,extras.query,b.placeholder,site)
+      html=searchForm(escape,extras.query,b.placeholder,site,b.postType||extras.searchType)
     } else html=renderBlock(b,options) ?? dynamicContent(site,page,b,options) ?? widgetContent(site,page,b,{...options,rows:extras.rows}) ?? commentContent(site,page,b,options) ?? storyContent(site,page,b,options,plugins,context)
     if (html !== undefined) {
       if (!html && !edit) return ''
@@ -268,10 +284,12 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
       if(cover) {
         const cardPoster=extras.card && (b.coverSource==='featured' || b.coverSource==='video')
         const priority=!cardPoster && layout.children.find(item=>item.kind!=='header')===item?'fetchpriority="high"':'loading="lazy"'
-        html='<img class="cover-image" alt="" '+priority+' src="'+poster+'"'+imageAttrs(cover,extras.coverSizes)+'>'+html
+        html='<img class="cover-image" alt="" '+priority+' src="'+poster+'"'+imageAttrs(cover,extras.coverSizes||coverHint(b,cover.width/cover.height))+'>'+html
       }
       if (b.slides && hasSlides(b)) {
-        const sizes=cover?' data-sources="'+escape(JSON.stringify(b.slides.map(src=>imageSrcset(site.image?.(src)))))+'"':''
+        const sources=cover && b.slides.map(src=>site.image?.(src))
+        const sizes=sources?' data-sources="'+escape(JSON.stringify(sources.map(imageSrcset)))+'" data-sizes="'+
+          escape(JSON.stringify(sources.map(img=>img?coverHint(b,img.width/img.height):'100vw')))+'"':''
         html += '<div class="slides"'+sizes+' data-images="' + escape(b.slides.map(mediaURL).join(',')) + '"><span>01</span><i></i>' +
           String(b.slides.length).padStart(2,'0') + '<button aria-label="'+escape(translate(site,'Previous image'))+'" data-slide="-1">' + chevron +
           '</button><button aria-label="'+escape(translate(site,'Next image'))+'" data-slide="1">' + chevron + '</button></div>'
@@ -284,6 +302,9 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
       const key = type.slice(7)
       if (!site.plugins.includes(key) || !plugins[key]) return edit ? '<div ' + attrs + '>Plugin disabled</div>' : ''
       html = plugins[key].render!(b, escape, context(key))
+      if(!edit && html && typeof plugins[key].mount==='function') {
+        attrs+=' data-plinth-mount="'+escape((site.assetRoot||'')+'/plugins/'+key+'.js')+'"'
+      }
     } else {
       html = (type === 'brand' ? mark : '') + '<span class="copy">' + escape(b.text) + '</span>' + (b.arrow ? arrow : '')
     }

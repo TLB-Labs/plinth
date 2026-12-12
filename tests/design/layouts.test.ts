@@ -136,6 +136,93 @@ test('a query card repeats the selected layout with each matching post and edito
   assert.throws(()=>validate(site,extensions),{status:400})
 })
 
+test('a carousel repeats one public entry per slide and handles a single match without controls',()=>{
+  const site=starter()
+  const post=site.pages.at(-1)!
+  const card=add(site,'query-card','Featured stories')
+  const list=block('posts',{pager:'carousel',cardId:card.id,columns:'3',perPage:6})
+  site.pages[0].children=[list]
+  const render=()=>html(compile(site),'/')
+  assert.doesNotMatch(render(),/entry-carousel|--columns:3/)
+  site.settings={language:'fr'}
+  site.pages.push({...copy(post),title:'News <&> "Today"',slug:'today',sticky:true},
+    {...copy(post),title:'Internal note',slug:'internal',visibility:'private'})
+  validate(site,extensions)
+  const out=render()
+  assert.match(out,/aria-label="Diapositive 1 sur 2 · News &lt;&amp;&gt; &quot;Today&quot;"/)
+  assert.match(out,/aria-label="Diapositive 2 sur 2 · Designing for light" hidden/)
+  assert.equal(out.match(/--columns:1/g)?.length,2)
+  assert.equal(out.match(/data-carousel="select"/g)?.length,2)
+  assert.match(out,/data-carousel="play" aria-label="Lire le diaporama"/)
+  assert.match(out,/href="\/today"/)
+  assert.doesNotMatch(out,/Internal note|data-loop=/)
+  list.limit=1
+  assert.doesNotMatch(render(),/entry-carousel|href="\/designing-for-light"/)
+  list.pager='not-a-mode'
+  assert.throws(()=>validate(site,extensions),/Invalid post list options/)
+})
+
+test('query tabs pair escaped public titles with complete cards and collapse a single result',()=>{
+  const site=starter()
+  const post=site.pages.at(-1)!
+  const card=add(site,'query-card','Product panel')
+  const list=block('posts',{name:'Products & tools',pager:'tabs',cardId:card.id,columns:'4',perPage:1})
+  site.pages[0].children=[list]
+  const render=()=>html(compile(site),'/')
+  assert.doesNotMatch(render(),/entry-tabs|--columns:4/)
+  site.pages.push({...copy(post),title:'Design <&> tools',slug:'tools',sticky:true},
+    {...copy(post),title:'Private roadmap',slug:'roadmap',visibility:'private'})
+  validate(site,extensions)
+  const out=render()
+  assert.match(out,/role="tablist" aria-label="Products &amp; tools"/)
+  assert.match(out,/aria-selected="true" tabindex="0">Design &lt;&amp;&gt; tools<\/button>/)
+  for(const i of [0,1]) {
+    const prefix='panel-'+list.id+'-'
+    assert.ok(out.includes('id="'+prefix+'tab-'+i+'" aria-controls="'+prefix+i+'"'))
+    assert.ok(out.includes('id="'+prefix+i+'" aria-labelledby="'+prefix+'tab-'+i+'"'+(i?' hidden':'')+'>'))
+  }
+  assert.equal(out.match(/Template marker Product panel/g)?.length,2)
+  assert.equal(out.match(/--columns:1/g)?.length,2)
+  assert.match(out,/href="\/tools"/)
+  assert.doesNotMatch(out,/Private roadmap|data-loop=/)
+  list.offset=1
+  assert.doesNotMatch(render(),/entry-tabs|href="\/tools"/)
+})
+
+test('search ranks titles first and retains a type filter in forms, templates and page links',()=>{
+  const site=starter()
+  site.types=[{slug:'recipe',name:'Recipes & menus'}]
+  site.settings={postsPerPage:1}
+  const search=block('search',{postType:'recipe'})
+  site.pages[0].children=[search,block('image',{src:'/images/coast.webp',alt:'Fresh basil spaghetti'})]
+  const base=site.pages.at(-1)!
+  site.pages.push({...copy(base),type:'recipe',title:'Basil spaghetti',slug:'basil'},
+    {...copy(base),type:'recipe',title:'Spaghetti',slug:'spaghetti'},
+    {...copy(base),type:'recipe',title:'Spaghetti secrets',slug:'secret',draft:true})
+  for(const custom of [false,true]) {
+    if(custom) add(site,'search')
+    validate(site,extensions)
+    const live=compile(site)
+    const field=/<input type="hidden" name="type" value="recipe">/
+    assert.match(html(live,'/'),field)
+    assert.deepEqual(live.matches(' SPAGHETTI ').map(p=>p.slug),['spaghetti','basil',''])
+    assert.deepEqual(live.matches('spaghetti basil').map(p=>p.slug),['basil',''])
+    const scoped=live.search(new URLSearchParams({q:'spaghetti',type:'recipe'}))
+    assert.match(scoped,field)
+    assert.match(scoped,/Recipes &amp; menus/)
+    assert.match(scoped,/href="\/recipe\/spaghetti"/)
+    assert.match(scoped,/href="\/search\?q=spaghetti&amp;type=recipe&amp;page=2"/)
+    assert.doesNotMatch(scoped,/Spaghetti secrets|Page 1 of 3/)
+    const second=live.search(new URLSearchParams({q:'spaghetti',type:'recipe',page:'2'}))
+    assert.match(second,/href="\/recipe\/basil"/)
+    assert.match(second,/Page 2 of 2/)
+    assert.doesNotMatch(live.search(new URLSearchParams({q:'spaghetti',type:'page'})),/href="\/recipe\//)
+    assert.doesNotMatch(live.search(new URLSearchParams({q:'spaghetti',type:'"><script>'})),/<script>|name="type"/)
+  }
+  search.postType='"x"'
+  assert.throws(()=>validate(site,extensions),/valid content type for search/)
+})
+
 test('the posts index replaces the home page or a second page, paginates and restores the stored design',()=>{
   const site=starter()
   const article=site.pages.at(-1)!

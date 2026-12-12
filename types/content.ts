@@ -44,6 +44,7 @@ export interface Menu {
   name:string
   items:MenuItem[]
   collapse?:string
+  showSearch?:boolean
 }
 
 export interface DiscussionSettings {

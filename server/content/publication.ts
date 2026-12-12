@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { documentHTML, themeCSS, renderPage, renderPostsIndex, escape, mediaURL, safeURL } from '../../public/site/render.ts'
 import { indexPublication,queryPosts,available, isPublic, publishable, permalink, pageDate, calendarParts, textContent, categoryBranch,postsIndex,termBranch,sortPosts,postFormats } from '../../public/site/content.ts'
-import { postRows, searchForm } from '../../public/blocks/dynamic.ts'
+import { postRows, searchForm, searchType } from '../../public/blocks/dynamic.ts'
 import { readerRoutes } from './reader-routes.ts'
 import { can, passwordHash } from '../admin/accounts.ts'
 import { check } from './content-store.ts'
@@ -74,10 +74,11 @@ function sitemap(site:Site,origin:string) {
     site.pages.filter(p=>!p.noIndex).map(p=>'<url><loc>'+escape(origin+permalink(site,p))+'</loc>'+
       (p.updatedAt?'<lastmod>'+escape(p.updatedAt)+'</lastmod>':'')+'</url>').join('')+'</urlset>'
 }
-function pageLinks(path:string,page:number,count:number,query:string|undefined,t:Translate) {
+type SearchQuery={q:string,type?:string}
+function pageLinks(path:string,page:number,count:number,query:SearchQuery|undefined,t:Translate) {
   if(count<=1) return ''
   function link(number:number,label:string) {
-    const url=query===undefined ? path+(number===1?'':'/page/'+number) : '/search?'+new URLSearchParams({q:query,page:String(number)})
+    const url=query===undefined ? path+(number===1?'':'/page/'+number) : '/search?'+new URLSearchParams({...query,page:String(number)})
     return '<a href="'+escape(url)+'">'+label+'</a>'
   }
   return '<nav aria-label="'+t('Pagination')+'" class="pagination">'+(page>1?link(page-1,'← '+t('Newer')):'')+
@@ -204,7 +205,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   const posts=queryPosts(site)
   const archives=new Map([['/',{title:site.name,path:'/',rows:posts}]])
   const termNames=new Map((site.taxonomies||[]).map(t=>[t.slug,new Map(t.terms.map(term=>[term.slug,term.name]))]))
-  const searchRows=visible.map(p=>({page:p,text:[p.title,p.description,p.excerpt,textContent(p),...(p.categories||[]),...(p.tags||[]),
+  const searchRows=visible.map(p=>({page:p,title:p.title.toLowerCase().trim(),text:[p.title,p.description,p.excerpt,textContent(p),...(p.categories||[]),...(p.tags||[]),
     ...Object.entries(p.terms||{}).flatMap(([key,slugs])=>slugs.map(slug=>termNames.get(key)?.get(slug)))].join(' ').toLowerCase()}))
   const pageSize=Math.max(1,Math.min(100,Number(settings.postsPerPage)||10))
   const home=site.pages[0]
@@ -217,7 +218,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
       content:wrap(header)+'<section class="listing">'+body+'</section>'+wrap(footer),origin,path,noIndex
     })
   }
-  function listing(path:string,title:string,rows:Entry[],n=1,query?:string,description='',website='') {
+  function listing(path:string,title:string,rows:Entry[],n=1,query?:SearchQuery,description='',website='') {
     const count=Math.max(1,Math.ceil(rows.length/pageSize))
     const items=rows.slice((n-1)*pageSize,n*pageSize)
     const profile=/^https?:\/\//i.test(website)?'<p><a rel="me" href="'+safeURL(website)+'">'+t('Author website')+' ↗</a></p>':''
@@ -228,12 +229,12 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
     const navigation=pageLinks(path,n,count,query,t)
     if(template) {
       const page={title,description,children:[]}
-      const content=renderPage(site,page,plugins,false,{template,rows:items,navigation,profile,query})
+      const content=renderPage(site,page,plugins,false,{template,rows:items,navigation,profile,query:query?.q,searchType:query?.type})
       return document(page,{origin,path:location,content,noIndex:query!==undefined})
     }
     const result=postRows(site,items,{showImage:true,showDate:true,showExcerpt:true},escape,mediaURL)
     const body='<h1>'+escape(title)+'</h1>'+(description?'<p>'+escape(description)+'</p>':'')+profile+
-      (query!==undefined?searchForm(escape,query,'',site):'')+'<div class="posts">'+(result || '<p>'+t('No matches found.')+'</p>')+'</div>'+navigation
+      (query?searchForm(escape,query.q,'',site,query.type):'')+'<div class="posts">'+(result || '<p>'+t('No matches found.')+'</p>')+'</div>'+navigation
     return frame({title,description},body,location,query!==undefined)
   }
   function* addListing(path:string,title:string,rows:Entry[],description?:string,website?:string) {
@@ -328,14 +329,25 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   const notFound=prepare(missing ? document(errorPage,{origin,path:'/404',noIndex:true,
     content:renderPage(site,errorPage,plugins,false,{template:missing})}) :
     frame(errorPage,'<h1>'+errorPage.title+'</h1><p>'+t('Try a search or')+' <a href="/">'+t('return home')+'</a>.</p>'+searchForm(escape,'','',site),'/404',true))
-  function matches(q:string) {
-    const words=q.toLowerCase().trim().split(/\s+/).filter(Boolean)
-    return searchRows.filter(row=>words.every(word=>row.text.includes(word))).map(row=>row.page)
+  function matches(q:string,type?:string) {
+    const phrase=q.toLowerCase().trim()
+    const words=phrase.split(/\s+/).filter(Boolean)
+    const exact:Entry[]=[],titles:Entry[]=[],other:Entry[]=[]
+    for(const row of searchRows) {
+      if(type && row.page.type!==type) continue
+      if(row.title===phrase) exact.push(row.page)
+      else if(words.every(word=>row.title.includes(word))) titles.push(row.page)
+      else if(words.every(word=>row.text.includes(word))) other.push(row.page)
+    }
+    return exact.concat(titles,other)
   }
   function search(params:URLSearchParams) {
     const query=(params.get('q')||'').trim().slice(0,250)
     const page=Math.max(1,parseInt(params.get('page')||'',10)||1)
-    return listing('/search',query?t('Search results for “{query}”',{query}):t('Search'),query?matches(query):[],page,query)
+    const type=params.get('type')||''
+    const scope=searchType(site,type)
+    const title=query?t('Search results for “{query}”',{query}):t('Search')
+    return listing('/search',scope?title+' · '+scope:title,query?matches(query,scope?type:undefined):[],page,scope?{q:query,type}:{q:query})
   }
   function prompt(page:Entry,failed:boolean,returnPath=permalink(release,page)) {
     const body='<h1>'+t('Password required')+'</h1><p>'+t('This page is protected.')+'</p>'+

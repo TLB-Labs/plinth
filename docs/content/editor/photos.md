@@ -30,6 +30,8 @@ Open **Style → Background** to adjust the overlay and focal point. The positio
 
 Turn on **Style → Size → Full height** to make a section at least as tall as the viewport. The previous minimum height returns when you switch it off. You can override this setting at tablet and mobile widths. In content-only mode, switch to **Edit design** to change the source, slides or layout.
 
+Plinth accounts for the cover’s minimum height and each photo’s proportions when suggesting a file size to the browser. A tall phone screen may need a wider version of a landscape photo because both sides are cropped. Start with a large original and check the subject’s position on mobile. To change the headline and link with the image, use a [post carousel](../design/templates.md#feature-stories-in-a-carousel).
+
 ## Gallery layout
 
 Under **Content → Gallery**, use **Grid** for equal columns. Choose **Flexible rows** to stretch images across the last row when it has fewer items. Set one to six columns and optionally change that count for tablet and mobile widths. Without a mobile override, galleries show at most two columns at 580 px and below.

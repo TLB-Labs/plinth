@@ -1,5 +1,26 @@
 import {installNavigation} from './navigation.ts'
+import type {Plugin,Plugins} from '../../types/extensions.ts'
 installNavigation()
+export function mountPluginBlocks(root:ParentNode,installed?:Plugins) {
+  const blocks=root.querySelectorAll<HTMLElement>('.site .node[data-plinth-mount]')
+  if(!blocks.length)return
+  const controller=new AbortController()
+  const {signal}=controller
+  for(const element of blocks) {
+    const path=element.dataset.plinthMount!
+    const name=path.match(/^(?:\/_plinth\/[\w-]+)?\/plugins\/([\w-]+)\.js$/)?.[1]
+    if(!name)continue
+    const module:Promise<Plugin>=installed?Promise.resolve(installed[name]):import(path).then(m=>m.default)
+    void module.then(plugin=>element.isConnected&&!signal.aborted?plugin?.mount?.(element,signal):undefined)
+      .catch(error=>{if(!signal.aborted)console.error('Could not start plugin block',path,error)})
+  }
+  return ()=>controller.abort()
+}
+const cleanup=mountPluginBlocks(document)
+if(cleanup)window.addEventListener('pagehide',event=>{if(!event.persisted)cleanup()})
+if(document.querySelector('main.site .entry-carousel > .carousel-controls')) {
+  void import('./carousel.ts').then(({mountCarousels})=>mountCarousels(document))
+}
 if(document.querySelector('main.site video[data-cover-video]')) {
   void import('./cover.ts').then(({mountCovers})=>mountCovers(document))
 }
@@ -10,13 +31,13 @@ function activateTab(tab:HTMLElement) {
     item.setAttribute('aria-selected',String(item===tab))
     item.tabIndex=item===tab?0:-1
   }
-  for (const panel of list.parentElement!.querySelectorAll<HTMLElement>('[role="tabpanel"]')) {
+  for (const panel of list.parentElement!.querySelectorAll<HTMLElement>(':scope > [role="tabpanel"]')) {
     panel.hidden=panel.id!==tab.getAttribute('aria-controls')
   }
   tab.focus()
 }
 
-const tabSelector='.site .node.tabs > [role="tablist"] > [role="tab"]'
+const tabSelector='.site :is(.node.tabs,.entry-tabs) > [role="tablist"] > [role="tab"]'
 document.addEventListener('keydown',e=>{
   if (!(e.target instanceof HTMLElement) || !e.target.matches(tabSelector) || e.altKey || e.ctrlKey || e.metaKey) return
   if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return
@@ -27,6 +48,19 @@ document.addEventListener('keydown',e=>{
   const index=e.key==='Home'?0:e.key==='End'?tabs.length-1:tabs.indexOf(e.target)+(next?1:-1)
   activateTab(tabs[(index+tabs.length)%tabs.length])
 })
+
+async function copyCode(button:HTMLButtonElement) {
+  const code=button.previousElementSibling?.querySelector('code')
+  const status=button.nextElementSibling
+  if(!code || !status) return
+  try {
+    await navigator.clipboard.writeText(code.textContent)
+    status.textContent=button.dataset.copied||''
+  } catch {
+    window.getSelection()?.selectAllChildren(code)
+    status.textContent=button.dataset.manual||''
+  }
+}
 
 function playTrack(button:HTMLElement) {
   const player=button.closest('.playlist')!
@@ -60,6 +94,8 @@ document.addEventListener('click', e => {
   if (photo) return import('./photo.ts').then(({expandPhoto})=>expandPhoto(photo))
   const tab=e.target.closest<HTMLElement>(tabSelector)
   if (tab) return activateTab(tab)
+  const copy=e.target.closest<HTMLButtonElement>('.site .node.code > button[data-copy-code]')
+  if(copy) return void copyCode(copy)
   const track=e.target.closest<HTMLElement>('.site .node.playlist [data-track]')
   if (track) return playTrack(track)
   const button = e.target.closest<HTMLElement>('.site [data-slide]')
@@ -73,6 +109,10 @@ document.addEventListener('click', e => {
   if(cover) {
     const sources:unknown=JSON.parse(slides.dataset.sources!)
     if(!Array.isArray(sources) || typeof sources[index]!=='string') return
+    if(slides.dataset.sizes) {
+      const sizes:unknown=JSON.parse(slides.dataset.sizes)
+      if(Array.isArray(sizes) && typeof sizes[index]==='string') cover.sizes=sizes[index]
+    }
     cover.srcset=sources[index]
     cover.src=images[index]
   } else slides.parentElement!.style.backgroundImage = 'url(' + images[index] + ')'

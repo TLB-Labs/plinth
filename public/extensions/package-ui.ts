@@ -317,6 +317,23 @@ export async function reviewVersion(command:string,pkg:Package,current:EditorSta
 
 const controls=(pkg:Package,active:boolean)=>action('export-package:'+pkg.id,t('Download {title}',{title:pkg.title}),'download','flat icon-only')+
   (active?'':action('remove-package:'+pkg.id,t('Remove {title}',{title:pkg.title}),'trash-2','flat icon-only red'))
+async function reviewResponses(key:string,title:string) {
+  const path='form-inbox/'+key
+  try {
+    const rows=await api<{id:number,created:string,answers:[string,string][]}[]>(path)
+    if(!rows.length)return notify(t('No responses yet.'))
+    const body='<p>'+t('Select only the responses you want to delete permanently.')+'</p>'+
+      rows.map(row=>'<section>'+flag(String(row.id),new Date(row.created).toLocaleString())+
+        row.answers.map(([label,value])=>'<p><strong>'+esc(label)+'</strong> · '+esc(value)+'</p>').join('')+'</section>').join('')
+    modal(t('Responses · {title}',{title}),body,t('Delete selected'),async values=>{
+      const remove=Object.keys(values).map(Number)
+      if(!remove.length)throw Error(t('Select at least one response.'))
+      await api(path,{remove})
+      notify(t('Selected responses deleted.'))
+    },{danger:true})
+  } catch(error) {notify(error,true)}
+}
+
 export async function pluginScreen(root:HTMLElement,current:EditorState,commit:Commit) {
   include('package-ui')
   const {site}=current
@@ -329,6 +346,7 @@ export async function pluginScreen(root:HTMLElement,current:EditorState,commit:C
     return '<div class="setting-row plugin-row"><span class="setting-icon">'+icon(plugin.icon||'blocks',22)+'</span><div><strong>'+esc(plugin.title)+
       ' <span class="package-version">'+(pkg?'v'+esc(pkg.version):t('Project file'))+'</span></strong><small>'+esc(plugin.description)+'</small>'+
       (pkg?versions(pkg,current.catalog!):'')+'</div><div class="m-row">'+
+      (current.formPlugins?.includes(key)?action('responses:'+key,t('Responses · {title}',{title:plugin.title||key}),'inbox','flat icon-only'):'')+
       (pkg?controls(pkg,on):'')+(plugin.settings?.length?action('configure:'+key,t('Configure {title}',{title:plugin.title||key}),'settings-2','flat icon-only'):'')+
       action('plugin:'+key,t(on?'Deactivate':'Activate'),on?'toggle-right':'toggle-left',on?'':'primary')+'</div></div>'
   }).join('')+'</section><p class="m-caption">'+t('Activating or deactivating changes the draft. Publish the site to update live pages.')+'</p>'
@@ -336,6 +354,7 @@ export async function pluginScreen(root:HTMLElement,current:EditorState,commit:C
     if(!(e.target instanceof Element)) return
     const [command,key]=e.target.closest<HTMLElement>('[data-do]')?.dataset.do?.split(':') || []
     const pkg=installed(site,'plugin',key)
+    if(command==='responses' && current.formPlugins?.includes(key))return reviewResponses(key,plugins[key].title||key)
     if(command==='add-package') return installPackage('plugin',current,commit)
     if(pkg && (command==='review-update' || command==='review-rollback')) return reviewVersion(command,pkg,current,commit)
     if(pkg && command==='export-package') return download(pkg)

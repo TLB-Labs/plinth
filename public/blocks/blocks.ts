@@ -1,3 +1,4 @@
+import {tabPanels} from './tabs.ts'
 import type {Block,BlockOptions,BlockItem,BlockEditor,Photo,RenderOptions,InspectorOptions,Escape,TextTrack,BlockFactory,Elements} from '../../types/blocks.ts'
 import type {MediaItem,MediaKind} from '../../types/admin.ts'
 import {bt} from '../editor/builder-i18n.ts'
@@ -129,8 +130,9 @@ export function validBlock(b:Unchecked<Block> & Pick<Block,'type'>,mediaURL:Esca
         (b.columnAlignments===undefined || Array.isArray(b.columnAlignments) && b.columnAlignments.length===rows[0].length &&
           b.columnAlignments.every((value:unknown)=>columnAlignment(value)===value))
     }
+    case 'code': return isString(b.text) && text('summary','citation') && (b.copyCode===undefined || typeof b.copyCode==='boolean')
     case 'heading': case 'paragraph': case 'details': case 'pullquote':
-    case 'code': case 'preformatted': case 'verse': case 'list': case 'ordered-list':
+    case 'preformatted': case 'verse': case 'list': case 'ordered-list':
       return isString(b.text) && text('summary','citation')
     default: return true
   }
@@ -195,11 +197,7 @@ export function renderBlock(b:RenderInput,{escape:esc,mediaURL,safeURL,edit,imag
         return items.map((item,i)=>'<details'+(b.multiple?'':' name="'+prefix+'group"')+(i===active?' open':'')+'>'+
           '<summary>'+esc(item.title || 'Item '+(i+1))+'</summary>'+content(item,i)+'</details>').join('')
       }
-      const tabs=items.map((item,i)=>'<button type="button" role="tab" id="'+prefix+'tab-'+i+'" aria-controls="'+prefix+i+
-        '" aria-selected="'+(i===active)+'" tabindex="'+(i===active?0:-1)+'">'+esc(item.title || 'Tab '+(i+1))+'</button>').join('')
-      return '<div role="tablist" aria-label="'+esc(b.label || translate(site,'Tabs'))+'">'+tabs+'</div>'+
-        items.map((item,i)=>'<div role="tabpanel" tabindex="0" id="'+prefix+i+'" aria-labelledby="'+prefix+'tab-'+i+'"'+
-          (i===active?'':' hidden')+'>'+content(item,i)+'</div>').join('')
+      return tabPanels(b.id,b.label||translate(site,'Tabs'),items.map(item=>item.title||''),active,i=>content(items[i],i),esc)
     }
     case 'image': return picture(b.src,b.alt,b.caption,undefined,b.photo)
     case 'list': case 'ordered-list': {
@@ -214,7 +212,10 @@ export function renderBlock(b:RenderInput,{escape:esc,mediaURL,safeURL,edit,imag
     }
     case 'details':
       return '<details'+(b.open?' open':'')+'><summary>'+esc(b.summary)+'</summary><p>'+inline()+'</p></details>'
-    case 'code': return '<pre><code class="copy">'+esc(b.text)+'</code></pre>'
+    case 'code': return '<pre><code class="copy">'+esc(b.text)+'</code></pre>'+
+      (b.copyCode && b.text?'<button type="button" data-copy-code data-copied="'+esc(translate(site,'Copied'))+
+        '" data-manual="'+esc(translate(site,'Copy the selected text with your keyboard.'))+'"'+(edit?' disabled':'')+'>'+
+        esc(translate(site,'Copy code'))+'</button><span role="status"></span>':'')
     case 'preformatted': return '<pre class="copy">'+esc(b.text)+'</pre>'
     case 'separator': {
       const style = ['solid','dashed','dotted'].includes(b.lineStyle||'') ? b.lineStyle : 'solid'
@@ -361,6 +362,7 @@ export function blockInspector(b:BlockInput,{group,field,icon,escape:esc,mediaUR
   }).join('')
   const linkHelp='<span class="sub">Use a web address, /page, #anchor, mailto: or tel: link. Incomplete links stay inactive.</span>'
   switch (b.type) {
+    case 'code': return contentOnly?'':group('Code',check('copyCode','Show copy button'))
     case 'image': return group('Caption',caption())+group('Image link',photoLinkControls(b,photoOptions))
     case 'tabs': case 'accordion': {
       const tabs=b.type==='tabs', name=tabs?'Tab':'Item'

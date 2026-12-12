@@ -17,6 +17,24 @@ import Quote from '../../plugins/Quote.ts'
 import ReadingTime from '../../plugins/ReadingTime.ts'
 
 const builtins={plugins:{Quote,ReadingTime},themes:{Forma:'.site{--ink:#111111}'}}
+test('only active interactive blocks request a visitor module, once per rendered instance',()=>{
+  const site=starter()
+  site.assetRoot='/_plinth/abc-1'
+  site.plugins=['Counter','Static']
+  const plugins={
+    Counter:{render:()=>'<button>Count</button>',mount(){throw Error('Requires a browser')}},
+    Static:{render:()=>'<p>Static</p>'}
+  }
+  const page={title:'Two counters',children:[block('plugin-Counter'),block('plugin-Static'),block('plugin-Counter')]}
+  const html=renderPage(site,page,plugins)
+  assert.equal(html.match(/data-plinth-mount=/g)?.length,2)
+  assert.match(html,/data-plinth-mount="\/_plinth\/abc-1\/plugins\/Counter.js"/)
+  assert.doesNotMatch(renderPage(site,page,plugins,true),/data-plinth-mount/)
+  assert.doesNotMatch(renderPage(site,page,{...plugins,Counter:{...plugins.Counter,render:()=>''}}),/data-plinth-mount/)
+  site.plugins=['Static']
+  assert.doesNotMatch(renderPage(site,page,plugins),/data-plinth-mount|<button>Count/)
+  assert.throws(()=>validatePackage({...example('Testimonial'),mount:'Counter'}))
+})
 function example(id:'Tidal'):ThemePackage
 function example(id:'Notice'|'Spotlight'|'Testimonial'):PluginPackage
 function example(id:string):Package {

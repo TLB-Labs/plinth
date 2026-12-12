@@ -28,7 +28,7 @@ const fields={
   locked:'boolean',contentOnly:'boolean',hideDesktop:'boolean',tablet:'object',mobile:'object',
   syncId:'string',syncKey:'string',syncFields:'array',bindings:'object',text:'string',marks:'array',
   level:'number',title:'string',caption:'string',label:'string',placeholder:'string',summary:'string',
-  citation:'string',formula:'string',html:'string',shortcode:'string',open:'boolean',multiple:'boolean',
+  citation:'string',formula:'string',html:'string',shortcode:'string',open:'boolean',multiple:'boolean',copyCode:'boolean',
   active:'number',start:'number',headerRow:'boolean',footerRow:'boolean',fixedLayout:'boolean',columnAlignments:'array',
   striped:'boolean',rows:'array',lineStyle:'string',
   thickness:'number',height:'number',url:'string',external:'boolean',arrow:'boolean',glyph:'string',

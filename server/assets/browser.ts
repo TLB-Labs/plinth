@@ -34,7 +34,7 @@ for(const file of readdirSync(join(root,'public'),{recursive:true,encoding:'utf8
 const {modules,bundles,preload}=await editorScripts(root,entries)
 for(const file of modules) {
   const url='/'+relative(root,file.path).split(sep).join('/')
-  const source=file.text.replace(/((?:from\s*|import\s*\(?\s*)["'])(?:\.\.\/[\w-]+\/|\.\/)([\w-]+)\.[jt]s(["'])/g,'$1./$2.js$3')
+  const source=url.startsWith('/plugins/')?file.text:file.text.replace(/((?:from\s*|import\s*\(?\s*)["'])(?:\.\.\/[\w-]+\/|\.\/)([\w-]+)\.[jt]s(["'])/g,'$1./$2.js$3')
   files.set(url,prepare(source,types['.js']))
 }
 asset('/inter.woff2',fileURLToPath(import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')))
@@ -60,7 +60,7 @@ function versionFiles(prefix:string,entries:Map<string,PreparedFile>) {
 function stylesheet(paths:string[],extra='') {
   return prepare(paths.map(name=>files.get(name)!.content.toString()).join('\n')+extra,types['.css'])
 }
-const editorFiles=new Map([...files].filter(([name])=>/^\/(?:plugins\/)?[\w-]+\.(js|css|woff2)$/.test(name)))
+const editorFiles=new Map([...files].filter(([name])=>/^\/(?:plugins\/(?:chunks\/)?)?[\w-]+\.(js|css|woff2)$/.test(name)))
 const screens:Record<string,string>={}
 for(const file of bundles) editorFiles.set('/'+basename(file.path),prepare(Buffer.from(file.contents),types['.js']))
 for(const name of ['admin','manage','login']) {
@@ -81,8 +81,17 @@ files.set('/admin/login',screen('login'))
 const management=screen('manage')
 const visitorFiles=new Map<string,PreparedFile>()
 visitorFiles.set('/site.css',stylesheet(publicStyles.map(name=>'/'+name+'.css')))
-for(const name of ['site.js','navigation.js','embeds.js','photo.js','cover.js','tones.js','content.js','html.js','i18n.js','responsive-image.js','comments.js','comments.css','inter.woff2']) {
+// Lazy imports resolve beside the entry module under both versioned origins.
+for(const [name,file] of files) if(name.startsWith('/plugins/chunks/')) {
+  visitorFiles.set(name,file)
+}
+for(const name of ['site.js','navigation.js','embeds.js','photo.js','cover.js','carousel.js','tones.js','content.js','html.js','i18n.js','responsive-image.js','comments.js','comments.css','inter.woff2']) {
   visitorFiles.set('/'+name,files.get('/'+name)!)
+}
+for(const [name,plugin] of Object.entries(plugins)) {
+  if(typeof plugin.mount!=='function') continue
+  const path='/plugins/'+name+'.js'
+  visitorFiles.set(path,files.get(path)!)
 }
 const assetRoot=versionFiles('/_plinth/',visitorFiles)
 

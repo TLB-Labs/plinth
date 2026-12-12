@@ -34,7 +34,7 @@ function open(button:Element,focus:boolean) {
     const shift=Math.min(0,bounds.right-rect.right-8) || Math.max(0,bounds.left-rect.left+8)
     if(shift) panel.style.setProperty('--nav-shift',shift*panel.offsetWidth/rect.width+'px')
   }
-  if(focus) panel.querySelector<HTMLElement>('a,button')?.focus()
+  if(focus) panel.querySelector<HTMLElement>('a,input,button')?.focus()
 }
 
 export function installNavigation() {
@@ -47,7 +47,7 @@ export function installNavigation() {
         for(const button of root.querySelectorAll(expanded)) button.setAttribute('aria-expanded','false')
         if(active && nav && root.contains(nav) && !active.getClientRects().length) {
           const toggle=nav.querySelector<HTMLButtonElement>('.nav-switch')!
-          ;(toggle.getClientRects().length?toggle:nav.querySelector('a'))?.focus()
+          ;(toggle.getClientRects().length?toggle:nav.querySelector<HTMLElement>('a,input'))?.focus()
         }
       }
       width=contentRect.width

@@ -5,10 +5,16 @@ import { imageAttrs } from '../site/responsive-image.ts'
 import {assigned,attached,termsFor,termBase} from '../content/taxonomies.ts'
 import {translate,monthLabel} from '../site/i18n.ts'
 
-export function searchForm(escape:Escape, value='', placeholder='', site?:Site) {
+export function searchType(site?:Site,key?:string) {
+  if(key==='post' || key==='page') return translate(site,key==='post'?'Posts':'Pages')
+  return key && site?.types?.find(type=>type.slug===key)?.name
+}
+export function searchForm(escape:Escape, value='', placeholder='', site?:Site,postType?:string) {
   const label=translate(site,'Search this site')
+  const scope=searchType(site,postType)
   return `<form action="/search" method="get" class="site-search" role="search">
-    <input type="search" name="q" aria-label="${escape(label)}" placeholder="${escape(placeholder || label)}" value="${escape(value)}" maxlength="250">
+    <input type="search" name="q" aria-label="${escape(scope?label+' · '+scope:label)}" placeholder="${escape(placeholder || label)}" value="${escape(value)}" maxlength="250">
+    ${scope?'<input type="hidden" name="type" value="'+escape(postType)+'">':''}
     <button type="submit">${escape(translate(site,'Search'))}</button></form>`
 }
 function termLink(site:Site,key:string,slug:string,escape:Escape) {
@@ -37,7 +43,7 @@ export function dynamicContent(site:Site,page:Entry,b:BlockOptions,{escape,media
   const empty=(message:string)=>edit ? '<span class="empty-block">'+message+'</span>' : ''
   switch(b.type) {
     case 'posts':return postRows(site,queryPosts(site,b),b,escape,mediaURL,arrow) || empty('No matching posts')
-    case 'search':return searchForm(escape,'',b.placeholder,site)
+    case 'search':return searchForm(escape,'',b.placeholder,site,b.postType)
     case 'post-format': {
       const format=page.type==='post' && postFormats.find(([slug])=>slug===(page.postFormat||'standard'))
       if(!format) return empty('Choose a post to see its format')
@@ -54,7 +60,7 @@ export function dynamicContent(site:Site,page:Entry,b:BlockOptions,{escape,media
     }
     case 'site-title':return '<a href="/">'+escape(site.name)+'</a>'
     case 'site-tagline':return escape(site.settings?.tagline) || empty('Add a tagline in site settings')
-    case 'site-logo':return site.settings?.logo ? '<a href="/"><img src="'+mediaURL(site.settings.logo)+'" alt="'+escape(site.name)+'"'+imageAttrs(site.image?.(site.settings.logo),'240px')+'></a>' : empty('Select a site logo in settings')
+    case 'site-logo':return site.settings?.logo ? '<a href="/"><img loading="lazy" src="'+mediaURL(site.settings.logo)+'" alt="'+escape(site.name)+'"'+imageAttrs(site.image?.(site.settings.logo),'auto, 100vw')+'></a>' : empty('Select a site logo in settings')
     case 'page-list':return site.pages.filter(p=>p.type==='page' && isPublic(p)).map(p=>'<a href="'+escape(permalink(site,p))+'">'+escape(p.title)+'</a>').join('') || empty('No pages')
     case 'post-terms': {
       const key=b.taxonomy||'categories'

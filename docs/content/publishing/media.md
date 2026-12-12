@@ -91,6 +91,8 @@ Static JPEG, PNG, WebP and AVIF uploads keep their original bytes. Plinth prepar
 
 **File details → Responsive sizes** lists the dimensions and links for available sizes. **Copy URL** always copies the original. The grid and list use small thumbnails. Published images include intrinsic dimensions and, where applicable, a list of candidate files so the browser can select a suitable width. Existing files, starter images and restored originals build their cached sizes on first use. The first request can take longer. If an older image cannot be resized, its original URL remains available.
 
+The **Site logo** block also uses responsive sizes. Browsers that support automatic sizing choose a file based on the space the logo occupies in your theme. Upload a source large enough for the widest masthead you intend to display. See [section covers](../editor/photos.md#section-covers) for how cropped photos are sized.
+
 Install dependencies with the platform-specific optional packages enabled for Sharp. No remote resizing service is involved.
 
 ## Storage and deletion

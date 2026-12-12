@@ -37,6 +37,7 @@ type Validation='validateDraft'|'validatePublication'
 type Notification='activated'|'deactivated'|'published'|'draftSaved'
 export type ServerPlugin=Partial<Record<Validation,(c:ExtensionContext & {site:Site;actorId:string})=>unknown>> &
   Partial<Record<Notification,(c:ChangeContext)=>unknown>> & {
+    formChoices?:Record<string,readonly string[]>
     abilities?:Record<string,ServerAbility>
     routes?:Record<string,{method:string;permission:string;handle:(c:ClientContext & {params:URLSearchParams;input?:unknown})=>unknown}>
     filterHTML?:(html:string,c:ExtensionContext & {path:string;entry:Partial<Entry>;text:()=>string})=>string

@@ -33,12 +33,35 @@ For a post, a format template such as **Quote posts** takes precedence over **Po
 
 A collection template needs one visible **Query results** block. Its title, description, result count, results and pagination use the visitor’s current collection or search. Search escapes the submitted query. A missing URL keeps its HTTP 404 status with a custom design.
 
+### Search one kind of content
+
+Add a **Search** block to a page. Under **Content → Search → Content type**, choose **Pages**, **Posts** or a custom type. For example, select **Recipes** and set the placeholder to “Search recipes”. The form submits to `/search?q=pasta&type=recipe` when a visitor searches for “pasta”. The type stays selected through pagination and a new search from the results page.
+
+Use **All content** for a general search. A Search block in the results template follows the visitor’s filter unless you assign it a specific type. Plinth lists exact title matches first, followed by titles containing all the search words, then entries that match elsewhere. Only public entries appear.
+
 ## Query cards
 
 Use **Site templates → Query card** to design each result. Include a linked title or **Entry link** to let visitors open it. Post details, dates, author, featured image, excerpt and custom fields resolve against each item. Plotting a second post list inside a card would make the template recursive, so those controls are excluded.
 
 On a **Post list** or **Query results** block choose **Content → Result design → Layout** and select the card. Set one to four columns. Smaller screens reduce the count automatically.
 
-Post lists can filter by content type, category, tag and author, skip entries, exclude the current entry, change sorting, set a limit, and use **Load more** or previous/next navigation. List pagination progressively reveals the rendered items in the browser. Archive pagination uses separate published URLs. Choose a sensible limit for large lists.
+Post lists can filter by content type, category, tag and author, skip entries, exclude the current entry, change sorting and set a limit. **Load more**, **Previous and next**, **Tabs** and **Carousel** reveal the rendered items in the browser. Archive pagination uses separate published URLs. Choose a sensible limit for large lists.
 
 Template revisions appear in the builder's **History** panel. Administrators can restore an earlier design to the draft. Site-wide releases retain the full set of designs.
+
+## Build tabs from entries
+
+For a product selector, create a query card with a **Featured image**, **Excerpt** and a link bound to the entry permalink. Add a **Post list** to the page, select your product type under **Query** and choose the card under **Result design**. Set **Pagination → Navigation** to **Tabs**.
+
+Each entry title becomes a tab. Its full card appears underneath. With one match, only the card appears. Keep titles short and use **Limit** and the query order to choose which tabs appear. In Preview, focus the first tab and use the arrow keys, Home or End to change panels. Edit the underlying entry and publish to update both the panel and its destination.
+
+For a few hand-written text panels, use the **Tabs** block.
+
+## Feature stories in a carousel
+
+1. Give two or more posts a common tag, such as “Featured”. Fill in the featured image and excerpt for each.
+2. In a **Query card**, add a featured image, a linked post title and an excerpt. For text over photography, set the card section’s cover to the entry’s featured image.
+3. On the page, insert a **Post list**. In **Content → Query**, choose that tag and set **Limit** to a small number, such as four. Under **Result design**, choose the card. Set **Pagination → Navigation** to **Carousel**.
+4. Open **Preview**. Each slide shows one entry, including its own headline and link. Use the arrows, swipe horizontally or focus a control and press the arrow keys, Home or End. Up to eight entries get individual slide buttons. With one result, the entry appears without controls.
+
+Slides stay still until a visitor chooses **Play slides**. They advance every seven seconds and pause on manual navigation, when the pointer enters the carousel or when the tab becomes hidden. Edit a featured post or change which posts carry the tag and publish again to update the selection. A section’s background slideshow remains useful when only the photograph should change.

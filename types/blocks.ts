@@ -134,6 +134,7 @@ export interface Block extends BlockStyle {
   html?:string
   shortcode?:string
   open?:boolean
+  copyCode?:boolean
   multiple?:boolean
   active?:number
   start?:number

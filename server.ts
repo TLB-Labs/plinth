@@ -30,6 +30,7 @@ import { createWPRest } from './server/wordpress/rest/wp-rest.ts'
 import { files, asset, editorRoot, assetRoot, management } from './server/assets/browser.ts'
 import { plugins, serverPlugins, themes, safeMode } from './server/extensions/installed.ts'
 import { createServerExtensions } from './server/extensions/server-extensions.ts'
+import { createForms } from './server/extensions/forms.ts'
 import { createCollaboration } from './server/content/collaboration.ts'
 import { createContentStore, check } from './server/content/content-store.ts'
 import { validBlock } from './public/blocks/blocks.ts'
@@ -112,6 +113,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   extensions.catalog=updates.catalog
   const transfer=createTransfer(store,accounts,extensions,db)
   const rest=createREST({db,store,accounts,extensions,media,discussion})
+  const forms=createForms(db,serverPlugins,()=>store.published()?.site)
   const xmlrpc=createXMLRPC(db,store,accounts,media,discussion)
   const wpRest=createWPRest({db,store,discussion,accounts})
   const collaboration=createCollaboration(db,accounts,store,mail)
@@ -153,7 +155,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
       if(read && (path.startsWith('/_plinth/') || path.startsWith('/_editor/'))) {
         const file=files.get(path)
         if(file) return serve(req,res,send,file)
-        const name=path.match(/^\/_(?:plinth|editor)\/[\w-]{22}(\/(?:plugins\/)?[\w.-]+)$/)?.[1]
+        const name=path.match(/^\/_(?:plinth|editor)\/[\w-]{22}(\/(?:plugins\/(?:chunks\/)?)?[\w.-]+)$/)?.[1]
         const current=(path.startsWith('/_editor/')?editorRoot:assetRoot)+name
         if(name && files.has(current)) return redirect(current)
         return send(404,null,'text/plain')
@@ -216,6 +218,10 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
       if(path==='/api/privacy' || path.startsWith('/api/privacy/')) return await privacy(req,res,send,body)
       if(path.startsWith('/api/account') && await accounts.handle(req,res,path,send,body)) return
       if(path.startsWith('/api/comments') && await discussion.handle(req,res,path,send,body)) return
+      if(path.startsWith('/api/forms/')) {
+        const result=await forms.submit(req,path.slice('/api/forms/'.length),()=>json(req,16*1024))
+        return send(201,result)
+      }
       if(path==='/api/collaboration' && await collaboration.handle(req,res,path,send,body)) return
       if(path==='/api/v1' || path.startsWith('/api/v1/')) return await rest(req,res,send,body)
       if(path!=='/admin' && !path.startsWith('/admin/') && !path.startsWith('/api/')) {
@@ -231,6 +237,15 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         check(sameOrigin || (user.application && !req.headers.origin && path.startsWith('/api/v1/')),'Only same-origin editor requests are allowed',403)
       }
       if(network && (path==='/api/network'||path.startsWith('/api/network/'))) return await network.handle(req,res,send,body,user)
+      if(path.startsWith('/api/form-inbox/')) {
+        requirePermission(user,'admin')
+        check(read || req.method==='POST','Use GET or POST.',405)
+        const input=read?undefined:await json(req,4096)
+        const active=accounts.current(req)
+        requirePermission(active,'admin')
+        check(active.id===user.id,'Sign in again to review responses.',401)
+        return send(200,forms.inbox(path.slice('/api/form-inbox/'.length),input))
+      }
       if(path==='/api/trackbacks' && trackbacks) {
         requirePermission(user,'admin')
         if(read) return send(200,trackbacks.sources())
@@ -305,6 +320,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
             if(local) authors.push(local)
           }
           const result=state.view?{...common,authors}:{...common,safeMode,mailEnabled:!!mail,fonts:fonts.list(),authors,themes,plugins:Object.keys(plugins),
+            formPlugins:forms.plugins.length && can(user,'admin')?forms.plugins:undefined,
             pingbacks:pingbacks && can(user,'admin')?pingbacks.status():undefined}
           const key=!state.view?accounts.recoveryKey(req):undefined
           if(req.headers['x-plinth']!=='editor') return send(200,{...result,recoveryKey:key})

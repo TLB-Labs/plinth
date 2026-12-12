@@ -136,7 +136,7 @@ The desktop value lives in `block.values`. Tablet and mobile overrides use `bloc
 
 For a guided example, [create a typed block and a CSS theme](site-project.md#add-a-block-and-a-theme). Both generated projects and source checkouts support `npm run generate -- plugin StudioNote` and `npm run generate -- theme Linen`. The `plinth-cms` module exports the shared plugin types. Import `record` from it in server companions to narrow unknown JSON values to objects.
 
-Place trusted TypeScript or JavaScript ES modules in `plugins/` and CSS in `themes/`. Use one source extension per plugin. The browser module can be `Quote.ts` or `Quote.js`, with a matching `.server.ts` or `.server.js` companion. Plinth serves browser code as JavaScript. Keep browser modules self-contained and use type-only imports for contracts. Choose TypeScript syntax Node.js can erase directly. Run `npm run typecheck` from the project root to check TypeScript plugins. Filenames use letters, digits, underscores and hyphens. Run `npm run dev` for automatic discovery on save, or restart a server started with `npm start`. Files are shared by sites running this installation. The editor imports plugin modules in the browser and the publisher imports them under Node. Module top-level code runs even before activation. Protect these directories and never put credentials or private logic in browser-visible modules.
+Place trusted TypeScript or JavaScript ES modules in `plugins/` and CSS in `themes/`. Use one source extension per plugin. The browser module can be `Quote.ts` or `Quote.js`, with a matching `.server.ts` or `.server.js` companion. Plinth serves browser code as JavaScript. The browser build bundles each plugin with its imported helpers and browser-compatible packages. Put local helpers in a subdirectory of `plugins/` so Plinth only discovers the entry module. Use type-only imports for contracts. The build rejects imports of server companions. Keep CSS in the theme. Choose TypeScript syntax Node.js can erase directly. Run `npm run typecheck` from the project root to check TypeScript plugins. Filenames use letters, digits, underscores and hyphens. Run `npm run dev` for automatic discovery on save, or restart a server started with `npm start`. Files are shared by sites running this installation. The editor imports plugin modules in the browser and the publisher imports them under Node. Module top-level code runs even before activation. Protect these directories and never put credentials or private logic in browser-visible modules.
 
 A plugin can expose a synchronous `render(block, escape, context)`, `beforeContent(context)`, `afterContent(context)` or `shortcode(attributes, context)` function. Hook output is trusted HTML. Escape every user-provided string. Context includes the current site and entry, editor mode, global settings, text extraction, permalink and safe link/media helpers. Keep output deterministic, as public HTML is rendered at publication and cached. See Quote (`plugins/Quote.ts`) and ReadingTime (`plugins/ReadingTime.ts`).
 
@@ -148,6 +148,69 @@ For a working build pipeline, try [Tailwind CSS with a theme and TypeScript plug
 ```
 
 Keep the exact versions of operator-managed code with backups. Rolling back a site release restores package data and active module names. The executable files remain under operator control.
+
+### Add interaction to a block
+
+A trusted operator block can export a `mount(element, signal)` method alongside `render`. A visitor page loads the browser module when the active block renders nonempty HTML. **Preview** in the builder reuses the editor’s installed modules. **Preview in a new tab** loads them the same way as a visitor page. Plinth calls `mount` once per rendered instance, including new instances after a preview redraw. The editable canvas shows the rendered content without running the interaction.
+
+Create a file named `Counter.ts` in your project’s `plugins/` directory with the following code. Restart Plinth, activate **Counter** and insert it twice. Open **Preview** and check that the two buttons count independently.
+
+```ts
+import type {Plugin} from 'plinth-cms'
+
+export default {
+  title: 'Counter',
+  icon: 'blocks',
+  fields: [{key: 'label', label: 'Button text', type: 'text', default: 'Add one'}],
+  render(block, escape) {
+    return '<button type="button">' + escape(block.values?.label || 'Add one') +
+      '</button> <output>0</output>'
+  },
+  mount(element, signal) {
+    const output = element.querySelector('output')!
+    element.querySelector('button')!.addEventListener('click', () => {
+      output.value = String(Number(output.value) + 1)
+    }, {signal})
+  }
+} satisfies Plugin
+```
+
+Keep DOM access inside `mount` and scope it to the supplied element. The method can return a promise. Plinth aborts the supplied signal before replacing the preview or leaving it. Pass `{signal}` to listeners on the window or document. Use an abort handler to disconnect observers, stop animation loops and release graphics resources. After an asynchronous load, check `signal.aborted` before touching the block. A visitor navigating back from the browser cache retains the original block. Render a useful initial state in case the module cannot load. Only public information belongs in the markup and browser module. JSON packages cannot register scripts, and safe mode disables operator modules.
+
+### Defer a large dependency
+
+The editor imports installed plugin entry modules to list them, including plugins that are switched off. A static import in one of those modules runs at the same time. To defer a map or 3D library, import it from a helper and load that helper inside the plugin’s `mount` method.
+
+Try this small example first. Inside your project’s `plugins/` directory, create the subdirectory `chart/` and put the following code in `draw.ts`. The text stays visible even if the chart cannot load.
+
+```ts
+// file: chart/draw.ts
+export function draw(element: HTMLElement) {
+  const meter = document.createElement('meter')
+  meter.value = 0.75
+  meter.setAttribute('aria-label', 'Tickets reserved')
+  element.append(meter)
+}
+```
+
+In `plugins/`, create a file named `Reservations.ts` alongside the `chart/` directory.
+
+```ts
+import type {Plugin} from 'plinth-cms'
+
+export default {
+  title: 'Reservations',
+  icon: 'blocks',
+  fields: [],
+  render() { return '<span>75% of tickets reserved</span> ' },
+  async mount(element, signal) {
+    const { draw } = await import('./chart/draw.ts')
+    if (!signal.aborted) draw(element)
+  }
+} satisfies Plugin
+```
+
+Use a literal path. Plinth builds the helper and its dependencies as a separate versioned browser module. The browser requests it when a block mounts in Preview or on a visitor page. Changing the helper also changes the asset version. Use the Network panel to confirm the editing canvas can stay on its initial HTML until Preview opens.
 
 ## Server-only code
 
@@ -198,6 +261,38 @@ Discover routes with `GET /api/v1`. Activate Reading time and publish the site w
 Declare a route as an object under `routes` with `method`, `permission` and `handle(context)`. Use simple route names made of letters, digits, hyphens and underscores. Public routes accept GET and HEAD. Authenticated GET or POST routes use the [REST authentication rules](api.md). The `write` permission covers writers, `site` requires an editor or administrator, and `admin` requires an administrator.
 
 Handlers receive `params` as URLSearchParams, the authenticated `actor` ID and role when required, and `entries(type)` for summaries of public entries of the chosen type, defaulting to posts. Each summary includes `text()`. POST handlers additionally receive a JSON `input` object up to 1 MiB and `setOption`. Each site and plugin has its own SQLite key space. Keep each JSON value within 256 KiB. Pass `undefined` to delete a key. Options are independent of draft revisions and included in database backups. Avoid putting personal data or secrets in these options.
+
+### Collect a fixed set of choices
+
+For a small poll or project brief, an operator plugin can declare a choice form. Each response must contain exactly one of the specified strings for every field. Free text, file uploads, missing answers and extra keys are rejected. A form does not give the visitor access to an authenticated extension route.
+
+For a plugin named `Brief.ts`, add `Brief.server.ts` beside it in the project’s `plugins/` directory.
+
+```ts
+import type {ServerPlugin} from 'plinth-cms'
+
+export default {
+  formChoices: {
+    Format: ['Illustration', 'Website'],
+    Schedule: ['This quarter', 'Next quarter']
+  }
+} satisfies ServerPlugin
+```
+
+Render labelled select inputs in the matching browser block. From its `mount` method, handle the visitor’s submit action with a same-origin request. Use the same labels and values as the server. A helper under `plugins/` can share the choices. Keep the browser independent of the server companion.
+
+```ts
+const response = await fetch('/api/forms/Brief', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Plinth': 'form' },
+  body: JSON.stringify({ Format: 'Website', Schedule: 'Next quarter' })
+})
+if (!response.ok) throw Error('The brief was not saved. Please try again.')
+```
+
+A successful request returns HTTP 201 with `{"received":true}`. The API accepts requests only while the plugin is active in the published site. To rehearse without saving, handle the demonstration locally when `location.pathname` is `/admin` or `/admin/preview`. The form accepts up to 20 fields in a JSON body of at most 16 KiB. Field names can contain up to 100 characters and choices up to 180. Form requests share a limit of ten attempts per IP and 120 per site each minute.
+
+Administrators can open **Plugins → Responses** beside the plugin name. The inbox holds up to 100 responses per plugin. A full inbox returns HTTP 409 instead of overwriting earlier responses. Select responses and choose **Delete selected** to remove them permanently. Deactivating and publishing closes the form. Review the inbox before removing the operator files. The inbox stores the answers and submission time in SQLite independently of releases. Database backups include these records. Keep choices free of personal data.
 
 ### Recover from a broken operator plugin
 

@@ -381,6 +381,7 @@ async function navigation(root:HTMLElement,{site}:EditorState,commit:Commit) {
         '<div class="m-row">'+action('add:entry',mt('Add entry'),'file-plus')+action('add:archive',mt('Archive'),'tags')+
           action('add:search',mt('Search'),'search')+action('add:custom',mt('Custom link'),'link')+'</div>',action('name',mt('Rename'),'pencil','flat'))+
         card(mt('Placement'),'<div class="m-form">'+flag('primary',mt('Use for primary navigation'),chosen)+'<small>'+esc(mt('Navigation blocks follow the site default unless you select another menu or local links in the builder.'))+'</small>'+
+          flag('showSearch',mt('Include a search form'),!!menu.showSearch)+
           select('collapse',mt('Show menu button'),menu.collapse || 'phone',[['phone',mt('On phones · up to 580 px')],['tablet',mt('On tablets · up to 900 px')],['always',mt('Always')],['never',mt('Never')]])+
           '<small>'+esc(mt('Links to unavailable entries and their branches stay hidden from visitors.'))+'</small>'+
           action('remove-menu',mt('Remove menu'),'trash-2','red')+'</div>'):'')+
@@ -389,6 +390,8 @@ async function navigation(root:HTMLElement,{site}:EditorState,commit:Commit) {
     if(active && tabs.scrollWidth>tabs.clientWidth) tabs.scrollLeft=active.offsetLeft-tabs.offsetLeft-(tabs.clientWidth-active.offsetWidth)/2
     const toggle=root.querySelector<HTMLInputElement>('input[name=primary]')
     if(toggle) toggle.onchange=()=>next.primaryMenu=toggle.checked?menu.id:''
+    const showSearch=root.querySelector<HTMLInputElement>('input[name=showSearch]')
+    if(showSearch) showSearch.onchange=()=>menu.showSearch=showSearch.checked
     const collapse=root.querySelector<HTMLSelectElement>('select[name=collapse]')
     if(collapse) collapse.onchange=()=>menu.collapse=collapse.value
     const list=root.querySelector<HTMLElement>('#menu-items')

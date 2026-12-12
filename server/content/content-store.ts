@@ -204,6 +204,7 @@ export function validate(site:Site,extensions:Extensions,unchanged?:Known) {
       if(b.coverSource!==undefined) check(b.type==='section' && ['images','featured','video'].includes(b.coverSource),'Choose a valid section background.')
       if(b.coverVideo!==undefined) check(b.type==='section' && localMedia(b.coverVideo,'video',mediaURL),'Choose a background video from the library.')
       if(b.type==='nav') check(validCollapse(b.collapse),'Choose a valid menu breakpoint.')
+      if(b.type==='search' && b.postType!==undefined && b.postType!=='') check(validSlug(b.postType),'Choose a valid content type for search.')
       if(b.src!=null) check(mediaURL(b.src),'Choose a media file from the library')
       if(b.anchor) check(text(b.anchor,200),'Invalid anchor')
       if(b.cssClass!=null) check(validClasses(b.cssClass),'Use supported CSS class names separated by spaces, without a leading dot.')

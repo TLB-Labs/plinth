@@ -52,6 +52,20 @@ test('all block factories provide independent, editable values and omit editor c
   assert.equal(make('gallery').items![0].alt,'')
 })
 
+test('copying a literal code block is opt-in and enabled in Preview and on the site',()=>{
+  const code=make('code')
+  assert.doesNotMatch(render(code),/data-copy-code/)
+  code.copyCode=true
+  code.text='<tag>\n  second line'
+  assert.match(render(code),/&lt;tag&gt;\n  second line<\/code><\/pre><button type="button" data-copy-code/)
+  assert.match(render(code,true),/disabled>Copy code/)
+  assert.match(inspect(code),/data-block-field="copyCode" checked/)
+  assert.equal(validBlock(code,mediaURL),true)
+  assert.equal(validBlock(Object.assign({...code},{copyCode:'false'}),mediaURL),false)
+  code.text=''
+  assert.doesNotMatch(render(code),/data-copy-code/)
+})
+
 test('lists, code, disclosure, quote and spacing use semantic markup with escaped content',()=>{
   const text = 'First\n<img onerror="x">'
   assert.equal(render({type:'ordered-list',text,start:4}),'<ol start="4"><li>First</li><li>&lt;img onerror=&quot;x&quot;&gt;</li></ol>')

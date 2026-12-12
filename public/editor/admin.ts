@@ -1,4 +1,6 @@
 import {mountCovers} from '../site/cover.ts'
+import {mountCarousels} from '../site/carousel.ts'
+import {mountPluginBlocks} from '../site/site.ts'
 import {transformBlocks,transformTargets} from './transforms.ts'
 import {inheritDefaults,setInspectorValue,styleGroup} from './inspector.ts'
 import {setAdminLanguage} from '../admin/admin-i18n.ts'
@@ -434,7 +436,11 @@ function resize() {
   paper.style.zoom = String(scale)
   paper.style.setProperty('--canvas-scale',String(scale))
   canvas.style.setProperty('--plinth-viewport-height',stage.clientHeight/scale+'px')
-  for(const cover of canvas.querySelectorAll<HTMLImageElement>('.cover-image[srcset]')) cover.sizes=Math.ceil(width*scale)+'px'
+  for(const cover of canvas.querySelectorAll<HTMLImageElement>('.cover-image[srcset]')) {
+    const ratio=Number(cover.getAttribute('width'))/Number(cover.getAttribute('height'))
+    const {width:w,height:h}=cover.getBoundingClientRect()
+    if(w && h) cover.sizes=Math.ceil(Math.max(w,h*ratio))+'px'
+  }
   $('#zoom').title = width+' px · '+Math.round(scale*100)+'%'
   positionGrips()
   markSelection()
@@ -455,20 +461,22 @@ function renderPageStart() {
     '<button type="button" class="secondary" data-action="panel:Insert">'+icon('plus',16)+bt('Insert a block')+'</button>'+
     '<button type="button" class="secondary" data-action="panel:Patterns">'+icon('layout-template',16)+bt('Browse patterns')+'</button></div>'
 }
+let unmountPreview:(()=>void)|undefined
 function renderCanvas() {
+  unmountPreview?.()
   renderPageStart()
   $('#theme').textContent = themeCSS({...site,fonts},themes[site.theme])
   canvas.dir=site.settings?.rtl?'rtl':'ltr'
   if(preview && postsIndex(site,page)) {
     canvas.innerHTML=renderPostsIndex({...site,authors,image:editorImage,feedSources},page,plugins,previewPart,true)
-    mountCovers(canvas)
-    resize()
-    return
+  } else {
+    const parts=preview && !isTemplate(page)?splitEntry(page):[page]
+    previewPart=Math.min(parts.length,previewPart)
+    canvas.innerHTML = renderPage({...site,authors,image:editorImage,feedSources},parts[previewPart-1],plugins,!preview,
+      {example,coverSizes:Math.ceil(paper.getBoundingClientRect().width)+'px',thread:partNavigation('',previewPart,parts.length,true,false,site)})
   }
-  const parts=preview && !isTemplate(page)?splitEntry(page):[page]
-  previewPart=Math.min(parts.length,previewPart)
-  canvas.innerHTML = renderPage({...site,authors,image:editorImage,feedSources},parts[previewPart-1],plugins,!preview,
-    {example,coverSizes:Math.ceil(paper.getBoundingClientRect().width)+'px',thread:partNavigation('',previewPart,parts.length,true,false,site)})
+  unmountPreview=preview?mountPluginBlocks(canvas,plugins):undefined
+  mountCarousels(canvas)
   mountCovers(canvas)
   resize()
 }
@@ -642,7 +650,8 @@ function dynamicInspector(b:Block) {
   if (b.type==='nav') return group('Menu',dropdown('menuId','Navigation links',[['','Site default'],['local','Local links'],...(site.menus||[]).map(m=>[m.id,m.name])])+
     dropdown('collapse','Collapse menu',[['','Menu default'],['phone','Mobile'],['tablet','Tablet and mobile'],['always','Always'],['never','Never']])+
     (canAdmin?'<button class="secondary" data-action="go:navigation">Manage menus</button>':''))
-  if (b.type==='search') return group('Search',textInput('placeholder','Placeholder'))
+  if (b.type==='search') return group('Search',textInput('placeholder','Placeholder')+
+    dropdown('postType','Content type',[['',bt('All content')],['post',bt('Posts')],['page',bt('Pages')],...(site.types||[]).map(t=>[t.slug,t.name])]))
   if (b.type==='post-terms') return group('Terms',dropdown('taxonomy','Show',[['categories','Categories'],['tags','Tags'],...(site.taxonomies||[]).map(t=>[t.slug,t.name])]))
   if (b.type==='custom-field') return group('Custom field',dropdown('field','Field name',[['','Select field'],...[...new Set((isTemplate(page)?samples(site,page):[page]).flatMap(p=>Object.keys(p.fields||{})))].map(name=>[name,name])])+
     '<button class="secondary" data-action="page-options:'+page.id+'">Edit fields</button>')
@@ -1266,6 +1275,7 @@ async function act(command:string) {
       clearPicks()
       previewPart=1
       preview=!preview
+      if(!preview && location.hash) setLocation()
       document.body.classList.toggle('preview',preview)
       document.body.classList.remove('show-left','show-right')
       render()
@@ -1662,6 +1672,20 @@ for (const event of ['click','keydown'] as const) canvas.addEventListener(event,
   setFootnote(block,mark.end)
   changed()
 })
+function previewAnchor(hash:string,focus:boolean) {
+  let id=hash.slice(1) || 'top'
+  try {id=decodeURIComponent(id)} catch {}
+  const target=canvas.querySelector<HTMLElement>('#'+CSS.escape(id))
+  if(!target) {
+    if(id==='top') {stage.scrollTop=0;setLocation()}
+    return
+  }
+  // Native fragment navigation also updates :target. Keep it inside the preview
+  // and replace the current address so Back still returns to the previous screen.
+  if(document.getElementById(id)===target) location.replace('#'+encodeURIComponent(id))
+  target.scrollIntoView()
+  if(focus) target.focus({preventScroll:true})
+}
 stage.addEventListener('click',e=>{
   if(!(e.target instanceof Element)) return
   const anchor=e.target.closest('a')
@@ -1676,16 +1700,15 @@ stage.addEventListener('click',e=>{
       return
     }
     e.preventDefault()
-    if (anchor.getAttribute('href')?.startsWith('#')) {
-      const target=canvas.querySelector<HTMLElement>('#'+CSS.escape(url.hash.slice(1) || 'top'))
-      target?.scrollIntoView()
-      if (anchor.matches('[role=doc-noteref],[role=doc-backlink]')) target?.focus({preventScroll:true})
-      return
-    }
+    const focus=anchor.matches('[role=doc-noteref],[role=doc-backlink]')
+    if (anchor.getAttribute('href')?.startsWith('#')) return previewAnchor(url.hash,focus)
     let path=url.pathname
     try {path=decodeURI(path).normalize('NFC')} catch {}
     const target=site.pages.find(p=>permalink(site,p)===path && !p.trashedAt)
-    if (target) act('page:'+target.id)
+    if(target) {
+      if(target.id!==page.id || !url.hash) void act('page:'+target.id)
+      if(url.hash) previewAnchor(url.hash,focus)
+    }
     else if(hasRelease) window.open(anchor.href,'_blank','noopener')
     else toast('Page not found')
     return
@@ -1706,8 +1729,10 @@ stage.addEventListener('click',e=>{
   } else if (picked.size>1 || choosing) act('end-selection')
 })
 canvas.addEventListener('submit',e=>{
+  if(e.defaultPrevented)return
   e.preventDefault()
-  if(preview && hasRelease && e.target instanceof HTMLFormElement) window.open('/search?'+new URLSearchParams(formValues(e.target)),'_blank','noopener')
+  if(preview && hasRelease && e.target instanceof HTMLFormElement && e.target.matches('.site-search'))
+    window.open('/search?'+new URLSearchParams(formValues(e.target)),'_blank','noopener')
 })
 canvas.addEventListener('dblclick',e=>{
   if(!(e.target instanceof Element)) return

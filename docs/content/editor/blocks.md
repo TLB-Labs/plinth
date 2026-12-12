@@ -73,7 +73,7 @@ Double-click a list item to edit it. Select words for the same formatting and li
 | Details | Set a summary, body and initial open state. Visitors can expand or collapse each disclosure. |
 | Pullquote | Write the quotation and an optional source. |
 | Verse / Poetry | Preserve line breaks, indentation and spaces while styling individual words. |
-| Code and preformatted | Enter literal text, including line breaks and indentation. Code is displayed without executing it. |
+| Code and preformatted | Enter literal text, including line breaks and indentation. Code is displayed without executing it. In **Code → Content**, turn on **Show copy button** to let visitors copy the snippet. Test it in Preview. When clipboard access is unavailable, Plinth selects the text for manual copying. |
 | Separator and spacer | Choose a line style, weight and color or set the height of an empty gap. |
 | [Table](#tables) | Compare items, align columns and mark the first and last rows as a header and footer. |
 

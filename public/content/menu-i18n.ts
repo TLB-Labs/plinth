@@ -19,6 +19,7 @@ const messages={
   "Archive":["Archive","Archivo","Archiv"],
   "Custom link":["Lien personnalisé","Enlace personalizado","Eigener Link"],
   "Placement":["Emplacement","Ubicación","Platzierung"],
+  "Include a search form":["Inclure un formulaire de recherche","Incluir un formulario de búsqueda","Suchformular einfügen"],
   "Use for primary navigation":["Utiliser pour la navigation principale","Usar como navegación principal","Als Hauptnavigation verwenden"],
   "Navigation blocks follow the site default unless you select another menu or local links in the builder.":["Les blocs de navigation utilisent le menu par défaut du site, sauf si vous choisissez un autre menu ou des liens locaux dans l’éditeur.","Los bloques de navegación usan el menú predeterminado del sitio, salvo que elijas otro menú o enlaces locales en el editor.","Navigationsblöcke verwenden das Standardmenü der Website, sofern du im Editor kein anderes Menü oder lokale Links auswählst."],
   "Show menu button":["Afficher le bouton de menu","Mostrar botón de menú","Menübutton anzeigen"],

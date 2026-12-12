@@ -3,14 +3,16 @@ import type {Block} from '../../types/blocks.ts'
 import type {escape,safeURL as safeURLFn} from '../site/render.ts'
 import type {permalink as link,isPublic as published} from '../site/content.ts'
 import type {translate as tr} from '../site/i18n.ts'
+import {searchForm} from '../blocks/dynamic.ts'
 // Menus stay in document order so link updates and older two-level drafts keep working.
 export const menuDepth=(item:Pick<MenuItem,'depth'|'nested'>,index:number)=>item.depth ?? (item.nested && index ? 1 : 0)
 export const validCollapse=(value:unknown)=>value===undefined || typeof value==='string' && ['','phone','tablet','always','never'].includes(value)
 export const validRel=(value:unknown):value is string=>typeof value==='string' && value.length<=150 &&
   value.split(/\s+/).every(token=>!token || (/^[a-z][\w-]*$/i.test(token) && token.toLowerCase()!=='opener'))
 
-export function validNavigation(menu:Pick<Menu,'items'|'collapse'>) {
+export function validNavigation(menu:Pick<Menu,'items'|'collapse'|'showSearch'>) {
   if(!validCollapse(menu?.collapse) || !Array.isArray(menu?.items)) return false
+  if(menu.showSearch!==undefined && typeof menu.showSearch!=='boolean') return false
   let previous=-1
   const ids=new Set<string>()
   return menu.items.every((item,index)=>{
@@ -57,7 +59,8 @@ export function navigationHTML(site:Site,page:Entry,b:Pick<Block,'collapse'>,men
     }
     return html
   }
-  const links=menu?list(0):children()
+  const search=menu?.showSearch?'<li class="nav-search">'+searchForm(esc,'','',site)+'</li>':''
+  const links=menu?list(0)+search:children()
   if(!links && !edit) return ''
   const tag=menu?'ul':'div'
   return '<div class="plinth-nav nav-'+mode+'">'+

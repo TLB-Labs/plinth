@@ -32,10 +32,13 @@ The last directory is private. Never deploy the repository root or the data dire
 | Block creation and markup | `public/blocks/model.ts`, `public/blocks/blocks.ts` and `public/site/render.ts` | `tests/blocks/blocks.test.ts` |
 | Shared defaults from the inspector | `public/editor/inspector.ts`, `public/editor/builder-tools.ts` and `public/design/design.ts` | `tests/editor/inspector.test.ts` and `tests/design/design.test.ts` |
 | Site styles and templates | `public/design/design.ts` and `public/design/layouts.ts` | `tests/design/design.test.ts` and `tests/design/layouts.test.ts` |
+| Query cards, tabs, carousels and search | `public/blocks/loop.ts`, `public/blocks/tabs.ts`, `public/site/carousel.ts`, `public/blocks/dynamic.ts` and `server/content/publication.ts` | `tests/design/layouts.test.ts` and `tests/content/cms.test.ts` |
+| Saved menus and mobile search | `public/content/menu-model.ts`, `public/admin/settings.ts` and `public/site/navigation.ts` | `tests/content/navigation.test.ts` |
 | Page drafts and releases | `server/content/content-store.ts` and `server/content/publication.ts` | `tests/content/cms.test.ts` |
 | Roles and sessions | `server/admin/accounts.ts` and `public/admin/accounts.ts` | `tests/admin/accounts.test.ts` |
 | Media and image variants | `server/media/media.ts` and `public/media/media.ts` | `tests/media/media.test.ts` |
-| Plugins and packages | `public/extensions/extensions.ts` and `server/extensions/server-extensions.ts` | `tests/extensions/extensions.test.ts` |
+| Plugins, interactive blocks and packages | `types/extensions.ts`, `public/extensions/extensions.ts`, `public/site/site.ts` and `server/extensions/server-extensions.ts` | `tests/extensions/extensions.test.ts` and `tests/extensions/browser-plugin.test.ts` |
+| Choice forms and the response inbox | `server/extensions/forms.ts`, `public/extensions/package-ui.ts` and `server.ts` | `tests/extensions/forms.test.ts` and `tests/content/cms.test.ts` |
 | Public and editor APIs | `server/api/rest.ts` and `server.ts` | `tests/api/rest.test.ts` |
 | WordPress clients | `server/wordpress/rest/wp-rest.ts` and `server/wordpress/xmlrpc/xmlrpc.ts` | `tests/wordpress/wp-rest.test.ts`, `tests/wordpress/wp-rest-edit.test.ts` and `tests/wordpress/xmlrpc.test.ts` |
 | Content transfer and native draft JSON | `server/transfer/transfer.ts`, `public/admin/transfer.ts` and `types/transfer.ts` | `tests/transfer/transfer.test.ts` |

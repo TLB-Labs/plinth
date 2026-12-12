@@ -12,6 +12,16 @@ const render=(b:Block,options:Partial<RenderOptions>={})=>renderBlock(b,{escape,
 const image=(src:string)=>imageInfo({src,width:1600,height:900,size:123456})
 const photo=(options:Photo)=>block('image',{src:images[0],alt:'Coast & house',photo:options})
 
+test('a site logo uses its rendered width for responsive selection in a theme or the editor',()=>{
+  const site=starter(),page=site.pages[0]
+  site.settings={logo:'/uploads/masthead.webp'}
+  page.children=[block('site-logo')]
+  for(const edit of [false,true]) {
+    const html=renderPage({...site,image},page,{},edit)
+    assert.match(html,/<a href="\/"><img loading="lazy" src="\/uploads\/masthead.webp" alt="Forma Studio".*srcset=".*768w, .*" sizes="auto, 100vw">/)
+  }
+})
+
 test('framing keeps responsive sources, captions and the original uncropped image',()=>{
   const b=photo({fit:'cover',ratio:'4:5',focus:[26,80],radius:20,look:'mono',action:'expand'})
   b.caption='<Coast>'

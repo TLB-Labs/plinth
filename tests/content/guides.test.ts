@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {existsSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
-import {join} from 'node:path'
+import {dirname,join} from 'node:path'
 import {sourceBlocks} from '../../server/content/block-source.ts'
 import {validBlock} from '../../public/blocks/blocks.ts'
 import {mediaURL} from '../../public/site/render.ts'
@@ -33,13 +33,15 @@ test('client and operator examples compile against the current strict TypeScript
     if(!path.endsWith('.md')) continue
     const guide=readFileSync(new URL(path,guides),'utf8')
     for(const [,source] of guide.matchAll(/\x60{3}ts\n([\s\S]*?)\n\x60{3}/g)) {
-      const file=path.split('/').pop()!.replace('.md','-'+sources.length+'.mts')
+      const named=source.match(/^\/\/ file: ([\w-]+\/[\w-]+\.ts)\n/)
+      const file=named?.[1]||path.split('/').pop()!.replace('.md','-'+sources.length+'.mts')
+      if(named)mkdirSync(join(directory,dirname(file)),{recursive:true})
       sources.push(file)
       writeFileSync(join(directory,file),source)
     }
   }
   assert.ok(sources.length>=5)
-  writeFileSync(join(directory,'tsconfig.json'),JSON.stringify({extends:'../tsconfig.json',include:['*.mts']}))
+  writeFileSync(join(directory,'tsconfig.json'),JSON.stringify({extends:'../tsconfig.json',include:sources}))
   const compiler=fileURLToPath(new URL('node_modules/typescript/bin/tsc',root))
   const check=spawnSync(process.execPath,[compiler,'--pretty','false','-p',directory],{encoding:'utf8'})
   assert.equal(check.status,0,check.stdout+check.stderr)

@@ -68,6 +68,8 @@
 .site :is(.playlist,.tabs) button:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
 .site :is(.code,.preformatted) pre {font-family:ui-monospace,monospace;white-space:pre-wrap;tab-size:4}
 .site .code pre {background:color-mix(in srgb,currentColor 6%,transparent);padding:1.25em;border-radius:inherit}
+.site .code [data-copy-code] {padding:.45em .75em;margin-block-start:.5em;border:1px solid currentColor;border-radius:.25em;font-size:.9em}
+.site .code [role=status] {margin-inline-start:.6em;font-size:.9em}
 .site .separator {padding-block:6px}
 .site .separator hr {border:none;opacity:.7}
 .site .spacer {flex:none}

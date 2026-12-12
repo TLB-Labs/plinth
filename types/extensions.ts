@@ -70,6 +70,7 @@ export interface Plugin {
   afterContent?:(context:PluginContext)=>string
   shortcode?:(attrs:Record<string,string>,context:PluginContext)=>string
   render?:(block:BlockOptions,escape:PluginContext['escape'],context:PluginContext)=>string
+  mount?:(element:HTMLElement,signal:AbortSignal)=>void|Promise<void>
 }
 export type Theme=string
 export type Themes=Record<string,Theme>

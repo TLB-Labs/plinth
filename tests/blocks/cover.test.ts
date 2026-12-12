@@ -33,6 +33,22 @@ test('featured backgrounds resolve a single local image without changing ordinar
   assert.equal(coverImage(cover,page),page.featuredImage)
 })
 
+test('cover candidates account for the cropped height and each slide’s own aspect ratio',()=>{
+  const site=starter(),page=site.pages[0]
+  site.image=src=>src===images[1]?imageInfo({src,width:900,height:1600,size:90000}):image(src)
+  const cover=section('Panorama',[],{slides:images.slice(0,2),fullHeight:true})
+  page.children=[cover]
+  const full=renderPage(site,page,{})
+  assert.match(full,/sizes="max\(100vw, 178svh\)"/)
+  assert.match(full,/data-sizes="\[&quot;max\(100vw, 178svh\)&quot;,&quot;max\(100vw, 57svh\)&quot;\]"/)
+  cover.tablet={fullHeight:false,minHeight:400}
+  cover.mobile={fullHeight:true}
+  assert.match(renderPage(site,page,{}),/sizes="\(max-width:580px\) max\(100vw, 178svh\), \(max-width:900px\) max\(100vw, 712px\), max\(100vw, 178svh\)"/)
+  page.children=[section('Banner',[],{slides:[images[0]],minHeight:500})]
+  assert.match(renderPage(site,page,{}),/sizes="max\(100vw, 703px\)"/)
+  assert.match(renderPage(site,page,{},true,{coverSizes:'827px'}),/sizes="827px"/)
+})
+
 test('videos defer their source, retain a responsive poster, and stay static when editing',()=>{
   const site=starter(),page=site.pages[0],cover=movie()
   page.featuredImage='/uploads/ignored.jpg'

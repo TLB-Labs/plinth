@@ -58,10 +58,11 @@ if(existsSync(join(root,'themes/tailwind/theme.css')) && (!source || existsSync(
 }
 for(const signal of ['SIGINT','SIGTERM']) process.once(signal,stop)
 for(const folder of source?['.','server','public','themes','plugins']:['themes','plugins']) {
-  const recursive=folder==='server' || folder==='public'
+  const recursive=folder==='server' || folder==='public' || folder==='plugins'
   watch(join(root,folder),{recursive,signal:controller.signal},(_,file)=>{
     if(!file) return
     if(folder==='.' && file!=='server.ts') return
+    if(folder==='plugins' && file.split(/[\\/]/).includes('node_modules')) return
     if(folder==='themes' && !/^[\w-]+\.css$/.test(file)) return
     if(/\.(?:ts|js|html|css|webp|svg)$/.test(file)) restart()
   })

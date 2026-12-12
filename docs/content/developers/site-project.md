@@ -44,9 +44,9 @@ Open the **StudioNote.ts** file in `plugins/`. Change the default text or the HT
 
 ## Edit and reload
 
-`npm run dev` watches the plugin files and top-level theme stylesheets. On [Tailwind projects](tailwind.md) it also watches the theme source and plugin classes. Saving a file restarts the local server. An idle tab reloads automatically. After typing or when a dialog is open, wait for **Saved** or submit the form, then choose **Reload when ready**. A broken module can prevent saving until you fix the error shown in the terminal. Keep the tab open and save the corrected file.
+`npm run dev` watches plugin files, their helper subdirectories and top-level theme stylesheets. Keep browser helpers in a folder under `plugins/` and [defer large imports](extensions.md#defer-a-large-dependency) until the block mounts. On [Tailwind projects](tailwind.md) the command also watches the theme source and plugin classes. Saving a file restarts the local server. An idle tab reloads automatically. After typing or when a dialog is open, wait for **Saved** or submit the form, then choose **Reload when ready**. A broken module can prevent saving until you fix the error shown in the terminal. Keep the tab open and save the corrected file.
 
-`npm run typecheck` checks plugins against Plinth's exported types. Use `import type {Plugin}` or `import type {ServerPlugin}` from `plinth-cms`. Browser modules run in Node and in the editor. Use type-only imports and escape every value in rendered HTML. Keep private logic in the matching server companion. See [operator extensions](extensions.md#operator-extensions) for hooks, settings and routes.
+`npm run typecheck` checks plugins against Plinth's exported types. Use `import type {Plugin}` or `import type {ServerPlugin}` from `plinth-cms`. Browser modules run in Node and in the editor. Blocks with a [mount method](extensions.md#add-interaction-to-a-block) also load their module on visitor pages. Use type-only imports and escape every value in rendered HTML. Keep private logic in the matching server companion. See [operator extensions](extensions.md#operator-extensions) for hooks, settings and routes.
 
 ## Deploy an existing project
 

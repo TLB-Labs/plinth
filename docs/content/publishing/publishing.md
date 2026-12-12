@@ -62,7 +62,7 @@ A **Shortcode** block takes one expression. Built-ins include `[site-title]`, `[
 | `/category/{slug}`, `/tag/{slug}`, `/author/{id}` | Filtered collections |
 | `/type/{slug}` | Custom type archive |
 | `/taxonomy/{taxonomy}/{term}` | Custom term and its descendants |
-| `/search?q=studio` | Search over released public content |
+| `/search?q=studio` | Search released public content, with title matches first. Add `&type=post`, `&type=page` or a [custom type filter](../design/templates.md#search-one-kind-of-content). |
 | `/feed.xml`, `/feed` | RSS for posts |
 | `/feed/atom`, `/feed/rss2`, `/feed/rss`, `/feed/rdf` | Atom, RSS 2.0, RSS 0.92 and RDF |
 | `/category/{slug}/feed`, `/tag/{slug}/feed/atom` | Feeds for individual archives |

@@ -664,6 +664,21 @@ test('core block import preserves editable groups, ratios, local covers, button 
   assert.equal(table.headerRow,true)
 })
 
+test('imported tables preserve a single footer, equal widths and supported column alignment',()=>{
+  const [table]=htmlBlocks('<figure class="wp-block-table is-style-stripes"><table class="has-fixed-layout">'+
+    '<thead><tr><th>Project</th><th class="has-text-align-right">Cost</th></tr></thead>'+
+    '<tbody><tr><td data-align="center">Studio</td><td>200</td></tr></tbody>'+
+    '<tfoot><tr><td>Total</td><td>200</td></tr></tfoot></table></figure>')
+  assert.deepEqual(table.rows,[['Project','Cost'],['Studio','200'],['Total','200']])
+  assert.ok(table.headerRow && table.footerRow && table.fixedLayout && table.striped)
+  assert.deepEqual(table.columnAlignments,['center','right'])
+  assert.equal(validBlock(table,()=>''),true)
+  const [simple]=htmlBlocks('<table><tr><td data-align="unsupported">Simple</td></tr></table>')
+  assert.equal(simple.columnAlignments,undefined)
+  assert.equal(simple.footerRow,undefined)
+  assert.equal(simple.fixedLayout,undefined)
+})
+
 test('Gutenberg export balances nested core delimiters and round-trips into another isolated draft',async t=>{
   const source=await setup(t), target=await setup(t)
   seed(source.db)

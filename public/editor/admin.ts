@@ -27,6 +27,7 @@ import {installPatterns,detachUnmatched} from '../design/patterns.ts'
 import {startCollaboration} from './collaboration.ts'
 import { block, elements } from '../blocks/model.ts'
 import { escape as esc, renderPage, renderPostsIndex, coverImage, mediaURL, safeURL, currentMenu, themeCSS } from '../site/render.ts'
+import {selectTableCell} from '../blocks/table.ts'
 import { applyBlockMedia, blockInspector, installBlocks } from '../blocks/blocks.ts'
 import { focalEditor, photoControls } from '../blocks/photo-block.ts'
 import { editListRow, editRichText, listContentFields, updateListContent, updateText, writingSelection } from './format.ts'
@@ -712,7 +713,7 @@ function renderRight(keep=false) {
             '<span class="sub">'+bt('Scroll in Preview to check the position.')+'</span>':''))
       }
     }
-    if (b.text !== undefined || ['footnotes','posts','post-title','post-excerpt','custom-field','site-tagline','site-title','post-meta','tabs','accordion','playlist','math','icon','social-icons','custom-html','classic','shortcode','query-results','archive-description','query-count','word-count','date','post-date','post-type-label','post-author','post-link','term-list','entry-terms','reading-time','author-profile','breadcrumbs','feed-link','account-link','latest-comments','post-comments-count','post-comments-link','comments'].includes(b.type)) {
+    if (b.text !== undefined || ['footnotes','posts','post-title','post-excerpt','custom-field','site-tagline','site-title','post-meta','tabs','accordion','table','playlist','math','icon','social-icons','custom-html','classic','shortcode','query-results','archive-description','query-count','word-count','date','post-date','post-type-label','post-author','post-link','term-list','entry-terms','reading-time','author-profile','breadcrumbs','feed-link','account-link','latest-comments','post-comments-count','post-comments-link','comments'].includes(b.type)) {
       html += group('Typography',
         field('Font','<select data-prop="font" aria-label="'+bt('Font family')+'"><option value="">'+bt('Theme')+'</option>'+[...['Inter','Georgia','Arial','Verdana','monospace'].map(name=>[name,name]),...fontChoices(fonts)].map(([value,name])=>'<option value="'+esc(value)+'" '+(b.font===value?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select>') +
         field('Size',num('size',b.size,'px',300)) +
@@ -1642,8 +1643,11 @@ stage.addEventListener('click',e=>{
     return
   }
   document.body.classList.remove('show-left','show-right')
-  if (id) select(find(id)?.item)
-  else if (picked.size>1 || choosing) act('end-selection')
+  if (id) {
+    const item=find(id)?.item
+    if(item?.type==='table') selectTableCell(item,e.target.closest<HTMLElement>('[data-block-text]')?.dataset.blockText)
+    select(item)
+  } else if (picked.size>1 || choosing) act('end-selection')
 })
 canvas.addEventListener('submit',e=>{
   e.preventDefault()

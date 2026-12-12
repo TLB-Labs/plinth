@@ -61,7 +61,7 @@ export function pasteCopy<T extends Block>(source:T) {
   return fresh
 }
 
-const blockStyles:Record<string,(keyof Block)[]>={separator:['lineStyle','thickness'],spacer:['height'],table:['striped'],
+const blockStyles:Record<string,(keyof Block)[]>={separator:['lineStyle','thickness'],spacer:['height'],table:['striped','fixedLayout'],
   gallery:['columns','gutter','crop','galleryMode','minTileWidth','tabletColumns','mobileColumns'],'media-text':['mediaRight']}
 
 export function copyStyles(block:Block,fields?:Pick<PluginField,'key'|'responsive'>[]) {

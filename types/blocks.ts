@@ -138,6 +138,9 @@ export interface Block extends BlockStyle {
   active?:number
   start?:number
   headerRow?:boolean
+  footerRow?:boolean
+  fixedLayout?:boolean
+  columnAlignments?:(''|'left'|'center'|'right')[]
   striped?:boolean
   rows?:string[][]
   lineStyle?:string

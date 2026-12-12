@@ -94,7 +94,7 @@ test('protected block fields retain editing and media replacement while hiding l
   for (const type of ['spacer','separator','list','ordered-list']) assert.equal(inspect(elements[type][2]()),'')
   assert.match(inspect(elements.table[2]()),/data-block-field="cell:0:0"/)
   for (const type of ['table','media-text','social-icons','icon','tabs','accordion','playlist','video']) {
-    assert.doesNotMatch(inspect(elements[type][2]()),/striped|mediaRight|glyph:|addItem|removeItem|removeRow|addRow|earlier:|preload"|showLabels|addMedia/)
+    assert.doesNotMatch(inspect(elements[type][2]()),/striped|mediaRight|glyph:|addItem|removeItem|removeRow|rowAbove|columnBefore|columnAlign|footerRow|fixedLayout|earlier:|preload"|showLabels|addMedia/)
   }
 })
 

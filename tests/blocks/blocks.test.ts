@@ -5,6 +5,7 @@ import { block, images } from '../../public/blocks/model.ts'
 import { escape, safeURL, mediaURL } from '../../public/site/render.ts'
 import { blockElements, renderBlock, validBlock, blockInspector, applyBlockMedia, embedURL } from '../../public/blocks/blocks.ts'
 import { renderInline, formatRange, updateText } from '../../public/editor/format.ts'
+import {alignColumn,editTable,selectTableCell} from '../../public/blocks/table.ts'
 import { mathML, formulaLimit } from '../../public/blocks/math.ts'
 
 const elements = blockElements(block,images)
@@ -179,6 +180,64 @@ test('table header row, body, caption and cell controls preserve strings and rej
   assert.doesNotMatch(render(table),/<th/)
   for (const rows of [[],[[]],[['one'],['two','three']],[null],[[{}]]]) {
     assert.equal(validBlock({...table,rows},mediaURL),false)
+  }
+})
+
+test('table edits follow the active cell and keep column alignment with the data',()=>{
+  const table=block('table',{rows:[['Name','Total'],['One','50'],['All','50']],headerRow:true,footerRow:true})
+  selectTableCell(table,'cell:1:1')
+  alignColumn(table,'right')
+  assert.equal(editTable(table,'columnBefore'),'cell:1:1')
+  assert.deepEqual(table.rows,[['Name','','Total'],['One','','50'],['All','','50']])
+  assert.deepEqual(table.columnAlignments,['','','right'])
+  alignColumn(table,'center')
+  assert.equal(editTable(table,'rowAbove'),'cell:1:1')
+  assert.equal(editTable(table,'rowBelow'),'cell:2:1')
+  assert.deepEqual(table.rows[2],['','',''])
+  assert.deepEqual(table.rows[3],['One','','50'])
+  assert.equal(editTable(table,'removeRow'),'cell:2:1')
+  assert.equal(editTable(table,'removeColumn'),'cell:2:1')
+  assert.deepEqual(table.columnAlignments,['','right'])
+  assert.equal(editTable(table,'columnAfter'),'cell:2:2')
+  assert.deepEqual(table.columnAlignments,['','right',''])
+  assert.equal(validBlock(table,mediaURL),true)
+  assert.match(inspect(table),/aria-current="true" data-block-field="cell:2:2"/)
+  selectTableCell(table,'cell:2:1')
+  alignColumn(table,'')
+  assert.equal(table.columnAlignments,undefined)
+})
+
+test('table structure and labels survive edits to the last row and column',()=>{
+  const table=block('table',{rows:[['Label'],['Total']],headerRow:true,footerRow:true})
+  assert.equal(editTable(table,'removeColumn'),undefined)
+  selectTableCell(table,'cell:1:0')
+  assert.equal(editTable(table,'removeRow'),'cell:0:0')
+  assert.equal(table.footerRow,false)
+  assert.equal(table.headerRow,true)
+  assert.equal(editTable(table,'removeRow'),undefined)
+  assert.deepEqual(table.rows,[['Label']])
+  assert.equal(validBlock({...table,footerRow:true},mediaURL),false)
+  assert.match(inspect(table),/data-block-field="footerRow" [^>]*disabled/)
+  assert.match(inspect(table),/data-block-action="removeColumn" [^>]*disabled/)
+  editTable(table,'rowBelow')
+  selectTableCell(table,'cell:0:0')
+  editTable(table,'removeRow')
+  assert.equal(table.headerRow,false)
+  assert.equal(validBlock(table,mediaURL),true)
+})
+
+test('fixed tables publish semantic sections and only validated column alignment',()=>{
+  const table:Block=block('table',{rows:[['Day','Hours'],['Mon','8'],['Total','8']],headerRow:true,footerRow:true,
+    columnAlignments:['left','right'],fixedLayout:true,striped:true})
+  const html=render(table)
+  assert.match(html,/table-layout:fixed;min-width:10em/)
+  assert.match(html,/<th scope="col" class="cell-right">Hours<\/th>/)
+  assert.match(html,/<\/tbody><tfoot><tr><td class="cell-left">Total<\/td><td class="cell-right">8<\/td><\/tr><\/tfoot>/)
+  assert.doesNotMatch(html,/data-block-|data-table-/)
+  assert.match(render(table,true),/<tfoot>.*data-block-text="cell:2:1"/)
+  for(const fields of [{columnAlignments:['right']},{columnAlignments:[null,'left']},{columnAlignments:['','wide']},
+    {columnAlignments:1},{fixedLayout:'yes'},{footerRow:1},{headerRow:'false'},{striped:0}]) {
+    assert.equal(validBlock({...table,...fields},mediaURL),false)
   }
 })
 

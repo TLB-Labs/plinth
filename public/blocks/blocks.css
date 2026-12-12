@@ -73,7 +73,11 @@
 .site .spacer {flex:none}
 .site .table-scroll {width:100%;overflow-x:auto}
 .site .table table {width:100%;border-collapse:collapse;text-align:inherit}
-.site .table :is(th,td) {border:1px solid color-mix(in srgb,currentColor 22%,transparent);padding:.7em 1em;min-width:5em;text-align:inherit}
+.site .table :is(th,td) {border:1px solid color-mix(in srgb,currentColor 22%,transparent);padding:.7em 1em;min-width:5em;text-align:inherit;overflow-wrap:anywhere}
+.site .table .cell-left {text-align:left}
+.site .table .cell-center {text-align:center}
+.site .table .cell-right {text-align:right}
+.site .table tfoot {font-weight:600;border-block-start:2px solid currentColor}
 .site .table th,.site .table .striped tbody tr:nth-child(even) {background:color-mix(in srgb,currentColor 6%,transparent)}
 .site figure {border-radius:inherit}
 .site figcaption,.site .table caption {font-size:.86rem;line-height:1.45;font-weight:400;opacity:.76;margin-block-start:.65em;white-space:pre-wrap;letter-spacing:normal}

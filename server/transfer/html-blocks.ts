@@ -8,6 +8,7 @@ import {renderBlock} from '../../public/blocks/blocks.ts'
 import {embedSource} from '../../public/blocks/embed-block.ts'
 import {renderInline} from '../../public/editor/format.ts'
 import {writeList} from '../../public/blocks/lists.ts'
+import {columnAlignment} from '../../public/blocks/table.ts'
 import {footnotes} from '../../public/blocks/footnotes.ts'
 import {tag,wpHint,wpLayout,wpStyle,wpSpacer,wpBlock,wpText,wpSection,wpButton,wpList,wpTable,wpImage} from './wordpress-blocks.ts'
 import type {Block,Entry,Input,Mark,Site} from '../types.ts'
@@ -171,8 +172,22 @@ export function htmlBlocks(html:string,{resolve,media,report,reusable,themeLayou
         const title=tags.find(n=>n.name==='figcaption') || table.children.filter(tag).find(n=>n.name==='caption')
         const caption=title?inline(title.children).text:''
         if(values[0]?.length && values.every(row=>row.length===values[0].length)) {
-          blocks.push(block('table',{rows:values,headerRow:cells[0].every(n=>n.name==='th'),
-            striped:/\bis-style-stripes\b/.test(attribs.class),caption}))
+          const headerRow=cells[0].every(n=>n.name==='th')
+          const footer=table.children.filter(tag).find(n=>n.name==='tfoot')?.children.filter(tag).filter(n=>n.name==='tr')
+          const alignments=cells[0].map((_,j)=>{
+            for(const row of cells) {
+              const attrs=row[j].attribs
+              const align=columnAlignment(attrs['data-align'] || attrs.align ||
+                attrs.class?.match(/\bhas-text-align-(left|right|center)\b/)?.[1])
+              if(align) return align
+            }
+            return '' as const
+          })
+          blocks.push(block('table',{rows:values,headerRow,striped:/\bis-style-stripes\b/.test(attribs.class),caption,
+            ...(footer?.length===1 && footer[0]===rows.at(-1) && (!headerRow || rows.length>1)?{footerRow:true}:{}),
+            ...(/\bhas-fixed-layout\b/.test(table.attribs.class)?{fixedLayout:true}:{}),
+            ...(alignments.some(Boolean)?{columnAlignments:alignments}:{})
+          }))
         } else {
           paragraph({text:[...values.map(row=>row.join(' · ')),caption].filter(Boolean).join('\n')})
           if(report) report.unsupportedBlocks++

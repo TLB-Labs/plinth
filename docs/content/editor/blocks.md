@@ -75,7 +75,21 @@ Double-click a list item to edit it. Select words for the same formatting and li
 | Verse / Poetry | Preserve line breaks, indentation and spaces while styling individual words. |
 | Code and preformatted | Enter literal text, including line breaks and indentation. Code is displayed without executing it. |
 | Separator and spacer | Choose a line style, weight and color or set the height of an empty gap. |
-| Table | Double-click cells to edit them, or use the inspector. Add or remove rows, add columns, remove the last column, add a caption, use header cells or stripe alternating rows. |
+| [Table](#tables) | Compare items, align columns and mark the first and last rows as a header and footer. |
+
+## Tables
+
+Use **Insert → Table** to compare values such as project areas or opening hours. For arranging content side by side, use [Grid](grid.md).
+
+1. In **Content**, give the table a caption. Double-click a cell to type on the canvas, or use the input grid in the inspector. Press Tab to move between inputs.
+2. Select a cell in either view. The row and column numbers below the grid identify what the controls affect. Insert a row above or below, or a column before or after. The new cells start empty.
+3. To align numbers down the right edge, select a numeric cell and set **Column alignment** to **Right**. Use **Inherit** to follow the table’s alignment under **Style → Typography**. Other columns keep their settings.
+4. Enable **Header row** for column headings and **Footer row** for totals. They use the first and last rows, so add the rows you need before switching these on. A single row can have only one of these roles.
+5. Use **Striped rows** for alternating backgrounds and **Equal column widths** for even spacing. Check the table in Mobile preview. Wide tables scroll horizontally.
+
+![Project areas in a table with a right-aligned numeric column and a total in the footer](../images/table.jpg)
+
+The bin beside a row or column number removes that entire row or column. **Undo** restores the data and alignment. You must keep at least one row and one column. In a [content-only section](builder-tools.md#protect-a-sections-design), you can change cell text and the caption. The design and table structure stay fixed.
 
 ## Tabs and accordions
 

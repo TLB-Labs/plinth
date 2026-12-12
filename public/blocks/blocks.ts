@@ -4,6 +4,7 @@ import {bt} from '../editor/builder-i18n.ts'
 import {embedStatus,embedSource,embedDisplaySource,embedContent,embedInspector,validEmbed} from './embed-block.ts'
 export {embedURL} from './embed-block.ts'
 import { renderInline, validMarks } from '../editor/format.ts'
+import {alignColumn,columnAlignment,editTable,renderTable,selectTableCell,tableCells} from './table.ts'
 import { listHTML } from './lists.ts'
 import { imageAttrs } from '../site/responsive-image.ts'
 import { focalEditor, installPhoto, photoControls, photoLink, photoLinkControls, photoRatio, photoStyle, validPhoto } from './photo-block.ts'
@@ -122,7 +123,11 @@ export function validBlock(b:Unchecked<Block> & Pick<Block,'type'>,mediaURL:Esca
     case 'table': {
       const rows=b.rows
       return text('caption') && Array.isArray(rows) && !!rows[0]?.length &&
-        rows.every((row:unknown)=>Array.isArray(row) && row.length===rows[0].length && row.every(isString))
+        rows.every((row:unknown)=>Array.isArray(row) && row.length===rows[0].length && row.every(isString)) &&
+        [b.headerRow,b.footerRow,b.striped,b.fixedLayout].every(flag=>flag===undefined || typeof flag==='boolean') &&
+        !(rows.length===1 && b.headerRow && b.footerRow) &&
+        (b.columnAlignments===undefined || Array.isArray(b.columnAlignments) && b.columnAlignments.length===rows[0].length &&
+          b.columnAlignments.every((value:unknown)=>columnAlignment(value)===value))
     }
     case 'heading': case 'paragraph': case 'details': case 'pullquote':
     case 'code': case 'preformatted': case 'verse': case 'list': case 'ordered-list':
@@ -218,15 +223,7 @@ export function renderBlock(b:RenderInput,{escape:esc,mediaURL,safeURL,edit,imag
     case 'spacer': return '<div aria-hidden="true" style="height:'+number(b.height,1,2000,48)+'px"></div>'
     case 'pullquote':
       return '<figure><blockquote>'+inline()+'</blockquote>'+caption(b.citation,'citation')+'</figure>'
-    case 'table': {
-      const rows = (b.rows||[]).map((row,i)=>{
-        const header = b.headerRow && i===0
-        return '<tr>'+row.map((cell,j)=> (header?'<th scope="col"':'<td')+part('cell:'+i+':'+j)+'>'+esc(cell)+(header?'</th>':'</td>')).join('')+'</tr>'
-      })
-      return '<div class="table-scroll"><table'+(b.striped?' class="striped"':'')+'>'+
-        (b.caption ? '<caption'+part('caption')+'>'+esc(b.caption)+'</caption>' : '')+
-        (b.headerRow?'<thead>'+rows.shift()+'</thead>':'')+'<tbody>'+rows.join('')+'</tbody></table></div>'
-    }
+    case 'table': return renderTable(b,esc,part)
     case 'gallery': {
       if (!items.length) return setup('Add images')
       const style=b.crop && b.photo?.ratio && !b.photo.fit?{...b.photo,fit:'cover'}:b.photo
@@ -347,7 +344,7 @@ export function blockInspector(b:BlockInput,{group,field,icon,escape:esc,mediaUR
   const photoOptions={field,escape:esc,mediaURL,site}
   const input = (name:string,label:string,value:unknown=b[name as keyof Block])=>'<label>'+esc(bt(label))+'<input data-block-field="'+name+'" '+
     (name.endsWith('url')?'maxlength="4096" placeholder="https:// or /page" ':'')+'value="'+esc(value)+'"></label>'
-  const check = (name:keyof Block,label:string)=>contentOnly && !['external','download'].includes(name)?'':field(label,'<input type="checkbox" aria-label="'+esc(bt(label))+'" data-block-field="'+name+'" '+(b[name]?'checked':'')+'>')
+  const check = (name:keyof Block,label:string,disabled=false)=>contentOnly && !['external','download'].includes(name)?'':field(label,'<input type="checkbox" aria-label="'+esc(bt(label))+'" data-block-field="'+name+'" '+(b[name]?'checked':'')+(disabled?' disabled':'')+'>')
   const amount = (name:keyof Block,label:string,min:number,max:number,initial:number)=>field(label,'<input aria-label="'+esc(bt(label))+'" data-block-field="'+name+'" type="number" min="'+min+'" max="'+max+'" value="'+number(b[name],min,max,initial)+'">')
   const select = (name:string,label:string,options:(string|number)[][],selected:unknown=b[name as keyof Block])=>contentOnly?'':field(label,'<select aria-label="'+esc(bt(label))+'" data-block-field="'+name+'">'+
     options.map(([value,title])=>'<option value="'+value+'" '+(value===selected?'selected':'')+'>'+esc(bt(String(title)))+'</option>').join('')+'</select>')
@@ -406,15 +403,25 @@ export function blockInspector(b:BlockInput,{group,field,icon,escape:esc,mediaUR
       return group('Line',select('lineStyle','Style',[['solid','Solid'],['dashed','Dashed'],['dotted','Dotted']])+
         amount('thickness','Weight (px)',1,20,1)+field('Color','<input type="color" aria-label="Line color" data-block-field="color" value="'+esc(b.color || '#20222a')+'">'))
     case 'spacer': return contentOnly?'':group('Space',amount('height','Height (px)',1,2000,48))
-    case 'table':
-      return group('Table',caption()+check('headerRow','Header row')+check('striped','Striped rows')+
-        '<span class="sub">Double-click any cell on the canvas to edit.</span>'+
-        '<div class="block-cells">'+rows.map((row,i)=>
-          '<div class="line"><span class="sub">'+(i+1)+'</span><div class="block-cell-fields">'+row.map((cell,j)=>
-            '<input aria-label="Row '+(i+1)+', column '+(j+1)+'" data-block-field="cell:'+i+':'+j+'" value="'+esc(cell)+'">').join('')+
-          '</div>'+button('removeRow:'+i,'Remove row '+(i+1),'trash-2',true,rows.length===1)+'</div>').join('')+'</div>'+
-        button('addRow','Add row','plus')+button('addColumn','Add column','plus')+
-        button('removeColumn','Remove last column','minus',false,rows[0].length===1))
+    case 'table': {
+      const {row,column}=tableCells.get(b) || {row:0,column:0}
+      const tools=contentOnly?'':'<div class="table-tools">'+
+        '<div class="line-between"><span data-table-row>'+bt('Row {n}',{n:row+1})+'</span><div class="line">'+
+          button('rowAbove','Insert row above','rows-2-plus-top',true)+button('rowBelow','Insert row below','rows-2-plus-bottom',true)+
+          button('removeRow','Delete row','trash-2',true,rows.length===1)+'</div></div>'+
+        '<div class="line-between"><span data-table-column>'+bt('Column {n}',{n:column+1})+'</span><div class="line">'+
+          button('columnBefore','Insert column before','columns-2-plus-left',true)+button('columnAfter','Insert column after','columns-2-plus-right',true)+
+          button('removeColumn','Delete column','trash-2',true,rows[0].length===1)+'</div></div>'+
+        select('columnAlign','Column alignment',[['','Inherit'],['left','Left'],['center','Center'],['right','Right']],b.columnAlignments?.[column] || '')+'</div>'
+      return group('Table',caption()+check('headerRow','Header row',rows.length===1 && b.footerRow)+
+        check('footerRow','Footer row',rows.length===1 && b.headerRow)+check('fixedLayout','Equal column widths')+check('striped','Striped rows')+
+        '<span class="sub">'+bt(contentOnly?'Double-click any cell on the canvas to edit.':'Select a cell here or on the canvas to edit its row and column.')+'</span>'+
+        '<div class="block-cells">'+rows.map((values,i)=>
+          '<div class="line"><span class="sub">'+(i+1)+'</span><div class="block-cell-fields">'+values.map((cell,j)=>
+            '<input aria-label="'+bt('Row {row}, column {column}',{row:i+1,column:j+1})+'" '+
+            (!contentOnly && i===row && j===column?'aria-current="true" ':'')+
+            'data-block-field="cell:'+i+':'+j+'" value="'+esc(cell)+'">').join('')+'</div></div>').join('')+'</div>'+tools)
+    }
     case 'gallery': {
       if (contentOnly) return group('Gallery',photoLinkControls(b,photoOptions)+items.map((item,i)=>
         '<div class="block-photo" data-photo-index="'+i+'">'+thumb(item.src,i)+input('galleryAlt:'+i,'Alternative text',item.alt)+
@@ -478,6 +485,7 @@ const formulaStatus = (value:unknown,ready:unknown)=>!value?'Enter a formula.':r
 function setField(b:Block,key:string,value:string|boolean|number) {
   const [name,row,col] = key.split(':')
   if (name==='cell') b.rows![Number(row)][Number(col)] = String(value)
+  else if (name==='columnAlign') alignColumn(b,value)
   else if (name==='active') b.active=Number(value)
   else if (name==='itemField') Object.assign(b.items![Number(row)],{[col]:value})
   else if (name==='panelText') b.items![Number(row)].text=String(value)
@@ -514,6 +522,14 @@ export function installBlocks({right,canvas,selected,getSite,remember,changed,re
     if (!(e.target instanceof HTMLElement)) return
     const key=e.target.dataset.blockField,b=selected()
     if (b && key?.startsWith('itemField:') && ['tabs','accordion'].includes(b.type)) draw(b,key)
+    if(b?.type!=='table') return
+    const cell=selectTableCell(b,key),tools=right.querySelector('.table-tools')
+    if(!cell || !tools) return
+    right.querySelector('.block-cells [aria-current]')?.removeAttribute('aria-current')
+    e.target.setAttribute('aria-current','true')
+    tools.querySelector('[data-table-row]')!.textContent=bt('Row {n}',{n:cell.row+1})
+    tools.querySelector('[data-table-column]')!.textContent=bt('Column {n}',{n:cell.column+1})
+    tools.querySelector('select')!.value=b.columnAlignments?.[cell.column] || ''
   })
   right.addEventListener('change',e=>{
     const el=e.target
@@ -546,9 +562,9 @@ export function installBlocks({right,canvas,selected,getSite,remember,changed,re
     if (!key || !b) return
     let value:string|boolean|number = el instanceof HTMLInputElement && el.type==='checkbox' ? el.checked : el.value
     if (el instanceof HTMLInputElement && el.type==='number') value = number(+value,+el.min,+el.max,+el.min)
-    remember(b.id+key)
+    remember(key==='columnAlign'?undefined:b.id+key)
     setField(b,key,value)
-    if (key==='type' || key==='galleryMode') return changed()
+    if (key==='type' || key==='galleryMode' || (key==='headerRow' || key==='footerRow') && b.rows?.length===1) return changed()
     if (key==='source' && b.type==='embed') right.querySelector('[data-embed-status]')!.textContent=embedStatus(value,getSite())
     changed(false)
     draw(b,key)
@@ -580,19 +596,16 @@ export function installBlocks({right,canvas,selected,getSite,remember,changed,re
     if (action==='textTrack') return chooseMedia('track',{slot:'track',pos:index,language:getSite().settings?.language})
     if (action==='addMedia') return chooseMedia(kinds[b.type])
     const panels=b.type==='tabs' || b.type==='accordion'
-    const items=b.items||[],rows=b.rows||[]
+    const items=b.items||[]
     const active=panels && items[b.active??-1]
     remember()
+    const focus=b.type==='table'?editTable(b,action):undefined
     switch (action) {
       case 'glyph': b.glyph=pos; break
       case 'addItem':
         items.push(panels?{title:(b.type==='tabs'?'Tab ':'Item ')+(items.length+1),text:''}:socialItem('globe'))
         break
       case 'removeItem': items.splice(index,1); break
-      case 'addRow': rows.push(rows[0].map(()=>'')); break
-      case 'removeRow': rows.splice(index,1); break
-      case 'addColumn': rows.forEach(row=>row.push('')); break
-      case 'removeColumn': rows.forEach(row=>row.pop()); break
       case 'removePhoto': items.splice(index,1); break
       case 'removePoster': delete b.poster; break
       case 'removeTrack': b.tracks?.splice(index,1); break
@@ -604,6 +617,7 @@ export function installBlocks({right,canvas,selected,getSite,remember,changed,re
     changed(false)
     renderCanvas()
     renderRight(true)
+    if (focus) right.querySelector<HTMLInputElement>('[data-block-field="'+focus+'"]')?.select()
     if (action==='addItem') right.querySelector<HTMLElement>('[data-block-field^="itemField:'+(items.length-1)+':"]')?.focus()
     if (action==='glyph') right.querySelector<HTMLElement>('[data-block-action="glyph:'+pos+'"]')?.focus({preventScroll:true})
     if (action==='earlier' || action==='later') {

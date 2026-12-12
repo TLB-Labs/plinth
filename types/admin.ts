@@ -60,6 +60,7 @@ export interface EditorState {
   hasRelease:boolean
   canNetwork:boolean
   canPrivacy:boolean
+  canTrackback?:boolean
   safeMode:boolean
   mailEnabled:boolean
   imageSizes?:ImageSize[]
@@ -67,4 +68,14 @@ export interface EditorState {
   comments?:CommentCounts
   feedSources?:FeedSource[]
   pingbacks?:{peers:string[],queued:number,accepted:number,failed:number,skipped:number}
+}
+
+export interface TrackbackSources {
+  peers:string[]
+  entries:{id:string;title:string;path:string}[]
+}
+export interface TrackbackPreview {
+  endpoint:string
+  fields:{url:string;title:string;blog_name:string;excerpt:string}
+  token:string
 }

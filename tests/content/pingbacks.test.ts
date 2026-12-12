@@ -16,7 +16,8 @@ import {join} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
 import {createAccounts} from '../../server/admin/accounts.ts'
 import {createCMS} from '../../server.ts'
-import {createPingbacks,pingbackPeers} from '../../server/connections/pingbacks.ts'
+import {createPingbacks} from '../../server/connections/pingbacks.ts'
+import {referencePeers} from '../../server/connections/public-request.ts'
 import {createDiscussion} from '../../server/content/discussion.ts'
 import {encodeValue,parseCall,parseResponse,rpcResponse} from '../../server/wordpress/xmlrpc/xmlrpc-codec.ts'
 import {block} from '../../public/blocks/model.ts'
@@ -59,7 +60,7 @@ function local(t:TestContext) {
   const db=new DatabaseSync(':memory:')
   const site:Site & {settings:{discussion:DiscussionSettings}}={name:'Journal',theme:'Forma',plugins:[],settings:{discussion:{pingbacks:true,moderate:false,blockedKeywords:'deceptive'}},pages:[{type:'post',id:'entry',slug:'entry',title:'Entry',children:[]}]}
   const discussion=createDiscussion(db,{},()=>site)
-  const listener=createPingbacks({origin,db,discussion,peers:required(pingbackPeers(origin,peer)),live:()=>({site,files:new Map()})})
+  const listener=createPingbacks({origin,db,discussion,peers:required(referencePeers(origin,peer)),live:()=>({site,files:new Map()})})
   t.after(()=>{listener.close();db.close()})
   const send=(from=peer+'/story',to=origin+'/entry',options:{ip?:string;type?:string;method?:string;raw?:Buffer}={})=>{
     const request=testRequest({method:'POST',remoteAddress:options.ip||'guest',headers:{'content-type':options.type||'text/xml'}})
@@ -73,10 +74,10 @@ function local(t:TestContext) {
 
 test('pingbacks require operator origins, site opt-in, open guest comments and an exact public permalink',async t=>{
   for(const approved of [origin,peer+'/',peer+'/log',peer+':10443','https://localhost','http://other.test','https://127.0.0.1','https://user@peer.example.test']) {
-    assert.throws(()=>pingbackPeers(origin,approved))
+    assert.throws(()=>referencePeers(origin,approved))
   }
-  assert.equal(pingbackPeers(origin),undefined)
-  assert.equal(pingbackPeers('http://localhost',peer),undefined)
+  assert.equal(referencePeers(origin),undefined)
+  assert.equal(referencePeers('http://localhost',peer),undefined)
   const remote=mockPeer(t)
   const {site,page,send}=local(t)
   for(const [key,value] of [['pingbacks',false],['loginRequired',true]] as const) {
@@ -151,19 +152,19 @@ test('simultaneous verification and inbound request bursts are bounded',async t=
   assert.equal(remote.gets.length,9)
 })
 
-async function start(t:TestContext,approved=peer) {
+async function start(t:TestContext,approved=peer,trackbackOrigins?:string) {
   const dir=mkdtempSync(join(tmpdir(),'plinth-peers-'))
   const db=new DatabaseSync(join(dir,'plinth.sqlite'))
   createAccounts(db)
   db.prepare('INSERT INTO accounts(id,name,email,password,role,owner) VALUES (?,?,?,?,?,?)')
     .run('owner','Editor','owner@example.test','test','administrator',1)
   db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update('session').digest('hex'),'owner',Date.now()+60000)
-  const server=createCMS(dir,{origin,pingbackOrigins:approved,mail:{}})
+  const server=createCMS(dir,{origin,pingbackOrigins:approved,trackbackOrigins,mail:{}})
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()));db.close();rmSync(dir,{recursive:true})})
-  const send=(path:string,data?:unknown,method=data?'POST':'GET')=>new Promise<{status:number;headers:IncomingHttpHeaders;body:Buffer}>((resolve,reject)=>{
+  const send=(path:string,data?:unknown,method=data?'POST':'GET',overrides:Record<string,string>={})=>new Promise<{status:number;headers:IncomingHttpHeaders;body:Buffer}>((resolve,reject)=>{
     const api=path.startsWith('/api/') && path!=='/api/pingback'
-    const headers={host:new URL(origin).host,...(api?{origin,'x-plinth':'editor','content-type':'application/json',cookie:'plinth_owner=session'}:{'content-type':'text/xml'})}
+    const headers={host:new URL(origin).host,...(api?{origin,'x-plinth':'editor','content-type':'application/json',cookie:'plinth_owner=session'}:{'content-type':'text/xml'}),...overrides}
     const req=request({host:'127.0.0.1',port:port(server),path,headers,method},async res=>{
       const chunks=[]
       for await(const chunk of res) chunks.push(chunk)
@@ -284,4 +285,103 @@ test('no approved peers leaves the hosted endpoint disabled even after enabling 
   assert.equal((await send('/api/pingback',call(peer+'/review',origin+'/'+post.slug))).status,404)
   assert.equal((await send('/'+post.slug)).headers['x-pingback'],undefined)
   assert.equal(remote.gets.length,0)
+})
+
+const outbound='/api/trackbacks'
+const success='<?xml version="1.0" encoding="UTF-8"?>\n<response>\n<error>0</error>\n</response>'
+const xml={'content-type':'text/xml; charset=UTF-8'}
+
+test('approving a Pingback peer alone does not enable manual Trackbacks',async t=>{
+  const remote=mockPeer(t),{send,state,site,save}=await start(t)
+  await save(site)
+  assert.equal((await state()).canTrackback,undefined)
+  assert.equal((await send(outbound)).status,404)
+  assert.equal((await send(outbound,{action:'send'})).status,404)
+  assert.equal(remote.posts.length,0)
+})
+
+test('Trackbacks review and send the live version only and record a receipt once',async t=>{
+  const remote=mockPeer(t),{send,state,save,site,post,db}=await start(t,'',peer)
+  remote.rpc=()=>response(success,xml)
+  const endpoint=peer+'/news/trackback/'
+  const review={action:'preview',pageId:post.id,endpoint}
+  assert.equal((await state()).canTrackback,true)
+  assert.equal((await send(outbound,review)).status,409)
+  post.title='April & May'
+  post.excerpt='A <strong>sunlit</strong> room. ☀️'
+  await save(site)
+  const options=object(JSON.parse((await send(outbound)).body.toString()))
+  assert.deepEqual(options.peers,[peer])
+  assert.ok(rows(options.entries).some(item=>item.id===post.id && item.title===post.title))
+  const preview=object(JSON.parse((await send(outbound,review)).body.toString()))
+  assert.deepEqual(preview.fields,{url:origin+'/'+post.slug,title:post.title,blog_name:site.name,excerpt:'A sunlit room. ☀️'})
+  const sendForm={...review,action:'send',token:preview.token}
+  assert.equal((await send(outbound,{...sendForm,endpoint:peer+'/other/trackback'})).status,409)
+  assert.equal((await send(outbound,{...sendForm,token:undefined})).status,409)
+  assert.equal((await send(outbound,sendForm,'POST',{origin:peer})).status,403)
+  assert.equal((await send(outbound,sendForm,'POST',{'x-plinth':''})).status,403)
+  post.title='Unpublished draft'
+  await save(site,false)
+  assert.equal(remote.posts.length,0)
+  const posted=await send(outbound,{...sendForm,excerpt:'unreviewed'})
+  assert.equal(posted.status,200,posted.body.toString())
+  assert.equal(remote.posts.length,1)
+  const delivery=remote.posts[0]
+  assert.equal(delivery.url,endpoint)
+  assert.equal(delivery.options.headers['Content-Type'],'application/x-www-form-urlencoded; charset=UTF-8')
+  assert.equal(delivery.options.headers['Content-Length'],Buffer.byteLength(delivery.data))
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(delivery.data)),{...object(preview.fields),charset:'UTF-8'})
+  assert.equal((await send(outbound,sendForm)).status,409)
+  assert.equal((await send(outbound,{...review,endpoint:endpoint.slice(0,-1)})).status,409)
+  assert.equal(remote.posts.length,1)
+  assert.equal(remote.gets.length,0)
+  checkRequests(remote)
+  const stored=required(db.prepare('SELECT * FROM sent_trackbacks').get())
+  assert.deepEqual(Object.keys(stored),['digest'])
+  assert.match(text(stored.digest),/^[a-f0-9]{64}$/)
+})
+
+test('a changed release needs another review, private entries stay out, and editors cannot send',async t=>{
+  const remote=mockPeer(t),{send,save,site,post,db}=await start(t,'',peer)
+  const review={action:'preview',pageId:post.id,endpoint:peer+'/blog/wp-trackback.php?p=3'}
+  await save(site)
+  const preview=object(JSON.parse((await send(outbound,review)).body.toString()))
+  const sendForm={...review,action:'send',token:text(preview.token)}
+  post.title='New release'
+  await save(site)
+  assert.equal((await send(outbound,sendForm)).status,409)
+  post.visibility='private'
+  await save(site)
+  assert.equal((await send(outbound,review)).status,409)
+  assert.ok(!rows(object(JSON.parse((await send(outbound)).body.toString())).entries).some(item=>item.id===post.id))
+  db.prepare('INSERT INTO accounts(id,name,email,password,role,owner) VALUES (?,?,?,?,?,?)')
+    .run('editor','Reviewer','editor@example.test','test','editor',0)
+  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update('other').digest('hex'),'editor',Date.now()+60000)
+  const other={cookie:'plinth_owner=other'}
+  assert.equal((await send(outbound,undefined,'GET',other)).status,403)
+  assert.equal((await send(outbound,sendForm,'POST',other)).status,403)
+  assert.equal(remote.posts.length,0)
+})
+
+test('manual Trackbacks restrict recipients and report only explicit XML success as delivery',async t=>{
+  const remote=mockPeer(t),{send,save,site,post}=await start(t,'',peer)
+  await save(site)
+  for(const endpoint of [origin+'/trackback/',peer+'/login',peer+'/trackback/?x=y',peer+'/a/trackback/#more',
+    'https://another.example.test/trackback/','http://peer.example.test/trackback/','https://name@peer.example.test/trackback/',
+    peer+'/wp-trackback.php?p=1&next=2',peer+'/wp-trackback.php?p=abc']) {
+    assert.equal((await send(outbound,{action:'preview',pageId:post.id,endpoint})).status,400,endpoint)
+  }
+  assert.equal(remote.posts.length,0)
+  const review={action:'preview',pageId:post.id,endpoint:peer+'/wp-trackback.php?p=12'}
+  const {token}=object(JSON.parse((await send(outbound,review)).body.toString()))
+  const sendForm={...review,token,action:'send'}
+  for(const reply of [response(success),response('<response><error>1</error></response>',xml),
+    response(success,xml,302),response('x'.repeat(16385),xml),response('<html>'+success+'</html>',xml)]) {
+    remote.rpc=()=>reply
+    assert.equal((await send(outbound,sendForm)).status,502)
+  }
+  remote.rpc=()=>response(success,xml)
+  assert.equal((await send(outbound,sendForm)).status,200)
+  assert.equal(remote.posts.length,6)
+  checkRequests(remote)
 })

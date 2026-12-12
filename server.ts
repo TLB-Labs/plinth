@@ -17,7 +17,9 @@ import { createPrivacy } from './server/admin/privacy.ts'
 import { createNetwork, networkOrigins } from './server/admin/network.ts'
 import { createHealth } from './server/admin/health.ts'
 import { createDiscussion } from './server/content/discussion.ts'
-import { createPingbacks, pingbackPeers } from './server/connections/pingbacks.ts'
+import { createPingbacks } from './server/connections/pingbacks.ts'
+import { createTrackbacks } from './server/connections/trackbacks.ts'
+import { referencePeers } from './server/connections/public-request.ts'
 import { createTransfer } from './server/transfer/transfer.ts'
 import { htmlBlocks } from './server/transfer/html-blocks.ts'
 import { createREST } from './server/api/rest.ts'
@@ -62,6 +64,7 @@ export interface CMSOptions {
   child?:boolean
   networkOrigins?:string
   pingbackOrigins?:string
+  trackbackOrigins?:string
   initialSiteName?:string
   mediaPolicy?:()=>MediaPolicy
   networkIssuer?:()=>string|null
@@ -79,7 +82,8 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   const hosted=endpoint && !options.child
   if(hosted) check(endpoint.protocol==='https:' && endpoint.origin===options.origin,'PLINTH_ORIGIN must be a complete HTTPS origin without a trailing slash.')
   const origins=networkOrigins(options.origin,options.networkOrigins)
-  const peers=hosted && !safeMode && pingbackPeers(endpoint.origin,options.pingbackOrigins)
+  const peers=hosted && !safeMode && referencePeers(endpoint.origin,options.pingbackOrigins)
+  const destinations=hosted && !safeMode && referencePeers(endpoint.origin,options.trackbackOrigins,'PLINTH_TRACKBACK_ORIGINS')
   const mail=hosted?createMail(endpoint.origin,options.mail):null
   const uploads=join(dir,'uploads')
   mkdirSync(uploads,{recursive:true})
@@ -102,6 +106,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
     compilePublication({...site,feedSources:feeds.sources(),fonts:fonts.list(),image:media.image},{plugins,themes,hooks,accounts,origin,assetRoot,discussion:discussion.render,...mode}):null,options.initialSiteName)
   const pingbacks=peers?createPingbacks({db,discussion,origin,peers,live:store.published}):undefined
   extensions.pingbacks=pingbacks
+  const trackbacks=destinations?createTrackbacks(db,origin,destinations,store.published):undefined
   const updates=createPackageUpdates({dir,db,store,accounts,extensions,safeMode})
   extensions.catalog=updates.catalog
   const transfer=createTransfer(store,accounts,extensions,db)
@@ -217,6 +222,16 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         check(sameOrigin || (user.application && !req.headers.origin && path.startsWith('/api/v1/')),'Only same-origin editor requests are allowed',403)
       }
       if(network && (path==='/api/network'||path.startsWith('/api/network/'))) return await network.handle(req,res,send,body,user)
+      if(path==='/api/trackbacks' && trackbacks) {
+        requirePermission(user,'admin')
+        if(read) return send(200,trackbacks.sources())
+        check(req.method==='POST','Use POST to review or send a Trackback.',405)
+        const input=await json(req,16*1024)
+        const active=accounts.current(req)
+        requirePermission(active,'admin')
+        check(active.id===user.id,'Sign in again to send a Trackback.',401)
+        return send(200,await trackbacks.submit(input))
+      }
       if(path==='/api/feeds') {
         requirePermission(user,'admin')
         check(req.method==='POST','Use POST to manage feeds.',405)
@@ -272,6 +287,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
           const view=new URL(req.url,req.plinthOrigin).searchParams.get('view')
           const state=store.state(user,{readOnly:true,view})
           const common={...state,user,canNetwork:!!network?.allowed(user),canPrivacy:can(user,'admin') && (!user.local || !!process.env.PLINTH_PASSWORD),
+            canTrackback:trackbacks && can(user,'admin')?true:undefined,
             comments:can(user,'review')?discussion.counts():undefined}
           if(state.view==='navigation') return send(200,common)
           const authors=accounts.listAuthors().map(person=>state.view?{id:person.id,name:person.name}:{...person,...accounts.publicProfile(person.id)})
@@ -365,7 +381,8 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
 }
 
 if (fileURLToPath(import.meta.url) === process.argv[1]) {
-  const server = createCMS(process.env.PLINTH_DATA || join(root,'data'),{origin:process.env.PLINTH_ORIGIN,networkOrigins:process.env.PLINTH_NETWORK_ORIGINS,pingbackOrigins:process.env.PLINTH_PINGBACK_ORIGINS})
+  const server = createCMS(process.env.PLINTH_DATA || join(root,'data'),{origin:process.env.PLINTH_ORIGIN,networkOrigins:process.env.PLINTH_NETWORK_ORIGINS,
+    pingbackOrigins:process.env.PLINTH_PINGBACK_ORIGINS,trackbackOrigins:process.env.PLINTH_TRACKBACK_ORIGINS})
   server.listen(Number(process.env.PORT || 4090), '127.0.0.1', () =>
     console.log('Plinth editor at ' + (process.env.PLINTH_ORIGIN || 'http://127.0.0.1:' + port(server)) + '/admin'))
 }

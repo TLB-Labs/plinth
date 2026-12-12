@@ -1,6 +1,7 @@
-import type {User,CommentCounts} from '../../types/admin.ts'
+import type {User,CommentCounts,TrackbackSources,TrackbackPreview} from '../../types/admin.ts'
 import type {Labels} from './admin-i18n.ts'
-import {required,errorMessage} from './manage-ui.ts'
+import {required,errorMessage,modal as reviewDialog,notify,input,select} from './manage-ui.ts'
+import {api} from '../content/entry.ts'
 import { escape as esc, safeURL } from '../site/render.ts'
 import { adminLanguage } from './admin-i18n.ts'
 import { numberLabel } from '../site/i18n.ts'
@@ -46,7 +47,30 @@ function row(item:CommentRow) {
     </div>
   </article>`
 }
-export async function mountDiscussion(main:Pick<HTMLElement,'replaceChildren'>,user:Pick<User,'role'>) {
+async function prepareTrackback() {
+  const {peers,entries}=await api<TrackbackSources>('trackbacks')
+  if(!entries.length) throw Error(t('Publish a public post or page first.'))
+  reviewDialog(t('New Trackback'),
+    select('pageId',t('Published entry'),undefined,entries.map(entry=>[entry.id,entry.title+' · '+entry.path]))+
+    input('endpoint',t('Trackback URL'),'','type="url" required maxlength="2000" placeholder="https://…/trackback/"')+
+    '<p class="dc-address">'+text('Approved sites')+'<br>'+peers.map(esc).join('<br>')+'</p>',
+    t('Review Trackback'),async ({pageId,endpoint},form)=>{
+      const preview=await api<TrackbackPreview>('trackbacks',{action:'preview',pageId,endpoint})
+      if(!form.closest('dialog')?.open) return
+      const {fields,token}=preview
+      const line=(label:string,value:string)=>'<div><dt>'+text(label)+'</dt><dd><bdi>'+esc(value)+'</bdi></dd></div>'
+      reviewDialog(t('Review Trackback'),
+        '<p>'+text('The other site can publish this information. Sending cannot be undone.')+'</p>'+
+        '<dl class="dc-receipt">'+line('Trackback URL',preview.endpoint)+line('Published URL',fields.url)+
+        line('Site name',fields.blog_name)+line('Title',fields.title)+(fields.excerpt?line('Excerpt',fields.excerpt):'')+'</dl>',
+        t('Send Trackback'),async()=>{
+          await api('trackbacks',{action:'send',pageId,endpoint:preview.endpoint,token})
+          notify(t('Trackback received by the other site.'))
+        },{wide:true})
+    },{wide:true})
+}
+
+export async function mountDiscussion(main:Pick<HTMLElement,'replaceChildren'>,user:Pick<User,'role'>,canTrackback=false) {
   const root = document.createElement('div')
   root.className = 'plinth-discussion'
   main.replaceChildren(root)
@@ -56,7 +80,9 @@ export async function mountDiscussion(main:Pick<HTMLElement,'replaceChildren'>,u
     comments = result.comments
     page = result.page
     root.innerHTML = `<header><h1>${text('Comments')}</h1>
-      ${result.privacy && user.role==='administrator' ? `<div class="dc-line"><a href="/admin/tools#privacy">${text('Personal data')}</a><a href="/api/comments/export" download>${text('Export JSON')}</a></div>` : ''}
+      ${user.role==='administrator' && (canTrackback || result.privacy)?`<div class="dc-line">
+        ${result.privacy?`<a href="/admin/tools#privacy">${text('Personal data')}</a><a href="/api/comments/export" download>${text('Export JSON')}</a>`:''}
+        ${canTrackback?button('trackback','New Trackback'):''}</div>`:''}
       </header>
       <div class="dc-tabs" role="group" aria-label="${text('Filter by status')}">
         ${Object.entries(labels).map(([key,label])=>`<button data-comment-action="filter:${key}" aria-pressed="${status===key}">${text(label)} <span>${numberLabel(adminLanguage(),result.counts[key as keyof CommentCounts])}</span></button>`).join('')}
@@ -106,6 +132,7 @@ export async function mountDiscussion(main:Pick<HTMLElement,'replaceChildren'>,u
     const [action,id] = control.dataset.commentAction!.split(':')
     try {
       if (action==='close') return required<HTMLDialogElement>(root,'dialog').close()
+      if (action==='trackback' && canTrackback) return await prepareTrackback()
       if (action==='filter' || action==='next' || action==='previous') {
         if (action==='filter') {status=id;page=1}
         else page+=action==='next'?1:-1

@@ -27,7 +27,7 @@ const review=admin || user.role==='editor'
 const upload=review || user.role==='author'
 const write=user.role!=='subscriber'
 type Draft=EditorState & {view?:undefined,cover?:undefined}
-type Summary=Pick<EditorState,'user'|'version'|'hasRelease'|'canNetwork'|'canPrivacy'|'comments'> & {
+type Summary=Pick<EditorState,'user'|'version'|'hasRelease'|'canNetwork'|'canPrivacy'|'canTrackback'|'comments'> & {
   view:'entries'|'navigation'
   cover?:string
   site:Pick<Site,'name'|'types'|'tags'|'categories'|'taxonomies'|'settings'> & {pages:Omit<Entry,'children'>[]}
@@ -369,7 +369,7 @@ async function draw() {
     case 'network':include('network');return (await import('./network.ts')).mountNetwork(root)
     case 'people':include('accounts');return renderPeople(root,user,renderShell)
     case 'media':return (await import('../media/media.ts')).mountMedia(root,{readOnlyMetadata:!review})
-    case 'comments':include('discussion');return (await import('./discussion.ts')).mountDiscussion(root,user)
+    case 'comments':include('discussion');return (await import('./discussion.ts')).mountDiscussion(root,user,current.canTrackback)
     case 'tools': {
       include('transfer')
       include('privacy')

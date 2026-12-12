@@ -44,6 +44,17 @@ The [WordPress form fields](https://developer.wordpress.org/reference/functions/
 
 SQLite keeps one normalized source per entry until permanent deletion or erasure, including while in Spam or Trash. Fragments, a trailing slash and query strings are discarded except for a leading numeric WordPress `?p=` or `?page_id=` identifier. URLs that differ only in discarded details count as duplicates. The source field is available in the moderation queue, authenticated REST edit context and private administrator JSON export. Public threads, search, recent comments and RSS omit it. The receiver ignores credentials, guest cookies and submitted email addresses. No account or email is attached, so a request by email cannot identify these records. Review them directly in Comments for removal.
 
+## Send a Trackback
+
+An administrator can tell another blog about a public post or page. Delivery is manual. Publishing a page never sends a Trackback. The operator chooses recipients independently of the incoming Trackback switch and Pingback peers.
+
+1. On the primary [hosted site](../operations/hosting.md), set `PLINTH_TRACKBACK_ORIGINS` to a comma-separated list of up to 20 other public HTTPS origins, such as `https://journal.example,https://studio.example`. Use bare origins without credentials, paths, nonstandard ports or trailing slashes. Restart Plinth. Leave the published **Public URL** empty or set it to `PLINTH_ORIGIN`. Local installations, child sites and safe mode leave sending off.
+2. Open **Comments → New Trackback**. Choose the published entry and paste the [Trackback URL](https://developer.wordpress.org/reference/functions/get_trackback_url/) supplied by the other blog. Use an endpoint ending in `/trackback/` or `/wp-trackback.php?p=42` with that post’s numeric ID. A regular article URL will not work.
+3. Choose **Review Trackback**. Check the destination, public URL, site name, entry title and optional excerpt. The [form](https://developer.wordpress.org/reference/functions/trackback/) uses plain text from the current release, with up to 88 characters for the site name, 250 for the title and 252 for the excerpt. An empty excerpt stays empty. No draft, body content, author email or browser cookie is sent.
+4. **Cancel** leaves the other site untouched. **Send Trackback** submits the information immediately. The recipient can publish it. You cannot withdraw the message from Plinth. If the published information changed, review it again.
+
+Plinth accepts only a direct [XML success response](https://developer.wordpress.org/reference/functions/trackback_response/) within 6.5 seconds and 16 KiB. Receipt does not mean the other site approved the comment. If receipt is uncertain, contact the site owner before trying again. There are no automatic retries. SQLite stores a digest of the published URL and destination to prevent sending a confirmed pair twice. Up to four submissions can run at once, with a maximum of ten attempts per minute per site.
+
 ## Pingbacks between approved blogs
 
 [Pingbacks](https://www.hixie.ch/specs/pingback/pingback) let one blog notify another of a link. Both directions start off. Use a primary site with a [hosted HTTPS origin](../operations/hosting.md) and a dedicated list of trusted peers. Review the peers' content and publishing permissions before enabling either direction.
@@ -97,6 +108,8 @@ Public comments accept up to 4,000 characters. The server limits public submissi
 | `GET /api/comments/latest?limit=5` | Most recent approved comments, with the entry title and direct link. Limit 1–20. |
 | `GET /feed/comments` | RSS 2.0 for the site. Add `?pageId=ID` to restrict the feed to one public entry. |
 | `POST /api/comments` | Submit `pageId`, `text`, optional `parentId`, guest `name` and `email` as required, and optional guest consent `remember: true`. |
+| `GET /api/trackbacks` | Administrator list of eligible public posts and pages and approved recipient origins, when configured. |
+| `POST /api/trackbacks` | Administrator review with `action: "preview"`, `pageId` and `endpoint`. After review submit the same choices with `action: "send"` and the returned `token`. Requires a browser session and same-origin editor headers. |
 | `POST /api/pingback` | XML-RPC `pingback.ping` only. Requires published opt-in and an approved source. Up to 16 KiB per request, ten requests per IP and 120 total per minute, four concurrent checks. |
 | `POST {permalink}/trackback/` | Receive an anonymous form submission when enabled. The final slash is optional. |
 | `GET /api/comments/manage?status=all&page=1` | Moderator queue with counts for all, pending, approved, spam and trash. |

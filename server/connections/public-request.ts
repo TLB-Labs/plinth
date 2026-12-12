@@ -14,6 +14,16 @@ export function sourceURL(value:unknown) {
   return url.href
 }
 
+export function referencePeers(origin:string|undefined,approved?:string,setting='PLINTH_PINGBACK_ORIGINS') {
+  if(!origin?.startsWith('https://') || !approved) return
+  const peers=new Set(approved.split(',').map(value=>value.trim()).filter(Boolean))
+  if(!peers.size) return
+  if(peers.size>20 || [...peers].some(peer=>peer===origin || URL.parse(peer)?.origin!==peer || sourceURL(peer)!==peer+'/')) {
+    throw Error(setting+' requires up to 20 other public HTTPS origins without trailing slashes.')
+  }
+  return peers
+}
+
 export function publicAddress(ip:string) {
   if(!isIP(ip)) return false
   const address=ipaddr.parse(ip)
@@ -31,16 +41,17 @@ const publicLookup:LookupFunction=(host,options,callback)=>{
   })
 }
 
-export async function requestPublic(address:string,accept:string,limit:number,xml?:string) {
+export async function requestPublic(address:string,accept:string,limit:number,data?:string|URLSearchParams) {
   const url=sourceURL(address)
   const headers:OutgoingHttpHeaders={Accept:accept,'Accept-Encoding':'identity'}
   const options:https.RequestOptions={agent:false,lookup:publicLookup,signal:AbortSignal.timeout(6500),headers}
   const response=await new Promise<IncomingMessage>((resolve,reject)=>{
-    if(xml===undefined) https.get(url,options,resolve).on('error',reject)
+    if(data===undefined) https.get(url,options,resolve).on('error',reject)
     else {
-      headers['Content-Type']='text/xml; charset=UTF-8'
-      headers['Content-Length']=Buffer.byteLength(xml)
-      https.request(url,{...options,method:'POST'},resolve).on('error',reject).end(xml)
+      const body=data.toString()
+      headers['Content-Type']=typeof data==='string'?'text/xml; charset=UTF-8':'application/x-www-form-urlencoded; charset=UTF-8'
+      headers['Content-Length']=Buffer.byteLength(body)
+      https.request(url,{...options,method:'POST'},resolve).on('error',reject).end(body)
     }
   })
   if(response.statusCode!==200 || (response.headers['content-encoding'] || 'identity')!=='identity') {

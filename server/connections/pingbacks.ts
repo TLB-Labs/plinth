@@ -4,7 +4,7 @@ import {errorStatus} from '../input.ts'
 import {Parser} from 'htmlparser2'
 import {createHash} from 'node:crypto'
 import {setImmediate as nextTurn} from 'node:timers/promises'
-import {sourceURL,requestPublic} from './public-request.ts'
+import {requestPublic} from './public-request.ts'
 import {encodeValue,parseCall,parseResponse,rpcResponse} from '../wordpress/xmlrpc/xmlrpc-codec.ts'
 import {allowSubmission,acceptsReference} from '../content/discussion.ts'
 import {isPublic,permalink,postsIndex} from '../../public/site/content.ts'
@@ -60,16 +60,6 @@ async function readPage(url:string,href:(value:string)=>boolean) {
   const page=inspect(new TextDecoder('utf-8',{fatal:true}).decode(bytes),href)
   if(typeof headers['x-pingback']==='string') page.endpoint=headers['x-pingback'] || page.endpoint
   return page
-}
-
-export function pingbackPeers(origin?:string,approved?:string) {
-  if(!origin?.startsWith('https://') || !approved) return
-  const peers=new Set(approved.split(',').map(value=>value.trim()).filter(Boolean))
-  if(!peers.size) return
-  if(peers.size>20 || [...peers].some(peer=>peer===origin || URL.parse(peer)?.origin!==peer || sourceURL(peer)!==peer+'/')) {
-    throw Error('PLINTH_PINGBACK_ORIGINS requires up to 20 other public HTTPS origins without trailing slashes.')
-  }
-  return peers
 }
 
 export function createPingbacks({db,discussion,origin,peers,live}:Options) {

@@ -3,6 +3,16 @@ import {adminLanguage,translateAdmin} from './admin-i18n.ts'
 // Fixed controls for Comments, Network and personal data requests.
 const messages={
   // Comments
+  "New Trackback":["Nouveau rétrolien","Nuevo trackback","Neuer Trackback"],
+  "Published entry":["Contenu publié","Contenido publicado","Veröffentlichter Eintrag"],
+  "Trackback URL":["URL du rétrolien","URL de trackback","Trackback-URL"],
+  "Published URL":["URL publiée","URL publicada","Veröffentlichte URL"],
+  "Approved sites":["Sites approuvés","Sitios aprobados","Freigegebene Websites"],
+  "Publish a public post or page first.":["Publiez d’abord un article ou une page publique.","Primero publica una entrada o página pública.","Veröffentliche zuerst einen öffentlichen Beitrag oder eine öffentliche Seite."],
+  "Review Trackback":["Vérifier le rétrolien","Revisar trackback","Trackback prüfen"],
+  "The other site can publish this information. Sending cannot be undone.":["L’autre site peut publier ces informations. L’envoi est irréversible.","El otro sitio puede publicar esta información. El envío no se puede deshacer.","Die andere Website kann diese Informationen veröffentlichen. Der Versand kann nicht rückgängig gemacht werden."],
+  "Send Trackback":["Envoyer le rétrolien","Enviar trackback","Trackback senden"],
+  "Trackback received by the other site.":["L’autre site a reçu le rétrolien.","El otro sitio ha recibido el trackback.","Die andere Website hat den Trackback erhalten."],
   "Pending":["En attente","Pendiente","Ausstehend"],
   "Approved":["Approuvé","Aprobado","Freigegeben"],
   "Spam":["Indésirable","Spam","Spam"],

@@ -58,3 +58,7 @@
   .plinth-discussion .dc-tabs button {padding:6px 8px}
   .plinth-discussion textarea,.plinth-discussion input[type=email] {font-size:16px}
 }
+.m-dialog .dc-receipt,.m-dialog .dc-address {margin:0;overflow-wrap:anywhere}
+.m-dialog .dc-receipt {display:grid;gap:12px;padding:16px;background:#f5f7fa;border-radius:9px}
+.m-dialog .dc-receipt dt {font-size:12px;color:var(--muted)}
+.m-dialog .dc-receipt dd {margin:3px 0 0;font-size:14px}

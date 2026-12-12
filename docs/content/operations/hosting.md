@@ -11,6 +11,7 @@ Plinth binds to `127.0.0.1`. Start one server per data directory. The default ed
 | `PLINTH_PASSWORD` | Optional initial HTTP Basic password for the username `admin`. The first owner account supersedes this credential. |
 | `PLINTH_ORIGIN` | Exact public HTTPS origin for the primary site behind a local reverse proxy. Requires an existing owner. |
 | `PLINTH_PINGBACK_ORIGINS` | Optional comma-separated list of approved HTTPS peers on the primary site. [Pingbacks](../publishing/discussion.md#pingbacks-between-approved-blogs) also require publication of the relevant Discussion options. |
+| `PLINTH_TRACKBACK_ORIGINS` | Optional comma-separated list of HTTPS recipients for [manual Trackbacks](../publishing/discussion.md#send-a-trackback) by administrators on the primary site. Leave unset to disable sending. |
 | `PLINTH_NETWORK_ORIGINS` | Optional list of approved child sites such as `studio=https://atelier.example,press=https://press.example`. Requires `PLINTH_ORIGIN`. See [site network](../admin/network.md). |
 | `PLINTH_SAFE_MODE=1` | Start without executing operator plugin modules. See [plugin recovery](../developers/extensions.md). |
 | `PLINTH_SENDMAIL_PATH` and `PLINTH_MAIL_FROM` | Optional hosted-site [transactional email](../admin/mail.md) through a local program. |

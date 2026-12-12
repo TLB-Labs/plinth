@@ -1,0 +1,70 @@
+import type {Site,Entry,FeedSource,ImageVariant} from './content.ts'
+import type {Themes,PackageCatalog} from './extensions.ts'
+import type {Font} from './design.ts'
+
+export type Role='administrator'|'editor'|'author'|'contributor'|'subscriber'
+export interface Author {
+  id:string
+  name:string
+  disabled?:boolean
+  role?:Role
+  bio?:string
+  url?:string
+  avatar?:string
+}
+export interface User extends Author {
+  role:Role
+  email?:string
+  adminLanguage?:string
+  owner?:boolean
+  local?:boolean
+  application?:boolean
+}
+export type MediaKind='image'|'audio'|'video'|'document'|'track'
+export interface ImageSize {
+  src:string
+  size:number
+  width:number|null
+  height:number|null
+  animated:number
+}
+export interface MediaItem extends ImageSize {
+  attachedTo?:string
+  id:number
+  name:string
+  kind:MediaKind
+  mime:string
+  created:string
+  starter:number
+  trashed:number
+  title:string
+  alt:string
+  caption:string
+  description:string
+  variants?:ImageVariant[]
+}
+export interface PublishedPage extends Pick<Entry,'id'|'updatedAt'|'publishAt'|'visibility'> {url:string}
+export type CommentCounts=Record<'all'|'pending'|'approved'|'spam'|'trash',number>
+export type Commit=(site:Site,options?:{message?:string,stay?:boolean,publish?:boolean,pageId?:string})=>Promise<void>
+export interface EditorState {
+  catalog?:PackageCatalog
+  site:Site
+  version:number
+  user:User
+  authors:Author[]
+  themes:Themes
+  plugins:string[]
+  fonts:Font[]
+  releases:{id:number,created:string}[]
+  publishedPages:PublishedPage[]
+  hasRelease:boolean
+  canNetwork:boolean
+  canPrivacy:boolean
+  safeMode:boolean
+  mailEnabled:boolean
+  imageSizes?:ImageSize[]
+  recoveryKey?:string
+  comments?:CommentCounts
+  feedSources?:FeedSource[]
+  pingbacks?:{peers:string[],queued:number,accepted:number,failed:number,skipped:number}
+}

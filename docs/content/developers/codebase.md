@@ -1,0 +1,87 @@
+# Repository guide
+
+Start at `server.ts` to trace an HTTP route. Start at `public/editor/admin.ts` to follow a selection on the canvas. Look in `types/` when you need to understand the shape of the data they share.
+
+## Top-level folders
+
+```text
+server.ts    Starts the server and routes requests
+server/      Server-only code, permissions, storage and integrations
+public/      Editor, dashboard, shared rendering and visitor code
+types/       Shared TypeScript definitions
+plugins/     Trusted operator modules
+themes/      Operator CSS themes
+scripts/     Backup, recovery, mail delivery and benchmarking
+tests/       Test suites grouped by feature
+docs/        Independent documentation project
+data/        Local database and uploads created at runtime
+```
+
+The last directory is private. Never deploy the repository root or the data directory as a static site. The standalone documentation output is `docs/site/`.
+
+## Find the feature
+
+| I want to change | Start here | Check |
+| --- | --- | --- |
+| Editing, tools and shortcuts | `public/editor/admin.ts`, `public/editor/inspector.ts` and `public/editor/builder-tools.ts` | `tests/editor/builder-tools.test.ts` and `tests/editor/inspector.test.ts` |
+| Inline text, links and typing shortcuts | `public/editor/format.ts` and `public/editor/writing.ts` | `tests/editor/writing.test.ts` |
+| Source editing | `public/editor/code-editor.ts` and `server/content/block-source.ts` | `tests/editor/code-editor.test.ts` and `tests/content/cms.test.ts` |
+| Converting and arranging layers | `public/editor/transforms.ts` and `public/editor/selection.ts` | `tests/editor/transforms.test.ts` and `tests/editor/selection.test.ts` |
+| Block creation and markup | `public/blocks/model.ts`, `public/blocks/blocks.ts` and `public/site/render.ts` | `tests/blocks/blocks.test.ts` |
+| Shared defaults from the inspector | `public/editor/inspector.ts`, `public/editor/builder-tools.ts` and `public/design/design.ts` | `tests/editor/inspector.test.ts` and `tests/design/design.test.ts` |
+| Site styles and templates | `public/design/design.ts` and `public/design/layouts.ts` | `tests/design/design.test.ts` and `tests/design/layouts.test.ts` |
+| Page drafts and releases | `server/content/content-store.ts` and `server/content/publication.ts` | `tests/content/cms.test.ts` |
+| Roles and sessions | `server/admin/accounts.ts` and `public/admin/accounts.ts` | `tests/admin/accounts.test.ts` |
+| Media and image variants | `server/media/media.ts` and `public/media/media.ts` | `tests/media/media.test.ts` |
+| Plugins and packages | `public/extensions/extensions.ts` and `server/extensions/server-extensions.ts` | `tests/extensions/extensions.test.ts` |
+| Public and editor APIs | `server/api/rest.ts` and `server.ts` | `tests/api/rest.test.ts` |
+| WordPress clients | `server/wordpress/rest/wp-rest.ts` and `server/wordpress/xmlrpc/xmlrpc.ts` | `tests/wordpress/wp-rest.test.ts`, `tests/wordpress/wp-rest-edit.test.ts` and `tests/wordpress/xmlrpc.test.ts` |
+| Content transfer and native draft JSON | `server/transfer/transfer.ts`, `public/admin/transfer.ts` and `types/transfer.ts` | `tests/transfer/transfer.test.ts` |
+| HTML paste and block conversion | `server/transfer/html-blocks.ts` and `server/transfer/wordpress-blocks.ts` | `tests/editor/writing.test.ts` and `tests/blocks/embeds.test.ts` |
+| Import galleries, audio, video and files | `server/transfer/wordpress-media.ts` | `tests/transfer/wordpress-media.test.ts` |
+| WordPress files and field rules | `server/transfer/wordpress-import.ts`, `server/transfer/wordpress-export.ts` and `server/transfer/fields.ts` | `tests/transfer/transfer.test.ts` |
+| Browser bundles | `server/assets/browser.ts` and `server/assets/editor-assets.ts` | `tests/content/cms.test.ts` |
+
+## Develop locally
+
+After `npm ci`, run `npm run dev` from the project root. The watcher in `scripts/dev.ts` starts the regular server and restarts it after edits to `server.ts`, server modules, the browser sources, plugins or top-level theme CSS. A broken import appears in the terminal. Save a corrected file to restart.
+
+Use a separate local data directory for experiments. Keep the terminal open and refresh the browser after Plinth shows its address again. This is a server restart, so wait for **Saved** before editing source files. Stop the watcher with **Ctrl + C**. Normal hosting uses `npm start` without the watcher.
+
+Themes can be handwritten CSS or output from a tool such as [Tailwind CSS](tailwind.md). Operator code and themes load at process startup. Changes to these files can affect an existing release on restart. Test them separately from your live installation.
+
+## Work on a feature
+
+For a new designer-facing capability, consider a [JSON block](first-plugin.md) or [operator extension](extensions.md#operator-extensions) before modifying the core. Existing design components live with their features. Browser source names must be unique because the asset server publishes flat JavaScript and CSS URLs.
+
+For a core change, start with a focused test. Follow the saved field from its TypeScript definition through validation, editing and rendering. For a new `data-prop` control handled by `setInspectorValue`, add its field to the matching list of numbers, toggles or strings in `public/editor/inspector.ts`. That handler ignores unknown keys and mismatched values. Update the matching field shape in `server/content/block-source.ts` when changing the shared block contract. Check both the draft and the visitor result. If a control has a new label, update the [dashboard translations](../admin/i18n.md). Update the relevant guide and runnable examples when changing behavior.
+
+## Testing and performance
+
+Run these commands from the repository root after installing dependencies with `npm ci`.
+
+```sh
+npm run typecheck
+node --test tests/content/cms.test.ts
+npm test
+npm run bench -- 1000
+```
+
+Strict TypeScript covers the CMS, browser modules, shipped plugins, scripts, shared types and tests. The documentation project has its own strict configuration. Type checking emits no files. Starting the server runs the code without checking types. The full CMS suite runs one file at a time against temporary sites. It also checks the handbook’s source paths, validates its package examples and compiles its TypeScript examples against the project. Run `node --test tests/content/guides.test.ts` to check these separately.
+
+The CMS uses [`skipLibCheck`](https://www.typescriptlang.org/tsconfig/skipLibCheck.html) because `saxes` 6.0.0 has four unconstrained generic handlers in its declaration file. TypeScript still checks Plinth's calls to the parser. This setting skips consistency checks inside all declaration files. Keep Plinth types in ordinary `.ts` modules. When updating the parser, run `npm run typecheck -- --skipLibCheck false` and remove the setting once that passes.
+
+The benchmark measures draft storage, publishing, loading compressed editor data, publishing one changed entry and 5,000 warm requests over ten loopback connections. The optional number of posts is capped at 5,000. Compare runs on the same machine. These figures exclude network latency, TLS, subresources and browser rendering.
+
+## Build the documentation separately
+
+The `docs/` project has its own lockfile. To copy just the documentation project to another machine, take `docs/content/`, `docs/src/`, the two package files, `tsconfig.json`, `LICENSE` and its README. Run these commands from that folder.
+
+```sh
+npm ci
+npm run typecheck
+npm test
+npm start
+```
+
+Open [the documentation preview](http://127.0.0.1:4092/). To deploy, copy the contents of `site/` to a static web root or subdirectory. Serve `index.html` as the directory index. All local links are relative. No CMS credentials, rewrite rules or server runtime are needed on the public host.

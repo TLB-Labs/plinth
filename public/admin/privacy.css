@@ -1,0 +1,25 @@
+.pv-tool {display:grid;gap:14px;max-width:890px;margin:0 0 20px;padding:22px}
+.pv-tool h2 {display:flex;align-items:center;gap:9px;margin-right:auto!important;font-size:17px}
+.pv-tool h2 .mi {color:var(--blue)}
+.pv-tool p,.pv-tool small {color:#606978;line-height:1.6}
+.pv-tool .pv-error {color:#b33030}
+.pv-tool [role=status]:empty {display:none}
+.pv-tool form {display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.pv-tool form label {flex:1 1 218px}
+.pv-tool form button {min-height:37px}
+.pv-tool .pv-link {padding:14px;border-radius:10px;background:var(--light);gap:9px}
+.pv-tool .pv-request {border-top:1px solid var(--line);padding:13px 0;gap:7px}
+.pv-request>div {flex:1 1 225px;min-width:0;overflow-wrap:anywhere}
+.pv-request strong,.pv-request small {display:block}
+.pv-request strong,.pv-review strong {font-weight:590}
+.pv-review {display:grid;gap:12px;overflow-wrap:anywhere}
+.pv-review dl {padding:12px 15px;border-radius:9px;background:var(--light);margin:0;display:grid;gap:5px}
+.pv-review dl>div {display:flex;gap:10px;justify-content:space-between}
+.pv-review dd {margin:0;font-weight:570}
+.pv-review .m-flag {align-items:start;gap:8px}
+.privacy-confirm {display:grid;place-items:center;min-height:100dvh;margin:0;padding:18px}
+#privacy-verify {padding:28px;max-width:460px;display:grid;gap:18px}
+#privacy-verify h1 {font-size:22px;letter-spacing:-.6px;margin:0}
+#privacy-verify p {font-size:14px;line-height:1.6;color:#525c70;margin:0}
+#privacy-verify button {justify-self:start}
+@media(max-width:550px){.pv-tool{padding:15px}.pv-tool form label{flex-basis:100%}}

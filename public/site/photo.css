@@ -1,0 +1,47 @@
+/* Keep the original image ratio in the inspector, even when the canvas crops it. */
+#right .gallery-size {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#right .gallery-size label {min-width:0;overflow-wrap:anywhere}
+#right .photo-focus {display:grid;gap:8px;grid-template-columns:minmax(0,1fr);min-width:0}
+#right .photo-focus button:not(.photo-map) {color:var(--blue);font-size:12px;padding:3px}
+#right .photo-map {display:block;position:relative;justify-self:center;max-width:100%;overflow:hidden;touch-action:none;cursor:crosshair;direction:ltr}
+#right .photo-map img {display:block;max-width:100%;max-height:178px;user-select:none;pointer-events:none}
+#right .photo-map:is(:hover,:focus-visible)::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(100% - 1px),#fff6 0) 0 0/33.333% 100%,linear-gradient(transparent calc(100% - 1px),#fff6 0) 0 0/100% 33.333%}
+#right .photo-map i {position:absolute;width:17px;height:17px;border-radius:50%;border:2px solid white;background:var(--blue);box-shadow:0 1px 5px #0007;transform:translate(-50%,-50%);pointer-events:none}
+#right .photo-coords {display:flex;align-items:center;gap:12px}
+#right .photo-coords label {display:flex;align-items:center;gap:4px;min-width:0;flex:1}
+#right .photo-coords input {height:29px;appearance:textfield;text-align:center;padding:0 3px}
+
+.site :is(.photo-link,button[data-expand-photo]) {display:block;width:100%;position:relative;border-radius:inherit}
+.site button[data-expand-photo] {cursor:zoom-in}
+.site button[data-expand-photo]::after {content:"";position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;background:#12151cc9;opacity:0;pointer-events:none}
+.site button[data-expand-photo]::before {content:"";position:absolute;top:16px;right:16px;width:14px;height:14px;z-index:1;pointer-events:none;opacity:0;background:linear-gradient(white,white) center/2px 100% no-repeat,linear-gradient(white,white) center/100% 2px no-repeat}
+.site button[data-expand-photo]:is(:hover,:focus-visible)::before,.site button[data-expand-photo]:is(:hover,:focus-visible)::after {opacity:1}
+.site :is(.photo-link,button[data-expand-photo]):focus-visible {outline:3px solid currentColor;outline-offset:3px}
+body:has(.photo-viewer[open]) {overflow:hidden}
+dialog.photo-viewer {max-width:none;max-height:none;width:100%;height:100dvh;margin:0;padding:0;background:transparent;color:white;border:none;border-radius:0;font:14px/1.5 Inter,Arial,sans-serif}
+.photo-viewer::backdrop {background:#090c12f2}
+.photo-viewer[open] {display:grid;place-items:center}
+.photo-viewer figure {display:grid;justify-items:center;gap:12px;margin:0;width:calc(100vw - 144px);min-width:0;grid-template-columns:minmax(0,1fr)}
+.photo-stage {overflow:hidden;width:100%;height:max(64px,100dvh - 170px)}
+.photo-stage.swipe {touch-action:pan-y pinch-zoom}
+.photo-track {position:relative;width:100%;height:100%}
+.photo-slide {position:absolute;inset:0;display:grid;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr);overflow-wrap:anywhere}
+.photo-slide :is(img,canvas) {grid-area:1/1;max-width:100%;max-height:100%;object-fit:contain;user-select:none}
+.photo-slide canvas {width:100%;height:100%}
+.photo-viewer figcaption {text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:85px;max-width:min(60ch,100%)}
+.photo-viewer figcaption:empty {display:none}
+.photo-viewer button {position:absolute;z-index:1;display:grid;place-items:center;border:1px solid #fff5;border-radius:50%;color:white;font:30px/1 Arial,sans-serif;cursor:pointer;padding:0;width:44px;height:44px;background:#1c2029bf}
+.photo-viewer button:is(:hover,:focus-visible) {background:#3a404d;outline:2px solid white;outline-offset:2px}
+.photo-viewer .photo-close {top:16px;right:16px;font-size:24px}
+.photo-viewer .photo-prev {top:calc(50% - 22px);left:16px}
+.photo-viewer .photo-next {top:calc(50% - 22px);right:16px}
+@media (max-width:620px) {
+  .photo-viewer figure {width:100vw}
+  .photo-stage {height:max(64px,100dvh - 230px)}
+  .photo-viewer figcaption {max-width:90vw}
+  .photo-viewer .photo-prev,.photo-viewer .photo-next {top:auto;bottom:16px}
+}
+
+.tone-pair {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#right .tone-pair label {flex:1;display:flex;flex-direction:row;align-items:center;gap:6px;font-size:12px}
+#right .tone-pair input[type=color] {min-width:24px;width:26px;height:26px;padding:0;background:none}

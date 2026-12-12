@@ -1,0 +1,117 @@
+# Plinth REST API
+
+Start with `GET /api/v1` for route discovery. Paths below are relative to that root. Responses are JSON. This is a Plinth API with native editable blocks.
+
+Use the [abilities catalog](abilities.md) to discover operations by role and inspect their JSON input and output schemas. This includes authorized draft creation and actions from published operator plugins.
+
+For existing WordPress clients, see [WordPress REST routes](../wordpress/wp-rest.md) and the [optional XML-RPC publishing endpoint](../wordpress/xmlrpc.md).
+
+## Read published content
+
+GET and HEAD default to the public release, even when you include credentials. Drafts, pending submissions, scheduled entries before their publication time, Trash, private entries and protected entries are excluded. Before the first release public content lists are empty.
+
+| Route | Result |
+| --- | --- |
+| `/posts`, `/pages`, `/content/{type}` | Entries by type. Append `/{id}` for one entry with plain-text content. |
+| `/search?q=studio` | Search across types. Set `type=post`, `type=page` or a custom type slug to narrow the results. |
+| `/categories`, `/tags`, `/types` | Public term assignments and their ancestors, or content types. Append `/{slug}` for details. |
+| `/users`, `/users/{id}` | Author IDs and display names for public content. |
+| `/media`, `/media/{id}` | Technical metadata for non-trashed media referenced by public content, including video posters and timed text. Filter by `kind`, for example `?kind=track` for WebVTT. |
+| `/comments?pageId={id}` | Approved comments on a public entry with discussion enabled, 20 per page. |
+| `/settings` | Site name and selected display, language, URL and feed settings. |
+
+Single resources use `{item}`. Collections use `{items,total,page,pages,perPage}` with one-based `page` and `per_page` from 1 to 100 (default 20). Comments use fixed pagination and omit `perPage`. Entry lists accept `search` or `q`, `slug`, `author` (ID), `category` and `tag` (slugs), `orderby=date|updated|title` and `order=asc|desc`. The default is newest first.
+
+## Authentication and draft versions
+
+[Email draft submissions](../publishing/post-by-email.md#http-delivery) have a dedicated message endpoint with delivery tracking and application-password authentication.
+
+Create an application password under [My profile](../admin/accounts.md). A server-side client sends `Authorization: Bearer <application-password>` without a browser Origin. Keep this credential out of public scripts. Requests from the editor use the session cookie and `X-Plinth: editor`. Browser writes must send the exact same origin. Legacy Basic authentication works with the same editor headers while `PLINTH_PASSWORD` is active. An unconfigured local installation has no REST editing access.
+
+Add `?context=edit` to read the working draft, editable fields, block trees and current integer `version`. Include that version in every JSON draft mutation, including DELETE. A successful mutation returns the saved item and next version. A stale version produces HTTP 409. Read the current draft and reconcile changes before retrying. The JSON request limit is 4 MiB. Media uses its own upload and metadata limits.
+
+Save this TypeScript example as `draft.mts` and run `node draft.mts` with Node.js 24 or newer. Supply an application password in the `PLINTH_APP_PASSWORD` environment variable of your server-side client. Each run creates a draft on the local site.
+
+```ts
+const base = 'http://127.0.0.1:4090/api/v1'
+const password = process.env.PLINTH_APP_PASSWORD
+if (!password) throw Error('Set PLINTH_APP_PASSWORD')
+const headers = {Authorization:'Bearer ' + password}
+
+async function readVersion(response: Response) {
+  if (!response.ok) throw Error('Request failed with HTTP ' + response.status)
+  const data: unknown = await response.json()
+  if (!data || typeof data !== 'object' ||
+      !('version' in data) || typeof data.version !== 'number') {
+    throw Error('Expected a draft version')
+  }
+  return data.version
+}
+
+const version = await readVersion(await fetch(base + '/posts?context=edit', {headers}))
+const result = await fetch(base + '/posts', {
+  method:'POST',
+  headers:{...headers,'Content-Type':'application/json'},
+  body:JSON.stringify({version,title:'Studio notes',content:'A first draft.'})
+})
+console.log('Saved draft version', await readVersion(result))
+```
+
+## Edit entries
+
+The following operations work on `/posts`, `/pages` and `/content/{type}`. Permissions follow [Plinth roles](../admin/accounts.md). Authors work on their own posts. Contributors can submit their own drafts with `pending:true`. An editor must restore a contributor's trashed post. Administrators and editors manage pages and custom content.
+
+| Request | Behaviour |
+| --- | --- |
+| POST collection | Create a draft with a required title and optional slug. |
+| PATCH `/{id}` | Update selected fields. The live entry stays unchanged unless you request publication. |
+| POST `/{id}/publish` | Publish this entry, including its schedule and visibility. Publish the site once in the editor first. |
+| DELETE `/{id}` | Move to Trash. Include `publish:true` to remove the live entry too. Editors and administrators can send `force:true` on an already trashed, unpublished entry to permanently remove it from the draft. |
+| POST `/{id}/restore` | Restore a trashed entry as a draft. |
+| GET `/{id}/revisions?context=edit` | List up to 100 recent revisions. Add `/{revisionId}` before the query string to read the earlier entry. |
+
+Use `content` for plain text in the first paragraph of the first body section. This resets that paragraph's formatting. For precise layout changes, supply the full `children` array from edit context with unique block IDs. Supply only one of these fields.
+
+Other writable fields include `title`, `slug`, `description`, `excerpt`, `seoTitle`, `featuredImage`, `imageAlt`, `authorId`, `parentId`, `fields` (a map of text values), `categories` and `tags` (slug arrays), `comments`, `sticky`, `noIndex`, `visibility`, `draft`, `pending` and `publishAt` (an ISO date). Set passwords through the editor. Use `publish:true` on create or update to release only that entry and the shared term library. New custom types must exist in the published configuration before publishing an individual entry.
+
+Edit lists exclude Trash by default. Use `status=all|draft|pending|ready|private|protected|scheduled|trash` for a specific view.
+
+Posts accept `postFormat` such as `quote` or `standard`. Filter a list with `?format=quote`. Administrators can set `defaultCategory` to an existing category slug or an empty string and set `defaultFormat` under `/settings`. See [writing preferences](../publishing/publishing.md) for the format list.
+
+## Other operations
+
+### Taxonomies
+
+Discover definitions at `/taxonomies` and term records at `/taxonomies/{key}/terms`. Append a slug to read, update or delete a specific record. Collections accept POST. Use PATCH for changes. The slug stays fixed after creation. As with entries, include the current draft version on writes.
+
+Definitions require administrator access to change. Supply `singular`, `name`, an optional `slug`, `types` such as `["post","project"]` and a boolean `hierarchical` flag. Administrators and editors can manage terms using `name`, `slug`, `description` and optional `parent`. Clear assignments and child references before deleting a term. A public term listing includes terms used by released entries and their ancestors.
+
+Assign terms using an entry field such as `"terms": {"location": ["edinburgh"]}`. A query such as `/posts?taxonomy=location&term=scotland` includes descendants. Reading preferences include `homeMode` (`static` or `latest`) and `postsPageId` (a separate public page, or an empty string).
+
+### Settings and media
+
+- Editors and administrators can POST to `/categories` or `/tags` with `name`, optional `slug`, `description` and `parent`. PATCH or DELETE by slug. Remove references before deleting. Slugs are fixed after creation.
+- Administrators can manage custom `/types` the same way with an optional `fields` array of field names in place of `parent`. PATCH `/settings` accepts `name`, `tagline`, `url`, `language`, `timezone`, `dateStyle`, `clock`, `weekStarts` (Sunday 0 through Saturday 6), `rtl`, `logo`, `icon`, `postsPerPage`, `feedSize` and `permalink`. Publish configuration changes through the editor.
+- POST one raw file to `/media?name=photo.jpg`. Authenticated media operations reuse the [media API](../publishing/media.md). Use `/api/v1/media` as the base and `context=edit` on reads. These endpoints return the media API's own record or collection shape without a draft version. Editors and administrators can also read `/media/{id}/usage?context=edit` and `/media?context=edit&unused=1`.
+- [People and moderation](community-api.md) use separate record revisions for writes. Public requests still return approved comments and public bylines only.
+
+### Designs and publication
+
+Use authenticated `?context=edit` on these GET routes. Each mutation requires the current draft `version` in a JSON object. These resources have no public view. Collection requests support pagination and `search`.
+
+| Route | Access and behavior |
+| --- | --- |
+| `/statuses`, `/block-types` | Writers can discover statuses, built-in blocks and enabled plugin blocks. Block types have a fresh `example` with IDs. Append an ID such as `/block-types/heading` to fetch one. |
+| `/block-renderer` | Editors and administrators can POST a `pageId` and `block` to validate a block tree and receive `item.html` in the context of that entry. This generates a fragment without modifying the draft. Supply the site's styles in your preview. |
+| `/catalog` | Administrators can list the built-in gallery merged with the [site catalog](extensions.md#site-catalog), optionally filtered by `kind=plugin` or `kind=theme`. Append the package ID to retrieve its JSON definition. |
+| `/plugins`, `/themes` | Administrators can list and inspect installed items. POST a `package` and optional `active` boolean. PATCH an ID with a replacement `package`, activation state or plugin `settings` object. DELETE an inactive, unused JSON package. Operator files stay on disk. |
+| `/styles` | Administrators can GET or PATCH site style overrides. Set any of `heading`, `body`, `ink`, `paper`, `accent`, `palette`, [`duotones`](../design/design.md#duotone-presets), `elements` or [`customCSS`](../design/design.md#additional-css). An explicit null removes the override. Palettes, presets and elements replace their entire group. |
+| `/templates` | Administrators can POST a `title` and location `slug` such as `single-post` or `archive`. Optionally include `enabled` and `children`. Omit the children to start with a native layout. PATCH by ID to set the title, enable the design or replace the block tree. GET `/{id}/revisions` and `/{id}/revisions/{revisionId}` to inspect previous designs. |
+| `/patterns` | Administrators can POST a `name`, `kind` and `children`. Use a single root for `pattern` and `synced`, or multiple blocks for `template`. PATCH the name or children by ID. Preserve existing `syncKey` values when updating synced defaults so customized instances retain their values. |
+| `/menus` | Administrators can POST a `name`, optional `primary` flag, `collapse` breakpoint and `items`. Each link has `text` and `url`. Use `depth` from 0 to 5 in display order. PATCH the same fields by ID. |
+| `/publish` | Administrators can POST the current version to publish the entire site, including designs, settings and enabled plugins. |
+| `/releases` | Administrators can list recent releases or fetch one by ID. POST to `/{id}/restore` to replace the working draft with the saved release. Review it before publishing. |
+
+Template, menu and pattern collections also accept GET and DELETE by ID. Omitted IDs on new children and menu items are generated automatically. Include existing IDs for stable identity across edits. Delete a pattern to detach its placed copies. Delete a menu to fall back to local links. Deleting a template removes its assignments.
+
+Errors use `{error}`. Common statuses include 400 for invalid data, 401 for missing authentication, 403 for disallowed access, 404 for missing or inaccessible entries, 405 for unsupported methods, 409 for conflicting changes and 413 for oversized requests.

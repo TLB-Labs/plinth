@@ -1,0 +1,55 @@
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {build,stop} from 'esbuild'
+
+// Bundle browser entry points once per process. Platform plugins stay separate
+// so a site can add or disable them independently of the editor.
+export async function editorScripts(root:string,entries:Record<string,string>) {
+  try {
+    const modules=await build({
+      absWorkingDir:root,entryPoints:entries,bundle:false,format:'esm',target:'es2022',platform:'browser',
+      minify:true,charset:'utf8',outdir:'.',write:false
+    })
+    const result=await build({
+      absWorkingDir:root,entryPoints:{
+        admin:'public/editor/admin.ts',manage:'public/admin/manage.ts',login:'public/admin/login.ts',site:'public/site/site.ts'
+      },
+      bundle:true,format:'esm',target:'es2022',platform:'browser',splitting:true,minify:true,charset:'utf8',
+      external:['htmlparser2'],outdir:'.',write:false,metafile:true
+    })
+    return {modules:modules.outputFiles,bundles:result.outputFiles,preload:preloadLinks(result.metafile.outputs)}
+  } finally {await stop()}
+}
+
+function preloadLinks(outputs:import('esbuild').Metafile['outputs']) {
+  function links(name:string) {
+    const shared=new Set<string>()
+    function visit(file:string) {
+      for(const {path,kind} of outputs[file].imports) {
+        if(kind!=='import-statement' || shared.has(path)) continue
+        shared.add(path)
+        visit(path)
+      }
+    }
+    visit(name+'.js')
+    return Array.from(shared,path=>'<link rel="modulepreload" href="/'+path+'">').join('')
+  }
+  return Object.fromEntries(['admin','manage','login'].map(name=>[name,links(name)]))
+}
+
+// First-screen masks share the existing stylesheet. Less common and plugin
+// icons retain the normal /icons/ URL as a CSS variable fallback.
+const common='chevron-down plus files image palette layout-template blocks layout-dashboard settings chevron-right columns-3 x'
+const masks:Record<string,string>={
+  admin:common+' monitor tablet smartphone cloud-check cloud-upload messages-square search undo-2 redo-2 eye arrow-up-right layers history circle-help list-checks list-tree chevrons-down-up house panel-top square-dashed type align-left rectangle-horizontal panel-bottom ellipsis rows-3 chevron-up layout-grid align-horizontal-justify-start align-horizontal-justify-center align-horizontal-justify-end align-vertical-justify-start stretch-horizontal align-vertical-justify-center align-vertical-justify-end align-vertical-space-between',
+  manage:common+' newspaper messages-square tags menu users wrench panels-top-left pencil-ruler pencil globe file-pen-line arrow-right file inbox trash-2 calendar-days log-out arrow-up-right'
+}
+export function screenIcons(root:string,name:string) {
+  if(!masks[name]) return ''
+  const path=join(root,'node_modules/lucide-static')
+  const variables=masks[name].split(' ').map(key=>{
+    const svg=readFileSync(join(path,'icons',key+'.svg'),'utf8')
+    return '--plinth-'+key+':url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'
+  })
+  return '\n/*! '+readFileSync(join(path,'LICENSE'),'utf8')+' */\n:root{'+variables.join(';')+'}'
+}

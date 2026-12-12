@@ -1,0 +1,44 @@
+{
+  "name": "plinth-cms",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Self-hosted TypeScript CMS with a visual page builder, extensible themes and pre-rendered publishing.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TLB-Labs/plinth.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.ts",
+    "dev": "node scripts/dev.ts",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "bench": "node scripts/bench.ts",
+    "docs:build": "npm --prefix docs run build",
+    "docs:serve": "npm --prefix docs start",
+    "docs:test": "npm --prefix docs test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "ajv": "^8.20.0",
+    "css-tree": "^3.2.1",
+    "esbuild": "^0.28.2",
+    "htmlparser2": "^12.0.0",
+    "ipaddr.js": "^2.5.0",
+    "lucide-static": "^1.90.0",
+    "postal-mime": "^4.2.1",
+    "saxes": "^6.0.0",
+    "sharp": "^0.34.5",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@types/css-tree": "3.2.0",
+    "@types/node": "24.19.5",
+    "@types/yauzl": "3.4.0",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,47 @@
+.entry-dialog {box-sizing:border-box;border:1px solid #e3e6eb;border-radius:16px;box-shadow:0 20px 75px #15234430;margin:auto;background:white;color:#20242e;padding:0;width:min(530px,calc(100vw - 26px));max-height:90dvh;font:13px/1.5 Inter,Arial,sans-serif}
+.entry-dialog::backdrop {background:#17243e52}
+.entry-dialog * {box-sizing:border-box}
+.entry-dialog [hidden]{display:none!important}
+.entry-dialog header,.entry-dialog footer,.entry-tabs,.entry-cover>div,.revision-list>div {display:flex;align-items:center;gap:10px}
+.entry-dialog header {padding:19px 22px 10px;justify-content:space-between}
+.entry-dialog h2 {font-size:19px;letter-spacing:-.5px;font-weight:640;line-height:1.3;margin:0}
+.entry-dialog button {display:inline-flex;align-items:center;justify-content:center;border:0;padding:8px 13px;min-height:34px;font:550 13px Inter,Arial,sans-serif;background:none;border-radius:7px;color:#414858;cursor:pointer}
+.entry-dialog button:hover {background:#f1f4f8}
+.entry-dialog button[data-close]:first-of-type,.entry-dialog header button,.entry-dialog button[data-remove] {font-size:22px;width:32px;height:32px;padding:0}
+.entry-dialog .entry-primary {background:#2665f6;color:white;min-width:80px;border:1px solid #1556e8}
+.entry-dialog .entry-primary:hover {background:#1556df}
+.entry-dialog .entry-secondary {border:1px solid #dce0e8}
+.entry-dialog button:disabled {cursor:wait;opacity:.5}
+.entry-tabs {padding:0 22px;gap:21px;border-bottom:1px solid #e6e8ed}
+.entry-tabs button {border-radius:0;border-bottom:2px solid transparent;color:#606876;padding:10px 0;margin-bottom:-1px}
+.entry-tabs button[aria-pressed=true] {border-color:#2665f6;color:#2665f6}
+.entry-form {max-height:calc(90dvh - 206px);overflow:auto}
+.entry-form [data-section] {display:grid;gap:15px;padding:20px 23px 23px}
+.entry-dialog label {display:grid;min-width:0;gap:6px;font-size:12.5px;font-weight:520;color:#3b4251}
+.entry-dialog label.entry-flag {display:flex;align-items:center;gap:9px}
+.entry-dialog fieldset.entry-terms {display:grid;gap:12px;padding:11px 14px 15px;margin:0;min-width:0;border:1px solid #dce0e8;border-radius:9px}
+.entry-dialog fieldset.entry-terms legend {font-weight:590;padding:0 5px}
+.entry-dialog fieldset.entry-terms>div {display:grid;gap:9px;max-height:145px;overflow:auto;overflow-wrap:anywhere}
+.entry-dialog fieldset.entry-terms input[type=checkbox] {flex-shrink:0}
+.entry-dialog input:not([type=checkbox]),.entry-dialog input:not([type=range],[type=checkbox],[type=color]),.entry-dialog textarea,.entry-dialog select {box-sizing:border-box;width:100%;min-width:0;border:1px solid #d6dbe5;box-shadow:0 1px 3px #11182705;padding:9px 10px;border-radius:7px;height:auto;font:400 13px/1.4 Inter,Arial,sans-serif;color:#171c26;background-color:#fff;outline:0}
+.entry-dialog input:focus,.entry-dialog textarea:focus,.entry-dialog select:focus {border-color:#2665f6;box-shadow:0 0 0 3px #2665f618}
+.entry-dialog input[type=checkbox] {margin:0;accent-color:#2665f6;width:15px;height:15px}
+.entry-dialog textarea {min-height:66px;resize:vertical}
+.entry-dialog small {color:#727989;line-height:1.55;font-size:12px}
+.entry-dialog :where(.entry-error,.entry-snippet) {overflow-wrap:anywhere}
+.entry-dialog .entry-cover,.entry-fields {display:grid;gap:9px}
+.entry-cover img {width:100%;height:115px;object-fit:cover;border-radius:9px}
+.entry-field-row {display:grid;grid-template-columns:1fr 1.5fr auto;gap:8px}
+.entry-snippet {display:grid;gap:4px;border:1px solid #e2e5ed;border-radius:9px;padding:15px}
+.entry-snippet strong {font-size:16px;font-weight:500;color:#275ec4}
+.entry-error:not(:empty) {margin:0 22px 12px;color:#b82935}
+.entry-dialog footer {justify-content:flex-end;border-top:1px solid #e7e9ef;padding:14px 22px}
+.entry-dialog footer .entry-secondary[data-close] {width:auto;font-size:13px;height:35px;padding:0 14px}
+.revision-list {padding:15px 22px;overflow:auto}
+.revision-list>div {padding:10px 0;border-top:1px solid #e9ebef;justify-content:space-between}
+.revision-list small,.revision-list strong {display:block}
+.revision-list .revision-compare {align-items:start}
+.revision-list article {flex:1;overflow-wrap:anywhere;min-width:0}
+.revision-list article strong {font-size:16px;margin:12px 0 5px}
+.revision-list footer {position:sticky;bottom:0;background:white}
+@media(max-width:420px) {.entry-tabs {gap:13px;padding:0 16px}.entry-tabs button {font-size:12px}.entry-form [data-section] {padding:15px}}

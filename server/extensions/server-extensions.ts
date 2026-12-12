@@ -1,0 +1,183 @@
+import type {DB,Site,User,Entry,Input} from '../types.ts'
+import type {Plugins} from '../../types/extensions.ts'
+import {select} from '../sqlite.ts'
+import {can,requirePermission} from '../admin/accounts.ts'
+import {check} from '../content/content-store.ts'
+import {fieldValues} from '../../public/extensions/extensions.ts'
+import {permalink,textContent,excerpt} from '../../public/site/content.ts'
+import {escape} from '../../public/site/render.ts'
+
+export interface ExtensionContext {
+  id:string
+  siteName:string
+  settings:Record<string,string>
+  escape:(text:unknown)=>string
+  getOption:(key:string,fallback?:unknown)=>unknown
+}
+type SetOption=(key:string,value?:unknown)=>void
+type ChangeContext=ExtensionContext & {actorId:string;version:number;setOption:SetOption}
+type ClientContext=ExtensionContext & {
+  actor:Pick<User,'id'|'role'>|null
+  entries:(type?:string)=>{id:string;type:string;title:string;slug:string;url:string;summary:string;text:()=>string}[]
+  setOption?:SetOption
+}
+type AbilityContext=ClientContext & {input:unknown}
+export interface ServerAbility {
+  label:string
+  description:string
+  category:string
+  permission:string
+  showInRest?:boolean
+  readOnly:boolean
+  inputSchema:Input
+  outputSchema:Input
+  handle:(context:AbilityContext)=>unknown
+}
+type Validation='validateDraft'|'validatePublication'
+type Notification='activated'|'deactivated'|'published'|'draftSaved'
+export type ServerPlugin=Partial<Record<Validation,(c:ExtensionContext & {site:Site;actorId:string})=>unknown>> &
+  Partial<Record<Notification,(c:ChangeContext)=>unknown>> & {
+    abilities?:Record<string,ServerAbility>
+    routes?:Record<string,{method:string;permission:string;handle:(c:ClientContext & {params:URLSearchParams;input?:unknown})=>unknown}>
+    filterHTML?:(html:string,c:ExtensionContext & {path:string;entry:Partial<Entry>;text:()=>string})=>string
+  }
+
+const safeName=(value:unknown)=>typeof value==='string' && /^[a-zA-Z0-9][\w.-]{0,90}$/.test(value)
+
+// Operator-installed modules only. JSON packages have no server code or routes.
+export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>,plugins:Plugins) {
+  db.exec('CREATE TABLE IF NOT EXISTS plugin_options (plugin TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(plugin,key))')
+  const get=select(db,'SELECT value FROM plugin_options WHERE plugin=? AND key=?',{value:'text'})
+  const set=db.prepare('INSERT OR REPLACE INTO plugin_options(plugin,key,value) VALUES(?,?,?)')
+  const remove=db.prepare('DELETE FROM plugin_options WHERE plugin=? AND key=?')
+  const installed=modules
+  const abilities:{namespace:string;key:string;ability:ServerAbility}[]=[]
+  for(const [id,plugin] of Object.entries(installed)) {
+    check(Object.hasOwn(plugins,id),'Missing browser module for '+id)
+    for(const [key,ability] of Object.entries(plugin.abilities||{})) {
+      if(ability?.showInRest===true) abilities.push({namespace:id,key,ability})
+    }
+    for(const [name,route] of Object.entries(plugin.routes||{})) {
+      check(safeName(name) && !name.includes('.') && ['GET','POST'].includes(route?.method) && ['public','write','site','admin'].includes(route.permission) &&
+        (route.permission!=='public' || route.method==='GET') && typeof route.handle==='function','Invalid server route for '+id)
+    }
+  }
+  const active=(site:Site|null|undefined)=>(site?.plugins||[]).filter(id=>Object.hasOwn(installed,id))
+  function context(site:Site,id:string):ExtensionContext {
+    return {id,siteName:site.name,settings:fieldValues(plugins[id].settings,site.pluginSettings?.[id]),escape,
+      getOption(key:string,fallback:unknown=null) {
+        check(safeName(key),'Check the option name.')
+        const row=get.get(id,key)
+        return row?JSON.parse(row.value):fallback
+      }}
+  }
+  function writer(id:string,verify?:()=>void) {
+    return (key:string,value:unknown)=>{
+      check(safeName(key),'Check the option name.')
+      verify?.()
+      if(value===undefined) remove.run(id,key)
+      else {
+        const data=JSON.stringify(value)
+        check(data && Buffer.byteLength(data)<=256*1024,'Plugin option exceeds 256 KiB.',413)
+        set.run(id,key,data)
+      }
+    }
+  }
+  function validate(site:Site,hook:Validation,user:User) {
+    for(const id of active(site)) {
+      const fn=installed[id][hook]
+      if(!fn) continue
+      const message=fn({...context(site,id),actorId:user.id,site:structuredClone(site)})
+      check(message==null || message===true,id+': '+(typeof message==='string'?message:'The extension declined this change.'),422)
+    }
+  }
+  function notify(site:Site|null,hook:Notification,actorId:string,version:number,ids=active(site)) {
+    if(!site) return
+    for(const id of ids) {
+      const fn=installed[id][hook]
+      if(!fn) continue
+      const failed=(err:unknown)=>console.error('Extension '+id+' failed in '+hook,err)
+      try {
+        const result=fn({...context(site,id),actorId,version,setOption:writer(id)})
+        if(result && typeof result==='object' && 'then' in result) Promise.resolve(result).catch(failed)
+      } catch(err) {failed(err)}
+    }
+  }
+  function committed(draft:Site,release:Site|null|undefined,prior:Site|null,user:User,version:number) {
+    notify(draft,'draftSaved',user.id,version)
+    if(!release) return
+    const old=active(prior),now=active(release)
+    notify(prior,'deactivated',user.id,version,old.filter(id=>!now.includes(id)))
+    notify(release,'activated',user.id,version,now.filter(id=>!old.includes(id)))
+    notify(release,'published',user.id,version,now)
+  }
+  function renderer(site:Site) {
+    const filters=active(site).filter(id=>installed[id].filterHTML).map(id=>({
+      id,fn:installed[id].filterHTML,base:context(site,id)
+    }))
+    if(!filters.length) return null
+    return (html:string,page:Partial<Entry>,path:string)=>{
+      for(const {id,fn,base} of filters) {
+        const entry={id:page.id,title:page.title,type:page.type,slug:page.slug,visibility:page.visibility || 'public'}
+        if(!fn) continue
+        html=fn(html,{...base,path,entry,text:()=>textContent(page)})
+        check(typeof html==='string',id+' must return HTML synchronously.',422)
+      }
+      return html
+    }
+  }
+  function discover(site:Site|undefined,user:User|null) {
+    const routes=[]
+    for(const id of active(site)) for(const [name,route] of Object.entries(installed[id].routes||{})) {
+      if(route.permission==='public' || can(user,route.permission)) routes.push({path:'/api/v1/extensions/'+id+'/'+name,method:route.method,permission:route.permission})
+    }
+    return routes
+  }
+  function clientContext(site:Site,id:string,user:User|null) {
+    return {...context(site,id),actor:user && {id:user.id,role:user.role},entries(type='post'){
+      return site.pages.filter(p=>p.type===type).map(p=>({id:p.id,type:p.type,title:p.title,slug:p.slug,url:permalink(site,p),
+        summary:excerpt(p),text:()=>textContent(p)}))
+    }}
+  }
+  async function invokeAbility(site:Site,id:string,record:{info:{readOnly:boolean};handle:ServerAbility['handle']},input:unknown,user:User) {
+    const options:AbilityContext={...clientContext(site,id,user),input}
+    const changes=new Map<string,unknown>()
+    if(!record.info.readOnly) {
+      const read=options.getOption
+      options.getOption=(key,fallback=null)=>changes.has(key)?(changes.get(key)===undefined?fallback:changes.get(key)):read(key,fallback)
+      options.setOption=(key,value)=>{changes.set(key,structuredClone(value))}
+    }
+    const output=await record.handle(options)
+    if(!changes.size) return {output}
+    return {output,commit() {
+      const write=writer(id)
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        for(const [key,value] of changes) write(key,value)
+        db.exec('COMMIT')
+      } catch(error) {db.exec('ROLLBACK');throw error}
+    }}
+  }
+  async function endpoint(site:Site|undefined,parts:string[],method:string,params:URLSearchParams,authenticate:()=>User,readBody:()=>Promise<unknown>) {
+    const [id,name]=parts
+    const routes=active(site).includes(id) && installed[id].routes
+    check(site && parts.length===2 && routes && Object.hasOwn(routes,name),'Unknown extension endpoint.',404)
+    const route=routes[name]
+    check(route.method===method || route.method==='GET' && method==='HEAD','Method not allowed.',405)
+    const user=route.permission==='public'?null:authenticate()
+    const verify=()=>{
+      const current=authenticate()
+      check(user?.id===current.id && current.role===user.role,'Sign in again to continue.',401)
+      requirePermission(current,route.permission)
+    }
+    if(user) requirePermission(user,route.permission)
+    const options:ClientContext & {params:URLSearchParams;input?:unknown}={...clientContext(site,id,user),params}
+    if(method==='POST') {
+      options.input=await readBody()
+      verify()
+      options.setOption=writer(id,verify)
+    }
+    return route.handle(options)
+  }
+  return {validate,committed,renderer,discover,endpoint,abilities,invokeAbility}
+}

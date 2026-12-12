@@ -1,0 +1,83 @@
+#exit-writing {display:none}
+body.plinth-writing:not(.preview) :is(#rail,#left,#right,#selection,#frame-grips,#collaboration,#views,#site-name,#pick-hud,#top-site>.divider,.wordmark,#actions [data-action=publish]) {display:none}
+body.plinth-writing:not(.preview) #top {height:48px;grid-template-columns:1fr 0 auto}
+body.plinth-writing:not(.preview) #exit-writing {max-width:100%;white-space:normal;line-height:1.25}
+body.plinth-writing:not(.preview) #exit-writing {display:inline-flex;font-size:12.5px;gap:8px;padding:8px 11px}
+#exit-writing kbd {font:11px Inter,Arial,sans-serif;color:var(--gray);padding:2px 5px;border:1px solid var(--line);border-radius:4px}
+body.plinth-writing:not(.preview) #workspace {display:block;height:calc(100dvh - 48px)}
+body.plinth-writing:not(.preview) #stage {height:100%;padding:0;background-image:none}
+body.plinth-writing:not(.preview) #canvas {min-height:calc((100dvh - 48px)/var(--canvas-scale,1))}
+body.plinth-writing:not(.preview) #canvas .node:hover:not(:has(.node:hover)) {outline:0}
+body.plinth-writing:not(.preview) #canvas .copy[contenteditable] {outline:none}
+@media(max-width:500px) {
+  #exit-writing kbd {display:none}
+  body.plinth-writing:not(.preview) #exit-writing {padding:7px;font-size:12px}
+}
+
+/* Dim only siblings at the active layer's parent and each ancestor, so a
+   nested section never compounds the opacity of its own children. */
+#canvas[data-spotlight]>[data-id]:not([data-lit],[data-picked],:has([data-lit],[data-picked])),
+#canvas[data-spotlight] :is(.section,.nav-root):has([data-lit],[data-picked])>[data-id]:not([data-lit],[data-picked],:has([data-lit],[data-picked])) {opacity:.35}
+
+dialog.editor-prefs {width:min(540px,95vw);max-height:min(710px,92dvh);padding:0;overflow:hidden}
+dialog.editor-prefs[open] {display:flex;flex-direction:column}
+.editor-prefs header,.editor-prefs footer,.prefs-tabs,.prefs-search,.prefs-count,.prefs-mode,.prefs-list label {display:flex;align-items:center}
+.editor-prefs header,.prefs-count,.prefs-mode {justify-content:space-between}
+.editor-prefs header {padding:14px 15px 9px 22px}
+.editor-prefs header strong {font-size:16px;letter-spacing:-.35px;font-weight:630}
+.prefs-tabs {gap:16px;border-bottom:1px solid var(--line);padding-inline:21px}
+.prefs-tabs button {min-height:37px;padding-inline:3px;border-radius:0;border-bottom:2px solid transparent;color:var(--gray)}
+.prefs-tabs button:hover {background:none;color:var(--ink)}
+.prefs-tabs [aria-pressed=true] {color:var(--blue);border-bottom-color:var(--blue)}
+.editor-prefs :is(.prefs-tabs button,.prefs-mode input,.prefs-list input):focus-visible {outline-offset:1px;outline:2px solid var(--blue)}
+.prefs-view {overflow:auto;padding:0 22px}
+.prefs-mode {padding:19px 0;border-bottom:1px solid var(--line);gap:26px;cursor:pointer}
+.prefs-mode strong {font-size:13.5px;font-weight:580;letter-spacing:-.15px}
+.prefs-mode small {display:block;margin-top:4px;color:var(--gray);font-size:12px;line-height:1.6}
+.prefs-mode input[type=checkbox] {appearance:none;flex:none;position:relative;width:36px;height:21px;margin:0;background:#c0c6d2;border:1px solid transparent;border-radius:20px;cursor:pointer}
+.prefs-mode input[type=checkbox]:checked {background:var(--blue)}
+.prefs-mode input[type=checkbox]::before {content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;background:white;box-shadow:0 1px 2px #0002;border-radius:50%}
+.prefs-mode input[type=checkbox]:checked::before {left:17px}
+.editor-prefs p {font-size:12px}
+.prefs-view p {padding-block:18px}
+.prefs-blocks {display:flex;flex-direction:column;min-height:0}
+.prefs-blocks>p {padding:14px 22px 12px}
+.prefs-search {gap:10px;padding:0 22px}
+.prefs-search select {width:121px;flex:none}
+.prefs-count {font-size:12px;color:var(--gray);padding:7px 19px 8px 22px}
+.prefs-count button {color:#2059c8;padding:5px}
+.prefs-list {padding:2px 20px 16px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-top:1px solid var(--line);min-height:80px;height:min(360px,48dvh)}
+.prefs-list fieldset {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;padding:0;border:0;margin:14px 0 0;min-width:0}
+.prefs-list legend {padding:0 0 5px 3px;font-size:12px;font-weight:600;color:#485269}
+.prefs-list label {min-width:0;padding:6px 4px;gap:9px;font-size:12.5px;border-radius:6px;cursor:pointer;overflow-wrap:anywhere;min-height:34px;color:var(--ink)}
+.prefs-list label:hover,.prefs-list label:focus-within {background:var(--light)}
+.prefs-list label:has(:not(:checked)[type=checkbox]) {color:var(--gray)}
+.prefs-list input[type=checkbox] {margin:0;width:15px;height:15px;flex:none;accent-color:var(--blue);cursor:pointer}
+.prefs-list .icon {color:var(--gray)}
+.prefs-empty {padding:22px 0;text-align:center}
+.editor-prefs footer {gap:9px;justify-content:flex-end;padding:14px 22px;border-top:1px solid var(--line)}
+.editor-prefs footer button {min-height:35px;padding:0 13px}
+@media(max-width:480px) {
+  .prefs-view,.prefs-blocks>p,.prefs-search,.prefs-count,.editor-prefs footer {padding-inline:16px}
+  .prefs-tabs {padding-inline:15px}
+  .editor-prefs header {padding:8px 9px 5px 16px}
+  .prefs-list {padding-inline:12px}
+  .prefs-list fieldset {column-gap:8px}
+  .prefs-list label {min-height:42px;gap:7px;font-size:12px}
+  .prefs-list .icon {display:none}
+  .prefs-list input[type=checkbox] {width:17px;height:17px}
+  .prefs-search select {width:108px}
+  .prefs-mode {gap:16px}
+}
+@media (forced-colors:active) {
+  .prefs-mode input[type=checkbox] {appearance:auto}
+  .prefs-mode input[type=checkbox]::before {display:none}
+}
+@media(max-height:480px) {
+  .editor-prefs header,.editor-prefs footer {padding-block:5px}
+  .prefs-tabs button {min-height:30px}
+  .prefs-blocks>p {display:none}
+  .prefs-search {padding-top:8px}
+  .prefs-count {padding-block:3px}
+  .prefs-list {min-height:0}
+}

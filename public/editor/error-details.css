@@ -1,0 +1,8 @@
+.error-details {min-width:0;margin-top:8px;font:400 13px/1.5 Inter,Arial,sans-serif}
+.error-details summary {cursor:pointer;font-weight:550;line-height:1.65}
+.error-details summary:hover {text-decoration:underline}
+.error-details pre {white-space:pre-wrap;overflow-wrap:anywhere;font:400 12.5px/1.7 Inter,Arial,sans-serif;margin:8px 0;padding:10px 12px;border-radius:7px;background:#fff;border:1px solid #dfe4ec;color:#243047;user-select:text}
+.error-details button {min-height:32px;padding:6px 10px;border:1px solid #d5dbe4;border-radius:7px;background:white;color:#243047;font:500 12.5px Inter,Arial,sans-serif;cursor:pointer;margin-inline-end:8px}
+.error-details button:hover {background:#f6f8fc}
+.error-details span {font-size:12px;overflow-wrap:anywhere}
+.error-details :is(summary,button,pre):focus-visible {outline:2px solid #2665f6;outline-offset:2px}

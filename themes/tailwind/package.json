@@ -1,0 +1,14 @@
+{
+  "name": "plinth-tailwind-theme",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "tailwindcss -i theme.css -o ../Tailwind.css --minify",
+    "watch": "tailwindcss -i theme.css -o ../Tailwind.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

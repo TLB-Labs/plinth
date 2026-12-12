@@ -1,0 +1,202 @@
+# Themes and plugins
+
+Plinth has two installation paths. Editors can use packages installed by an administrator. Operators can extend the renderer itself with trusted code. Plinth uses its own block and rendering contracts. PHP extensions require porting. The theme installer can convert supported designs in WordPress block theme ZIPs.
+
+![The Plugins screen with installed modules and their activation controls](../images/plugins.jpg)
+
+## Install a package
+
+1. Open **Plugins → Install plugin** or **Appearance → Install theme**. Select a gallery item or a JSON file. The package summary shows its identity, version and capabilities.
+2. Select **Activate** or **Apply** to try it in the draft. Install with that box cleared to leave a new package inactive.
+3. Use **Configure** on a plugin row for global fields. A block plugin appears in **Insert** while active. Select a block and use **Content** to edit its fields. Deactivation hides the block on the next publication and keeps its values.
+4. Preview the draft. Publish the **site** to release plugin and theme changes across all pages.
+5. **Download JSON** exports a portable copy of the package. Check its default values, links and included designs before sharing.
+
+The same theme installer can [convert a WordPress theme.json or block theme ZIP](../wordpress/theme-import.md). Review the palette, variations, available layouts and skipped values before installing the native package.
+
+## Review updates and roll back
+
+Open **Updates** to see installed packages alongside a searchable gallery of other themes and plugins. Use **Check again** to read the current catalog. A package with the same kind and ID and a higher version is an update. For example, 1.10.0 is newer than 1.9.0. Administrators can review a single change here, under **Plugins** or under **Appearance → Theme packages**. **Review all updates** lets you compare several changes and save them in one draft revision. A failed validation keeps the whole revision out of the draft.
+
+- To use a local file, open **Install plugin** or **Install theme** and choose a JSON package with the same kind and ID. The dialog distinguishes an update, a same-version replacement and a downgrade. An identical file leaves the install button disabled.
+- Compare the installed and proposed columns before confirming. The review lists changes to block support, automatic placement, field labels and types, defaults, theme styles and included designs. It flags changed layouts and defaults without displaying saved field values. Download the JSON to inspect exact templates, links and defaults.
+- Updating keeps activation, selected theme and current field values. A removed field stops displaying. Its stored value can return if a later package uses that key. Appearance saves the current design preview alongside the package. Previously copied templates and patterns remain independent.
+- **Restore previous** opens the same comparison for the most recently displaced package. Confirm to replace only that package in the draft. Current pages, settings, other packages and their edits stay in place. Preview the result and publish the whole site when ready.
+
+Each site keeps one previous JSON package per installed kind and ID in SQLite. A successful rollback puts the version it displaced in that slot. Failed saves and unrelated draft edits leave it intact. The previous package and the gallery may have the same version number but come from different files. History starts with the first replacement after this feature is available. Earlier [site releases](../publishing/revisions.md) retain their own package snapshots.
+
+Plinth checks for plugin blocks and shortcodes in pages, Trash, templates, patterns and bundled designs. Remove affected references before dropping block support. A missing plugin, unavailable font or incompatible field can also prevent a restore. Resolve the reported issue and try again. Removing a package clears its settings and previous-version slot. Deactivate a plugin or apply another theme first.
+
+### Automatic draft updates
+
+Select **Auto-update** on a package, or **Enable all** to include all currently eligible packages. Confirm the list of names. Future installations start with automatic updates off. Plinth checks every 12 hours while the site is running, including overdue checks after a restart. **Run auto-updates** checks enabled items immediately. Each update is validated and saved independently. A blocked package can stay on its previous version while others update. Check the row for its result and next check time.
+
+These checks never publish the site. They use the permissions of the administrator who enabled them. Losing administrator access cancels that person's updates at the next check. The temporary local administrator also loses access after owner setup. Safe mode pauses the schedule. Manually replacing, rolling back or removing a package clears its automatic update preference. Review changes before re-enabling them. [Restoring a backup](../operations/backup.md) starts with updates off.
+
+### Site catalog
+
+The built-in gallery (`public/extensions/catalog.ts`) works offline. An operator can also put a UTF-8 `catalog.json` in the site's data directory, beside `plinth.sqlite`. For example, wrap two exported **Download JSON** objects in an array to offer them together. Use a separate file per network site. Write the complete file to a temporary path and rename it into place.
+
+- Supply up to 200 validated JSON theme or plugin objects, 512 KiB each and 4 MiB in total. Give each kind and ID pair a single entry. IDs belonging to operator modules and CSS themes are reserved.
+- A site catalog package supersedes a built-in gallery item with the same kind and ID only when its version is newer. Use a new version for changed contents.
+- On an invalid catalog, the gallery remains available, the dashboard displays a warning and unattended updates skip the cycle. Installation still checks the destination site's fonts, fields and designs.
+- Keep write access with trusted operators. Review included content and link targets. Plinth reads local JSON files and never downloads a registry or executes package scripts. Keep an operator copy of the file with your deployment configuration.
+
+## Create a theme
+
+Save this object as `Rustic.plinth.json` and install it in Appearance.
+
+```json
+{
+  "kind": "theme",
+  "id": "Rustic",
+  "title": "Rustic",
+  "description": "Serif headings on warm paper",
+  "version": "1.0.0",
+  "styles": {
+    "paper": "#fbf5ec",
+    "ink": "#33271e",
+    "accent": "#905034",
+    "body": "Inter",
+    "heading": "Georgia",
+    "headingWeight": 500,
+    "buttonRadius": 8
+  }
+}
+```
+
+Each theme needs three six-digit colours and heading and body fonts. Portable font choices are Inter, Georgia, Arial, Verdana and monospace. Site-local font keys require the corresponding font library. Optional heading styles are normal or italic. Global site style choices override the active theme’s palette and fonts. Reset a global choice to inherit the theme value. **Save variation** stores the preview's colours and fonts under another name.
+
+Themes can supply [duotone presets](../design/design.md#duotone-presets) in `styles.duotones`. Use an array of up to 12 entries such as `{"id":"dusk","name":"Dusk","shadows":"#102850","highlights":"#f8cc99"}`. Keep IDs stable across versions. Each ID must be unique in the array and contain one to 64 ASCII letters, numbers, underscores or hyphens. Names have a 40-character limit. Both colors require six hexadecimal digits.
+
+### Move designs between sites
+
+In **Appearance → Theme packages**, choose **Save variation**. Include site templates or saved patterns if you want to ship layouts with the theme. These options start off because a design can contain original text, links, file references and custom block values. Check the exported JSON before sharing it. The theme captures the current preview and saves your design changes to the draft. It keeps the previewed theme active.
+
+Install the downloaded JSON on the destination site and choose **Add designs** beside the theme. Each design is optional. Templates with an occupied location are skipped, including inactive ones. Individual and query card templates match by title. Patterns match by kind and name. Active templates keep their activation state in the draft. Review them in **Site templates** before publishing.
+
+Each copy gets new IDs. A copied archive keeps its association to a query card copied at the same time. A synced section keeps its association when you include its matching pattern. Omitted dependencies fall back to the standard list or a detached section. Menus use the destination's primary menu or the navigation block's local links. Updating or removing a theme leaves copies in the site's library.
+
+Try the **Tidal** package in the offline gallery. It includes a query card, an archive design, an introduction pattern and two named swatches. The `templates` and `patterns` arrays use Plinth's native block trees. Installed designs go through the same validation as their editable copies. The upload limit is 512 KiB. Supply referenced media, fonts, plugins, taxonomies and custom content types separately. Operator CSS outside the supported style properties stays with the installation.
+
+## Create a block
+
+```json
+{
+  "kind": "plugin",
+  "id": "ProjectNote",
+  "title": "Project note",
+  "version": "1.0.0",
+  "icon": "flag",
+  "description": "A labelled note for a project page",
+  "block": {
+    "fields": [
+      { "key": "label", "label": "Label", "type": "text", "default": "In progress" },
+      { "key": "note", "label": "Note", "type": "multiline", "default": "Open this autumn." }
+    ],
+    "view": {
+      "tag": "aside",
+      "variant": "card",
+      "children": [
+        { "tag": "strong", "variant": "kicker", "text": "{{label}}" },
+        { "tag": "p", "text": "{{note}}" }
+      ]
+    }
+  }
+}
+```
+
+A plugin may define a block, a placement or both. A placement has a `slot` of `beforeContent` or `afterContent`, a `types` array of content type slugs and a `view`. Global fields belong in the plugin’s `settings` array. Refer to them with `{{setting.key}}`. Views also accept `{{site.name}}` and `{{page.title}}`. Anchors use the `href` property and are checked by the same link renderer as built-in blocks.
+
+The schema and renderer (`public/extensions/extensions.ts`) define allowed tags, icons, style variants, sizes and nesting. A package cannot contain JavaScript, arbitrary attributes or raw CSS. Use the package ID as a shortcode to supply fields directly, such as `[ProjectNote label="New" note="Open daily"]`.
+
+### Controls and responsive styles
+
+Install **Project spotlight** from the offline gallery (`public/extensions/catalog.ts`). Change **Content** to edit the project and toggle the link. Use **Style → Block styles** for colors, spacing, type size and alignment. Switch to Tablet or Mobile and change a field to override just that value. **Reset** next to the control reveals its inherited value. Desktop resets to the plugin default. Copying styles between instances of the same plugin includes these controls and preserves each project's text.
+
+A plugin can specify up to 24 settings and 24 block fields. Field values and defaults are strings, including numbers and booleans. Only text fields can omit the default.
+
+| Field type | Values and options |
+| --- | --- |
+| `text`, `multiline`, `url` | A single line, multiple lines or a destination. The default accepts up to 4,000 characters. |
+| `color` | A six-digit hex color such as `"#102850"`. |
+| `number` | An integer such as `"24"`. Optional numeric `min`, `max` and `step` default to 0, 2,000 and 1. Values must fall on a step starting at the minimum. |
+| `select` | Set `options` to a list of one to 32 choices such as `[{"value":"center","label":"Center"}]`. Values use letters, numbers, underscores and hyphens. |
+| `boolean` | A checkbox with `"true"` or `"false"`. Set `"showIf":"showLink"` on a view node to include it only when that field is checked. |
+
+Add a field such as `{"key":"inset","label":"Padding (px)","type":"number","min":0,"max":96,"step":2,"default":"24","responsive":true}` to the example block. Bind it on the `aside` with `"style":{"padding":"inset"}`. Each property takes a field key. Use a `setting.` prefix for a global setting. Only block fields bound to a style can set `responsive` to true.
+
+- `color`, `background-color` and `border-color` take color controls.
+- `gap`, `padding`, `border-radius`, `font-size` and `max-width` take numbers in pixels.
+- `text-align`, `align-items`, `justify-content`, `flex-direction`, `font-weight`, `font-style` and `text-transform` take a select with supported choices (`public/extensions/plugin-fields.ts`).
+
+The desktop value lives in `block.values`. Tablet and mobile overrides use `block.tablet.values` and `block.mobile.values`. For example `"mobile":{"values":{"inset":"12"}}` sets 12 px on mobile. Styles follow the [canvas breakpoints](../editor/responsive.md). Text and URL substitutions always use the desktop value. Invalid style arguments in a shortcode fall back to the field default.
+
+## Operator extensions
+
+Place trusted TypeScript or JavaScript ES modules in `plugins/` and CSS in `themes/`. Use one source extension per plugin. The browser module can be `Quote.ts` or `Quote.js`, with a matching `.server.ts` or `.server.js` companion. Plinth serves browser code as JavaScript. Keep browser modules self-contained and use type-only imports for contracts. Choose TypeScript syntax Node.js can erase directly. Run `npm run typecheck` from the CMS root before restarting. Filenames use letters, digits, underscores and hyphens. Restart Plinth for discovery. Files are shared by sites running this installation. The editor imports plugin modules in the browser and the publisher imports them under Node. Module top-level code runs even before activation. Protect these directories and never put credentials or private logic in browser-visible modules.
+
+A plugin can expose a synchronous `render(block, escape, context)`, `beforeContent(context)`, `afterContent(context)` or `shortcode(attributes, context)` function. Hook output is trusted HTML. Escape every user-provided string. Context includes the current site and entry, editor mode, global settings, text extraction, permalink and safe link/media helpers. Keep output deterministic, as public HTML is rendered at publication and cached. See Quote (`plugins/Quote.ts`) and ReadingTime (`plugins/ReadingTime.ts`).
+
+For a working build pipeline, try [Tailwind CSS with a theme and TypeScript plugin](tailwind.md). CSS should be scoped to `.site`. For example, a new `themes/Ink.css` can contain the following.
+
+```css
+.site { --paper: #ffffff; --ink: #142445; --display: Georgia, serif; }
+.site .button { font-weight: 700; }
+```
+
+Keep the exact versions of operator-managed code with backups. Rolling back a site release restores package data and active module names. The executable files remain under operator control.
+
+## Server-only code
+
+Register [discoverable actions](abilities.md#register-an-operator-action) on server modules when clients need declared permissions and machine-readable schemas. Ordinary extension routes are also available.
+
+A trusted plugin can have a second ES module next to the browser module. For example, ReadingTime.server.ts (`plugins/ReadingTime.server.ts`) belongs to ReadingTime.ts (`plugins/ReadingTime.ts`). Plinth never serves the server module as a public asset. It runs with the privileges of the Node process. Treat installation as a code deployment.
+
+Activation changes are made in the draft. The release controls public hooks and endpoints. Disabled extensions keep their data. Plinth loads the modules at startup, so use hooks for work that should run only while active. The following example adds an editorial rule to a matching browser plugin.
+
+```ts
+// plugins/Byline.server.ts
+import type {ServerPlugin} from '../server/extensions/server-extensions.ts'
+
+export default {
+  validatePublication({site}) {
+    const missing = site.pages.find(p => p.type === 'post' &&
+      !p.pending && !p.draft && !p.trashedAt && !p.excerpt?.trim())
+    if (missing) return 'Add an excerpt to ' + missing.title
+  },
+  activated({setOption}) {
+    setOption('firstRun', true)
+  },
+  routes: {
+    status: {
+      method: 'GET',
+      permission: 'admin',
+      handle({getOption}) {
+        return {initialised: getOption('firstRun', false)}
+      }
+    }
+  }
+} satisfies ServerPlugin
+```
+
+| Hook | Timing and result |
+| --- | --- |
+| `validateDraft`, `validatePublication` | Run synchronously on a cloned draft or proposed release with `actorId`. Return a short error string to stop the save. Return `true` or nothing to accept. A single-entry publication receives the proposed combined site. |
+| `draftSaved` | Receives `version` and `actorId` after every successful draft or publication commit. |
+| `activated`, `deactivated`, `published` | Run after the release commits. Deactivation receives the prior settings. Publication and activation receive the new settings. Startup and scheduled refreshes rebuild HTML without repeating these events. |
+| `filterHTML(html, context)` | Return the complete HTML string synchronously. Context provides `entry` with identity, title, type, slug and visibility, `path`, and `text()`. Archives and error pages can have no ID. Output is trusted. Use `escape()` for content. |
+
+All hooks receive `id`, `siteName`, resolved `settings`, `escape` and `getOption(key, fallback)` in their context. Post-commit hooks also receive `setOption(key, value)` and may return promises. Post-commit failures are logged. They cannot roll back a stored release. These callbacks do not form a durable job queue.
+
+### Extension endpoints
+
+Discover routes with `GET /api/v1`. Try `/api/v1/extensions/ReadingTime/estimate?slug=designing-for-light` after activating Reading time and publishing. The result is wrapped in `{item}`. Missing items return 404. Deactivating a plugin removes its routes on publication.
+
+Declare a route as an object under `routes` with `method`, `permission` and `handle(context)`. Use simple route names made of letters, digits, hyphens and underscores. Public routes accept GET and HEAD. Authenticated GET or POST routes use the [REST authentication rules](api.md). The `write` permission covers writers, `site` requires an editor or administrator, and `admin` requires an administrator.
+
+Handlers receive `params` as URLSearchParams, the authenticated `actor` ID and role when required, and `entries(type)` for summaries of public entries of the chosen type, defaulting to posts. Each summary includes `text()`. POST handlers additionally receive a JSON `input` object up to 1 MiB and `setOption`. Each site and plugin has its own SQLite key space. Keep each JSON value within 256 KiB. Pass `undefined` to delete a key. Options are independent of draft revisions and included in database backups. Avoid putting personal data or secrets in these options.
+
+### Recover from a broken operator plugin
+
+Stop the process and run `PLINTH_SAFE_MODE=1 npm start` with the same data directory. This skips all operator plugin modules and serves inactive placeholders. Existing plugin blocks and their settings stay in storage. Browser-visible JSON packages and themes remain available. Disable the affected plugin in the draft, fix the faulty code or restore a compatible file, then restart normally. Review the site before publishing. Keep the browser module filename in place until references have been removed.

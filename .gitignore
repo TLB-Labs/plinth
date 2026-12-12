@@ -1,0 +1,14 @@
+node_modules/
+data/
+output/
+.playwright-cli/
+.DS_Store
+docs/site/
+.env
+.env.*
+!.env.example
+*.log
+*.sqlite
+*.sqlite-*
+.guide-check-*/
+/themes/Tailwind.css

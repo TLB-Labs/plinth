@@ -1,0 +1,371 @@
+import { createServer, type Server } from 'node:http'
+import type {Request, Send, Extensions, MediaPolicy, Store, Accounts} from './server/types.ts'
+import type {MailOptions} from './server/admin/mail.ts'
+import {record,errorStatus,message} from './server/input.ts'
+import { gzip } from 'node:zlib'
+import { promisify } from 'node:util'
+import { DatabaseSync } from 'node:sqlite'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createAccounts, can, requirePermission, passwordHash } from './server/admin/accounts.ts'
+import { createMail } from './server/admin/mail.ts'
+import { createFonts } from './server/media/fonts.ts'
+import { createMedia } from './server/media/media.ts'
+import { createFeedReader } from './server/connections/feed-reader.ts'
+import { createPrivacy } from './server/admin/privacy.ts'
+import { createNetwork, networkOrigins } from './server/admin/network.ts'
+import { createHealth } from './server/admin/health.ts'
+import { createDiscussion } from './server/content/discussion.ts'
+import { createPingbacks, pingbackPeers } from './server/connections/pingbacks.ts'
+import { createTransfer } from './server/transfer/transfer.ts'
+import { htmlBlocks } from './server/transfer/html-blocks.ts'
+import { createREST } from './server/api/rest.ts'
+import { createPackageUpdates } from './server/extensions/package-updates.ts'
+import { createXMLRPC } from './server/wordpress/xmlrpc/xmlrpc.ts'
+import { createWPRest } from './server/wordpress/rest/wp-rest.ts'
+import { files, asset, editorRoot, assetRoot, management } from './server/assets/browser.ts'
+import { plugins, serverPlugins, themes, safeMode } from './server/extensions/installed.ts'
+import { createServerExtensions } from './server/extensions/server-extensions.ts'
+import { createCollaboration } from './server/content/collaboration.ts'
+import { createContentStore, check } from './server/content/content-store.ts'
+import { validBlock } from './public/blocks/blocks.ts'
+import {validateCSS} from './server/extensions/additional-css.ts'
+import { compilePublication, previewPage, pageAccess, prepare, serve, acceptedEncoding } from './server/content/publication.ts'
+
+const root = fileURLToPath(new URL('.', import.meta.url))
+const compress=promisify(gzip)
+const sections:Record<string,string|null>={dashboard:'write',posts:'write',pages:'site',library:'write',entries:'site',media:'upload',
+  comments:'review',terms:'site',people:null,design:'admin',templates:'admin',network:'admin',plugins:'admin',updates:'admin',navigation:'admin',tools:'admin',settings:'admin'}
+
+async function body(req:Request,max:number) {
+  const chunks:Buffer[]=[]
+  let size=0
+  for await(const chunk of req) {
+    check(Buffer.isBuffer(chunk),'Expected binary request data')
+    size+=chunk.length
+    check(size<=max,'File too large',413)
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+async function json(req:Request,max=32*1024*1024) {
+  const raw=await body(req,max)
+  let input:unknown
+  try {input=JSON.parse(raw.toString('utf8'))} catch {check(false,'Invalid JSON')}
+  check(record(input),'Expected a JSON object')
+  return input
+}
+
+export interface CMSOptions {
+  origin?:string
+  child?:boolean
+  networkOrigins?:string
+  pingbackOrigins?:string
+  initialSiteName?:string
+  mediaPolicy?:()=>MediaPolicy
+  networkIssuer?:()=>string|null
+  mail?:MailOptions|null
+}
+
+function port(server:Server) {
+  const address=server.address()
+  check(address && typeof address!=='string','Expected a listening TCP server',500)
+  return address.port
+}
+
+export function createCMS(dir:string,options:CMSOptions={}):Server {
+  const endpoint=options.origin?new URL(options.origin):null
+  const hosted=endpoint && !options.child
+  if(hosted) check(endpoint.protocol==='https:' && endpoint.origin===options.origin,'PLINTH_ORIGIN must be a complete HTTPS origin without a trailing slash.')
+  const origins=networkOrigins(options.origin,options.networkOrigins)
+  const peers=hosted && !safeMode && pingbackPeers(endpoint.origin,options.pingbackOrigins)
+  const mail=hosted?createMail(endpoint.origin,options.mail):null
+  const uploads=join(dir,'uploads')
+  mkdirSync(uploads,{recursive:true})
+  const db=new DatabaseSync(join(dir,'plinth.sqlite'))
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
+  const accounts:Accounts=createAccounts(db,()=>store.published()?.site.settings?.registration===true,()=>store.refresh(),()=>store,
+    {mail,networkIssuer:options.networkIssuer,settings:()=>store.published()?.site.settings})
+  if(endpoint?.protocol==='https:' && !accounts.byId('local')?.owner) {
+    db.close()
+    throw Error('Create an owner account locally before starting with PLINTH_ORIGIN.')
+  }
+  const feeds=createFeedReader(db,accounts,()=>store,safeMode)
+  const media=createMedia(db,uploads,options.mediaPolicy)
+  const fonts=createFonts(db)
+  const hooks=createServerExtensions(db,serverPlugins,plugins)
+  const extensions:Extensions={plugins,themes,hooks,validateBlock:validBlock,fonts:fonts.list}
+  let origin=options.origin || ''
+  const discussion=createDiscussion(db,accounts,()=>store.published()?.site,accounts.notifyModeration)
+  const store:Store=createContentStore(db,accounts,extensions,(site,mode)=>origin?
+    compilePublication({...site,feedSources:feeds.sources(),fonts:fonts.list(),image:media.image},{plugins,themes,hooks,accounts,origin,assetRoot,discussion:discussion.render,...mode}):null,options.initialSiteName)
+  const pingbacks=peers?createPingbacks({db,discussion,origin,peers,live:store.published}):undefined
+  extensions.pingbacks=pingbacks
+  const updates=createPackageUpdates({dir,db,store,accounts,extensions,safeMode})
+  extensions.catalog=updates.catalog
+  const transfer=createTransfer(store,accounts,extensions,db)
+  const rest=createREST({db,store,accounts,extensions,media,discussion})
+  const xmlrpc=createXMLRPC(db,store,accounts,media,discussion)
+  const wpRest=createWPRest({db,store,discussion,accounts})
+  const collaboration=createCollaboration(db,accounts,store,mail)
+  const privacy=createPrivacy(db,accounts,store,mail)
+  const health=createHealth({db,store,uploads})
+  const access=pageAccess(store,accounts,endpoint?.protocol==='https:')
+  const network=options.child || (hosted && !origins)?null:createNetwork({db,dir,accounts,createCMS,origin:()=>origin,origins})
+  const server=createServer(async(incoming,res)=>{
+    const send:Send=(status,data,mime='application/json',cache='no-store')=>{
+      res.writeHead(status,{'Content-Type':mime,'Cache-Control':cache,'X-Content-Type-Options':'nosniff',
+        'X-Frame-Options':'DENY','Referrer-Policy':res.getHeader('Referrer-Policy')||'strict-origin-when-cross-origin'})
+      res.end(mime==='application/json' && !Buffer.isBuffer(data)?JSON.stringify(data):data)
+    }
+    const redirect=(location:string)=>{
+      res.writeHead(302,{Location:location,'Cache-Control':'no-store'})
+      res.end()
+    }
+    try {
+      check(incoming.url && incoming.method,'Invalid HTTP request')
+      const req:Request=Object.assign(incoming,{url:incoming.url,method:incoming.method})
+      const rawPath=req.url.split('?')[0]
+      let path=rawPath
+      if(rawPath.includes('%') && !rawPath.startsWith('/api/')) {
+        try {path=decodeURI(rawPath).normalize('NFC')} catch {check(false,'Invalid URL')}
+      }
+      const host=req.headers.host
+      if(network?.dispatch(req,res)) return
+      check(endpoint?host===endpoint.host:
+        ['127.0.0.1:', 'localhost:'].some(prefix=>host===prefix+port(server)),'Invalid host',403)
+      const read=['GET','HEAD'].includes(req.method)
+      if(read && (path.startsWith('/_plinth/') || path.startsWith('/_editor/'))) {
+        const file=files.get(path)
+        if(file) return serve(req,res,send,file)
+        const name=path.match(/^\/_(?:plinth|editor)\/[\w-]{22}(\/(?:plugins\/)?[\w.-]+)$/)?.[1]
+        const current=(path.startsWith('/_editor/')?editorRoot:assetRoot)+name
+        if(name && files.has(current)) return redirect(current)
+        return send(404,null,'text/plain')
+      }
+      req.plinthOrigin=options.origin || 'http://'+host
+      if(path==='/wp-json' || path.startsWith('/wp-json/')) return await wpRest(req,res,send,body)
+      const live=store.published()
+      if(read && live) {
+        const file=live.files.get(path)
+        if(req.url.length!==rawPath.length || !file && !path.includes('.')) {
+          const result=live.resolve(path,req.url.slice(rawPath.length),!!file || live.guarded.has(path))
+          if(result?.file) return serve(req,res,send,result.file)
+          if(result?.location) {
+            const target=new URL(result.location,origin)
+            res.writeHead(result.status||302,{Location:target.pathname+target.search,'Cache-Control':'no-store'})
+            return res.end()
+          }
+          if(result?.status===404) return serve(req,res,send,live.notFound,404)
+        }
+        if(file) {
+          if(file.type.startsWith('text/html')) res.setHeader('Link',live.apiLink)
+          if(pingbacks?.target(live.site,path)) res.setHeader('X-Pingback',origin+'/api/pingback')
+          return serve(req,res,send,file)
+        }
+        const protectedPage=live.guarded.get(path)
+        if(protectedPage) {
+          const {page,html}=protectedPage
+          if(access.allowed(req,page)) return send(200,html.content,html.type)
+          if(page.visibility==='password') return send(401,live.prompt(page,false,path),'text/html; charset=utf-8')
+          return send(404,live.notFound.content,live.notFound.type)
+        }
+        if(path==='/feed/comments') return serve(req,res,send,prepare(discussion.feed(live.site,origin,new URL(req.url,origin).searchParams),'application/rss+xml; charset=utf-8'))
+        if(path==='/search') {
+          res.setHeader('Link',live.apiLink)
+          return send(200,live.search(new URL(req.url,origin).searchParams),'text/html; charset=utf-8')
+        }
+        const canonical=path.endsWith('/') && path.length>1?path.slice(0,-1):path
+        const destination=live.files.has(canonical)?canonical:store.movedPath(canonical)
+        if(destination && destination!==path) {
+          res.writeHead(301,{Location:encodeURI(destination)+req.url.slice(rawPath.length),'Cache-Control':'no-cache'})
+          return res.end()
+        }
+      }
+      if(read && (path==='/' || path==='/admin/')) return redirect('/admin')
+      if(read && path==='/favicon.ico') return send(204,null,'image/x-icon','public, max-age=86400')
+      if(read && path.startsWith('/fonts/')) return fonts.asset(req,res,send)
+      if(read && path.startsWith('/uploads/')) return await media(req,res,send)
+      if(read && /^\/icons\/[a-z0-9-]+\.svg$/.test(path) && !files.has(path)) {
+        asset(path,'node_modules/lucide-static'+path)
+        files.get(path)!.cache='public, max-age=86400'
+      }
+      const file=files.get(path)
+      if(read && file && path!=='/admin') return serve(req,res,send,file)
+      if(path==='/api/pingback') return pingbacks?await pingbacks.receive(req,send,body):send(404,{error:'Not found'})
+      if(path==='/xmlrpc.php') return await xmlrpc(req,send,body)
+      if(path==='/api/unlock' && req.method==='POST') {
+        check(req.headers.origin===req.plinthOrigin,'Open the password form on this site',403)
+        return await access.unlock(new URLSearchParams((await body(req,4096)).toString()),res,send)
+      }
+      if(path==='/api/privacy' || path.startsWith('/api/privacy/')) return await privacy(req,res,send,body)
+      if(path.startsWith('/api/account') && await accounts.handle(req,res,path,send,body)) return
+      if(path.startsWith('/api/comments') && await discussion.handle(req,res,path,send,body)) return
+      if(path==='/api/collaboration' && await collaboration.handle(req,res,path,send,body)) return
+      if(path==='/api/v1' || path.startsWith('/api/v1/')) return await rest(req,res,send,body)
+      if(path!=='/admin' && !path.startsWith('/admin/') && !path.startsWith('/api/')) {
+        if(req.method==='POST' && /\/trackback\/?$/.test(path)) return await discussion.trackback(req,path,send,body)
+        if(live && read) return serve(req,res,send,live.notFound,404)
+        return send(404,{error:'Not found'})
+      }
+      const user=accounts.current(req)
+      if(!accounts.requireUser(req,res,user)) return
+      check(!user.application || path.startsWith('/api/v1/'),'Use a browser sign-in for this request.',403)
+      if(!read) {
+        const sameOrigin=req.headers.origin===req.plinthOrigin && req.headers['x-plinth']==='editor'
+        check(sameOrigin || (user.application && !req.headers.origin && path.startsWith('/api/v1/')),'Only same-origin editor requests are allowed',403)
+      }
+      if(network && (path==='/api/network'||path.startsWith('/api/network/'))) return await network.handle(req,res,send,body,user)
+      if(path==='/api/feeds') {
+        requirePermission(user,'admin')
+        check(req.method==='POST','Use POST to manage feeds.',405)
+        return send(200,await feeds.handle(await json(req,2*1024*1024),()=>accounts.current(req)))
+      }
+      if(path==='/api/theme-preview') {
+        requirePermission(user,'admin')
+        check(req.method==='POST','Use POST to preview a theme.',405)
+        const {maxThemeZip,previewThemeZip}=await import('./server/transfer/theme-archive.ts')
+        const zip=await body(req,maxThemeZip)
+        const active=accounts.current(req)
+        requirePermission(active,'admin')
+        check(active.id===user.id,'Sign in again to preview.',401)
+        const preview=await previewThemeZip(zip,store.state(user,{readOnly:true}).site,fonts.list())
+        requirePermission(accounts.current(req),'admin')
+        return send(200,preview)
+      }
+      if(path==='/api/package-catalog') {
+        requirePermission(user,'admin')
+        check(read || req.method==='POST','Use GET or POST.',405)
+        return send(200,await updates.handle(user,read?undefined:await json(req,64*1024)))
+      }
+      if(path==='/api/fonts'||path.startsWith('/api/fonts/')) return await fonts.handle(req,res,send,user,body)
+      if(path==='/api/uploads' || path==='/api/media' || path.startsWith('/api/media/')) {
+        requirePermission(user,read || path==='/api/uploads'?'upload':'site')
+        return await media(req,res,send,user)
+      }
+      if(path.startsWith('/api/transfer/')) {
+        requirePermission(user,'admin')
+        return await transfer(req,res,send,user)
+      }
+      if(read) {
+        if(path==='/admin/preview') {
+          res.setHeader('X-Robots-Tag','noindex, nofollow')
+          res.setHeader('Referrer-Policy','no-referrer')
+          const html=previewPage(store.state(user).site,new URL(req.url,req.plinthOrigin).searchParams,user,
+            {extensions,accounts,live:live?.site,origin,assetRoot,image:media.image,feedSources:feeds.sources(),discussion:discussion.render})
+          return send(200,html,'text/html; charset=utf-8','private, no-store')
+        }
+        if(path.startsWith('/admin/') && Object.hasOwn(sections,path.slice(7))) {
+          const permission=sections[path.slice(7)]
+          if(path==='/admin/network') check(network?.allowed(user),'Only the network owner can access this page.',403)
+          if(permission) requirePermission(user,permission)
+          return serve(req,res,send,management)
+        }
+        if(path==='/admin') {
+          if(!can(user,'write')) return redirect('/admin/people')
+          if(!can(user,'site') && !store.state(user).site.pages.some(p=>!p.trashedAt)) return redirect('/admin/posts')
+          return serve(req,res,send,file!)
+        }
+        if(path==='/api/health') return send(200,await health(user))
+        if(path==='/api/site') {
+          const view=new URL(req.url,req.plinthOrigin).searchParams.get('view')
+          const state=store.state(user,{readOnly:true,view})
+          const common={...state,user,canNetwork:!!network?.allowed(user),canPrivacy:can(user,'admin') && (!user.local || !!process.env.PLINTH_PASSWORD),
+            comments:can(user,'review')?discussion.counts():undefined}
+          if(state.view==='navigation') return send(200,common)
+          const authors=accounts.listAuthors().map(person=>state.view?{id:person.id,name:person.name}:{...person,...accounts.publicProfile(person.id)})
+          if(!authors.some(a=>a.id==='local') && state.site.pages.some(p=>p.authorId==='local')) {
+            const local=accounts.publicProfile('local')
+            if(local) authors.push(local)
+          }
+          const result=state.view?{...common,authors}:{...common,safeMode,mailEnabled:!!mail,fonts:fonts.list(),authors,themes,plugins:Object.keys(plugins),
+            pingbacks:pingbacks && can(user,'admin')?pingbacks.status():undefined}
+          const key=!state.view?accounts.recoveryKey(req):undefined
+          if(req.headers['x-plinth']!=='editor') return send(200,{...result,recoveryKey:key})
+          const imageSizes=media.editorImages(state.cover?{pages:[...state.site.pages,{featuredImage:state.cover}]}:state.site)
+          const feedSources=!state.view && feeds.sources().length?feeds.sources():undefined
+          // Keep the recovery secret separate from compressed author-controlled content.
+          const encoding=acceptedEncoding(req.headers['accept-encoding'],{gzip:true})
+          if(encoding===null) return send(406,null,'text/plain')
+          let data:Buffer=Buffer.from(JSON.stringify({...result,imageSizes,feedSources}))
+          if(encoding) {
+            data=await compress(data,{level:1})
+            const active=accounts.current(req)
+            check(active?.id===user.id && active.role===user.role,'Sign in again to open this draft.',401)
+            res.setHeader('Content-Encoding',encoding)
+          }
+          if(key) res.setHeader('X-Plinth-Recovery',key)
+          res.setHeader('Vary','X-Plinth, Accept-Encoding')
+          res.setHeader('Content-Length',data.length)
+          return send(200,data)
+        }
+        if(path==='/api/releases') return send(200,store.releaseHistory(user,new URL(req.url,req.plinthOrigin).searchParams.get('before')))
+        if(path==='/api/styles/history') return send(200,store.styleHistory(user))
+        if(path==='/api/package-history') return send(200,store.packageHistory(user))
+        const prior=path.match(/^\/api\/package-history\/(theme|plugin)\/([A-Za-z][\w-]*)$/)
+        if(prior) return send(200,store.packageHistory(user,prior[1],prior[2]))
+        const release=path.match(/^\/api\/releases\/(\d+)$/)
+        if(release) return send(200,store.release(user,Number(release[1])))
+        const revision=path.match(/^\/api\/revisions\/([\w-]+)(?:\/(\d+))?$/)
+        if(revision) {
+          const id=Number(revision[2])
+          return send(200,id?store.revisions(user,revision[1],id):store.revisions(user,revision[1]))
+        }
+      } else if(req.method==='POST') {
+        if(path==='/api/styles/check') {
+          requirePermission(user,'admin')
+          const {css}=await json(req,100*1024)
+          validateCSS(css)
+          return send(200,{valid:true})
+        }
+        if(path==='/api/blocks/check') {
+          requirePermission(user,'write')
+          const input=await json(req)
+          const active=accounts.current(req)
+          check(active?.id===user.id && active.role===user.role,'Sign in again to edit this draft.',401)
+          return send(200,store.checkBlocks(user,input))
+        }
+        if(path==='/api/blocks/convert') {
+          requirePermission(user,'write')
+          const {html}=await json(req,2*1024*1024)
+          check(typeof html==='string','Supply HTML to convert')
+          return send(200,{blocks:htmlBlocks(html)})
+        }
+        if(path==='/api/protection') {
+          requirePermission(user,'upload')
+          const {password}=await json(req,2048)
+          check(typeof password==='string' && password.trim() && password.length<=256,'Choose a page password, up to 256 characters')
+          return send(201,{id:store.addProtection(await passwordHash(password))})
+        }
+        if(path==='/api/draft' || path==='/api/publish') {
+          const input=await json(req)
+          check(accounts.current(req)?.id===user.id && (!input.actorId || input.actorId===user.id),'Sign in again to save',401)
+          check(typeof input.version==='number','A newer draft exists. Reload before editing further.',409)
+          return send(200,await store.save(user,{...input,version:input.version},path==='/api/publish',()=>{
+            const active=accounts.current(req)
+            check(active?.id===user.id && active.role===user.role,'Sign in again to save',401)
+          }))
+        }
+      }
+      send(404,{error:'Not found'})
+    } catch(err) {
+      if(res.headersSent) return res.destroy()
+      const status=record(err) && err.code==='ENOENT'?404:errorStatus(err)
+      if(status===500) console.error(err)
+      send(status,{error:errorStatus(err,0)?message(err):status===404?'Not found':'Could not complete request'})
+    }
+  })
+  server.on('listening',()=>{
+    origin=options.origin || 'http://127.0.0.1:'+port(server)
+    if(!options.origin) store.refresh()
+  })
+  server.on('close',()=>{network?.close();pingbacks?.close();updates.close();feeds.close();store.close();db.close()})
+  return server
+}
+
+if (fileURLToPath(import.meta.url) === process.argv[1]) {
+  const server = createCMS(process.env.PLINTH_DATA || join(root,'data'),{origin:process.env.PLINTH_ORIGIN,networkOrigins:process.env.PLINTH_NETWORK_ORIGINS,pingbackOrigins:process.env.PLINTH_PINGBACK_ORIGINS})
+  server.listen(Number(process.env.PORT || 4090), '127.0.0.1', () =>
+    console.log('Plinth editor at ' + (process.env.PLINTH_ORIGIN || 'http://127.0.0.1:' + port(server)) + '/admin'))
+}

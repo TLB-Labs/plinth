@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — Plinth</title>
+<link rel="stylesheet" href="/manage.css">
+<link rel="stylesheet" href="/entry.css">
+<link rel="stylesheet" href="/error-details.css">
+<link rel="stylesheet" href="/media.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<aside id="sidebar">
+  <a class="logo" href="/admin/dashboard">
+    <svg width="28" height="28" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M2 8.5 16 1l14 7.5L16 16zM2 16l4.6-2.5 9.4 5 9.4-5L30 16l-14 7.5zM2 23.5 6.6 21l9.4 5 9.4-5 4.6 2.5L16 31z"/></svg>
+    Plinth
+  </a>
+  <nav id="sections" aria-label="Dashboard"></nav>
+  <div id="profile"></div>
+</aside>
+<button class="backdrop" aria-label="Hide sidebar" data-do="sidebar"></button>
+<div class="workspace">
+  <header id="workspace-header"></header>
+  <main id="content" tabindex="-1"></main>
+</div>
+<div id="notice" role="status" hidden></div>
+<script type="module" src="/manage.js"></script>
+</body>
+</html>

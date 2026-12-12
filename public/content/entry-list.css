@@ -1,0 +1,39 @@
+.m-list {container:entries / inline-size}
+.m-list .list-meta {max-width:190px;white-space:normal;overflow-wrap:anywhere}
+.m-list .m-title img {flex:none;object-fit:cover}
+.m-list .m-end button:first-child:not(:only-child) {display:inline-flex}
+.m-list tbody tr:has([data-check]:checked) {background:#f5f8ff}
+.m-list .m-bulk {gap:7px}
+.m-list .m-bulk strong {white-space:nowrap}
+.m-list .m-bulk .mb:last-child {margin-inline-start:auto}
+.list-columns,.list-properties {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;min-width:0}
+.list-columns {border:0;padding:0}
+.list-columns legend {padding:0 0 10px;font-weight:560}
+.list-columns label {overflow-wrap:anywhere}
+.list-terms {min-width:0;padding-block:8px;border-top:1px solid var(--line)}
+.list-terms summary {font-weight:550;overflow-wrap:anywhere}
+.list-terms>div,.list-terms>ul {max-height:200px;overflow:auto;margin:8px 0 0;padding:0 4px 0 0}
+.list-terms>ul {padding-inline-start:20px;color:var(--muted);overflow-wrap:anywhere}
+.m-form .list-terms label:not(.m-flag) {grid-template-columns:minmax(0,1fr) 120px;align-items:center;overflow-wrap:anywhere;padding:5px 0}
+@media(max-width:520px) {
+  .list-properties,.list-columns {grid-template-columns:minmax(0,1fr)}
+}
+@container entries (min-width:741px) {
+  .m-list #results :is(th,td):nth-child(2) {width:auto;min-width:125px}
+  .m-list #results .list-meta {min-width:78px;padding-inline:8px}
+  .m-list #results th.list-meta {white-space:nowrap}
+}
+@container entries (max-width:740px) {
+  .m-list table,.m-list thead,.m-list tbody {display:block}
+  .m-list tr {display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:5px 9px;align-items:center;border-top:1px solid var(--line);padding:12px}
+  .m-list thead tr {background:#f8f9fb;padding-block:9px}
+  #results .m-table :is(th,td) {display:block;margin:0;padding:0;width:auto;min-width:0;border:0}
+  .m-list thead .list-meta {position:absolute;clip-path:inset(50%)}
+  .m-list tbody .list-meta {grid-column:2/-1;max-width:none;line-height:1.45}
+  .m-list .list-meta:before {content:attr(data-label) "  ";display:inline-block;min-width:73px;margin-inline-end:6px;font-size:11px;color:var(--muted)}
+  .m-list .m-title {max-width:100%;min-width:0}
+  .m-list .m-title img {display:none}
+  .m-list tr :last-child:is(th,td) {grid-area:1/3}
+  .m-list .m-pages,.m-list .m-bulk {padding-inline:12px}
+  .m-list .m-pages {gap:6px}
+}

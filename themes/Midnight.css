@@ -1,0 +1,3 @@
+.site { --paper: #141820; --ink: #f5f6fe; --display: Inter, sans-serif }
+.site .heading { font-weight: 650 }
+.site .button { border-radius: 9px !important }

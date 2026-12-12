@@ -1,0 +1,15 @@
+.fl-library {padding:22px;display:grid;gap:13px;container-type:inline-size;min-width:0}
+.fl-library h2 {margin:0 auto 0 0!important;font-size:17px}
+.fl-library small,.fl-library p,.fl-library li span {color:var(--muted);line-height:1.55}
+.fl-library .fl-sample {display:grid;gap:6px;font-weight:530}
+.fl-library .fl-sample input {min-width:0;font:inherit;border:1px solid var(--line);border-radius:7px;padding:10px}
+.fl-library ul {margin:0;padding:0;list-style:none}
+.fl-library li {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.fl-library li:last-child {padding-bottom:0}
+.fl-library strong {font-weight:590}
+.fl-library li span {margin-inline-start:12px;font-size:12px}
+.fl-library .fl-specimen {grid-column:1/-1;font-size:clamp(24px,5.5cqw,43px);line-height:1.25}
+.fl-weights {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fl-weights :is(label,input,select) {min-width:0}
+@container(max-width:475px){.fl-library li span {display:block;margin:2px 0 0}}
+@media(max-width:520px){.fl-library{padding:15px}.fl-weights{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fl-weights label:first-child{grid-column:1/-1}}

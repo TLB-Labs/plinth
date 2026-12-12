@@ -1,0 +1,3 @@
+.site { --paper: #f8f4ea; --ink: #413428; --display: Georgia, serif; }
+.site .heading { font-style: italic; letter-spacing: -.04em }
+.site .button { border-radius: 3px !important }

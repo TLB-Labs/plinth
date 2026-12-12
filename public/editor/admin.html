@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plinth — Visual editor</title>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/navigation.css">
+<link rel="stylesheet" href="/grid.css">
+<link rel="stylesheet" href="/blocks.css">
+<link rel="stylesheet" href="/photo.css">
+<link rel="stylesheet" href="/embeds.css">
+<link rel="stylesheet" href="/widgets.css">
+<link rel="stylesheet" href="/comments.css">
+<link rel="stylesheet" href="/admin.css">
+<link rel="stylesheet" href="/format.css">
+<link rel="stylesheet" href="/media.css">
+<link rel="stylesheet" href="/entry.css">
+<link rel="stylesheet" href="/error-details.css">
+<link rel="stylesheet" href="/patterns.css">
+<link rel="stylesheet" href="/collaboration.css">
+<link rel="stylesheet" href="/builder-tools.css">
+<link rel="stylesheet" href="/code-editor.css">
+<link rel="stylesheet" href="/selection.css">
+<link rel="stylesheet" href="/bindings.css">
+<link rel="stylesheet" href="/inserter.css">
+<link rel="stylesheet" href="/preferences.css">
+<style id="theme"></style>
+</head>
+<body>
+<header id="top">
+  <div id="top-site">
+    <button class="wordmark" data-action="go:dashboard" title="Dashboard">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M2 8.5 16 1l14 7.5L16 16zM2 16l4.6-2.5 9.4 5 9.4-5L30 16l-14 7.5zM2 23.5 6.6 21l9.4 5 9.4-5 4.6 2.5L16 31z"/></svg>Plinth
+    </button>
+    <i class="divider"></i>
+    <button id="site-name" data-action="site"></button>
+  </div>
+  <div id="views"></div>
+  <div id="top-tools">
+    <div id="status" role="status"></div>
+    <button id="collaboration" type="button" aria-label="Editorial notes"></button>
+    <div id="actions"></div>
+  </div>
+</header>
+<div id="workspace">
+  <nav id="rail" aria-label="Editor tools"></nav>
+  <aside id="left"></aside>
+  <div id="canvas-column">
+    <main id="stage">
+      <div id="paper">
+        <div id="canvas" class="site"></div>
+        <div id="selection" hidden></div>
+      </div>
+    </main>
+    <nav id="layer-path" hidden></nav>
+  </div>
+  <aside id="right"></aside>
+</div>
+<div id="frame-grips">
+  <button hidden data-edge="left" role="slider" aria-valuemin="280" aria-valuemax="2560" aria-label="Canvas width, left edge" title="Drag to resize the canvas"></button>
+  <button hidden data-edge="right" role="slider" aria-valuemin="280" aria-valuemax="2560" aria-label="Canvas width, right edge" title="Drag to resize the canvas"></button>
+</div>
+<div id="pick-hud" hidden></div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script type="module" src="/admin.js"></script>
+<script type="module" src="/site.js"></script>
+</body></html>

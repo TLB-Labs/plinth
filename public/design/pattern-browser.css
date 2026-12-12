@@ -1,0 +1,16 @@
+.pattern-browser .layout-collection{margin-top:20px}
+.pattern-browser .layout-state.is-linked{background:#eef0ff;color:#4d44aa}
+.pattern-actions.m-row{gap:1px;padding:8px 12px;border-top:1px solid var(--line)}
+.pattern-actions>:first-child{margin-right:auto;min-width:0;font-size:12px;white-space:normal;text-align:left}
+.pattern-actions>:first-child:not(small){padding-inline:5px;justify-content:flex-start;flex:1;color:#3154a5}
+.pattern-actions>small{padding:7px 5px}
+.pattern-actions .mb.red{color:#a63140}
+.pattern-uses{display:grid;max-height:42dvh;overflow:auto}
+.pattern-uses a{display:flex;align-items:center;gap:9px;padding:13px 6px;border-top:1px solid var(--line);font-size:13px;font-weight:540}
+.pattern-uses a:hover{background:var(--light);color:var(--blue)}
+.pattern-uses a:focus-visible{outline-offset:-2px}
+.pattern-uses a span{min-width:0;flex:1;overflow-wrap:anywhere}
+.pattern-uses small{max-width:39%;text-align:right;overflow-wrap:anywhere}
+.pattern-uses .mi{color:var(--muted)}
+.pattern-review:not([hidden]){display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+.pattern-review .layout-thumb{border-radius:9px;border:1px solid var(--line)}

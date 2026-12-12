@@ -1,0 +1,140 @@
+import type {User,CommentCounts} from '../../types/admin.ts'
+import type {Labels} from './admin-i18n.ts'
+import {required,errorMessage} from './manage-ui.ts'
+import { escape as esc, safeURL } from '../site/render.ts'
+import { adminLanguage } from './admin-i18n.ts'
+import { numberLabel } from '../site/i18n.ts'
+import { t } from './community-i18n.ts'
+
+const text=(key:string,values?:Labels)=>esc(t(key,values))
+
+const labels = {all:'All',pending:'Pending',approved:'Approved',spam:'Spam',trash:'Trash'}
+const actions = {approved:'Approve',pending:'Move to pending',spam:'Mark as spam',trash:'Move to Trash',delete:'Delete permanently'}
+const button = (key:string,label:string,style='') => `<button type="button" data-comment-action="${key}" class="${style}">${text(label)}</button>`
+
+type CommentRow={id:string,status:Exclude<keyof CommentCounts,'all'>,name:string,created:string,replyTo?:string,url?:string,title:string,
+  hiddenByParent?:boolean,closed?:boolean,trackback?:string,pingback?:boolean,text:string,canReply?:boolean,erased?:boolean}
+type CommentPage={comments:CommentRow[],privacy:boolean,counts:CommentCounts,page:number,pages:number,total:number}
+async function request<T=unknown>(route:string,data?:object):Promise<T> {
+  const response = await fetch('/api/comments/'+route,data ? {
+    method:'POST',headers:{'Content-Type':'application/json','X-Plinth':'editor'},body:JSON.stringify(data)
+  } : {})
+  const result = await response.json()
+  if (!response.ok) throw Error(result.error)
+  return result
+}
+function row(item:CommentRow) {
+  const control = (key:keyof typeof actions)=>button(key+':'+item.id,actions[key],key==='delete'?'dc-danger':'')
+  const trashed = item.status==='trash'
+  return `<article>
+    <input type="checkbox" value="${item.id}" aria-label="${text('Select comment by {name}',{name:item.name})}">
+    <div class="dc-body">
+      <div class="dc-line"><strong>${esc(item.name)}</strong>
+        <span class="dc-tag dc-${item.status}">${text(labels[item.status])}</span>
+        <time>${new Date(item.created).toLocaleString(adminLanguage(),{dateStyle:'medium',timeStyle:'short'})}</time>
+      </div>
+      <p class="dc-source">${item.replyTo?text('Reply to {name} on',{name:item.replyTo}):text('On')} ${item.url ? `<a href="${safeURL(item.url+(item.status==='approved' && !item.hiddenByParent?'#comment-'+item.id:''))}" target="_blank" rel="noopener">${esc(item.title)}</a>` : esc(item.title)}${item.hiddenByParent?' · '+text('Hidden by parent'):''}${item.closed?' · '+text('Comments closed'):''}</p>
+      ${item.trackback?'<p class="dc-trackback"><strong>'+text(item.pingback?'Verified Pingback source':'Unverified Trackback source')+'</strong><bdi dir="ltr">'+esc(item.trackback)+'</bdi></p>':''}
+      <p class="dc-text">${esc(item.text)}</p>
+      <div class="dc-line dc-controls">
+        ${item.status==='approved'?control('pending'):control('approved')}
+        ${item.canReply ? button('reply:'+item.id,'Reply') : ''}
+        ${!trashed && !item.erased ? button('edit:'+item.id,'Edit') : ''}
+        ${!trashed && item.status!=='spam' ? control('spam') : ''}
+        ${trashed ? control('delete') : control('trash')}
+      </div>
+    </div>
+  </article>`
+}
+export async function mountDiscussion(main:Pick<HTMLElement,'replaceChildren'>,user:Pick<User,'role'>) {
+  const root = document.createElement('div')
+  root.className = 'plinth-discussion'
+  main.replaceChildren(root)
+  let status = 'all', page = 1, comments:CommentRow[] = []
+  async function draw(message='') {
+    const result = await request<CommentPage>('manage?'+new URLSearchParams({status,page:String(page)}))
+    comments = result.comments
+    page = result.page
+    root.innerHTML = `<header><h1>${text('Comments')}</h1>
+      ${result.privacy && user.role==='administrator' ? `<div class="dc-line"><a href="/admin/tools#privacy">${text('Personal data')}</a><a href="/api/comments/export" download>${text('Export JSON')}</a></div>` : ''}
+      </header>
+      <div class="dc-tabs" role="group" aria-label="${text('Filter by status')}">
+        ${Object.entries(labels).map(([key,label])=>`<button data-comment-action="filter:${key}" aria-pressed="${status===key}">${text(label)} <span>${numberLabel(adminLanguage(),result.counts[key as keyof CommentCounts])}</span></button>`).join('')}
+      </div>
+      <p role="status">${esc(message)}</p><p role="alert"></p>
+      <div class="dc-card">
+        ${comments.length ? `<div class="dc-bulk dc-line">
+          <input type="checkbox" aria-label="${text('Select all on page')}" data-check>
+          <select aria-label="${text('Bulk actions')}"><option value="">${text('Bulk actions')}</option>
+            ${Object.entries(actions).filter(([key])=>key!==status && (key!=='delete' || status==='trash')).map(([key,label])=>`<option value="${key}">${text(label)}</option>`).join('')}
+          </select>
+          ${button('apply','Apply')}<span class="dc-number">${text('comments',{count:result.total})}</span>
+        </div>${comments.map(row).join('')}` :
+        `<div class="dc-empty"><i aria-hidden="true"></i><h2>${text(status==='all'?'No comments yet.':'No comments here')}</h2>
+        <p>${text(status==='all'?'Comments on published posts and pages will appear here.':'Choose another status to see more comments.')}</p></div>`}
+      </div>
+      ${result.pages>1 ? `<nav aria-label="${text('Comment pages')}" class="dc-line">
+        ${page>1?button('previous','Previous'):''}${text('Page {page} of {total}',{page,total:result.pages})}${page<result.pages?button('next','Next'):''}
+      </nav>` : ''}
+      <dialog aria-labelledby="dc-title"></dialog>`
+  }
+  function modal(title:string,html:string,action:string) {
+    const dialog = required<HTMLDialogElement>(root,'dialog')
+    dialog.innerHTML = `<form method="post" data-operation="${action}">
+      <div class="dc-line"><h2 id="dc-title">${esc(title)}</h2>${button('close','Cancel')}</div>
+      ${html}<p role="alert"></p></form>`
+    dialog.showModal()
+    required(dialog,'textarea,input').focus()
+  }
+  async function change(action:string,ids:string[]) {
+    if (!action || !ids.length) throw Error(t('Select an action and at least one comment.'))
+    if (action==='delete' && !confirm(t('Permanently delete the selected comments? This cannot be undone.'))) return
+    const {changed} = await request<{changed:number}>('manage',{action,ids})
+    await draw(t(changed===1?'Comment updated.':'{count} comments updated.',{count:changed}))
+  }
+  root.addEventListener('change',event=>{
+    const boxes = [...root.querySelectorAll<HTMLInputElement>('article input')]
+    const all = root.querySelector<HTMLInputElement>('[data-check]')
+    if (!all || !(event.target instanceof HTMLInputElement) || event.target.type!=='checkbox') return
+    if (event.target===all) boxes.forEach(box=>box.checked=all.checked)
+    all.checked = boxes.every(box=>box.checked)
+    all.indeterminate = !all.checked && boxes.some(box=>box.checked)
+  })
+  root.addEventListener('click',async event=>{
+    const control = event.target instanceof Element && event.target.closest<HTMLButtonElement>('[data-comment-action]')
+    if (!control) return
+    const [action,id] = control.dataset.commentAction!.split(':')
+    try {
+      if (action==='close') return required<HTMLDialogElement>(root,'dialog').close()
+      if (action==='filter' || action==='next' || action==='previous') {
+        if (action==='filter') {status=id;page=1}
+        else page+=action==='next'?1:-1
+        await draw()
+      } else if (action==='reply' || action==='edit') {
+        const item = comments.find(row=>row.id===id)
+        if(!item) return
+        modal(action==='edit'?t('Edit comment'):t('Reply to {name}',{name:item.name}),`
+          ${action==='reply'?`<blockquote>${esc(item.text)}</blockquote>`:''}
+          <label>${text(action==='edit'?'Comment':'Public reply')}<textarea name="text" rows="5" required maxlength="4000">${action==='edit'?esc(item.text):''}</textarea></label>
+          <button class="dc-primary">${text(action==='edit'?'Save changes':'Publish reply')}</button>`,action+':'+id)
+      } else if (action==='apply') {
+        await change(root.querySelector('select')!.value,[...root.querySelectorAll<HTMLInputElement>('article input:checked')].map(box=>box.value))
+      } else await change(action,[id])
+    } catch (error) { root.querySelector('[role=alert]')!.textContent = errorMessage(error) }
+  })
+  root.addEventListener('submit',async event=>{
+    event.preventDefault()
+    const form = event.target
+    if(!(form instanceof HTMLFormElement) || !(event.submitter instanceof HTMLButtonElement)) return
+    const [action,id] = form.dataset.operation!.split(':')
+    const data = Object.fromEntries(new FormData(form))
+    const submit = event.submitter
+    submit.disabled = true
+    try {
+      await request('manage',{action,id,...data})
+      await draw(t(action==='edit'?'Comment saved.':'Reply published.'))
+    } catch (error) { form.querySelector('[role=alert]')!.textContent = errorMessage(error) }
+    finally { submit.disabled = false }
+  })
+  await draw()
+}

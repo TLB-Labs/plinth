@@ -1,0 +1,8 @@
+.binding-row {display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0}
+.binding-row .line-between button {font-size:11.5px;color:#2059c8;padding:2px 4px}
+.binding-row .line-between button:hover {background:var(--soft)}
+.binding-status {display:flex;align-items:center;gap:5px;min-width:0;font-size:11.5px;color:#2452aa}
+.binding-status.missing {color:#885a14}
+.binding-note {font-size:11.5px;line-height:1.45}
+.binding-jump {display:flex;justify-content:flex-start;margin:0 15px 13px;padding:7px 10px;color:#204fb6;font-size:12px;background:var(--soft)}
+.binding-jump:hover:not(:disabled) {background:#dceaff}

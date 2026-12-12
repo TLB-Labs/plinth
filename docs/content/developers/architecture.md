@@ -1,0 +1,79 @@
+# System architecture
+
+Plinth has a TypeScript server and a browser editor. Node.js serves the editing tools and the published site from one process. SQLite keeps durable state. The server builds the public pages at publication time, which keeps ordinary page requests small.
+
+## Follow a page from edit to visitor
+
+```text
+Visual builder or dashboard
+          │
+          │ Save an edit with the draft version
+          ▼
+Server checks permissions, structure and version
+          │
+          ├── Save draft ──► SQLite draft and revisions
+          │
+          └── Publish ─────► Render the proposed release
+                                  │
+                                  ▼
+                            Commit in SQLite
+                                  │
+                                  ▼
+Visitor ──► GET /visit ──► Current release in memory
+                                  │
+                                  ▼
+                            HTML or 304
+```
+
+For example, suppose two people are editing the studio site. One changes Saturday opening hours. The other changes the global heading font. A draft save makes their changes available to colleagues. Publishing only the visit page takes its text from the draft and keeps the released theme. A whole-site publication includes both ready content and site-wide design choices.
+
+## Editor and dashboard
+
+The visual editor starts in `public/editor/admin.ts`. It displays layers from a tree of blocks and uses the same rendering functions as the server. The inspector changes the selected block. The editor keeps local undo steps, and the draft session sends saved changes to the server with the current version.
+
+The dashboard starts in `public/admin/manage.ts`. Lists can load a summary of the draft. Screens that only need navigation use a smaller response. Mutations still check the current draft version. [Collaboration](../publishing/collaboration.md) explains what happens when another writer edits the same entry.
+
+## Shared content model
+
+| Type | Purpose | Definition |
+| --- | --- | --- |
+| `Site` | The pages, active theme and plugins, settings, terms, menus and design library. | `types/content.ts` |
+| `Entry` | A page, post or custom item with a stable ID, a slug and a tree of blocks. | `types/content.ts` |
+| `Block` | An individual node with content, styles, responsive overrides and optional children. | `types/blocks.ts` |
+| `Template` and `Pattern` | Shared page layouts and reusable content trees. | `types/content.ts` |
+| `User` and `EditorState` | The current account and the information a signed-in editor can use. | `types/admin.ts` |
+| `Plugin` and `Package` | Trusted module hooks and the portable JSON package format. | `types/extensions.ts` |
+
+These interfaces describe data used by the program. HTTP payloads, uploaded packages and imported content still require runtime validation. Site authors, fonts and image lookups are supplied separately to the renderer when needed.
+
+## Saving and publishing
+
+1. `server.ts` dispatches the request, resolves the site and checks the session. Account permissions are enforced on the server.
+2. `server/content/content-store.ts` checks the proposed changes. On larger sites an editor can submit only changed pages. The store merges them with the previous draft and validates the result.
+3. A publication selects eligible content and compiles a proposed release using `server/content/publication.ts`. This includes public entries, indexes and feeds. Rendering can yield between batches while the previous release serves visitors.
+4. The store checks the draft version and permissions again before committing. A competing save can cause a conflict. The previous published copy stays available if the new release fails.
+5. After the transaction commits, the new in-memory release becomes current. A restart reconstructs it from SQLite. Scheduled content can trigger a refresh when its release time arrives.
+
+## Serving a visitor
+
+For an ordinary page, the request path selects a prepared file. The server uses its content type, compressed representation and ETag to answer the browser. A matching conditional request can finish with a 304 response. Published pages do not load the editing application.
+
+Private pages and password prompts check access separately. Search, comments, APIs and media use their own request paths. The image service can generate smaller variants for supported originals. Direct upload addresses are public. See [media handling](../publishing/media.md).
+
+## Import and export
+
+The dashboard sends files to `server/transfer/transfer.ts`. This module handles native draft JSON and coordinates preview, confirmation and saving. `server/transfer/wordpress-import.ts` reads WordPress XML and pattern JSON. The reverse conversion lives in `server/transfer/wordpress-export.ts`. They share the field rules in `server/transfer/fields.ts` and menu link handling in `server/transfer/wordpress-navigation.ts`.
+
+The HTML converter in `server/transfer/html-blocks.ts` also handles pasted HTML, parts of block themes and remote publishing clients. A change to paragraph, list or link conversion can affect all of these paths. See [content transfer](../wordpress/transfer.md) for the user workflow.
+
+## Storage and process boundaries
+
+Use one process per data directory. A working site has a 32 MiB JSON limit. SQLite stores the working draft, revisions, releases, accounts and other administrative records. The `media_attachments` table records optional [upload assignments](../publishing/media.md#organize-uploads-by-entry) separately from block references. Changing an assignment leaves page revisions and public URLs intact. Media originals live under `uploads/`. Keep the database and originals together when you [back up](../operations/backup.md).
+
+Each [network site](../admin/network.md) has separate storage and accounts. Operator plugins and themes are shared by the process. A trusted server plugin runs with process privileges. An administrator can also install [portable packages](extensions.md) whose JSON fields are validated.
+
+## How the code runs
+
+Node.js 24 or newer loads the TypeScript sources directly. Use erasable TypeScript and explicit `import type` declarations. esbuild compiles browser modules and bundles the editor at startup. The public browser receives HTML, CSS and JavaScript. The UI uses standard browser APIs without a component framework.
+
+The documentation is an independent static project. Its build reads only its own Markdown, TypeScript, images, package assets and CSS. No running Plinth installation or database is required. See the [repository guide](codebase.md) for source locations and commands.

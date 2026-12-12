@@ -1,0 +1,37 @@
+.site .plinth-comments {width:min(86%,820px);margin-inline:auto;padding-block:clamp(32px,6cqw,86px);border-top:1px solid color-mix(in srgb,currentColor 20%,transparent);font-size:16px;line-height:1.55}
+.plinth-comments h2 {font:500 clamp(27px,4cqw,48px)/1.15 var(--display);letter-spacing:-.04em;margin-bottom:24px}
+.plinth-comments h2:focus {outline:none}
+.plinth-comments form,.plinth-comments label {display:grid;gap:8px;min-width:0}
+.plinth-comments form {gap:15px}
+.plinth-comments label,.plinth-comments time,.plinth-comments small,.plinth-comments nav,.plinth-comments .comment-replying {font-size:14px}
+.plinth-comments input,.plinth-comments textarea {width:100%;min-width:0;padding:12px;font:400 16px/1.5 Inter,Arial,sans-serif;border:1px solid color-mix(in srgb,currentColor 34%,transparent);border-radius:7px;background:transparent;color:inherit}
+.plinth-comments textarea {resize:vertical}
+.plinth-comments .comment-fields {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.plinth-comments .comment-remember {display:flex;align-items:start;font-size:13px}
+.plinth-comments .comment-remember input {width:16px;height:16px;padding:0;margin:2px 0 0;flex:none}
+.site .plinth-comments button,.site .plinth-comments a {font-size:14px;font-weight:550;text-decoration:underline;text-underline-offset:3px}
+.site .plinth-comments button[type=submit] {justify-self:start;padding:12px 21px;border-radius:30px;background:var(--ink);color:var(--paper);text-decoration:none}
+.plinth-comments button:disabled {opacity:.55}
+.plinth-comments article {border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding-block:24px;overflow-wrap:anywhere}
+.plinth-comments .comment-list:not(:empty),.plinth-comments [role]:not(:empty) {margin-top:24px}
+.plinth-comments article p {white-space:pre-wrap;margin-block:8px}
+.plinth-comments time {margin-inline-start:12px;opacity:.75}
+.plinth-comments article small {display:block;margin-bottom:8px;opacity:.75}
+.plinth-comments .comment-reply {margin-inline-start:calc(var(--comment-level,1) * min(4%,30px));border-inline-start:2px solid color-mix(in srgb,currentColor 14%,transparent);padding-inline-start:clamp(10px,2cqw,20px)}
+.plinth-comments nav,.plinth-comments .comment-replying {display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.plinth-comments .comment-replying:empty {display:none}
+@container (max-width:580px) {
+  .plinth-comments .comment-fields {grid-template-columns:1fr}
+}
+.site .node.comments,.site .node.latest-comments {width:100%}
+.site .node .plinth-comments {width:100%;margin:0;padding:0;border:0;font-size:inherit;line-height:inherit}
+.plinth-comments,.plinth-comments article {scroll-margin-block-start:20px}
+.plinth-comments article:is(:target,:focus) {border-top-color:currentColor;outline:0;background:color-mix(in srgb,currentColor 4%,transparent)}
+.plinth-comments .comment-sample {border:1px solid color-mix(in srgb,currentColor 34%,transparent);border-radius:7px;padding:12px 12px 4em;font-size:14px}
+.plinth-comments nav:not(:empty)+.comment-compose,.site .comment-feed {margin-top:20px}
+.site .comment-feed {display:inline-block;font-size:14px}
+.site :is(.plinth-latest,.post-comments-count,.post-comments-link) a {text-decoration:underline;text-underline-offset:.2em}
+.site .plinth-latest ol {margin:0;list-style:none;padding:0}
+.site .plinth-latest li+li {margin-top:1em;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding-top:1em}
+.site .plinth-latest time {display:block;font-size:.85em;opacity:.75;margin-block-start:.3em}
+.site .plinth-latest p {margin-block-start:.4em;line-height:1.55}

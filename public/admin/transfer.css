@@ -1,0 +1,79 @@
+.plinth-transfer {font:13px/1.55 Inter,Arial,sans-serif;color:var(--ink,#20222a);width:100%;max-width:890px;container-type:inline-size}
+.plinth-transfer * {box-sizing:border-box}
+.plinth-transfer :is(h1,h2,h3,p,ul) {margin:0}
+.plinth-transfer h1 {font-size:27px;letter-spacing:-.9px;font-weight:660;margin-bottom:22px}
+.plinth-transfer h2 {display:flex;align-items:center;gap:9px;font-weight:620;font-size:17px;letter-spacing:-.35px}
+.plinth-transfer h3 {font-size:14px;font-weight:600}
+.plinth-transfer i {width:18px;height:18px;background:var(--blue,#2665f6);mask:var(--tr-icon) center/contain no-repeat}
+.plinth-transfer section {display:grid;gap:12px;min-width:0;background:white;border:1px solid #e2e5eb;border-radius:13px;padding:22px;margin-bottom:20px}
+.plinth-transfer p,.plinth-transfer li span {color:#606978;overflow-wrap:anywhere}
+.plinth-transfer .tr-export,.plinth-transfer form,.plinth-transfer .tr-check {display:flex;gap:16px;align-items:center}
+.plinth-transfer .tr-export {justify-content:space-between;padding-top:16px;border-top:1px solid #e7e9ed}
+.plinth-transfer :is(a,button,select,input) {display:inline-flex;align-items:center;justify-content:center;min-width:0;min-height:37px;background:white;border:1px solid #dce0e7;border-radius:8px;font:500 13px/1.45 Inter,Arial,sans-serif;color:inherit;padding:8px 13px;text-decoration:none;cursor:pointer}
+.plinth-transfer a,.plinth-transfer button {white-space:nowrap;flex:none;justify-self:start}
+.plinth-transfer a:hover {background:#f5f7fc}
+.plinth-transfer button {background:var(--blue,#2665f6);border-color:transparent;color:white}
+.plinth-transfer button:disabled {opacity:.5;cursor:default}
+.plinth-transfer button:enabled:hover {background:#184fd0}
+.plinth-transfer :focus-visible {outline:2px solid var(--blue,#2665f6);outline-offset:2px}
+.plinth-transfer form {align-items:end;flex-wrap:wrap;margin-top:5px;gap:12px}
+.plinth-transfer form label {display:grid;gap:6px;min-width:0;flex:1 1 240px;font-weight:550}
+.plinth-transfer form :is(input,select) {width:100%;height:41px}
+.plinth-transfer form select {padding-right:28px}
+.plinth-transfer input[type=file] {padding:7px;overflow:hidden}
+.plinth-transfer input::file-selector-button {font:inherit;border:none;border-radius:5px;padding:3px 9px;background:#edf1f8;color:inherit;cursor:pointer;margin-right:9px}
+.plinth-transfer .tr-preview {display:grid;gap:12px;border-top:1px solid #e7e9ed;padding-top:14px;min-width:0}
+.plinth-transfer .tr-preview:empty,.plinth-transfer [role=status]:empty {display:none}
+.plinth-transfer .tr-warning {color:#8b4e0b;background:#fff6e9;border-radius:8px;padding:10px 13px}
+.plinth-transfer .tr-check {gap:8px;cursor:pointer}
+.plinth-transfer input[type=checkbox] {min-height:0;padding:0;accent-color:var(--blue,#2665f6)}
+.plinth-transfer summary {cursor:pointer;color:var(--blue,#2665f6)}
+.plinth-transfer ul {padding:4px 0;max-height:225px;overflow:auto}
+.plinth-transfer li {display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #edf0f5;overflow-wrap:anywhere}
+@container (max-width:540px) {
+  .plinth-transfer .tr-export {display:grid;gap:10px}
+  .plinth-transfer section {padding:15px}
+  .plinth-transfer form label {flex-basis:100%}
+}
+.plinth-transfer .tr-plan:not([hidden]),.plinth-transfer .tr-fields {display:grid;gap:10px;min-width:0}
+.plinth-transfer .tr-fields {padding:14px;margin-top:8px;background:#f5f7fb;border-radius:10px}
+.plinth-transfer .tr-fields label:not(.tr-check) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:center;gap:10px}
+.plinth-transfer .tr-fields label {overflow-wrap:anywhere}
+.plinth-transfer .tr-fields input[type=checkbox] {flex:none}
+.plinth-transfer .tr-fields select {width:100%;justify-self:stretch}
+.plinth-transfer .tr-fields h3:not(:first-child) {margin-top:6px}
+@container (max-width:540px) {
+  .plinth-transfer .tr-fields label:not(.tr-check) {grid-template-columns:minmax(0,1fr);gap:4px}
+}
+.plinth-transfer .tr-wxr>div {padding:12px 14px;margin-top:9px;border-radius:10px;background:#f5f7fb}
+.plinth-transfer .tr-wxr form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}
+.plinth-transfer .tr-wxr fieldset {grid-column:1/-1;min-width:0;display:flex;flex-wrap:wrap;gap:8px 18px;border:0;padding:0;margin:0}
+.plinth-transfer .tr-wxr legend {font-weight:600;padding:0 0 6px}
+.plinth-transfer .tr-wxr .tr-check {display:flex;flex:none;max-width:100%;overflow-wrap:anywhere;font-weight:400}
+.plinth-transfer .tr-wxr input[type=checkbox] {width:15px;height:15px;flex:none;margin:0}
+.plinth-transfer .tr-wxr [role=status] {margin-top:10px;color:inherit}
+.plinth-transfer .tr-wxr :is(a,.tr-warning) {display:block;margin-top:10px;max-width:100%}
+.plinth-transfer .tr-wxr a {width:max-content}
+@container (max-width:540px) {
+  .plinth-transfer .tr-wxr form {grid-template-columns:minmax(0,1fr)}
+}
+.plinth-transfer .tr-local:not([hidden]),.plinth-transfer .tr-comparison {display:grid;gap:11px;min-width:0}
+.plinth-transfer .tr-local {padding:15px;border:1px solid #dbe5f4;border-radius:11px;background:#f7faff}
+.plinth-transfer .tr-choosers {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.plinth-transfer .tr-choosers label:not([hidden]) {display:grid;gap:5px;min-width:0;font-weight:550}
+.plinth-transfer .tr-choosers input {width:100%}
+.plinth-transfer .tr-local li {align-items:baseline}
+.plinth-transfer .tr-local li :is(label,span,details) {min-width:0;overflow-wrap:anywhere}
+.plinth-transfer .tr-local li details {width:100%}
+.plinth-transfer .tr-local li p {margin-top:4px}
+.plinth-transfer .tr-local input[type=checkbox] {width:16px;height:16px;flex:none}
+.plinth-transfer .tr-run,.plinth-transfer .tr-progress {display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:0}
+.plinth-transfer .tr-run [data-upload] {margin-inline-start:auto;white-space:normal}
+.plinth-transfer .tr-run :is([data-back],[data-forward]),.plinth-transfer .tr-progress button {color:inherit;background:white;border-color:#dce0e7}
+.plinth-transfer .tr-progress:empty {display:none}
+.plinth-transfer .tr-progress progress {min-width:0;flex:1;accent-color:var(--blue,#2665f6)}
+.plinth-transfer .tr-progress ul {width:100%}
+@container (max-width:540px) {
+  .plinth-transfer .tr-choosers {grid-template-columns:minmax(0,1fr)}
+  .plinth-transfer .tr-run [data-upload] {width:100%}
+}

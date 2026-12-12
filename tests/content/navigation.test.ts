@@ -1,0 +1,120 @@
+import type {Menu,MenuItem,Site} from '../../types/content.ts'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {menuDepth,validNavigation,validCollapse} from '../../public/content/menu-model.ts'
+import {outline,moveBranch,removeLink,menuRows} from '../../public/content/menu-editor.ts'
+import {renderPage} from '../../public/site/render.ts'
+import {validate} from '../../server/content/content-store.ts'
+import {starter} from '../../public/blocks/model.ts'
+import {validBlock} from '../../public/blocks/blocks.ts'
+
+const links=(depths:number[]):MenuItem[]=>depths.map((depth,i)=>({id:'id'+i,text:'Link '+i,url:'/link-'+i,depth}))
+const shape=(items:MenuItem[])=>items.map(item=>item.id.slice(2)+':'+item.depth).join(' ')
+const menu=(items:MenuItem[]):Menu=>({id:'primary',name:'Main & more',items})
+const context=(items:MenuItem[])=>{
+  const site=starter()
+  site.menus=[menu(items)]
+  site.primaryMenu='primary'
+  return site
+}
+const extensions={plugins:{Quote:{}},themes:{Forma:''},validateBlock:validBlock}
+const pageHTML=(site:Site)=>renderPage(site,site.pages[0],{})
+
+test('navigation keeps legacy nesting, primary selection, explicit menu and local builder children',()=>{
+  const items=links([0,1,1,0]).map(({depth,...item})=>({...item,nested:!!depth}))
+  assert.deepEqual(items.map(menuDepth),[0,1,1,0])
+  assert.equal(validNavigation(menu(items)),true)
+  const site=context(items), nav=site.pages[0].children[0].children!.find(b=>b.type==='nav')!
+  const rendered=pageHTML(site)
+  assert.match(rendered,/aria-label="Main &amp; more"/)
+  assert.equal(rendered.match(/class="nav-branch"/g)?.length,1)
+  assert.match(rendered,/nav-sub"><li>.*Link 1.*Link 2.*<\/ul><\/li><li>.*Link 3/)
+  assert.equal((rendered.match(/class="nav-panel nav-root"/g)||[]).length,1)
+  const secondary=menu(links([0]))
+  secondary.id='other'
+  secondary.items[0].text='Other links'
+  secondary.collapse='tablet'
+  site.menus!.push(secondary)
+  nav.menuId='other'
+  assert.match(pageHTML(site),/nav-tablet.*Other links/)
+  nav.collapse='never'
+  assert.match(pageHTML(site),/nav-never.*Other links/)
+  nav.menuId='local'
+  const local=pageHTML(site)
+  assert.match(local,/nav-never.*Projects/)
+  assert.doesNotMatch(local,/Other links|Link 0/)
+  nav.menuId='missing'
+  assert.match(pageHTML(site),/nav-never.*Projects/)
+})
+
+test('six-level disclosure menus escape options, retain noopener, mark active links and hide unavailable entry branches',()=>{
+  const items=links([0,1,2,3,4,5,0])
+  Object.assign(items[0],{text:'Books & "<News>"',title:'" <img>',description:'<script>content</script>',rel:'nofollow noopener',external:true})
+  const site=context(items)
+  items[6].url='/'
+  assert.doesNotThrow(()=>validate(site,extensions))
+  const html=pageHTML(site)
+  assert.equal(html.match(/class="nav-branch"/g)?.length,5)
+  assert.match(html,/aria-current="page"/)
+  assert.match(html,/rel="nofollow noopener"/)
+  assert.match(html,/title="&quot; &lt;img&gt;"/)
+  assert.match(html,/&lt;script&gt;content&lt;\/script&gt;/)
+  assert.doesNotMatch(html,/<script>|"<News>"/)
+  items[1].entryId=site.pages[1].id
+  items[1].url='/old?source=menu#part'
+  assert.ok(pageHTML(site).includes('/'+site.pages[1].slug+'?source=menu#part'))
+  for(const state of [{draft:true},{pending:true},{visibility:'password'},{visibility:'private'},{trashedAt:'2025-01-01'},{publishAt:'2999-01-01'}]) {
+    const restricted=structuredClone(site)
+    Object.assign(restricted.pages[1],state)
+    assert.doesNotMatch(pageHTML(restricted),/Link [1-5]|source=menu|nav-branch/)
+  }
+  site.pages.splice(1,1)
+  assert.doesNotMatch(pageHTML(site),/Link [1-5]|source=menu|nav-branch/)
+})
+
+test('menu validation rejects invalid hierarchy, duplicate identity, link options and collapse values',()=>{
+  for(const depths of [[1],[0,2],[0,-1],[0,.5],[0,1,2,3,4,5,6]]) assert.throws(()=>validate(context(links(depths)),extensions))
+  for(const invalid of [{rel:'opener'}, {rel:'nofollow" onclick="alert'}, {external:1}, {title:3},{description:'x'.repeat(301)},
+    {id:'id0'},{entryId:'wrong id'}, {nested:1}]) {
+    const items=links([0,1])
+    Object.assign(items[1],invalid)
+    assert.equal(validNavigation(menu(items)),false)
+  }
+  for(const value of ['phone','tablet','always','never','',undefined]) assert.equal(validCollapse(value),true)
+  assert.equal(validNavigation({...menu([]),collapse:'100%'}),false)
+  const site=context(links([0]))
+  site.pages[0].children[0].children!.find(b=>b.type==='nav')!.collapse='100%'
+  assert.throws(()=>validate(site,extensions))
+})
+
+test('moving, nesting and reparenting preserve complete branches, sibling order and identifiers',()=>{
+  const original=links([0,1,2,1,0,1,0])
+  const rows=outline(original)
+  const move=(from:number,action:string,target?:number)=>shape(moveBranch(rows,from,action,target)!)
+  assert.equal(move(0,'down'),'4:0 5:1 0:0 1:1 2:2 3:1 6:0')
+  assert.equal(move(3,'up'),'0:0 3:1 1:1 2:2 4:0 5:1 6:0')
+  assert.equal(move(4,'indent'),'0:0 1:1 2:2 3:1 4:1 5:2 6:0')
+  assert.equal(move(1,'outdent'),'0:0 3:1 1:0 2:1 4:0 5:1 6:0')
+  assert.equal(move(4,'inside',1),'0:0 1:1 2:2 4:2 5:3 3:1 6:0')
+  assert.equal(move(1,'inside',-1),'0:0 3:1 4:0 5:1 6:0 1:0 2:1')
+  assert.equal(move(4,'before',3),'0:0 1:1 2:2 4:1 5:2 3:1 6:0')
+  assert.equal(move(1,'after',4),'0:0 3:1 4:0 5:1 1:0 2:1 6:0')
+  assert.equal(shape(removeLink(rows,0)),'1:0 2:1 3:0 4:0 5:1 6:0')
+  assert.equal(shape(original),'0:0 1:1 2:2 3:1 4:0 5:1 6:0')
+  assert.match(menuRows(rows),/aria-label="Move Link 2, level 3"/)
+})
+
+test('dragging onto descendants and overflowing a six-level tree are rejected',()=>{
+  const rows=outline(links([0,1,2,3,4,5,0,1]))
+  for(const target of [0,1,3,5]) for(const action of ['inside','before','after']) assert.equal(moveBranch(rows,0,action,target),undefined)
+  assert.equal(moveBranch(rows,6,'inside',4),undefined)
+  assert.equal(moveBranch(rows,7,'inside',5),undefined)
+  assert.equal(moveBranch(rows,0,'outdent'),undefined)
+  for(const row of rows) for(const target of rows) for(const action of ['inside','before','after']) {
+    const moved=moveBranch(rows,row.index,action,target.index)
+    if(moved) {
+      assert.equal(validNavigation(menu(moved)),true)
+      assert.equal(new Set(moved.map(item=>item.id)).size,rows.length)
+    }
+  }
+})

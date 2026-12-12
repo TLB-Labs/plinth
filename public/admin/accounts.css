@@ -1,0 +1,106 @@
+@font-face{font-family:Inter;src:url(inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+.plinth-accounts {--pa-blue:#2665f6;--pa-ink:#20222a;--pa-gray:#626978;--pa-line:#e2e5eb;color:var(--pa-ink);font:13px/1.5 Inter,Arial,sans-serif;container-type:inline-size;width:100%;max-width:1024px;min-width:0}
+.plinth-accounts * {box-sizing:border-box}
+.plinth-accounts :is(h1,h2,h3,p) {margin:0}
+.plinth-accounts h1 {font-size:27px;letter-spacing:-.9px;line-height:1.25;font-weight:660}
+.plinth-accounts h2 {font-size:16px;letter-spacing:-.35px;font-weight:620;display:flex;align-items:center;gap:9px}
+.plinth-accounts h3 {font-size:13px;font-weight:610;margin:18px 0 2px}
+.plinth-accounts p,.plinth-accounts small {color:var(--pa-gray);font-weight:420;overflow-wrap:anywhere}
+.plinth-accounts small {font-size:12px}
+.plinth-accounts i {display:inline-block;width:16px;height:16px;flex:none;mask:var(--pa-icon) center/contain no-repeat;background:currentColor}
+.plinth-accounts h2 i {color:var(--pa-blue);height:19px;width:19px}
+.plinth-accounts header,.plinth-accounts .pa-actions,.plinth-accounts .pa-row,.plinth-accounts .pa-check {display:flex;align-items:center;gap:10px}
+.plinth-accounts header {justify-content:space-between;flex-wrap:wrap;margin:0 0 22px}
+.plinth-accounts .pa-actions {flex-wrap:wrap}
+.plinth-accounts .pa-actions h2 {flex:1}
+.plinth-accounts button {color:var(--pa-ink);background:white;cursor:pointer;border:1px solid #dadde5;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 13px;font:550 13px/1.4 Inter,Arial,sans-serif;box-shadow:0 1px 2px #16203a08;white-space:normal}
+.plinth-accounts button:hover {background:#f5f7fb}
+.plinth-accounts button.pa-primary {background:var(--pa-blue);color:#fff;border-color:var(--pa-blue)}
+.plinth-accounts button.pa-primary:hover {background:#1c56dc}
+.plinth-accounts button.pa-danger,.plinth-accounts p[role=alert] {color:#b3312c}
+.plinth-accounts button:disabled {opacity:.5;cursor:wait}
+.plinth-accounts button:focus-visible,.plinth-accounts input:focus-visible,.plinth-accounts select:focus-visible {outline:2px solid var(--pa-blue);outline-offset:2px}
+.plinth-accounts .pa-stack,.plinth-accounts .pa-grid {display:grid;align-items:start;gap:20px;min-width:0}
+.plinth-accounts .pa-grid {grid-template-columns:1.2fr 1fr}
+.plinth-accounts .pa-card,.plinth-accounts dialog,.plinth-accounts .pa-guide {background:#fff;min-width:0;padding:25px;border:1px solid var(--pa-line);border-radius:14px;box-shadow:0 2px 4px #16203a04}
+.plinth-accounts .pa-guide {background:#f4f7ff;border-color:#e0e8fa;box-shadow:none}
+.plinth-accounts .pa-card,.plinth-accounts form,.plinth-accounts dialog[open] {display:flex;flex-direction:column;gap:17px;align-items:flex-start}
+.plinth-accounts form,.plinth-accounts form>* {width:100%;min-width:0}
+.plinth-accounts label {display:grid;gap:6px;font-size:13px;line-height:1.5;font-weight:550;width:100%}
+.plinth-accounts input:not([type=checkbox]),.plinth-accounts select {display:block;height:40px;width:100%;min-width:0;margin:0;background:#fff;font:400 14px Inter,Arial,sans-serif;border:1px solid #d7dbe4;border-radius:8px;padding:0 11px;color:var(--pa-ink);box-shadow:0 1px 2px #16203a05}
+.plinth-accounts input[type=checkbox] {height:16px;width:16px;margin:0;accent-color:var(--pa-blue)}
+.plinth-accounts .pa-list {padding:0;gap:0;overflow:hidden}
+.plinth-accounts .pa-row {width:100%;padding:12px 0;gap:14px;border-top:1px solid var(--pa-line)}
+.plinth-accounts .pa-list .pa-row {padding:17px 21px}
+.plinth-accounts .pa-list .pa-row:first-child {border:0}
+.plinth-accounts .pa-avatar {display:grid;place-items:center;flex:none;background:#eee8ff;color:#614299;font-weight:620;border-radius:50%;height:39px;width:39px}
+.plinth-accounts .pa-row:nth-child(3n+2) .pa-avatar {background:#e7f3ff;color:#2459ac}
+.plinth-accounts .pa-row:nth-child(3n+3) .pa-avatar {background:#deefe9;color:#28705b}
+.plinth-accounts .pa-person {min-width:0;flex:1;overflow-wrap:anywhere}
+.plinth-accounts strong {font-weight:590}
+.plinth-accounts .pa-role {font-size:12px;color:#525968;background:#f2f4f8;border-radius:20px;padding:4px 10px;font-weight:500}
+.plinth-accounts dialog {color:var(--pa-ink);width:min(450px,calc(100% - 28px));max-height:90dvh;overflow:auto;margin:auto;box-shadow:0 18px 60px #131f4026}
+.plinth-accounts dialog::backdrop {background:#151f364d}
+.plinth-accounts p[role=status] {margin:0 0 18px;padding:12px 15px;color:#2651a6;background:#eef4ff;border-radius:9px}
+.plinth-accounts p:empty,.plinth-accounts input[hidden] {display:none}
+.plinth-login {margin:0;display:grid;min-height:100dvh;box-sizing:border-box;place-items:center;background:#f5f6f9;padding:28px 18px;-webkit-font-smoothing:antialiased}
+.plinth-login .plinth-accounts {max-width:390px}
+.plinth-login .pa-wordmark {display:flex;align-items:center;justify-content:center;gap:8px;font:700 23px Inter,Arial,sans-serif;letter-spacing:-.9px;margin-bottom:24px}
+.plinth-login svg {color:var(--pa-blue)}
+.plinth-login .pa-card {padding:30px;gap:20px;box-shadow:0 8px 30px #13204507}
+.plinth-login .pa-primary {min-height:41px}
+.plinth-login main>p {text-align:center;font-size:12px;margin-top:18px}
+@container (max-width:700px) {
+  .plinth-accounts .pa-grid {grid-template-columns:minmax(0,1fr)}
+  .plinth-accounts .pa-card:not(.pa-list),.plinth-accounts .pa-guide {padding:20px}
+}
+@container (max-width:500px) {
+  .plinth-accounts .pa-list .pa-row {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px 12px;padding:16px}
+  .plinth-accounts .pa-list .pa-person {grid-column:2/-1}
+  .plinth-accounts .pa-role {grid-column:2;justify-self:start}
+  .plinth-accounts h1 {font-size:24px}
+  .plinth-accounts input:not([type=checkbox]),.plinth-accounts select {font-size:16px}
+}
+.plinth-accounts textarea {display:block;min-width:0;width:100%;border:1px solid #d7dbe4;border-radius:8px;box-shadow:0 1px 2px #16203a05;padding:10px;font:400 14px/1.5 Inter,Arial,sans-serif;resize:vertical;color:var(--pa-ink)}
+.plinth-accounts textarea:focus-visible,.plinth-accounts a:focus-visible {outline:2px solid var(--pa-blue);outline-offset:2px}
+.plinth-accounts .pa-stack section .pa-row {padding-bottom:0}
+.plinth-accounts .pa-stack section .pa-row button {max-width:45%}
+.plinth-accounts dialog p[role=status],.plinth-login p[role=status] {margin:0}
+.plinth-login a {color:#2054c2;text-underline-offset:3px}
+.plinth-login a:hover {color:#153d93}
+.plinth-login #pa-links {font-size:13px}
+.plinth-login .pa-language {display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;font-size:12px;color:#626978}
+.plinth-login .pa-language select {width:auto;height:34px;font-size:13px}
+@container (max-width:500px) {
+  .plinth-accounts textarea {font-size:16px}
+  .plinth-accounts dialog {padding:18px}
+}
+.plinth-accounts .pa-avatar {overflow:hidden}
+.plinth-accounts .pa-avatar img {width:100%;height:100%;object-fit:cover}
+.plinth-accounts .pa-picture .pa-avatar {width:58px;height:58px;font-size:18px}
+.plinth-accounts .pa-filters {width:100%;display:grid;grid-template-columns:minmax(0,1fr) 166px 152px;gap:12px;padding:18px 21px}
+.plinth-accounts .pa-results {width:100%;min-width:0}
+.plinth-accounts .pa-results nav,.plinth-accounts .pa-selection {width:100%;padding:12px 21px;border-top:1px solid var(--pa-line);color:var(--pa-gray)}
+.plinth-accounts .pa-results nav {justify-content:flex-end}
+.plinth-accounts .pa-selection {background:#f8f9fc;gap:14px}
+.plinth-accounts .pa-selection span {margin-inline-start:auto;font-size:12px}
+.plinth-accounts .pa-selection button {min-height:31px;padding:5px 10px}
+.plinth-accounts .pa-selection button:disabled {cursor:default}
+.plinth-accounts .pa-protected,.plinth-accounts .pa-row input[type=checkbox] {width:16px;flex:none}
+.plinth-accounts .pa-no-results {padding:34px 20px;text-align:center}
+.plinth-accounts .pa-selected {padding:12px 16px 12px 30px;margin:0;background:#f5f7fb;border-radius:8px;max-height:23vh;overflow:auto;overflow-wrap:anywhere}
+.plinth-accounts button.pa-remove {background:#b3312c;border-color:#b3312c}
+.plinth-accounts button.pa-remove:hover {background:#99241e}
+@container (max-width:670px) {
+  .plinth-accounts .pa-filters {grid-template-columns:1fr 1fr;gap:10px;padding:16px}
+  .plinth-accounts .pa-filters input {grid-column:1/-1}
+  .plinth-accounts .pa-selection {padding:12px 16px;gap:10px}
+}
+@container (max-width:500px) {
+  .plinth-accounts .pa-results .pa-row {grid-template-columns:16px 32px minmax(0,1fr) auto;gap:8px 10px}
+  .plinth-accounts .pa-results .pa-avatar {width:32px;height:32px}
+  .plinth-accounts .pa-results .pa-person {grid-column:3/-1}
+  .plinth-accounts .pa-results .pa-role {grid-column:3}
+  .plinth-accounts .pa-picture .pa-avatar {width:42px;height:42px}
+  .plinth-accounts .pa-picture button {padding-inline:9px}
+}

@@ -1,0 +1,40 @@
+# Privacy policy and requests
+
+## Choose a policy page
+
+Open **Settings → Privacy** at `/admin/settings#privacy`. Choose a page and **Save changes**, or select **Create a blank draft** to save a new selection and open it in the builder. The draft uses your site's usual header and footer and leaves the policy text empty. Write and review the policy for your own site.
+
+Make the page public and publish the site to apply the selection. Sign-in, registration and guest comment forms then link to the published page. The link follows page URL changes. Drafts, future publications, private or password-protected pages, trashed pages and posts indexes do not supply public links. Publishing an individual page does not publish a pending change to the selected page in Settings.
+
+To remove the link, choose **No policy page**, save and publish the site. The page itself remains. Clear or change the selection before deleting the page permanently.
+
+## Confirm and review a request
+
+Use **Tools → Privacy** (`/admin/tools#privacy`) as a signed-in administrator. The local editor without an owner or legacy password cannot manage personal data. Application passwords cannot access this workflow.
+
+1. Verify the person's identity and email address independently. Enter that address and choose **Export personal data** or **Erase personal data**.
+2. Select **Create link** and share the link privately. On loopback, open it on the computer running Plinth. If the operator configured [transactional email](mail.md), you can instead choose **Delivery → Email to this address** and **Send email**. The mailer receives the link directly. A successful queue response does not guarantee delivery. If queuing fails, issue a new link. Possession of a link alone does not prove identity.
+3. The requester opens the link and selects **Confirm request**. Opening it alone does not confirm anything. The confirmation page reveals no records and cannot export or erase data.
+4. Select **Refresh requests**, then **Review**. Check the address, matching record counts and any retained account information. Download the JSON or explicitly confirm erasure. Reopen the preview if records have changed.
+
+Links are single use. The entire request expires 24 hours after creation, including after confirmation. Creating another request for the same address and action replaces the previous link. **Cancel** removes an open request. Completed requests are removed, and erasure also cancels other requests for the same address or account. Expired records are cleared on the next administrator visit or action. If a download fails after generation, create a new request.
+
+## Scope
+
+| Records | JSON export | Erasure |
+| --- | --- | --- |
+| Account | Display name, email, profile, role, account status and recovery request time | Replace identity with a disabled placeholder, clear the password and profile, revoke sessions, application passwords and account links. |
+| Sign-in records | Session expiry times, application names and creation dates, and matching invitation or reset metadata | Revoke access for an erased account. Remove pending invitations to the address. |
+| Comments | Guest comments matching the normalized email and comments linked to the account ID, including earlier addresses | Remove the name, email, account link and text. Preserve comment IDs, status, dates and reply structure. |
+| Editorial collaboration | The person's notes, attached quotes, reactions and IDs of notes read or mentioning them | Replace note author and text with placeholders. Clear attached quotes, mentions, read receipts and the person's reactions. Other people's notes and replies remain, including names typed into them. |
+| Authored entries | IDs, types and titles from the working site | Keep editorial content and ownership IDs. Public bylines for erased profiles use a generic name. |
+
+The owner, the administrator performing the action and the last active administrator retain their profiles and sign-in access. The preview identifies protected accounts. Their matching comments, notes and reactions are still in scope. Signed-in comments belonging to a different account are excluded even when their stored email matches.
+
+Protect the JSON file. It can contain private notes and personal information. It excludes passwords, credential hashes and tokens. Plinth does not keep a generated download on the server.
+
+## Review separately
+
+The tool does not inspect text for names or quotations, attribute uploads to people, or rewrite media, editorial content, revision history, releases, prior exports or backups. Review these separately, including imported bylines, embedded metadata, third-party integrations and information copied by others. Erasure updates current records. It cannot recall copies already distributed or guarantee physical removal from SQLite journals or storage.
+
+New [backups](../operations/backup.md) exclude outstanding requests and credentials. Restoring an earlier copy can bring back personal data. Check for completed erasure requests before using a restored site.

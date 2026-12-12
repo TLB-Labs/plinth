@@ -1,0 +1,209 @@
+import type {EditorState} from '../../types/admin.ts'
+import type {TestContext} from 'node:test'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, statSync, symlinkSync, unlinkSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
+import { createCMS } from '../../server.ts'
+import { createBackup, restoreBackup } from '../../scripts/backup.ts'
+import sharp from 'sharp'
+
+const image = readFileSync(new URL('../../public/images/interior.webp',import.meta.url))
+const cli = fileURLToPath(new URL('../../scripts/backup.ts',import.meta.url))
+const account = {name:'Site owner',email:'owner@example.test',password:'An isolated test passphrase'}
+
+async function listen(t:TestContext,dir:string) {
+  const server = createCMS(dir)
+  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>new Promise<void>(resolve=>server.close(()=>resolve())))
+  const address=server.address()
+  assert.ok(address && typeof address==='object')
+  const origin = 'http://127.0.0.1:'+address.port
+  let headers:Record<string,string> = process.env.PLINTH_PASSWORD ? {authorization:'Basic '+Buffer.from('admin:'+process.env.PLINTH_PASSWORD).toString('base64')} : {}
+  async function post(path:string,data:object) {
+    const response = await fetch(origin+'/api/'+path,{method:'POST',headers:{...headers,origin,'x-plinth':'editor'},
+      body:Buffer.isBuffer(data)?new Uint8Array(data):JSON.stringify(data)})
+    const json = await response.json()
+    assert.ok(response.ok,json.error)
+    if (response.headers.has('set-cookie')) headers={cookie:response.headers.get('set-cookie')!.split(';')[0]}
+    return json
+  }
+  const get = (path:string,auth=headers)=>fetch(origin+path,{headers:auth})
+  return {get,post,credentials:()=>headers}
+}
+
+async function fixture(t:TestContext) {
+  const root = mkdtempSync(join(tmpdir(),'plinth-backup-'))
+  const data = join(root,'source'), backup = join(root,'snapshot'), target = join(root,'restored')
+  const original = await listen(t,data)
+  t.after(()=>rmSync(root,{recursive:true}))
+  const upload = await original.post('uploads?name=original.webp',image)
+  return {root,data,backup,target,original,upload}
+}
+
+test('CLI snapshots an open WAL site, restores the release, draft, history, media, comments and accounts with revoked credentials',async t=>{
+  const {data,backup,target,original,upload} = await fixture(t)
+  await original.post('account/setup',account)
+  const {password} = await original.post('account/apps',{name:'Before backup',currentPassword:account.password})
+  const {site}:EditorState = await (await original.get('/api/site')).json()
+  site.settings={tagline:'Portable'}
+  site.pages[0].title='Release title'
+  site.pages[0].featuredImage=upload.src
+  await original.post('publish',{site,version:0})
+  const post = site.pages.find(p=>p.type==='post')!
+  await original.post('comments',{pageId:post.id,text:'A published comment'})
+  site.pages[0].title='Draft only'
+  await original.post('draft',{site,version:1})
+  await original.post('media/'+upload.id+'/trash',{})
+  const run = (...args:string[])=>{
+    const result=spawnSync(process.execPath,[cli,...args],{encoding:'utf8',env:{...process.env,PLINTH_DATA:data}})
+    assert.equal(result.status,0,result.stderr)
+  }
+  run('create',backup)
+  assert.equal((await original.get('/api/site')).status,200)
+  const bearer={authorization:'Bearer '+password}
+  assert.equal((await original.get('/api/v1/posts?context=edit',bearer)).status,200)
+  const manifest:{files:{path:string}[]} = JSON.parse(readFileSync(join(backup,'manifest.json'),'utf8'))
+  assert.ok(manifest.files.some(file=>file.path==='extensions/themes/Forma.css.txt'))
+  assert.ok(manifest.files.some(file=>file.path==='extensions/plugins/Quote.ts.txt'))
+  assert.equal(statSync(backup).mode & 0o077,0)
+  for (const file of manifest.files) assert.equal(statSync(join(backup,file.path)).mode & 0o177,0)
+  run('restore',backup,target)
+  assert.equal(statSync(target).mode & 0o077,0)
+  assert.equal(existsSync(join(target,'plugins','Quote.ts')),false)
+  assert.deepEqual(readFileSync(join(target,'extensions/plugins/Quote.ts.txt')),readFileSync(new URL('../../plugins/Quote.ts',import.meta.url)))
+  const restored=await listen(t,target)
+  assert.equal((await restored.get('/api/site',original.credentials())).status,401)
+  assert.equal((await restored.get('/api/v1/posts?context=edit',bearer)).status,401)
+  assert.match(await (await restored.get('/')).text(),/Release title/)
+  assert.deepEqual(Buffer.from(await (await restored.get(upload.src)).arrayBuffer()),image)
+  assert.equal(existsSync(join(target,'uploads','.sizes')),false)
+  const thumb=upload.variants[0].src
+  const rebuilt=await restored.get(thumb)
+  assert.equal(rebuilt.status,200)
+  assert.equal(rebuilt.headers.get('content-type'),'image/webp')
+  assert.deepEqual(await rebuilt.arrayBuffer(),await (await original.get(thumb)).arrayBuffer())
+  await restored.post('account/login',account)
+  const state = await (await restored.get('/api/site')).json()
+  assert.equal(state.site.pages[0].title,'Draft only')
+  assert.equal(state.site.settings.tagline,'Portable')
+  assert.equal(state.version,2)
+  assert.equal(state.releases.length,1)
+  assert.equal(state.user.name,account.name)
+  const current = await (await restored.get('/api/media/'+upload.id)).json()
+  assert.equal(current.trashed,1)
+  assert.equal(current.name,'original.webp')
+  assert.equal((await (await restored.get('/api/comments?pageId='+post.id)).json()).comments[0].text,'A published comment')
+  assert.ok((await (await restored.get('/api/revisions/'+site.pages[0].id)).json()).length)
+})
+
+test('restored AVIF originals retain their metadata and rebuild their responsive sizes',async t=>{
+  const {data,backup,target,original} = await fixture(t)
+  const avif = await sharp(image).resize(360,240).avif({effort:0}).toBuffer()
+  const item = await original.post('uploads?name=poster.avif',avif)
+  await original.post('account/setup',account)
+  await original.post('account/profile',{name:account.name,email:account.email,avatar:item.src})
+  await createBackup(data,backup)
+  await restoreBackup(backup,target)
+  const restored = await listen(t,target)
+  assert.equal(existsSync(join(target,'uploads','.sizes')),false)
+  assert.equal((await restored.post('account/login',account)).user.avatar,item.src)
+  assert.deepEqual(await (await restored.get('/api/media/'+item.id)).json(),item)
+  const file = await restored.get(item.src)
+  assert.equal(file.headers.get('content-type'),'image/avif')
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()),avif)
+  const thumb = await restored.get(item.variants[0].src)
+  assert.equal(thumb.headers.get('content-type'),'image/webp')
+  assert.equal((await sharp(Buffer.from(await thumb.arrayBuffer())).metadata()).width,240)
+})
+
+test('existing destinations are untouched and unsafe or tampered snapshots cannot be restored',async t=>{
+  const {root,data,backup,target,upload} = await fixture(t)
+  await createBackup(data,backup)
+  await assert.rejects(createBackup(data,backup),{code:'EEXIST'})
+  const occupied=join(root,'occupied')
+  mkdirSync(occupied)
+  writeFileSync(join(occupied,'keep'),'unchanged')
+  await assert.rejects(restoreBackup(backup,occupied),{code:'EEXIST'})
+  assert.equal(readFileSync(join(occupied,'keep'),'utf8'),'unchanged')
+  const path = join(backup,'manifest.json')
+  const json = readFileSync(path,'utf8'), manifest = JSON.parse(json)
+  manifest.files[0].path='../occupied/keep'
+  writeFileSync(path,JSON.stringify(manifest))
+  await assert.rejects(restoreBackup(backup,target),/manifest/)
+  writeFileSync(path,json)
+  const file = join(backup,upload.src)
+  writeFileSync(file,Buffer.alloc(image.length))
+  await assert.rejects(restoreBackup(backup,target),/Checksum/)
+  assert.equal(existsSync(target),false)
+  unlinkSync(file)
+  symlinkSync(join(data,upload.src),file)
+  await assert.rejects(restoreBackup(backup,target),/link/)
+  assert.equal(existsSync(target),false)
+  assert.equal(readFileSync(join(occupied,'keep'),'utf8'),'unchanged')
+})
+
+test('refuses source links and missing database-listed uploads and cleans up incomplete copies',async t=>{
+  const {data,backup,upload,root} = await fixture(t)
+  const path = join(data,upload.src)
+  unlinkSync(path)
+  await assert.rejects(createBackup(data,backup),{code:'ENOENT'})
+  assert.equal(existsSync(backup),false)
+  const outside=join(root,'outside')
+  writeFileSync(outside,image)
+  symlinkSync(outside,path)
+  await assert.rejects(createBackup(data,backup),/regular file/)
+  assert.equal(existsSync(backup),false)
+  assert.deepEqual(readFileSync(outside),image)
+  const db = new DatabaseSync(join(data,'plinth.sqlite'))
+  try { db.prepare("UPDATE media SET src='/uploads/../outside' WHERE id=?").run(upload.id) }
+  finally { db.close() }
+  await assert.rejects(createBackup(data,backup),/Unsafe media path/)
+})
+
+test('snapshots exclude pending verification, invitation and recovery data without changing the source',async t=>{
+  const {data,backup,target}=await fixture(t)
+  const db=new DatabaseSync(join(data,'plinth.sqlite'))
+  try {
+    const {createPrivacy}=await import('../../server/admin/privacy.ts')
+    createPrivacy(db)
+    db.exec(`INSERT INTO feed_sources(id,url,data,actor,checked) VALUES('rss','https://example.test/feed','{"title":"News","entries":[]}','local',9999999999999);
+      INSERT INTO package_updates(kind,id,actor,next,status) VALUES('plugin','Notice','local',9999999999999,'waiting');
+      INSERT INTO accounts(id,name,email,password,role,recoveryRequested)
+      VALUES('member','Member','member@example.test','unused','author',123);
+      INSERT INTO account_links(id,kind,issuerId,hash,expires,userId) VALUES('reset','reset','member','digest',9999999999999,'member');
+      INSERT INTO account_links(id,kind,issuerId,hash,expires,email) VALUES('invite','invite','member','digest-two',9999999999999,'new@example.test');
+      INSERT INTO privacy_requests(id,email,action,created,expires) VALUES('pending','member@example.test','erase',123,9999999999999);`)
+    await createBackup(data,backup)
+    assert.equal(db.prepare('SELECT actor FROM feed_sources').get()!.actor,'local')
+    assert.equal(db.prepare('SELECT count(*) AS n FROM package_updates').get()!.n,1)
+    assert.equal(db.prepare('SELECT count(*) AS n FROM account_links').get()!.n,2)
+    assert.equal(db.prepare('SELECT count(*) AS n FROM privacy_requests').get()!.n,1)
+    assert.equal(db.prepare('SELECT recoveryRequested FROM accounts').get()!.recoveryRequested,123)
+  } finally {db.close()}
+  await restoreBackup(backup,target)
+  const copy=new DatabaseSync(join(target,'plinth.sqlite'),{readOnly:true})
+  try {
+    assert.equal(copy.prepare('SELECT actor FROM feed_sources').get()!.actor,null)
+    assert.equal(copy.prepare('SELECT 1 FROM package_updates').get(),undefined)
+    assert.equal(copy.prepare('SELECT 1 FROM account_links').get(),undefined)
+    assert.equal(copy.prepare('SELECT 1 FROM privacy_requests').get(),undefined)
+    assert.equal(copy.prepare('SELECT recoveryRequested FROM accounts').get()!.recoveryRequested,null)
+  } finally {copy.close()}
+})
+
+test('restored media includes WebVTT captions at their original URL',async t=>{
+  const {data,backup,target,original}=await fixture(t)
+  const cues='WEBVTT\n\n00:00.000 --> 00:02.000\nWelcome'
+  const track=await original.post('uploads?name=welcome.vtt',Buffer.from(cues))
+  await createBackup(data,backup)
+  await restoreBackup(backup,target)
+  const restored=await listen(t,target)
+  const response=await restored.get(track.src)
+  assert.equal(response.headers.get('content-type'),'text/vtt')
+  assert.equal(await response.text(),cues)
+})

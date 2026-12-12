@@ -1,0 +1,46 @@
+.format-bar {position:fixed;z-index:9;display:flex;max-width:calc(100vw - var(--rail) - 10px);padding:4px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 4px 16px #1425461c,0 1px 3px #14254610}
+.format-actions,.format-row {display:flex;align-items:center;gap:2px;min-width:0}
+.format-bar button {width:30px;height:30px;flex:1 1 30px;min-width:24px}
+.format-bar [aria-pressed=true],.format-bar [aria-pressed=true]:hover {color:var(--blue);background:var(--soft)}
+.format-bar [data-format=link] {margin-left:5px}
+#canvas button[data-footnote] {display:inline;font:inherit;letter-spacing:inherit;text-align:start;color:inherit;border-radius:3px;padding:0}
+#canvas .note-ref button[data-footnote] {line-height:1.25;color:var(--blue);background:var(--soft);min-width:1.25em;text-align:center}
+#canvas .note-list button[data-footnote]:is(:hover,:focus-visible) {color:var(--blue);background:var(--soft)}
+#dialog .note-excerpt {overflow-wrap:anywhere;color:var(--gray);border-inline-start:2px solid var(--line);padding-inline-start:.75rem}
+.format-bar form {width:310px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.format-row input {flex:1}
+.format-row button {flex:0 0 28px}
+.format-bar form label {display:flex;align-items:center;gap:7px;padding:3px 5px 5px;color:var(--gray);font-size:12px;cursor:pointer}
+.link-matches {display:grid;gap:2px;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;overflow:auto;max-height:min(208px,32vh);border-block:1px solid var(--line);padding-block:4px}
+.link-matches button[role=option] {display:block;min-width:0;width:100%;height:auto;overflow:hidden;text-overflow:ellipsis;text-align:start;padding:6px 8px;font-size:12px}
+.link-matches button small {display:block;font-size:11px;margin-top:2px;color:var(--gray);overflow:hidden;text-overflow:ellipsis}
+.link-matches button[aria-selected=true] {background:var(--soft);color:var(--blue)}
+#right .link-matches {margin-block:-7px}
+#canvas :is(.paragraph,.heading,.pullquote,.verse) .copy:empty {display:inline-block;min-width:1em;min-height:1em;vertical-align:middle}
+body:not(.preview) #canvas [data-block-text^="item:"]:empty {display:inline-block;min-width:5em;min-height:1.4em;vertical-align:middle}
+@media (max-width:500px) {
+  .format-actions {flex-wrap:wrap;max-width:226px}
+  .format-bar [data-format=link] {margin-left:0}
+}
+#selection.list-selection button {bottom:calc(-12px - 13px * var(--control-scale))}
+#selection.list-selection .handle[data-resize=width]:not(.from-left) {right:calc(-12px - 10px * var(--control-scale))}
+#selection.list-selection .handle.from-left {left:calc(-12px - 10px * var(--control-scale))}
+.format-bar button[type=submit] {color:var(--blue)}
+#canvas [contenteditable] a {cursor:text}
+body:not(.preview) #canvas [data-block-text] {cursor:text;min-width:.75em;min-height:1em}
+#canvas [data-block-text][contenteditable] {outline:2px solid var(--blue);outline-offset:2px}
+body:not(.preview) #canvas :is(.audio,.video,.embed) :is(audio,video,iframe) {pointer-events:none}
+#right .block-photo {display:grid;gap:9px;border-top:1px solid var(--line);padding-top:10px}
+#right .block-photo .line {gap:1px}
+#right .glyph-picker {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#right .glyph-picker button {height:32px}
+#right .glyph-picker [aria-pressed=true] {background:var(--soft);color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+#right .formula {font-family:ui-monospace,monospace}
+#canvas .missing-link {opacity:.55}
+#right .block-cells {display:grid;gap:8px;min-width:0;overflow-x:auto;padding-bottom:5px}
+#right .block-cells .line {gap:5px}
+#right .block-cell-fields {display:flex;gap:4px;flex:1}
+#right .block-cell-fields input {min-width:54px;flex:1;padding-inline:6px}
+#right .block-cells .icon-btn {width:23px}
+#canvas .block-setup {width:100%;padding:26px 14px;border:1px dashed var(--blue);font:500 14px/1.5 Inter,Arial,sans-serif;color:var(--blue);background:var(--soft);border-radius:8px}
+body:not(.preview) #canvas .spacer {background:repeating-linear-gradient(135deg,#2665f60a 0 4px,transparent 4px 9px)}

@@ -1,0 +1,25 @@
+/* Keep the editor UI and Plinth's base styles intact. No Preflight. */
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" source(none) prefix(tw);
+
+/* Operator plugins contain complete class names. For classes added in
+   the visual builder, list the choices you want to ship here. */
+@source "../../plugins";
+@source inline("tw:rounded-2xl tw:shadow-lg tw:font-bold tw:font-bold! tw:tracking-tight tw:uppercase");
+@source inline("tw:md:px-6 tw:focus-visible:ring-2 tw:bg-[#254dcc]");
+@source inline("tw:bg-teal-50 tw:text-teal-900 tw:hover:text-teal-600 tw:p-4 tw:@md:p-8");
+
+@theme {
+  --color-studio: #155e5a;
+}
+
+.site {
+  --paper: #f7faf8;
+  --ink: #102e2a;
+  --display: Georgia, serif;
+  --accent: var(--tw-color-studio);
+
+  & .studio-note {
+    @apply tw:rounded-2xl tw:bg-teal-50 tw:p-4 tw:text-studio;
+  }
+}

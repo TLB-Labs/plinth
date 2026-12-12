@@ -6,7 +6,9 @@ Build a theme, style a block in the visual editor and add a typed plugin. The st
 
 Work on a local development copy. Starting Plinth reloads installed operator themes and plugins for every site using that process.
 
-From the repository root, run the following commands. Skip the first command if you already installed the CMS.
+In a [new site](../start/quickstart.md), choose **studio** and **tailwind**. Run `npm run dev` in the project folder. The installer has already built the stylesheet and selected Tailwind as the initial theme. One terminal runs both the compiler and the server.
+
+For a **CMS repository checkout**, install the optional compiler separately. Run the following commands from the repository root.
 
 ```sh
 npm ci
@@ -18,7 +20,7 @@ npm run dev
 The [Tailwind CLI](https://tailwindcss.com/docs/installation/tailwind-cli) compiles `themes/tailwind/theme.css` to `themes/Tailwind.css`. Plinth discovers CSS files directly inside `themes/` at startup. No Tailwind configuration goes into the CMS database.
 
 1. Open [the local builder](http://127.0.0.1:4090/admin) as an administrator.
-2. In **Themes**, find **Tailwind** and choose **Apply theme**.
+2. If Tailwind is inactive, find it in **Themes** and choose **Apply theme**.
 3. Select the paragraph in the home page cover. Open **Settings → Additional CSS classes**.
 
 ## Use classes in the builder
@@ -54,16 +56,10 @@ Tailwind reads source files. It cannot see words typed into the SQLite draft. In
 
 ## Try a TypeScript plugin
 
-In another terminal, run the following command from the project root while `npm run dev` is running.
-
-```sh
-npm --prefix themes/tailwind run watch
-```
-
-Create a file named `StudioNotice.ts` inside `plugins/` with the following code. This example uses two background colors that are absent from the starter’s inline list. It gives Tailwind both complete names and chooses between them by entry type.
+Keep `npm run dev` running. It watches the source stylesheet and complete class names in plugins. In a second terminal, run `npm run generate -- plugin StudioNotice` from the project root. Replace the contents of the generated `StudioNotice.ts` in `plugins/` with the following code. This example uses two background colors that are absent from the starter’s inline list. It gives Tailwind both complete names and chooses between them by entry type.
 
 ```ts
-import type {Plugin} from '../types/extensions.ts'
+import type {Plugin} from 'plinth-cms'
 
 export default {
   title: 'Studio notice',
@@ -79,11 +75,11 @@ export default {
 } satisfies Plugin
 ```
 
-Run `npm run typecheck` from the root. Wait for Tailwind to finish and the CMS to restart. Refresh the builder. Open **Plugins** and enable **Studio notice**. Search for it in **Insert**, add it and edit the words in **Content**. The background on a page is amber. Insert a copy in a post to see blue. See [operator extensions](extensions.md#operator-extensions) before installing code you did not write.
+Run `npm run typecheck` from the root. Wait for Tailwind to finish and the CMS to restart. The builder reloads automatically or offers **Reload when ready** after input. Open **Plugins** and enable **Studio notice**. Search for it in **Insert**, add it and edit the words in **Content**. The background on a page is amber. Insert a copy in a post to see blue. See [operator extensions](extensions.md#operator-extensions) before installing code you did not write.
 
 ## Ship the theme
 
-Run `npm --prefix themes/tailwind run build` to generate a minified stylesheet. Include the generated CSS and any operator plugin files in the deployment. The compiled file is ignored by Git. Build it before starting a fresh deployment that uses this theme. Production needs the CMS dependencies only.
+Run `npm run build:css` in a generated project or `npm --prefix themes/tailwind run build` in the CMS repository to generate a minified stylesheet. Include the generated CSS and any operator plugin files in the deployment. The compiled file is ignored by Git. Build it before starting a fresh deployment that uses this theme. Production needs the CMS dependencies only.
 
 Use **Publish site** to release a change of active theme, plugin or shared design. A restart can immediately affect published pages that already use those files. Keep the exact deployed versions of operator files with your [backups](../operations/backup.md).
 

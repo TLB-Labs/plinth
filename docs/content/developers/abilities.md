@@ -60,7 +60,7 @@ A version conflict returns 409. Read the latest state and reconcile the change b
 Add an `abilities` property to a [server-only plugin](extensions.md#server-only-code). The file name supplies the namespace. The action key starts with a lowercase letter and accepts lowercase letters, digits and hyphens. Choose a category from `site`, `content`, `design`, `user` or `plugins`, and a permission from `write`, `site` or `admin`. REST registration requires `showInRest: true`. See ReadingTime.server.ts (`plugins/ReadingTime.server.ts`) for a complete read-only example.
 
 ```ts
-import type {ServerPlugin} from '../server/extensions/server-extensions.ts'
+import type {ServerPlugin} from 'plinth-cms'
 
 const noteSchema = {
   type:'object',

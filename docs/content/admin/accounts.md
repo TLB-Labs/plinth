@@ -64,7 +64,7 @@ For a locked-out owner, run the recovery command locally from the project direct
 ```zsh
 read -rs 'new_password?New Plinth password: '
 printf '\n'
-printf '%s' "$new_password" | node scripts/reset-password.ts owner@example.com
+printf '%s' "$new_password" | npm run reset-password -- owner@example.com
 unset new_password
 ```
 

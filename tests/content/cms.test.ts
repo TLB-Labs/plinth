@@ -13,13 +13,13 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createCMS } from '../../server.ts'
+import { createCMS, type CMSOptions } from '../../server.ts'
 import { block,id } from '../../public/blocks/model.ts'
 import { newLayout } from '../../public/design/layouts.ts'
 import { rememberImages,editorImage,thumbnail } from '../../public/editor/editor-images.ts'
 
-async function start(t:TestContext, dir = mkdtempSync(join(tmpdir(),'plinth-test-'))) {
-  const server=createCMS(dir)
+async function start(t:TestContext, dir = mkdtempSync(join(tmpdir(),'plinth-test-')), options:CMSOptions={}) {
+  const server=createCMS(dir,options)
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
   const origin='http://127.0.0.1:'+port(server)
   const auth:Record<string,string> = process.env.PLINTH_PASSWORD ? { Authorization:'Basic '+Buffer.from('admin:'+process.env.PLINTH_PASSWORD).toString('base64') } : {}
@@ -33,6 +33,31 @@ async function start(t:TestContext, dir = mkdtempSync(join(tmpdir(),'plinth-test
   })
   return {dir,get,post,close,origin,auth}
 }
+
+test('the starter, theme and name only initialize a new site, including its media library',async t=>{
+  const {dir,get,post,close}=await start(t,undefined,{starter:'blank',initialTheme:'Folio',initialSiteName:'Studio North'})
+  const {site,version,hasRelease}:EditorState=await (await get('/api/site')).json()
+  assert.equal(site.name,'Studio North')
+  assert.equal(site.theme,'Folio')
+  assert.equal(hasRelease,false)
+  assert.deepEqual(site.plugins,[])
+  assert.deepEqual(site.pages.map(p=>[p.title,p.slug,p.children]),[['Home','',[]]])
+  assert.equal((await (await get('/api/media')).json()).total,0)
+  const home=site.pages[0]
+  home.children.push(block('paragraph',{text:'Open on Saturdays.'}))
+  assert.equal((await post('publish',{site,version})).status,200)
+  assert.doesNotMatch(await (await get('/admin')).text(),/dev-reload|data-plinth-dev/)
+  assert.equal((await get('/_plinth/dev')).status,404)
+  assert.equal((await get('/dev-reload.js')).status,404)
+  await close()
+  const second=await start(t,dir,{starter:'studio',initialSiteName:'Example',initialTheme:'Forma'})
+  const next:EditorState=await (await second.get('/api/site')).json()
+  assert.equal(next.site.name,site.name)
+  assert.equal(next.site.theme,site.theme)
+  assert.deepEqual(next.site.pages.map(p=>p.id),[home.id])
+  assert.match(await (await second.get('/')).text(),/Open on Saturdays/)
+  assert.equal((await (await second.get('/api/media')).json()).total,0)
+})
 
 test('draft persistence, optimistic saves, publishing, history and restart',async t=>{
   const {dir,get,post,close}=await start(t)

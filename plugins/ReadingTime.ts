@@ -1,4 +1,4 @@
-import type {Plugin} from '../types/extensions.ts'
+import type {Plugin} from 'plinth-cms'
 export function readingMinutes(text:string,setting?:string) {
   const speed=Math.max(50,Math.min(1000,Number(setting)||220))
   const words=text.split(/\s+/).filter(Boolean).length

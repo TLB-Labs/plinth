@@ -55,6 +55,11 @@ const studio = () => section('Studio', [
 export function newPage(title:string, slug:string, sections:Block[], type = 'page'):Entry {
   return { id: id(), title, slug, type, description: '', children: [header(), ...sections, footer()] }
 }
+export function blankStarter():Site {
+  return { name:'My site', theme:'Forma', plugins:[], pages:[
+    { id:id(), title:'Home', slug:'', type:'page', description:'', children:[] }
+  ] }
+}
 export function starter():Site {
   return { name: 'Forma Studio', theme: 'Forma', plugins: ['Quote'], pages: [
     newPage('Home', '', [hero(), projects(), studio()]),

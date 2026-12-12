@@ -8,7 +8,7 @@ Until a site has its first release, `/` opens the editor. Choose **Publish**, re
 
 ## The server will not start
 
-Run `node --version` and check that the project has Node.js 24 or newer. Install dependencies with `npm ci` in the project root. Keep optional platform packages enabled for Sharp and esbuild. If a port is already in use, choose another port and check that a second process is not opening the same database.
+Run `node --version` and check that the project has Node.js 24 or newer. Install dependencies with `npm ci` in the project root. For a fresh project created with `--no-install`, first run `npm install` to create the lockfile. On a Tailwind site, build the stylesheet with `npm run build:css` before `npm start`, or use `npm run dev` locally. Keep optional platform packages enabled for Sharp and esbuild. If a port is already in use, choose another port and check that a second process is not opening the same database.
 
 For hosted installations, verify the exact HTTPS origin and create an owner locally before starting with `PLINTH_ORIGIN`. Check the [hosting guide](hosting.md) for hostname, port and proxy requirements.
 

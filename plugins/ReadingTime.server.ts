@@ -1,5 +1,4 @@
-import type {ServerPlugin} from '../server/extensions/server-extensions.ts'
-import {record} from '../server/input.ts'
+import {record,type ServerPlugin} from 'plinth-cms'
 import {readingMinutes} from './ReadingTime.ts'
 
 export default {

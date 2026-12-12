@@ -1,10 +1,10 @@
 import {readFileSync,readdirSync} from 'node:fs'
 import {join,extname} from 'node:path'
-import {fileURLToPath} from 'node:url'
+import {pathToFileURL} from 'node:url'
+import {projectRoot as root} from '../paths.ts'
 import type {Plugins,Themes} from '../../types/extensions.ts'
 import type {ServerPlugin} from './server-extensions.ts'
 
-const root=fileURLToPath(new URL('../../',import.meta.url))
 export const plugins:Plugins=Object.create(null)
 export const serverPlugins:Record<string,ServerPlugin>=Object.create(null)
 export const safeMode=process.env.PLINTH_SAFE_MODE==='1'
@@ -20,9 +20,10 @@ for(const file of files) {
     continue
   }
   const companion=name+'.server'+extname(file)
-  browserPlugins['plugins/'+name]='plugins/'+file
-  plugins[name]=(await import('../../plugins/'+file)).default
-  if(files.includes(companion)) serverPlugins[name]=(await import('../../plugins/'+companion)).default
+  const path=join(root,'plugins',file)
+  browserPlugins['plugins/'+name]=path
+  plugins[name]=(await import(pathToFileURL(path).href)).default
+  if(files.includes(companion)) serverPlugins[name]=(await import(pathToFileURL(join(root,'plugins',companion)).href)).default
 }
 for(const file of readdirSync(join(root,'themes'))) {
   if(/^[\w-]+\.css$/.test(file)) themes[file.slice(0,-4)]=readFileSync(join(root,'themes',file),'utf8')

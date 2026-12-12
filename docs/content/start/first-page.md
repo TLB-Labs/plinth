@@ -1,6 +1,16 @@
 # Publish your first page
 
-Create a page called **Visit the studio** at `/visit`. You’ll write on the canvas, check the layout on a phone and confirm the result as a visitor. Use a new local [starter site](quickstart.md) for this exercise.
+Open the [visual builder](quickstart.md) on a new local site. If you chose the blank starter, build **Home** below. For the Forma Studio sample site, skip to [Create the page](#create-the-page) to add **Visit the studio** at `/visit`.
+
+## Build a blank home page
+
+1. On the empty canvas, choose **Start with a heading**. Plinth adds a section with a level-one heading and selects the word **Home**. Type `Studio North` to replace it. This changes the visible heading. **Page settings** controls the page title.
+2. Press **Enter** to start a paragraph. Type `Our studio opens on Saturdays from 10 am to 4 pm.` Press **Escape** to finish writing.
+3. In **Layers**, select **Section**. Try changing **Style → Layout → Gap** to adjust the space between the heading and paragraph. Switch to **Mobile** and check the line breaks.
+4. Choose **Preview**. Check the heading and hours, then press **Escape** to return. **Saved** means the draft is stored. You can leave it there and come back later.
+5. To share the page, choose **Publish**. Check that the address is `/` and only one entry is ready. Choose **Publish site**, then **View live site** to check the result.
+
+You can stop here. To add a second page, follow the steps below. A blank starter has no sample header, footer or menu. You can add a [Navigation block](../design/navigation.md) to Home when you have another page to link to.
 
 ## Create the page
 
@@ -13,7 +23,7 @@ Create a page called **Visit the studio** at `/visit`. You’ll write on the can
 
 ## Write on the canvas
 
-The default layout takes its header and footer from the home page. The large title comes from the page settings. Double-click **Add your text here.** and type the following sentence.
+The default layout copies the header and footer from Home if they exist. The large title comes from the page settings. Double-click **Add your text here.** and type the following sentence.
 
 > Our studio opens on Saturdays from 10 am to 4 pm.
 
@@ -29,7 +39,7 @@ Switch to **Mobile** in the toolbar. Look for awkward line breaks, clipped text 
 
 ## Review the first release
 
-Choose **Publish**. Check the address and summary. On an unchanged starter site with this new page you should see six entries ready. The first release publishes the other ready sample entries too. Only proceed with content you are happy to show at the site address.
+Choose **Publish**. Check the address and summary. On the Forma Studio sample site with this new page you should see six entries ready. A blank starter with Home and this page has two. A site release publishes all ready entries. Only proceed with content you are happy to show at the site address.
 
 ![The release panel for the new page and the ready entry count](../images/visit-release.jpg)
 
@@ -39,7 +49,7 @@ Choose **Publish site**. Once the release completes, open [the local page](http:
 
 ## Add the page to navigation
 
-The new page has a public address. Add it to the header so visitors can find it from the home page.
+The following steps use the Forma Studio header and **Main navigation** menu. If you started blank, [create a menu and place it on the page](../design/navigation.md) first.
 
 1. Select the Plinth logo to return to the dashboard. Open [Navigation](../design/navigation.md) and choose **Main navigation**.
 2. Choose **Add entry**. Select **Visit the studio · /visit** and set **Link label** to `Visit`. Leave **Parent link** at **Top level** and choose **Save link**.

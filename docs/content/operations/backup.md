@@ -1,37 +1,41 @@
 # Back up and restore a Plinth site
 
-Run these commands from the project directory with Node.js 24 or newer. Both commands require a **new directory name** under an existing parent. They refuse to overwrite an existing destination.
+Run these commands from the site project directory with Node.js 24 or newer. Both commands require a **new directory name** under an existing parent. They refuse to overwrite an existing destination. Keep backups outside the application and data directories so a deployment cannot replace them.
 
 ## Create a snapshot
 
 ```sh
-node scripts/backup.ts create /path/to/backups/studio-2026-12-12
+npm run backup -- create /path/to/backups/studio-2026-12-12
 ```
 
-The source defaults to the project's `data/` directory. For another installation, set `PLINTH_DATA` on the create command.
+The source defaults to the project's `data/` directory. For a custom location, set `PLINTH_DATA` on the create command. Run it from the project that owns the site's plugins and themes.
 
 ```sh
-PLINTH_DATA=/path/to/studio node scripts/backup.ts create /path/to/backups/studio-copy
+PLINTH_DATA=/path/to/studio npm run backup -- create /path/to/backups/studio-copy
 ```
 
 The site can stay online. SQLite's online backup captures the committed database, including the current draft, releases, revisions, settings, accounts, password hashes, discussion, media metadata and any extensions stored in SQLite. The command copies original uploads listed in that snapshot, including Trash. Avoid permanently deleting uploads or changing installed extensions during the copy. If a referenced file disappears or has the wrong size, the command fails. Retry with a fresh destination.
 
-Keep the entire directory together and copy it to secure storage. The snapshot contains personal data and private content. Files are owner-only on POSIX systems. The backup is **unencrypted**. SHA-256 checks detect accidental changes. They do not establish who created a backup. Restore only trusted snapshots.
+For a [network](../admin/network.md#storage-and-recovery), the primary snapshot includes the child site registry. Take a separate snapshot of each child's data, including suspended sites. Preserve the site keys and origin mapping. Pause writes across all sites when you need a matching set for an upgrade.
+
+Keep the entire directory together. The snapshot contains personal data and private content. Files are owner-only on POSIX systems. The backup is **unencrypted**. Keep an encrypted copy on separate storage with restricted access. SHA-256 checks detect accidental changes. They do not establish who created a backup. Restore only trusted snapshots.
+
+Keep the matching project files, lockfile, operator code, configuration and runtime version separately. Choose a backup interval based on how much work you can afford to lose. Check the command's exit status, keep multiple generations and regularly test a restore from the stored copy.
 
 ## Restore to a new location
 
 ```sh
-node scripts/backup.ts restore /path/to/backups/studio-2026-12-12 /path/to/studio-restored
+npm run backup -- restore /path/to/backups/studio-2026-12-12 /path/to/studio-restored
 ```
 
-The restore checks the directory inventory, file sizes, SHA-256 digests, SQLite integrity, credential revocation and media records. It rejects links, unlisted files, unsafe paths and missing uploads. Use only a completed restore directory. An interrupted command may leave an incomplete destination.
+Choose a destination outside the backup. The restore checks the directory inventory, file sizes, SHA-256 digests, SQLite integrity and foreign keys, credential revocation and media records. It checks for a pages array in the draft and latest release. It rejects links, unlisted files, unsafe paths and missing uploads. Use only a completed restore directory. An interrupted command may leave an incomplete destination.
 
 1. Use a matching Plinth installation with its dependencies and bundled starter images. Application code, environment variables and the Node.js runtime are separate.
 2. Compare the saved `extensions/themes/*.css.txt` and `extensions/plugins/*.ts.txt` or `extensions/plugins/*.js.txt` with the destination installation. Restore leaves these files as inert reference copies. Review any missing or changed source before manually installing trusted files in the project's `themes/` or `plugins/` directories, removing the final `.txt` suffix. JavaScript plugins run on the server and in the editor.
-3. Start a separate instance to verify the restored site.
+3. For a network, [restore each child](../admin/network.md#storage-and-recovery) under the matching key first. Start a separate instance on loopback from a shell without hosted origin, mail or network settings. Keep it away from public traffic and production integrations. Use a separate browser profile for the rehearsal because cookies can be shared across ports.
 
    ```sh
-   PLINTH_DATA=/path/to/studio-restored PORT=4091 node server.ts
+   PLINTH_DATA=/path/to/studio-restored PORT=4091 npm start
    ```
 
 4. Sign in with an account and password from the snapshot. Check the live site, draft, history, uploads and comments. Review the configured site URL and access permissions before switching over. Create new application passwords for integrations. The backup clears sessions, application passwords, invitations, recovery links and requests, and all outstanding privacy requests in the copy only. It leaves the original site signed in. [Automatic package updates](../developers/extensions.md#automatic-draft-updates) and [automatic feed refresh](../design/widgets.md#refresh-and-remove) are off on a restored site. Preserve the operator's optional `catalog.json` separately and review it before enabling updates again. Reissue any necessary requests and check whether an older backup reintroduced previously erased data.

@@ -74,6 +74,6 @@ Each [network site](../admin/network.md) has separate storage and accounts. Oper
 
 ## How the code runs
 
-Node.js 24 or newer loads the TypeScript sources directly. Use erasable TypeScript and explicit `import type` declarations. esbuild compiles browser modules and bundles the editor at startup. The public browser receives HTML, CSS and JavaScript. The UI uses standard browser APIs without a component framework.
+A [site project](site-project.md) contains editable themes and plugins and a pinned dependency on the compiled CMS. The [source repository](codebase.md) includes the editor and server as TypeScript. Node.js 24 or newer loads these sources and site plugin files directly. Use erasable TypeScript and explicit `import type` declarations. esbuild compiles browser modules and bundles the editor at startup. The public browser receives HTML, CSS and JavaScript. The UI uses standard browser APIs without a component framework.
 
 The documentation is an independent static project. Its build reads only its own Markdown, TypeScript, images, package assets and CSS. No running Plinth installation or database is required. See the [repository guide](codebase.md) for source locations and commands.

@@ -1,5 +1,7 @@
 # Plinth documentation
 
+Read the [published handbook](https://tlb-labs.github.io/plinth/) or download [the static site ZIP](https://github.com/TLB-Labs/plinth/releases/latest/download/plinth-docs.zip) from a GitHub release. GitHub Actions publishes the handbook after tests pass on main.
+
 This folder is a standalone TypeScript project. It has its own source files, screenshots, package manifest and lockfile. Building it requires Node.js 24 or newer and npm. Reading the generated pages requires only a browser.
 
 ## Build and preview

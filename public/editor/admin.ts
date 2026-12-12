@@ -10,7 +10,7 @@ import {backgroundGradient,backgroundOpacity,colorFields,gradientKeys,paletteFor
 import {embedSource} from '../blocks/embed-block.ts'
 import {editorSnapshots} from './changes.ts'
 import {gridColumns,isGrid,layoutMode,layoutPicker,presetPicker,presetStyle,trackSelect} from '../blocks/grid.ts'
-import {installInserter} from './inserter.ts'
+import {firstSection,installInserter} from './inserter.ts'
 import {installPreferences} from './preferences.ts'
 import {loopInspector} from '../blocks/loop.ts'
 import {commentInspector} from '../blocks/comment-blocks.ts'
@@ -57,9 +57,11 @@ const isContainer=(item:Block):item is Block & {children:Block[]}=>Array.isArray
 const isColor=(field:string):field is Color=>colorFields.some(key=>key===field)
 const $ = <T extends HTMLElement=HTMLElement>(selector:string)=>required<T>(document,selector)
 const left = $('#left'), right = $('#right'), canvas = $('#canvas'), stage = $('#stage')
+const pageStart = $('#page-start')
 const dialog = $<HTMLDialogElement>('#dialog'), selection = $('#selection'), paper = $('#paper')
 const icon = (name:string, size=17) => `<i aria-hidden="true" class="icon" style="--icon:var(--plinth-${name},url(/icons/${name}.svg));--sz:${size}px"></i>`
-const btn = (action:string, name:string, label:string, cls='', size=17) => `<button type="button" data-action="${action}" class="icon-btn ${cls}" aria-label="${esc(bt(label))}" title="${esc(bt(label))}">${icon(name,size)}</button>`
+const btn = (action:string, name:string, label:string, cls='', size=17, pressed?:boolean) =>
+  `<button type="button" data-action="${action}" class="icon-btn ${cls}" ${pressed===undefined?'':'aria-pressed="'+pressed+'" '}aria-label="${esc(bt(label))}" title="${esc(bt(label))}">${icon(name,size)}</button>`
 const primary = (action:string, text:string, name='plus') => `<button type="button" class="primary" data-action="${action}">${icon(name,16)}${esc(bt(text))}</button>`
 const clone = <T>(value:T) => structuredClone(value)
 let toastTimer:ReturnType<typeof setTimeout>|undefined
@@ -74,6 +76,7 @@ setAdminLanguage(user.adminLanguage)
 document.title='Plinth — '+bt('Visual editor')
 $('.wordmark').title=bt('Dashboard')
 $('#rail').setAttribute('aria-label',bt('Editor tools'))
+right.setAttribute('aria-label',bt('Inspector'))
 const layerPath=$('#layer-path')
 layerPath.setAttribute('aria-label',bt('Layer path'))
 for(const grip of document.querySelectorAll<HTMLElement>('[data-edge]')) {
@@ -252,7 +255,7 @@ function renderTop() {
   $('#site-name').innerHTML = '<span class="truncate">' + esc(site.name) + '</span>' + icon('chevron-down',14)
   $('#views').innerHTML = '<div class="segments">' +
     [['Desktop','monitor'],['Tablet','tablet'],['Mobile','smartphone']].map(([name,ic]) =>
-      btn('device:'+name,ic,name,device===name?'active':'',18)).join('') +
+      btn('device:'+name,ic,name,device===name?'active':'',18,device===name)).join('') +
     '</div><i class="divider"></i><label class="viewport-size"><input type="number" min="280" max="2560" id="canvas-width" aria-label="'+bt('Canvas width')+'" inputmode="numeric">px</label>'+
     '<select aria-label="'+bt('Canvas zoom')+'" id="zoom">' +
     [0,50,75,90,100,110,125,150].map(n => `<option ${zoom===n?'selected':''} value="${n}">${n?n+'%':bt('Fit')}</option>`).join('')+'</select>'
@@ -318,9 +321,11 @@ function renderLeft() {
     const types=canReview ? [{slug:'page',name:'Pages'},{slug:'post',name:'Posts'},...(site.types||[])] : [{slug:'post',name:'My posts'}]
     for (const {slug:type,name} of types) {
       html += '<div><div class="line-between sub">'+esc(['post','page'].includes(type)?bt(name):name)+btn('new:'+type,'plus','Add '+type)+'</div>'
-      html += site.pages.filter(p=>p.type===type && !p.trashedAt).map(p => `<div class="entry ${p===page?'active':''}" data-action="page:${p.id}">
+      html += site.pages.filter(p=>p.type===type && !p.trashedAt).map(p => `<div class="entry page-row ${p===page?'active':''}">
+        <button type="button" data-action="page:${p.id}" ${p===page?'aria-current="page"':''}>
         ${icon(p.slug?type==='post'?'newspaper':'file':'house',15)}<span class="truncate">${esc(p.title)}</span>
-        ${pageStatus(p)!=='Ready'?'<span class="sub">'+bt(pageStatus(p))+'</span>':''}${btn('page-options:'+p.id,'ellipsis','Page settings','',16)}</div>`).join('')+'</div>'
+        ${pageStatus(p)!=='Ready'?'<span class="sub">'+bt(pageStatus(p))+'</span>':''}</button>
+        ${btn('page-options:'+p.id,'ellipsis',bt('Page settings for {title}',{title:p.title}),'',16)}</div>`).join('')+'</div>'
     }
     html += '</div>'
   } else if (panel === 'Insert') {
@@ -342,6 +347,7 @@ function renderLeft() {
       (releases.length?'<button class="secondary" data-action="restore">'+bt('Browse all releases')+'</button>':'')+'</div>'
   }
   left.innerHTML = html
+  left.setAttribute('aria-label',bt(panel))
   left.scrollTop = oldScroll
 }
 function showPanel(name:string) {
@@ -357,6 +363,7 @@ function showPanel(name:string) {
   document.body.classList.remove('show-right')
   renderLeft()
   left.scrollTop = 0
+  left.querySelector<HTMLElement>('#block-filter,[data-pattern-search],.page-row [aria-current]')?.focus()
 }
 function focusLayers() {
   search=false
@@ -438,7 +445,18 @@ new ResizeObserver(()=>{
 }).observe(stage)
 new ResizeObserver(markSelection).observe(paper)
 canvas.addEventListener('load',markSelection,true)
+function renderPageStart() {
+  const start=inserter.emptyPage()
+  pageStart.hidden=!start
+  if (!start) return
+  pageStart.innerHTML='<div><h2 id="page-start-title">'+esc(bt('Start designing {title}',{title:page.title}))+'</h2>'+
+    '<p>'+bt('Changes save as a draft. Choose Publish when you’re ready to share.')+'</p>'+
+    (start.heading?primary('start-heading','Start with a heading','type')+'<br>':'')+
+    '<button type="button" class="secondary" data-action="panel:Insert">'+icon('plus',16)+bt('Insert a block')+'</button>'+
+    '<button type="button" class="secondary" data-action="panel:Patterns">'+icon('layout-template',16)+bt('Browse patterns')+'</button></div>'
+}
 function renderCanvas() {
+  renderPageStart()
   $('#theme').textContent = themeCSS({...site,fonts},themes[site.theme])
   canvas.dir=site.settings?.rtl?'rtl':'ltr'
   if(preview && postsIndex(site,page)) {
@@ -476,10 +494,15 @@ function render() {
 }
 function group(title:string, html:string) {
   const closed = closedGroups.has(title)
-  return `<div class="group"><button class="group-title" data-action="group:${title}">${esc(bt(title))}${icon(closed?'chevron-down':'chevron-up',15)}</button>${closed?'':html}</div>`
+  return `<div class="group"><button class="group-title" aria-expanded="${!closed}" data-action="group:${title}">${esc(bt(title))}${icon(closed?'chevron-down':'chevron-up',15)}</button>${closed?'':html}</div>`
 }
 const field = (name:string, input:string) => '<div class="field"><span>'+esc(bt(name))+'</span><div class="control">'+input+'</div></div>'
-const num = (key:string, value:number|null|undefined, unit='px', max=2000,min=0,step=1,title=key) => `<div class="number"><input type="number" min="${min}" max="${max}" step="${step}" aria-label="${esc(title)}" data-prop="${key}" value="${esc(value)}" placeholder="${bt('Auto')}"><span>${unit}</span></div>`
+const controlNames:Record<string,string>={
+  size:'Size',leading:'Line height',tracking:'Tracking',width:'Width',maxWidth:'Max width',minHeight:'Min height',radius:'Radius',
+  gap:'Gap',rowGap:'Row gap',contentWidth:'Content width',fillAngle:'Gradient angle',limit:'Limit',offset:'Skip',perPage:'Per page',
+  color:'Text color',bg:'Background',borderColor:'Border color',fillStart:'Gradient start',fillEnd:'Gradient end'
+}
+const num = (key:string, value:number|null|undefined, unit='px', max=2000,min=0,step=1,title=bt(controlNames[key] || key)) => `<div class="number"><input type="number" min="${min}" max="${max}" step="${step}" aria-label="${esc(title)}" data-prop="${key}" value="${esc(value)}" placeholder="${bt('Auto')}"><span>${unit}</span></div>`
 function styleSelect(key:keyof BlockStyle,title:string,value:string,choices:string[]) {
   return field(title,'<select data-prop="'+key+'" aria-label="'+esc(bt(title))+'">'+choices.map(choice=>
     '<option value="'+choice+'" '+(value===choice?'selected':'')+'>'+bt(choice[0].toUpperCase()+choice.slice(1))+'</option>').join('')+'</select>')
@@ -491,13 +514,14 @@ function fieldValue(block:Block,key:string):unknown {
 }
 function swatch(key:Color,value:string,title?:string) {
   if (!selected) return ''
+  const name=title || bt(controlNames[key] || key)
   const set = device==='Desktop' ? selected[key] : selected[deviceKey()]?.[key]
   const palette=paletteFor(site)
   const ref=displayStyle(selected)[`${key}Ref`]
   const active=palette.find(c=>c.id===ref)
-  return '<div class="color-well"><div class="swatch"><input type="color" data-prop="'+key+'" aria-label="'+esc(title||key)+'" value="'+esc(active?.value||value)+'">'+
+  return '<div class="color-well"><div class="swatch"><input type="color" data-prop="'+key+'" aria-label="'+esc(name)+'" value="'+esc(active?.value||value)+'">'+
     '<span class="truncate">'+(active?esc(active.name):set||title?esc(value):bt('Auto'))+'</span>'+(set?btn('reset:'+key,'x','Reset color','',12):'')+'</div>'+
-    (palette.length?'<div class="swatch-list">'+palette.map(c=>'<button type="button" data-action="swatch:'+key+':'+c.id+'" title="'+esc(c.name)+'" aria-label="'+esc(bt('Use {name} for {field}',{name:c.name,field:title||key}))+'" aria-pressed="'+(active===c)+'" style="background-color:'+c.value+'"></button>').join('')+'</div>':'')+'</div>'
+    (palette.length?'<div class="swatch-list">'+palette.map(c=>'<button type="button" data-action="swatch:'+key+':'+c.id+'" title="'+esc(c.name)+'" aria-label="'+esc(bt('Use {name} for {field}',{name:c.name,field:name}))+'" aria-pressed="'+(active===c)+'" style="background-color:'+c.value+'"></button>').join('')+'</div>':'')+'</div>'
 }
 function gradientControls(b:Block) {
   const select='<select data-prop="bgFill" aria-label="'+bt('Background gradient')+'">'+
@@ -526,7 +550,7 @@ function showGradient(b:Block) {
 }
 function segments(key:keyof BlockStyle, active:string, items:string[][]) {
   return '<div class="segments">'+items.map(([value,ic,title]) =>
-    btn('set:'+key+':'+value,ic,title,active===value?'active':'',16)).join('')+'</div>'
+    btn('set:'+key+':'+value,ic,title,active===value?'active':'',16,active===value)).join('')+'</div>'
 }
 function sides(b:Block,key:Side,title:string,min=0,max=500) {
   const positions = ['top:3px','right:3px','bottom:3px','left:3px']
@@ -656,6 +680,7 @@ function pluginControls(responsive:boolean,contentOnly=false) {
 const classHint='Separate names with spaces. Your theme supplies styles for classes like feature-card or tw:font-bold.'
 function renderRight(keep=false) {
   const old = right.scrollTop
+  const action=keep && right.querySelector<HTMLElement>('button[data-action]:focus')?.dataset.action
   if (picked.size>1) {
     right.innerHTML=selectionPanel(layerState(),{label,symbol,icon,btn})
     right.scrollTop=keep?old:0
@@ -665,7 +690,10 @@ function renderRight(keep=false) {
   if (owner) tab='Content'
   const b = tab==='Style' && selected ? displayStyle(selected) : selected
   if (!b) {
-    right.innerHTML = '<div class="panel-head"><strong>'+bt('Page')+'</strong></div><div class="stack"><p>'+bt('Select an element to edit its style and content.')+'</p>'+primary('panel:Insert','Insert element')+'</div>'
+    right.innerHTML = '<div class="panel-head"><strong>'+bt('Page')+'</strong></div><div class="stack">'+
+      (inserter.emptyPage()?'<button class="secondary" data-action="page-options:'+page.id+'">'+icon('settings',16)+bt('Page settings')+'</button>'+
+        (canAdmin?'<button class="secondary" data-action="go:design">'+icon('palette',16)+bt('Themes and global styles')+'</button>':''):
+        '<p>'+bt('Select an element to edit its style and content.')+'</p>'+primary('panel:Insert','Insert element'))+'</div>'
     return
   }
   const container = b.type === 'section'
@@ -674,7 +702,7 @@ function renderRight(keep=false) {
   let html = (owner?'<div class="design-mode"><strong>'+icon('lock-keyhole',14)+bt('Content only')+'</strong>'+
     (owner===b?'<button type="button" data-action="design">'+bt('Edit design')+'</button>':
       '<button type="button" data-action="design-root">'+bt('View section')+'</button>')+'</div>':
-    '<div class="tabs">'+['Style','Content','Settings'].map(t=>`<button data-action="tab:${t}" class="${tab===t?'active':''}">${bt(t)}</button>`).join('')+'</div>') +
+    '<div class="tabs">'+['Style','Content','Settings'].map(t=>`<button data-action="tab:${t}" aria-pressed="${tab===t}" class="${tab===t?'active':''}">${bt(t)}</button>`).join('')+'</div>') +
     '<div class="inspector-name">'+(transform?
       '<button data-action="transform" aria-haspopup="menu" aria-label="'+bt('Transform to')+'" title="'+bt('Transform to')+'">'+
       title+icon('chevron-down',14)+'</button>':title)+btn('options','ellipsis','Layer actions','',18)+'</div>'
@@ -703,8 +731,8 @@ function renderRight(keep=false) {
           (['center','end','space-between'].includes(b.justify || '') && b.justify?b.justify:'start'),[
           ['start','align-'+main+'-justify-start','Justify start'],['center','align-'+main+'-justify-center','Justify center'],
           ['end','align-'+main+'-justify-end','Justify end'],grid?['stretch','stretch-horizontal','Stretch across cell']:['space-between','align-'+main+'-space-between','Space between']])) +
-        (separateGaps?field('Column gap',num('gap',b.gap))+field('Row gap',num('rowGap',b.rowGap??b.gap,'px',500)):
-          field('Gap',!row && b.rowGap!=null?num('rowGap',b.rowGap,'px',500):num('gap',b.gap)))+
+        (separateGaps?field('Column gap',num('gap',b.gap,'px',2000,0,1,bt('Column gap')))+field('Row gap',num('rowGap',b.rowGap??b.gap,'px',500)):
+          field('Gap',!row && b.rowGap!=null?num('rowGap',b.rowGap,'px',500,0,1,bt('Gap')):num('gap',b.gap)))+
         field('Content width',num('contentWidth',b.contentWidth,'px',4000)))
       if (parent===page && !(isTemplate(page) && page.slug==='query-card')) {
         html+=group('Position','<label class="field"><span>'+bt('Stick to top')+'</span>'+
@@ -791,6 +819,7 @@ function renderRight(keep=false) {
     url.addEventListener('blur',()=>{url.value=b.url || ''})
   }
   right.scrollTop = keep ? old : 0
+  if (action) right.querySelector<HTMLElement>('[data-action="'+CSS.escape(action)+'"]')?.focus({preventScroll:true})
 }
 function layerActions() {
   const unwrap=selected?.type==='section' && !layerIssue('unwrap',layerState())?
@@ -1174,7 +1203,6 @@ async function act(command:string) {
         if (!id) {
           document.body.classList.remove('show-left')
           showPanel('Insert')
-          left.querySelector<HTMLInputElement>('#block-filter')?.focus()
           return
         }
         const item=find(id)?.item
@@ -1274,7 +1302,8 @@ async function act(command:string) {
       else body+='<p>'+bt('Publish the site once to make individual publishing available.')+'</p>'
       if(canReview) {
         if(!hasRelease && page.draft) body+='<button class="secondary" data-action="include">'+bt('Mark this entry ready')+'</button>'
-        body+='<p>'+bt('{count} entries ready. A site release includes site-wide changes and takes drafts and trashed items offline.',{count:total})+'</p>'+
+        body+='<p>'+bt(total===1?'1 entry ready.':'{count} entries ready.',{count:total})+' '+
+          bt('A site release includes site-wide changes and takes drafts and trashed items offline.')+'</p>'+
           primary('confirm-publish','Publish site','globe')
       }
       body+='<button class="secondary" data-action="page-options:'+page.id+'">'+bt('Publishing options')+'</button>'
@@ -1295,7 +1324,12 @@ async function act(command:string) {
     case 'confirm-publish':dialog.close();await save(true);break
     case 'undo': historyStep(undo,redo);break
     case 'redo': historyStep(redo,undo);break
-    case 'device': device=key;customWidth=0;renderTop();resize();renderRight();break
+    case 'device':
+      device=key
+      customWidth=0
+      renderTop();resize();renderRight()
+      $('#views .active').focus({preventScroll:true})
+      break
     case 'focus-layers':focusLayers();break
     case 'panel':
       afterSelection=false
@@ -1306,7 +1340,14 @@ async function act(command:string) {
       document.body.classList.remove('show-left')
       document.body.classList.toggle('show-right')
       break
-    case 'back': panel='Layers';renderLeft();document.body.classList.remove('show-left');break
+    case 'back': {
+      const previous=panel
+      panel='Layers'
+      renderLeft()
+      document.body.classList.remove('show-left')
+      document.querySelector<HTMLElement>('#rail [data-action="panel:'+previous+'"]')?.focus()
+      break
+    }
     case 'search': filter='';search=!search;renderLeft();document.querySelector<HTMLInputElement>('#search')?.focus();break
     case 'collapse':
       if (collapsed.size) collapsed.clear()
@@ -1347,7 +1388,11 @@ async function act(command:string) {
       changed()
       break
     }
-    case 'tab': tab=key;renderRight();break
+    case 'tab':
+      tab=key
+      renderRight()
+      right.querySelector<HTMLElement>('.tabs .active')?.focus({preventScroll:true})
+      break
     case 'design-root': {
       const root=designOwner(selected)
       if (!root) return
@@ -1512,6 +1557,17 @@ async function act(command:string) {
     case 'rename': dialog.close();tab='Settings';renderRight();break
     case 'wrap':case 'unwrap':case 'duplicate':case 'remove':case 'up':case 'down': dialog.close();mutateLayer(action);break
     case 'add-after':afterSelection=true;showPanel('Insert');break
+    case 'start-heading': {
+      if (!inserter.emptyPage()?.heading) return
+      const section=firstSection(site,page)
+      remember()
+      page.children.push(section)
+      const heading=section.children[0]
+      finishInsertion(heading)
+      const span=selectedElement()?.querySelector<HTMLElement>('.copy')
+      if (span) beginWriting(span,heading)
+      break
+    }
     case 'insert': inserter.insert(key);break
     case 'cover-video':
       if (selected?.type==='section' && selected.coverSource==='video' && (!designOwner(selected) || selected.coverVideo)) return chooseMedia('video',0)
@@ -1786,6 +1842,7 @@ document.addEventListener('dragstart',e=>{
   e.dataTransfer.effectAllowed=drag.id?'move':'copy'
 })
 function clearDrop() {
+  canvas.classList.remove('drag-in')
   drop?.el.classList.remove('drag-top','drag-bottom','drag-in')
   drop=null
 }
@@ -1793,6 +1850,11 @@ document.addEventListener('dragover',e=>{
   if(!drag) return
   clearDrop()
   if(!(e.target instanceof Element)) return
+  if (drag.type && !pageStart.hidden && paper.contains(e.target)) {
+    e.preventDefault()
+    canvas.classList.add('drag-in')
+    return
+  }
   const el=e.target.closest<HTMLElement>('[data-layer],[data-id]')
   if(!el) return
   const target=find(el.dataset.layer||el.dataset.id)?.item
@@ -1809,6 +1871,13 @@ document.addEventListener('dragover',e=>{
   drop={el,pos,target,destination}
 })
 document.addEventListener('drop',e=>{
+  if (drag?.type && !pageStart.hidden && e.target instanceof Element && paper.contains(e.target)) {
+    e.preventDefault()
+    const type=drag.type
+    drag=null
+    clearDrop()
+    return inserter.insert(type)
+  }
   if(!drag || !drop) return
   e.preventDefault()
   const {target,pos,destination}=drop
@@ -1838,7 +1907,7 @@ document.addEventListener('drop',e=>{
   select(item,true)
 })
 document.addEventListener('dragend',()=>{drag=null;clearDrop()})
-const preferences=installPreferences({canvas,icon,toast,context:()=>({site,page,user,preview}),refresh:()=>{inserter.refresh();resize()}})
+const preferences=installPreferences({canvas,icon,toast,context:()=>({site,page,user,preview}),refresh:()=>{inserter.refresh();renderPageStart();resize()}})
 const inserter=installInserter({left,canvas,icon,label,context:()=>({site,page,selected,preview,user,preferences,afterSelection,device}),find,remember,finish:finishInsertion,toast,designOwner})
 installMediaDrop({canvas,stage,find,parents,remember,toast,
   context:()=>({page,selected,picked,choosing,change,preview,canAdmin,canUpload:canUpload && !user.disabled,preferences,drag,afterSelection}),

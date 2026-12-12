@@ -20,7 +20,8 @@ test('translated block search accepts local names, accent-free input and English
       assert.equal(result.title,gallery)
       assert.equal(result.category,'Media')
     }
-    if (language!=='en') for (const label of ['Full height','Background source','Featured image (current entry)','Replace video','Remove video']) {
+    if (language!=='en') for (const label of ['Full height','Background source','Featured image (current entry)','Replace video','Remove video',
+      'Start with a heading','Browse patterns','Start designing {title}','Page settings for {title}']) {
       assert.notEqual(bt(label),label)
     }
     assert.equal(blockName('plugin-Example','Gallery'),'Gallery')

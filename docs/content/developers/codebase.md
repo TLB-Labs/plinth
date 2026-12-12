@@ -1,5 +1,7 @@
 # Repository guide
 
+This guide covers the CMS repository. If you used the installer, see [Develop a site](site-project.md) for your project's layout.
+
 Start at `server.ts` to trace an HTTP route. Start at `public/editor/admin.ts` to follow a selection on the canvas. Look in `types/` when you need to understand the shape of the data they share.
 
 ## Top-level folders
@@ -11,7 +13,7 @@ public/      Editor, dashboard, shared rendering and visitor code
 types/       Shared TypeScript definitions
 plugins/     Trusted operator modules
 themes/      Operator CSS themes
-scripts/     Backup, recovery, mail delivery and benchmarking
+scripts/     Installer, generators, dev server, releases, backups, mail and benchmarks
 tests/       Test suites grouped by feature
 docs/        Independent documentation project
 data/        Local database and uploads created at runtime
@@ -46,7 +48,7 @@ The last directory is private. Never deploy the repository root or the data dire
 
 After `npm ci`, run `npm run dev` from the project root. The watcher in `scripts/dev.ts` starts the regular server and restarts it after edits to `server.ts`, server modules, the browser sources, plugins or top-level theme CSS. A broken import appears in the terminal. Save a corrected file to restart.
 
-Use a separate local data directory for experiments. Keep the terminal open and refresh the browser after Plinth shows its address again. This is a server restart, so wait for **Saved** before editing source files. Stop the watcher with **Ctrl + C**. Normal hosting uses `npm start` without the watcher.
+Use a separate local data directory for experiments. The development server reloads idle browser tabs after a restart. If you have typed or opened a dialog, save your work and choose **Reload when ready**. Wait for **Saved** before editing source files. Stop the watcher with **Ctrl + C**. Normal hosting uses `npm start` without the watcher.
 
 Themes can be handwritten CSS or output from a tool such as [Tailwind CSS](tailwind.md). Operator code and themes load at process startup. Changes to these files can affect an existing release on restart. Test them separately from your live installation.
 
@@ -71,7 +73,13 @@ Strict TypeScript covers the CMS, browser modules, shipped plugins, scripts, sha
 
 The CMS uses [`skipLibCheck`](https://www.typescriptlang.org/tsconfig/skipLibCheck.html) because `saxes` 6.0.0 has four unconstrained generic handlers in its declaration file. TypeScript still checks Plinth's calls to the parser. This setting skips consistency checks inside all declaration files. Keep Plinth types in ordinary `.ts` modules. When updating the parser, run `npm run typecheck -- --skipLibCheck false` and remove the setting once that passes.
 
-The benchmark measures draft storage, publishing, loading compressed editor data, publishing one changed entry and 5,000 warm requests over ten loopback connections. The optional number of posts is capped at 5,000. Compare runs on the same machine. These figures exclude network latency, TLS, subresources and browser rendering.
+The [performance guide](../operations/performance.md) explains how to compare full and incremental publishes, home and mixed traffic, latency during publication and server memory. The client runs in a separate process on the same machine.
+
+## Build a release
+
+Run `npm run package` to produce the installer and runtime archives in `output/release/`. Run `npm run test:package` to install both starters in temporary folders using those archives. The check needs npm registry access for dependencies. It exercises strict plugin types, browser assets, publishing, backup and restore.
+
+GitHub Actions tests pull requests and pushes to main on Node.js 24 and 26. Successful main builds publish the standalone handbook. A pushed version tag matching the root manifest, such as `v0.1.0`, runs the same checks and publishes the two archives, static docs ZIP and SHA-256 checksums as a [GitHub release](https://github.com/TLB-Labs/plinth/releases). The installer and runtime are distributed through GitHub only.
 
 ## Build the documentation separately
 

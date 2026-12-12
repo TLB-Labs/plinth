@@ -12,7 +12,7 @@ Plinth accepts a new message from a trusted delivery program and creates a post 
 For a local test with the variable already set, change the example sender to the account email, then run from the project directory.
 
 ```sh
-node scripts/mail-delivery.ts <<'MESSAGE'
+npm run --silent mail-delivery <<'MESSAGE'
 From: Editor <editor@example.test>
 Subject: Saturday studio visits
 Message-ID: <unique-visit-1@example.test>

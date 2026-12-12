@@ -95,7 +95,7 @@ const messages={
   "Proposed":["Proposé","Propuesto","Vorgeschlagen"],
   "Activate":["Activer","Activar","Aktivieren"],
   "Deactivate":["Désactiver","Desactivar","Deaktivieren"],
-  "Built in":["Intégré","Incluido","Integriert"],
+  "Project file":["Fichier du projet","Archivo del proyecto","Projektdatei"],
   "Download {title}":["Télécharger {title}","Descargar {title}","{title} herunterladen"],
   "Remove {title}":["Supprimer {title}","Eliminar {title}","{title} entfernen"],
   "Configure {title}":["Configurer {title}","Configurar {title}","{title} konfigurieren"],

@@ -101,6 +101,36 @@ test('CLI snapshots an open WAL site, restores the release, draft, history, medi
   assert.ok((await (await restored.get('/api/revisions/'+site.pages[0].id)).json()).length)
 })
 
+test('rehearsing a media schema upgrade leaves an unchanged snapshot for rollback',async t=>{
+  const {root,data,backup,target,original,upload} = await fixture(t)
+  const {site}:EditorState = await (await original.get('/api/site')).json()
+  site.pages[0].title='Before upgrade'
+  await original.post('publish',{site,version:0})
+  const source = new DatabaseSync(join(data,'plinth.sqlite'))
+  try {
+    // Model the previous media schema, before startup added animation metadata.
+    source.exec('ALTER TABLE media DROP COLUMN animated')
+    await createBackup(data,backup)
+    await restoreBackup(backup,target)
+    const candidate = await listen(t,target)
+    assert.match(await (await candidate.get('/')).text(),/Before upgrade/)
+    assert.equal((await (await candidate.get('/api/media/'+upload.id)).json()).animated,0)
+    site.pages[0].title='Rehearsal only'
+    await candidate.post('publish',{site,version:1})
+    assert.match(await (await candidate.get('/')).text(),/Rehearsal only/)
+    const rollback = join(root,'rollback')
+    await restoreBackup(backup,rollback)
+    const saved = new DatabaseSync(join(rollback,'plinth.sqlite'),{readOnly:true})
+    try {
+      for (const db of [source,saved]) {
+        assert.equal(db.prepare("SELECT 1 FROM pragma_table_info('media') WHERE name='animated'").get(),undefined)
+        assert.equal(db.prepare('SELECT version FROM site').get()?.version,1)
+      }
+      assert.deepEqual(readFileSync(join(rollback,upload.src)),image)
+    } finally { saved.close() }
+  } finally { source.close() }
+})
+
 test('restored AVIF originals retain their metadata and rebuild their responsive sizes',async t=>{
   const {data,backup,target,original} = await fixture(t)
   const avif = await sharp(image).resize(360,240).avif({effort:0}).toBuffer()
@@ -125,6 +155,10 @@ test('existing destinations are untouched and unsafe or tampered snapshots canno
   const {root,data,backup,target,upload} = await fixture(t)
   await createBackup(data,backup)
   await assert.rejects(createBackup(data,backup),{code:'EEXIST'})
+  await assert.rejects(restoreBackup(backup,join(backup,'restored')),/outside the backup/)
+  const alias = join(root,'alias')
+  symlinkSync(join(backup,'uploads'),alias,'dir')
+  await assert.rejects(restoreBackup(backup,join(alias,'restored')),/outside the backup/)
   const occupied=join(root,'occupied')
   mkdirSync(occupied)
   writeFileSync(join(occupied,'keep'),'unchanged')
@@ -145,6 +179,21 @@ test('existing destinations are untouched and unsafe or tampered snapshots canno
   await assert.rejects(restoreBackup(backup,target),/link/)
   assert.equal(existsSync(target),false)
   assert.equal(readFileSync(join(occupied,'keep'),'utf8'),'unchanged')
+})
+
+test('a snapshot must contain a readable draft and latest release and consistent media attachments',async t=>{
+  const {data,backup} = await fixture(t)
+  const db = new DatabaseSync(join(data,'plinth.sqlite'))
+  try {
+    db.exec('PRAGMA foreign_keys=OFF')
+    db.exec("INSERT INTO media_attachments VALUES(-1,'page')")
+    await assert.rejects(createBackup(data,backup),/foreign key/)
+    db.exec("DELETE FROM media_attachments; INSERT INTO releases(content) VALUES('incomplete')")
+    await assert.rejects(createBackup(data,backup),/release/)
+    db.exec("DELETE FROM releases; UPDATE site SET draft='{}'")
+    await assert.rejects(createBackup(data,backup),/draft/)
+    assert.equal(existsSync(backup),false)
+  } finally { db.close() }
 })
 
 test('refuses source links and missing database-listed uploads and cleans up incomplete copies',async t=>{

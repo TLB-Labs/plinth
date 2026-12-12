@@ -66,7 +66,7 @@ The primary database stores the network directory, registered owner IDs and susp
 Back up the primary directory and each child as **separate sites**. A primary backup contains the directory records only. To back up a child using the default primary data path, choose a new destination for each backup.
 
 ```sh
-PLINTH_DATA=data/sites/studio node scripts/backup.ts create /path/to/new-studio-backup
+PLINTH_DATA=data/sites/studio npm run backup -- create /path/to/new-studio-backup
 ```
 
 Restore the primary backup to a new directory, create its `sites` subdirectory and restore each matching child backup to the original key beneath it before starting Plinth. Keep the same site owner IDs. Save and restore the operator's origin mapping and proxy configuration separately. Restoring a backup clears sign-in sessions, application passwords and pending links. Restoring the primary backup also invalidates its network invitations on existing children because the signing key is excluded from backups. Issue fresh invitations after a restore. Do not replace data folders while the server is running.

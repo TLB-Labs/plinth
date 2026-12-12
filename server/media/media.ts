@@ -279,9 +279,10 @@ function mediaLocations(tree:UsageSource,src:string,section:string) {
   return [...uses]
 }
 
-export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy) {
+export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,includeSamples=true) {
   const images=fileURLToPath(new URL('../../public/images/',import.meta.url))
   const sizes=createImageSizes(uploads,images)
+  const newLibrary=!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='media'").get()
   db.exec(`CREATE TABLE IF NOT EXISTS media (
     id INTEGER PRIMARY KEY AUTOINCREMENT, src TEXT UNIQUE NOT NULL, name TEXT, kind TEXT, mime TEXT,
     size INTEGER, width INTEGER, height INTEGER, created TEXT, starter INTEGER, trashed INTEGER DEFAULT 0,
@@ -339,7 +340,7 @@ export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy)
       }
     } finally { dir.closeSync() }
   }
-  index(images, true)
+  if(newLibrary?includeSamples:db.prepare('SELECT 1 FROM media WHERE starter=1 LIMIT 1').get()) index(images, true)
   index(uploads, false)
 
   const hasAvatars = () => db.prepare("SELECT 1 FROM pragma_table_info('accounts') WHERE name='avatar'").get()

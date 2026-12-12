@@ -2,11 +2,13 @@
 
 Open `/admin` on your site. Choose a block on the canvas, adjust its settings and watch the page change. You can always use **Undo** while editing.
 
+On a blank site, **Home** opens with an empty canvas. Choose **Start with a heading** to type straight away, **Insert a block** to search, or **Browse patterns** to preview layouts. These buttons stay in the editor and disappear as soon as you add content. Follow [Build a blank home page](first-page.md#build-a-blank-home-page) for a short exercise. The screenshots below show the Forma Studio sample site.
+
 ![Toolbar, open Layers panel, central canvas and Style inspector in the visual editor](../images/editor.jpg)
 
 ## Find the page
 
-The top left shows your site name. Select the Plinth logo for the dashboard. Open **Pages** on the left rail to switch entries or create one. Open the settings beside a page to change its title, URL and publication status.
+The top left shows your site name. Select the Plinth logo for the dashboard. Open **Pages** on the left rail to switch entries or create one. Focus starts on the current page. Use **Tab** or **Shift + Tab** to move between pages and settings, then **Enter** to open one. Open the settings beside a page to change its title, URL and publication status.
 
 Use **⌘/Ctrl + K** outside a text field to search by title, layer name or command. Open **Help** on the left rail to [look up a keyboard shortcut](../editor/builder-tools.md#find-a-keyboard-shortcut). Choose **Document outline** in Layers to check reading time, character and word counts, review the heading structure and jump to a block. Find **Accessibility review** there to look for missing labels, heading levels and possible contrast issues.
 

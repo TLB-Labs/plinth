@@ -42,15 +42,15 @@ export function mountHealth(root:HTMLElement) {
       <p>Backups include the database, private accounts, history and original uploads. Keep the entire directory secure. It is unencrypted.</p>
       <details><summary>Show terminal commands</summary>
         <div class="sh-guide">
-          <p>Run from the Plinth project folder. Use a new directory for each command. If you use a custom data folder, set <code>PLINTH_DATA</code> to that folder before creating the backup.</p>
+          <p>Run from the Plinth project folder. Use a new private directory for each command. Set <code>PLINTH_DATA</code> to the site's data folder if it differs from <code>data/</code>. Back up each network site separately.</p>
           <strong>Create a snapshot while the site is online</strong>
-          <pre><code>node scripts/backup.ts create ./plinth-backup</code></pre>
+          <pre><code>npm run backup -- create ../plinth-backup</code></pre>
           <strong>Restore a trusted snapshot into a new data folder</strong>
-          <pre><code>node scripts/backup.ts restore ./plinth-backup ./restored-site</code></pre>
+          <pre><code>npm run backup -- restore ../plinth-backup ../restored-site</code></pre>
           <p>Review saved plugin and theme source before installing it separately. Check for personal data erased since the snapshot.</p>
           <strong>Verify the restored copy on another port (macOS or Linux)</strong>
-          <pre><code>PLINTH_DATA=./restored-site PORT=4091 node server.ts</code></pre>
-          <p>Sign in again, check the live site and draft, and reissue application passwords and outstanding requests as needed. See <code>docs/backup.md</code> for the full recovery procedure.</p>
+          <pre><code>PLINTH_DATA=../restored-site PORT=4091 npm start</code></pre>
+          <p>Use a local shell without hosted settings and a separate browser profile. Sign in again and check the live site and draft. Reissue application passwords and outstanding requests after switching over.</p>
         </div></details>
     </section>`
   const $ = <T extends HTMLElement=HTMLElement>(selector:string)=>required<T>(root,selector)

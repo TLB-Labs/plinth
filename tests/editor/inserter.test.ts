@@ -1,14 +1,61 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {block,elements,starter} from '../../public/blocks/model.ts'
+import {blankStarter,block,elements,starter} from '../../public/blocks/model.ts'
+import {renderPage} from '../../public/site/render.ts'
 import {validScope} from '../../public/design/layouts.ts'
 import {validMarks} from '../../public/editor/format.ts'
-import {blockChoices,searchBlocks,slashLine,splitParagraph} from '../../public/editor/inserter.ts'
+import {blockChoices,emptyPage,firstSection,searchBlocks,slashLine,splitParagraph} from '../../public/editor/inserter.ts'
 
 function context() {
   const site=starter()
   return {site,page:site.pages[0],user:{role:'administrator' as const,id:'admin'}}
 }
+
+test('the blank starter gives each site its own empty Home and leaves the sample site intact',()=>{
+  const site=blankStarter(),[home]=site.pages
+  assert.deepEqual(site.pages,[{id:home.id,type:'page',title:'Home',slug:'',description:'',children:[]}])
+  assert.notEqual(home.id,blankStarter().pages[0].id)
+  assert.deepEqual(site.plugins,[])
+  assert.equal(renderPage(site,home,{}),'')
+  const sample=starter()
+  assert.equal(sample.pages.length,5)
+  assert.equal(sample.pages[0].children[0].kind,'header')
+})
+
+test('first-page actions appear only on empty editable pages and respect hidden blocks',()=>{
+  const site=blankStarter(),page=site.pages[0]
+  const state={site,page,user:{role:'administrator' as const}}
+  assert.deepEqual(emptyPage(state),{heading:true})
+  for (const key of ['heading','section']) {
+    assert.deepEqual(emptyPage({...state,preferences:{hidden:new Set([key])}}),{heading:false})
+  }
+  assert.equal(emptyPage({...state,preview:true}),undefined)
+  assert.equal(emptyPage({...state,user:{role:'subscriber'}}),undefined)
+  assert.equal(emptyPage({...state,user:{...state.user,disabled:true}}),undefined)
+  assert.equal(emptyPage({...state,page:{...page,type:'template'}}),undefined)
+  assert.equal(emptyPage({...state,site:{...site,settings:{homeMode:'latest'}}}),undefined)
+  assert.equal(emptyPage(context()),undefined)
+  assert.deepEqual(page.children,[])
+})
+
+test('starting with a heading creates an editable H1 inside a section using the page title and site styles',()=>{
+  const site=blankStarter(),page=site.pages[0]
+  site.styles={elements:{heading:{size:64}}}
+  page.title='Arts & Crafts'
+  const section=firstSection(site,page)
+  assert.equal(section.type,'section')
+  assert.equal(section.children.length,1)
+  const [heading]=section.children
+  assert.equal(heading.type,'heading')
+  assert.equal(heading.level,1)
+  assert.equal(heading.text,page.title)
+  assert.equal(heading.size,undefined)
+  assert.equal(heading.locked,undefined)
+  assert.equal(page.children.length,0)
+  page.children.push(section)
+  assert.match(renderPage(site,page,{}),/<h1\b.*Arts &amp; Crafts/)
+  assert.equal(emptyPage({site,page,user:{role:'administrator'}}),undefined)
+})
 
 test('every in-scope block appears once and template-only entries follow the current layout',()=>{
   const state=context()

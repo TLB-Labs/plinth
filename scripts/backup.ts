@@ -1,12 +1,12 @@
 import { backup, DatabaseSync } from 'node:sqlite'
 import { createHash } from 'node:crypto'
-import { chmod, constants, lstat, mkdir, open, readdir, rm, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { chmod, constants, lstat, mkdir, open, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { record, message } from '../server/input.ts'
+import { projectRoot } from '../server/paths.ts'
 
-const root = fileURLToPath(new URL('../',import.meta.url))
 const database = 'plinth.sqlite'
 const folders = ['uploads','extensions','extensions/plugins','extensions/themes']
 const uploadName = /^uploads\/[\w-]+\.(webp|jpg|png|gif|avif|mp3|wav|ogg|m4a|mp4|webm|pdf|vtt)$/
@@ -77,7 +77,12 @@ function inspectSnapshot(path:string,revoke:boolean) {
     if (recovery) check(!db.prepare('SELECT 1 FROM accounts WHERE recoveryRequested IS NOT NULL LIMIT 1').get(),
       'Snapshot contains outstanding recovery requests.')
     check(db.prepare('PRAGMA integrity_check').get()?.integrity_check==='ok','SQLite integrity check failed.')
-    check(db.prepare('SELECT 1 FROM site WHERE id=1').get(),'Missing Plinth site.')
+    check(!db.prepare('PRAGMA foreign_key_check').get(),'SQLite foreign key check failed.')
+    // Startup reads both documents before it can serve the site.
+    const draft = db.prepare("SELECT CASE WHEN json_valid(draft) THEN json_type(draft,'$.pages') END AS pages FROM site WHERE id=1").get()
+    const release = db.prepare("SELECT CASE WHEN json_valid(content) THEN json_type(content,'$.pages') END AS pages FROM releases ORDER BY id DESC LIMIT 1").get()
+    check(draft?.pages==='array','Missing or invalid Plinth draft.')
+    check(!release || release.pages==='array','Invalid latest Plinth release.')
     const files = new Map<string,number>()
     for (const {src,size} of db.prepare('SELECT src,size FROM media WHERE starter=0 ORDER BY src').iterate()) {
       check(typeof src==='string' && src.startsWith('/') && uploadName.test(src.slice(1)),'Unsafe media path in database.')
@@ -105,7 +110,7 @@ export async function createBackup(data:string,destination:string) {
       files.push({path,...info})
     }
     for (const folder of ['plugins','themes']) {
-      const dir = join(root,folder)
+      const dir = join(projectRoot,folder)
       await directory(dir)
       for (const name of (await readdir(dir)).sort()) {
         const path = 'extensions/'+folder+'/'+name+'.txt'
@@ -150,6 +155,9 @@ async function inventory(source:string) {
 
 export async function restoreBackup(source:string,destination:string) {
   const files = await inventory(source)
+  const snapshot = await realpath(source)
+  const parent = await realpath(dirname(destination))
+  check(parent!==snapshot && !parent.startsWith(snapshot+sep),'Choose a restore directory outside the backup.')
   await createDirectory(destination,async()=>{
     for (const item of files) {
       const info = await checksum(join(source,item.path),join(destination,item.path))
@@ -169,12 +177,12 @@ if (fileURLToPath(import.meta.url)===process.argv[1]) {
   const [action,first,second,...extra] = process.argv.slice(2)
   try {
     if (action==='create' && first && !second) {
-      await createBackup(resolve(process.env.PLINTH_DATA || join(root,'data')),resolve(first))
+      await createBackup(resolve(process.env.PLINTH_DATA || join(projectRoot,'data')),resolve(first))
       console.log('Backup created at '+resolve(first))
     } else if (action==='restore' && first && second && !extra.length) {
       await restoreBackup(resolve(first),resolve(second))
       console.log('Data restored at '+resolve(second)+'. Review extension source separately. Sign in again and issue new application passwords.')
-    } else throw Error('Usage: node scripts/backup.ts create DESTINATION or node scripts/backup.ts restore BACKUP NEW_DIR')
+    } else throw Error('Usage: npm run backup -- create DESTINATION or npm run backup -- restore BACKUP NEW_DIR')
   } catch (error) {
     console.error(message(error))
     process.exitCode = 1

@@ -9,12 +9,20 @@
     "url": "git+https://github.com/TLB-Labs/plinth.git"
   },
   "type": "module",
+  "exports": "./types/index.ts",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "start": "node server.ts",
     "dev": "node scripts/dev.ts",
+    "create": "node scripts/create.ts",
+    "generate": "node scripts/generate.ts",
+    "backup": "node scripts/backup.ts",
+    "reset-password": "node scripts/reset-password.ts",
+    "mail-delivery": "node scripts/mail-delivery.ts",
+    "package": "node scripts/release.ts",
+    "test:package": "node scripts/test-release.ts",
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.ts\"",
     "bench": "node scripts/bench.ts",
     "docs:build": "npm --prefix docs run build",
@@ -32,7 +40,7 @@
     "lucide-static": "^1.90.0",
     "postal-mime": "^4.2.1",
     "saxes": "^6.0.0",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "yauzl": "^3.4.0"
   },
   "devDependencies": {

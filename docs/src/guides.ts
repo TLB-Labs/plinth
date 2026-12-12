@@ -80,6 +80,7 @@ export const sections:Section[]=[
     id:'developers',name:'Developers',icon:'braces',
     intro:'Trace a request, build a plugin or theme and connect another application.',
     pages:[
+      ['site-project','Develop a site'],
       ['architecture','System architecture'],
       ['codebase','Repository guide'],
       ['first-plugin','Your first plugin'],
@@ -110,6 +111,7 @@ export const sections:Section[]=[
     pages:[
       ['hosting','Hosting and storage'],
       ['health','Site health'],
+      ['performance','Measuring performance'],
       ['backup','Back up and restore'],
       ['troubleshooting','Troubleshooting']
     ]

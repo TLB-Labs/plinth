@@ -1,30 +1,31 @@
 import {createHash} from 'node:crypto'
 import {brotliCompressSync,constants} from 'node:zlib'
 import {readFileSync,readdirSync} from 'node:fs'
-import {basename,join,extname,relative,sep} from 'node:path'
+import {basename,join,extname,relative,resolve,sep} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import type {PreparedFile} from '../types.ts'
 import {plugins,safeMode,browserPlugins} from '../extensions/installed.ts'
 import {prepare} from '../content/publication.ts'
 import {publicStyles} from '../../public/site/render.ts'
 import {editorScripts,screenIcons} from './editor-assets.ts'
+import {coreRoot as root,scriptExtension} from '../paths.ts'
 
-const root=fileURLToPath(new URL('../../',import.meta.url))
 const types:Record<string,string> = { '.js':'text/javascript', '.css':'text/css', '.webp':'image/webp', '.jpg':'image/jpeg', '.avif':'image/avif',
   '.png':'image/png', '.gif':'image/gif', '.html':'text/html', '.svg':'image/svg+xml', '.woff2':'font/woff2' }
 const files = new Map<string,PreparedFile>()
 function asset(url:string,path:string) {
-  files.set(url,prepare(readFileSync(join(root,path)),types[extname(path)]))
+  files.set(url,prepare(readFileSync(resolve(root,path)),types[extname(path)]))
 }
 // Source directories have no effect on the public asset names. The editor
 // and the smaller set of public reader modules are versioned separately.
 const entries={...browserPlugins}
+if(process.env.PLINTH_DEV==='1' && !process.env.PLINTH_ORIGIN) entries['dev-reload']='scripts/dev-reload'+scriptExtension
 for(const file of readdirSync(join(root,'public'),{recursive:true,encoding:'utf8'})) {
   const name=basename(file)
   if(/^[\w-]+\.css$/.test(name)) {
     if(files.has('/'+name)) throw Error('Duplicate stylesheet '+name)
     asset('/'+name,join('public',file))
-  } else if(/^[\w-]+\.ts$/.test(name)) {
+  } else if(/^[\w-]+\.[jt]s$/.test(name) && name.endsWith(scriptExtension)) {
     const key=name.slice(0,-3)
     if(Object.hasOwn(entries,key)) throw Error('Duplicate browser module '+name)
     entries[key]=join('public',file)
@@ -33,10 +34,10 @@ for(const file of readdirSync(join(root,'public'),{recursive:true,encoding:'utf8
 const {modules,bundles,preload}=await editorScripts(root,entries)
 for(const file of modules) {
   const url='/'+relative(root,file.path).split(sep).join('/')
-  const source=file.text.replace(/((?:from\s*|import\s*\(?\s*)["'])(?:\.\.\/[\w-]+\/|\.\/)([\w-]+)\.ts(["'])/g,'$1./$2.js$3')
+  const source=file.text.replace(/((?:from\s*|import\s*\(?\s*)["'])(?:\.\.\/[\w-]+\/|\.\/)([\w-]+)\.[jt]s(["'])/g,'$1./$2.js$3')
   files.set(url,prepare(source,types['.js']))
 }
-asset('/inter.woff2', 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+asset('/inter.woff2',fileURLToPath(import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')))
 if(safeMode) for(const name of Object.keys(plugins)) {
   files.set('/plugins/'+name+'.js',prepare('export default {...'+JSON.stringify(plugins[name])+',render:()=>""}',types['.js']))
 }
@@ -69,7 +70,7 @@ for(const name of ['admin','manage','login']) {
     paths.push(file)
     return paths.length===1?'<link rel="stylesheet" href="/'+name+'.bundle.css">'+preload[name]:''
   })
-  editorFiles.set('/'+name+'.bundle.css',stylesheet(paths,screenIcons(root,name)))
+  editorFiles.set('/'+name+'.bundle.css',stylesheet(paths,screenIcons(name)))
 }
 const editorRoot=versionFiles('/_editor/',editorFiles)
 function screen(name:string) {

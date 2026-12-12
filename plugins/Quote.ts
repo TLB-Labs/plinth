@@ -1,4 +1,4 @@
-import type {Plugin} from '../types/extensions.ts'
+import type {Plugin} from 'plinth-cms'
 // Installed extensions are trusted ES modules, shared by the builder and publisher.
 export default {
   title: 'Pull quote',

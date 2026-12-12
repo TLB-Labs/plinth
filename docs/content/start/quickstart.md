@@ -1,31 +1,36 @@
 # Install Plinth
 
-Run a complete site on your computer. The starter project is an architecture studio with four pages, a journal post and three sample photographs. You can edit the entire site before anyone sees a public page.
+Run a complete site on your computer. Start with an empty Home page or open Forma Studio, a sample site with four pages, one post and three photographs. Both start unpublished.
 
 If a teammate has already set up Plinth, ask them for the site address and your sign-in link. Go straight to the [builder tour](tour.md).
 
-## What you need
+## Create a site
 
-- A copy of the Plinth project with `package.json` and `package-lock.json`.
-- Node.js 24 or newer, npm and a modern browser.
-- A writable directory for the database and uploaded files.
-
-Open a terminal in the project directory. Check your versions, then install the dependencies. Plinth runs TypeScript directly in Node.js and serves compiled JavaScript to the browser. Leave optional dependencies enabled so the correct image and bundling tools can load on your machine.
+Use Node.js 24 or newer, npm and a modern browser. Open a terminal in the folder where you keep projects. The installer comes from the [TLB Labs GitHub release](https://github.com/TLB-Labs/plinth/releases/latest). It needs an internet connection and a new or empty project folder.
 
 ```sh
-node --version
-npm --version
-npm ci
-npm start
+npx --yes https://github.com/TLB-Labs/plinth/releases/latest/download/create-plinth-cms.tgz my-site
+cd my-site
+npm run dev
 ```
 
-The server creates `data/plinth.sqlite` and `data/uploads/` the first time it starts. It builds the editor scripts at startup. Leave the terminal open.
+Choose **blank** or **studio**, then **native** or **tailwind**. Press Enter twice for a blank site with native CSS. The installer creates the project and downloads the matching CMS version. Leave optional dependencies enabled for Sharp and esbuild. If you chose Tailwind, the installer also builds your stylesheet.
+
+For a repeatable setup, pass the choices after the project name. The first `--yes` belongs to npx. The second accepts defaults for any remaining installer questions.
+
+```sh
+npx --yes https://github.com/TLB-Labs/plinth/releases/latest/download/create-plinth-cms.tgz studio --starter studio --css tailwind --name "Studio North" --yes
+```
+
+Use `--no-install` to inspect the generated files first. Then run `npm install` in the site directory. On future checkouts of a site with a lockfile, use `npm ci`. See [Develop a site](../developers/site-project.md) for the project structure and commands.
+
+The server creates `data/plinth.sqlite` and `data/uploads/` on first start. Keep this folder private. Leave the terminal open.
 
 ## Open your site
 
-Go to [the visual builder](http://127.0.0.1:4090/admin). The starter page opens with the hero section selected. To see your entries and settings, select the Plinth logo or open the [dashboard](http://127.0.0.1:4090/admin/dashboard).
+Go to [the visual builder](http://127.0.0.1:4090/admin). On a blank site, choose **Start with a heading** and type your first words. The studio sample opens with a cover image and a selected section. To see entries and settings, select the Plinth logo or open the [dashboard](http://127.0.0.1:4090/admin/dashboard).
 
-![The Plinth editor showing the starter home page with the hero selected](../images/editor.jpg)
+![The empty Home page with actions to start a heading, insert a block or browse patterns](../images/blank.jpg)
 
 > **Create an owner before sharing access.** Anyone who can reach the initial local editor can administer the site. Keep it on loopback and create your account before putting a proxy or tunnel in front of it.
 
@@ -50,3 +55,16 @@ PORT=4095 npm start
 ## Move beyond local editing
 
 Plan [backups](../operations/backup.md), review the [hosting instructions](../operations/hosting.md) and check [site health](../operations/health.md). Publishing inside Plinth makes the release available at its configured address. It does not arrange a domain or expose your computer to the internet.
+
+## Work on Plinth itself
+
+For the CMS source, full test suite and independent documentation project, use the [repository](https://github.com/TLB-Labs/plinth). A checkout starts with Forma Studio. You can use the same local commands for owner setup and publication.
+
+```sh
+git clone https://github.com/TLB-Labs/plinth.git
+cd plinth
+npm ci
+npm run dev
+```
+
+See the [repository guide](../developers/codebase.md) for the core source layout.

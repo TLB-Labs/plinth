@@ -134,7 +134,9 @@ The desktop value lives in `block.values`. Tablet and mobile overrides use `bloc
 
 ## Operator extensions
 
-Place trusted TypeScript or JavaScript ES modules in `plugins/` and CSS in `themes/`. Use one source extension per plugin. The browser module can be `Quote.ts` or `Quote.js`, with a matching `.server.ts` or `.server.js` companion. Plinth serves browser code as JavaScript. Keep browser modules self-contained and use type-only imports for contracts. Choose TypeScript syntax Node.js can erase directly. Run `npm run typecheck` from the CMS root before restarting. Filenames use letters, digits, underscores and hyphens. Restart Plinth for discovery. Files are shared by sites running this installation. The editor imports plugin modules in the browser and the publisher imports them under Node. Module top-level code runs even before activation. Protect these directories and never put credentials or private logic in browser-visible modules.
+For a guided example, [create a typed block and a CSS theme](site-project.md#add-a-block-and-a-theme). Both generated projects and source checkouts support `npm run generate -- plugin StudioNote` and `npm run generate -- theme Linen`. The `plinth-cms` module exports the shared plugin types. Import `record` from it in server companions to narrow unknown JSON values to objects.
+
+Place trusted TypeScript or JavaScript ES modules in `plugins/` and CSS in `themes/`. Use one source extension per plugin. The browser module can be `Quote.ts` or `Quote.js`, with a matching `.server.ts` or `.server.js` companion. Plinth serves browser code as JavaScript. Keep browser modules self-contained and use type-only imports for contracts. Choose TypeScript syntax Node.js can erase directly. Run `npm run typecheck` from the CMS root before restarting. Filenames use letters, digits, underscores and hyphens. Run `npm run dev` for automatic discovery on save, or restart a server started with `npm start`. Files are shared by sites running this installation. The editor imports plugin modules in the browser and the publisher imports them under Node. Module top-level code runs even before activation. Protect these directories and never put credentials or private logic in browser-visible modules.
 
 A plugin can expose a synchronous `render(block, escape, context)`, `beforeContent(context)`, `afterContent(context)` or `shortcode(attributes, context)` function. Hook output is trusted HTML. Escape every user-provided string. Context includes the current site and entry, editor mode, global settings, text extraction, permalink and safe link/media helpers. Keep output deterministic, as public HTML is rendered at publication and cached. See Quote (`plugins/Quote.ts`) and ReadingTime (`plugins/ReadingTime.ts`).
 
@@ -157,7 +159,7 @@ Activation changes are made in the draft. The release controls public hooks and 
 
 ```ts
 // plugins/Byline.server.ts
-import type {ServerPlugin} from '../server/extensions/server-extensions.ts'
+import type {ServerPlugin} from 'plinth-cms'
 
 export default {
   validatePublication({site}) {

@@ -327,7 +327,7 @@ export async function pluginScreen(root:HTMLElement,current:EditorState,commit:C
     const on=site.plugins.includes(key)
     const pkg=installed(site,'plugin',key)
     return '<div class="setting-row plugin-row"><span class="setting-icon">'+icon(plugin.icon||'blocks',22)+'</span><div><strong>'+esc(plugin.title)+
-      ' <span class="package-version">'+(pkg?'v'+esc(pkg.version):t('Built in'))+'</span></strong><small>'+esc(plugin.description)+'</small>'+
+      ' <span class="package-version">'+(pkg?'v'+esc(pkg.version):t('Project file'))+'</span></strong><small>'+esc(plugin.description)+'</small>'+
       (pkg?versions(pkg,current.catalog!):'')+'</div><div class="m-row">'+
       (pkg?controls(pkg,on):'')+(plugin.settings?.length?action('configure:'+key,t('Configure {title}',{title:plugin.title||key}),'settings-2','flat icon-only'):'')+
       action('plugin:'+key,t(on?'Deactivate':'Activate'),on?'toggle-right':'toggle-left',on?'':'primary')+'</div></div>'

@@ -1,4 +1,4 @@
-import type {DB,Entry,Site,SiteSettings,User,Block,Pattern,Publication,Extensions} from '../types.ts'
+import type {DB,Entry,Site,SiteSettings,User,Block,Pattern,Publication,Extensions,SiteSetup} from '../types.ts'
 import type {Package} from '../../types/extensions.ts'
 import {select} from '../sqlite.ts'
 import {localMedia} from '../../public/blocks/blocks.ts'
@@ -15,7 +15,7 @@ import {validWidget} from '../../public/blocks/widgets.ts'
 import {validatePatterns,detachUnmatched} from '../../public/design/patterns.ts'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { randomUUID } from 'node:crypto'
-import { starter, elements } from '../../public/blocks/model.ts'
+import { blankStarter, starter, elements } from '../../public/blocks/model.ts'
 import { coverImage, mediaURL, safeURL } from '../../public/site/render.ts'
 import { nextSlug, permalink, relink, reserved, slugs, publishable, available, validPostFormat, walkBlocks } from '../../public/site/content.ts'
 import { can, requirePermission } from '../admin/accounts.ts'
@@ -373,7 +373,7 @@ function mergePermissions(before:Site,input:Site,user:User,accounts:ContentAccou
 }
 
 export function createContentStore<P extends Partial<Publication>=Publication>(db:DB, accounts:ContentAccounts, extensions:Extensions,
-  compile:(site:Site,mode:CompileOptions<P>)=>P|Promise<P>|null,initialSiteName?:string) {
+  compile:(site:Site,mode:CompileOptions<P>)=>P|Promise<P>|null,setup:SiteSetup={}) {
   db.exec(`CREATE TABLE IF NOT EXISTS site (id INTEGER PRIMARY KEY, version INTEGER, draft TEXT);
     CREATE TABLE IF NOT EXISTS releases (id INTEGER PRIMARY KEY, created TEXT, content TEXT);
     CREATE TABLE IF NOT EXISTS package_history (kind TEXT, id TEXT, content TEXT NOT NULL, PRIMARY KEY(kind,id));
@@ -394,8 +394,12 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
   const addRevision=db.prepare('INSERT INTO revisions (pageId,created,actor,content) VALUES (?,?,?,?)')
   const now=new Date().toISOString()
   if(!current.get()) {
-    const initial=starter()
-    if(initialSiteName) initial.name=initialSiteName
+    const initial=setup.starter==='blank'?blankStarter():starter()
+    if(setup.initialSiteName) initial.name=setup.initialSiteName
+    if(setup.initialTheme) {
+      check(Object.hasOwn(extensions.themes,setup.initialTheme),'Build or install the chosen starter theme before starting Plinth.')
+      initial.theme=setup.initialTheme
+    }
     for(const p of initial.pages) Object.assign(p,{authorId:'local',createdAt:now,updatedAt:now})
     db.prepare('INSERT INTO site VALUES (1,0,?)').run(JSON.stringify(initial))
   }

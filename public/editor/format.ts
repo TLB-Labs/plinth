@@ -346,7 +346,9 @@ function editRun(span:HTMLElement,block:TextBlock,options:WritingOptions,caret?:
     menu?.el.remove()
     bar.remove()
     span.removeAttribute('contenteditable')
-    if (list) span.removeAttribute('aria-label')
+    span.removeAttribute('role')
+    span.removeAttribute('aria-label')
+    span.removeAttribute('aria-multiline')
     if (span.isConnected) {
       let index=0
       span.innerHTML=renderInline(b,escape,safeURL,()=>references[index++] || '')
@@ -683,7 +685,10 @@ function editRun(span:HTMLElement,block:TextBlock,options:WritingOptions,caret?:
     }
   })
   span.contentEditable = 'plaintext-only'
-  if (list) span.setAttribute('aria-label','List item '+(list.item+1)+', level '+(list.rows[list.item].depth+1))
+  span.setAttribute('role','textbox')
+  span.setAttribute('aria-multiline','true')
+  span.setAttribute('aria-label',list?'List item '+(list.item+1)+', level '+(list.rows[list.item].depth+1):
+    bt(block.type==='heading'?'Heading':block.type==='paragraph'?'Paragraph':'Text'))
   redraw()
   if (caret!==undefined) span.scrollIntoView({block:'nearest',inline:'nearest'})
   return true

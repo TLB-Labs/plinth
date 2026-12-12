@@ -1,27 +1,37 @@
 # Plinth
 
-Plinth is a self-hosted TypeScript CMS with a responsive visual builder. Design pages, create reusable layouts, manage an editorial team and publish a site from one Node.js process. SQLite stores the working site and its release history. Published pages are rendered ahead of requests. There is no frontend build step.
+Plinth is a self-hosted TypeScript CMS with a responsive visual builder. Design pages, create reusable layouts, manage an editorial team and publish a site from one Node.js process. SQLite stores the working site and its release history. Published pages are rendered ahead of requests. The default native CSS setup needs no separate build step.
 
-Start with the [builder tour](docs/content/start/tour.md), [first-page tutorial](docs/content/start/first-page.md) or [system architecture](docs/content/developers/architecture.md). The [WordPress feature comparison](docs/content/wordpress/parity.md) maps core workflows to Plinth, their tests and known differences.
+Read the [online handbook](https://tlb-labs.github.io/plinth/), [builder tour](docs/content/start/tour.md), [first-page tutorial](docs/content/start/first-page.md) or [system architecture](docs/content/developers/architecture.md). The [WordPress feature comparison](docs/content/wordpress/parity.md) maps core workflows to Plinth, their tests and known differences.
 
 ![Plinth’s editor with a home page on the canvas, layers on the left and style controls on the right](docs/content/images/editor.jpg)
 
-## Start locally
+## Create a site
 
-Use Node.js 24 or newer with npm. Allow optional dependencies so Sharp and esbuild can install their platform binaries. The server bundles editor modules in memory at startup. No separate build command is needed.
+Use Node.js 24 or newer with npm. Choose a blank Home page or the Forma Studio sample site, then native CSS or Tailwind. The installer and runtime come from [GitHub Releases](https://github.com/TLB-Labs/plinth/releases). Leave npm's optional dependencies enabled for Sharp and esbuild.
+
+```sh
+npx --yes https://github.com/TLB-Labs/plinth/releases/latest/download/create-plinth-cms.tgz my-site
+cd my-site
+npm run dev
+```
+
+Open the [visual builder](http://127.0.0.1:4090/admin) or [dashboard](http://127.0.0.1:4090/admin/dashboard). The [home page](http://127.0.0.1:4090/) opens the editor until you publish. See [installation options](docs/content/start/quickstart.md) and [developing a site](docs/content/developers/site-project.md).
+
+**Anyone who can reach the initial loopback editor has administrator access.** Create an owner in [People](http://127.0.0.1:4090/admin/people) before sharing the site. Uploads, including those used on private pages, have publicly accessible file URLs. Read [hosting and storage](docs/content/operations/hosting.md) before configuring another origin.
+
+## Work on the CMS
+
+To run Plinth from source, clone the repository. This starts the Forma Studio example.
 
 ```sh
 git clone https://github.com/TLB-Labs/plinth.git
 cd plinth
 npm ci
-npm start
+npm run dev
 ```
 
-Open the [visual builder](http://127.0.0.1:4090/admin) or [dashboard](http://127.0.0.1:4090/admin/dashboard). On first run Plinth creates a sample studio site. The [home page](http://127.0.0.1:4090/) opens the editor until you publish.
-
-**Anyone who can reach the initial loopback editor has administrator access.** Create an owner in [People](http://127.0.0.1:4090/admin/people) before sharing the site. Uploads, including those used on private pages, have publicly accessible file URLs. Read [hosting and storage](docs/content/operations/hosting.md) before configuring another origin.
-
-## Find your way around
+### Find your way around
 
 The application uses Node.js, SQLite, TypeScript and standard browser APIs. Node runs the server directly. esbuild compiles the browser code in memory. See the [repository guide](docs/content/developers/codebase.md) to trace a feature from its UI to storage and tests.
 
@@ -38,13 +48,21 @@ The application uses Node.js, SQLite, TypeScript and standard browser APIs. Node
 
 ## Develop themes and plugins
 
-Use `npm run dev` for local work. It restarts the server when application code, assets, plugins or built themes change. Refresh the browser after restart. Use a separate data directory for development.
+From a generated site or a source checkout, run the following commands to add a block and a theme.
+
+```sh
+npm run generate -- plugin StudioNote
+npm run generate -- theme Linen
+npm run typecheck
+```
+
+With `npm run dev`, saving a plugin or theme restarts Plinth and reloads idle tabs. After typing, save your work and choose **Reload when ready**. Use a separate data directory for development. Deploy with `npm start` after following the [hosting and upgrade guide](docs/content/operations/hosting.md).
 
 The editor and public site use native CSS. Add your own stylesheet in `themes/` or try the [optional Tailwind starter](themes/tailwind/README.md). The [Tailwind guide](docs/content/developers/tailwind.md) covers source detection, a TypeScript plugin and adding utilities to blocks. See [extensions](docs/content/developers/extensions.md) for the supported theme and plugin formats.
 
 ## Documentation site
 
-To build and preview all guides, run the following commands from the repository root.
+[Read Plinth Docs](https://tlb-labs.github.io/plinth/) or [download the static site](https://github.com/TLB-Labs/plinth/releases/latest/download/plinth-docs.zip). To build and preview all guides, run the following commands from the repository root.
 
 ```sh
 npm --prefix docs ci
@@ -86,7 +104,9 @@ npm run bench -- 5000
 
 The strict type check covers the server, browser, shipped plugins, scripts, shared types and tests. Run `npm run docs:test` to type-check and test the documentation project separately. The [repository guide](docs/content/developers/codebase.md#testing-and-performance) explains the third-party declaration check exception.
 
-Tests and benchmarks use temporary sites. The benchmark times draft storage, publication, loading compressed editor data, saving and publishing one change, and 5,000 warm home page HTML requests over ten local keep-alive connections. The optional count creates up to 5,000 posts. The client and server share a process. These numbers exclude TLS, a remote network, subresources, image resizing and browser rendering.
+Tests and benchmarks use temporary sites. The [benchmark](docs/content/operations/performance.md) runs the client in a separate local process. It measures publishing up to 5,000 posts, reading a draft, publishing one change, home and mixed traffic, server memory and read latency during publication.
+
+GitHub Actions tests Node.js 24 and 26, checks the handbook and verifies both starter installations. Run `npm run package` then `npm run test:package` to [check the release archives locally](docs/content/developers/codebase.md#build-a-release).
 
 The server builds HTML, gzip and ETags before making a release live. A replacement release compiles in short batches while readers can still request the old one. Ordinary public HTML requests use in-memory buffers. Search, comments, protected content, the REST API and media have separate request paths. Startup rebuilds the public cache from SQLite. Watch memory use on large sites, especially during publication when two releases can coexist.
 

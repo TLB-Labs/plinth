@@ -1,5 +1,7 @@
 import {readFileSync} from 'node:fs'
-import {join} from 'node:path'
+import {dirname,join} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {scriptExtension} from '../paths.ts'
 import {build,stop} from 'esbuild'
 
 // Bundle browser entry points once per process. Platform plugins stay separate
@@ -12,7 +14,8 @@ export async function editorScripts(root:string,entries:Record<string,string>) {
     })
     const result=await build({
       absWorkingDir:root,entryPoints:{
-        admin:'public/editor/admin.ts',manage:'public/admin/manage.ts',login:'public/admin/login.ts',site:'public/site/site.ts'
+        admin:'public/editor/admin'+scriptExtension,manage:'public/admin/manage'+scriptExtension,
+        login:'public/admin/login'+scriptExtension,site:'public/site/site'+scriptExtension
       },
       bundle:true,format:'esm',target:'es2022',platform:'browser',splitting:true,minify:true,charset:'utf8',
       external:['htmlparser2'],outdir:'.',write:false,metafile:true
@@ -44,12 +47,12 @@ const masks:Record<string,string>={
   admin:common+' monitor tablet smartphone cloud-check cloud-upload messages-square search undo-2 redo-2 eye arrow-up-right layers history circle-help list-checks list-tree chevrons-down-up house panel-top square-dashed type align-left rectangle-horizontal panel-bottom ellipsis rows-3 chevron-up layout-grid align-horizontal-justify-start align-horizontal-justify-center align-horizontal-justify-end align-vertical-justify-start stretch-horizontal align-vertical-justify-center align-vertical-justify-end align-vertical-space-between',
   manage:common+' newspaper messages-square tags menu users wrench panels-top-left pencil-ruler pencil globe file-pen-line arrow-right file inbox trash-2 calendar-days log-out arrow-up-right'
 }
-export function screenIcons(root:string,name:string) {
+export const lucideRoot=dirname(fileURLToPath(import.meta.resolve('lucide-static/package.json')))
+export function screenIcons(name:string) {
   if(!masks[name]) return ''
-  const path=join(root,'node_modules/lucide-static')
   const variables=masks[name].split(' ').map(key=>{
-    const svg=readFileSync(join(path,'icons',key+'.svg'),'utf8')
+    const svg=readFileSync(join(lucideRoot,'icons',key+'.svg'),'utf8')
     return '--plinth-'+key+':url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'
   })
-  return '\n/*! '+readFileSync(join(path,'LICENSE'),'utf8')+' */\n:root{'+variables.join(';')+'}'
+  return '\n/*! '+readFileSync(join(lucideRoot,'LICENSE'),'utf8')+' */\n:root{'+variables.join(';')+'}'
 }

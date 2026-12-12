@@ -7,7 +7,7 @@ Plinth binds to `127.0.0.1`. Start one server per data directory. The default ed
 | Environment variable | Effect |
 | --- | --- |
 | `PORT` | Local HTTP port, default 4090 |
-| `PLINTH_DATA` | Site directory, default `data/` beside `server.ts` |
+| `PLINTH_DATA` | Site directory, default `data/` in the project root |
 | `PLINTH_PASSWORD` | Optional initial HTTP Basic password for the username `admin`. The first owner account supersedes this credential. |
 | `PLINTH_ORIGIN` | Exact public HTTPS origin for the primary site behind a local reverse proxy. Requires an existing owner. |
 | `PLINTH_PINGBACK_ORIGINS` | Optional comma-separated list of approved HTTPS peers on the primary site. [Pingbacks](../publishing/discussion.md#pingbacks-between-approved-blogs) also require publication of the relevant Discussion options. |
@@ -16,11 +16,13 @@ Plinth binds to `127.0.0.1`. Start one server per data directory. The default ed
 | `PLINTH_SAFE_MODE=1` | Start without executing operator plugin modules. See [plugin recovery](../developers/extensions.md). |
 | `PLINTH_SENDMAIL_PATH` and `PLINTH_MAIL_FROM` | Optional hosted-site [transactional email](../admin/mail.md) through a local program. |
 
-Keep the data directory outside any static file server. It contains `plinth.sqlite`, SQLite write-ahead log files and `uploads/`. The [site network](../admin/network.md) stores additional sites under `sites/`. Each site needs its own [backup](backup.md). Use an absolute path for `PLINTH_DATA` in a service.
+Use a dedicated, unprivileged service account. Point `PLINTH_DATA` at an absolute path on persistent local storage outside the deployment directory and any static file server. Restrict the directory to the service account, for example with mode `0700` on Linux. The service needs write access there. Keep application code, plugins and themes read-only for that account.
+
+The directory contains `plinth.sqlite`, SQLite write-ahead log files and `uploads/`. The [site network](../admin/network.md) stores additional sites under `sites/`. Each site needs its own [backup](backup.md). Monitor available space for uploads, generated image sizes, database growth and backups.
 
 ## An HTTPS origin
 
-1. Start locally with no `PLINTH_ORIGIN`. Create the primary owner in **People**. Verify sign-out and sign-in. Keep a tested backup and a way to run the [local recovery command](../admin/accounts.md).
+1. Start locally on a trusted machine with no `PLINTH_ORIGIN`. Until you create the primary owner in **People**, anyone who can reach the local editor can administer it unless you set `PLINTH_PASSWORD`. Keep the proxy offline during setup. Verify sign-out and sign-in, remove the initial password from the environment and keep a tested backup and a way to run the [local recovery command](../admin/accounts.md#password-recovery).
 2. In **Settings → General**, leave **Public URL** empty to use the server origin or set the exact final public origin. Publish the site. Stop the local server before starting another process on the same data.
 3. Configure an HTTPS reverse proxy on the same machine to forward requests to the local port. Forward the original Host, path, query and Origin headers. Limit accepted public hosts to the configured name. Send upload requests, byte ranges and conditional headers through unchanged. Match proxy body limits to the [media limits](../publishing/media.md) you want to support.
 4. Start Plinth with a bare HTTPS origin. Substitute a hostname and data directory you control.
@@ -35,4 +37,23 @@ Do not cache the editor, API, sign-in, private pages or password responses at th
 
 ## Updates
 
-Stop the process before replacing code or installing dependencies. Take a backup and keep the prior application files together. Use `npm ci` with the matching lock file and restart. Startup discovers trusted disk extensions, applies local SQLite initialisation and rebuilds the published cache. Recheck owner sign-in, public pages, media and **Tools → Site health**. Test restoration in a new directory before relying on a backup.
+Startup can change SQLite tables and rebuilds the published cache. Keep the previous application, lockfile, runtime version, environment and operator extensions together until the new installation is verified.
+
+For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In that copy, update the runtime URL and lockfile with the following command, replacing `v0.1.0` with the target tag.
+
+```sh
+npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.1.0/plinth-cms.tgz
+npm run typecheck
+```
+
+Review the manifest and lockfile changes together. Build any Tailwind output again with `npm run build:css`. Keep both project versions until you have completed the rehearsal. For a CMS source checkout, prepare a separate checkout of the release with its own lockfile and the matching operator files.
+
+1. **Rehearse on a copy.** [Back up and restore](backup.md) to a fresh data directory. Prepare the proposed application version in a separate project directory. Use `npm ci` with its matching lockfile. Start it on a different local port with `PLINTH_DATA` pointing at the restored copy. Leave hosted settings and production integrations disconnected.
+2. **Check the result.** Verify owner sign-in, public pages while signed out, an unpublished draft, original uploads, active extensions and [Site health](health.md). Save a draft on the rehearsal copy and restart to confirm it persists. Check each child site as well. Stop the rehearsal process.
+3. **Switch over.** Pause public traffic, writes and inbound delivery. Stop the old server and take a final backup of each site. Verify the backups by restoring to new directories. Keep those copies separate from the rehearsal. Start the tested application with the original data and production configuration. Repeat the checks before reopening traffic.
+
+## Rollback
+
+If a check fails, keep traffic paused and stop the new server. Preserve its data for investigation. Use the previous project with its matching dependencies and configuration. Point `PLINTH_DATA` at a clean restore of the final pre-upgrade backup. Running older code against a database already opened by a newer release can leave incompatible data.
+
+Verify the restored site and each child site before resuming traffic. A restore revokes sessions and application passwords. Reissue integration credentials and review the [other recovery steps](backup.md#restore-to-a-new-location). If traffic has already resumed, identify new content, uploads, accounts, comments and privacy changes before switching back. A restore does not merge later writes.

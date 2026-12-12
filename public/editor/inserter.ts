@@ -1,10 +1,11 @@
 import {bt,blockName} from './builder-i18n.ts'
-import {elements,id} from '../blocks/model.ts'
+import {elements,id,section} from '../blocks/model.ts'
 import {inheritDefaults} from './inspector.ts'
 import {escape as esc,currentMenu} from '../site/render.ts'
 import {isTemplate,validScope} from '../design/layouts.ts'
 import {isGrid} from '../blocks/grid.ts'
 import {placeFootnotes} from '../blocks/footnotes.ts'
+import {postsIndex} from '../site/content.ts'
 
 import type {Block,TextBlock,TextRange,Icon} from '../../types/blocks.ts'
 import type {Site,Entry} from '../../types/content.ts'
@@ -100,6 +101,21 @@ export function searchBlocks(choices:Choice[],query:string) {
     item.name.includes(phrase)?3:4
   return choices.filter(item=>words.every(word=>item.name.includes(word) || item.terms.includes(word)))
     .sort((a,b)=>rank(a)-rank(b))
+}
+
+export function emptyPage(state:Catalog & {site:Site;page:Entry}) {
+  const {site,page,preview,user,preferences}=state
+  if (preview || page.type!=='page' || page.children.length || postsIndex(site,page) || user.disabled || user.role==='subscriber') return
+  const heading=!preferences?.hidden.has('heading') && !preferences?.hidden.has('section')
+  return {heading}
+}
+
+export function firstSection(site:Site,page:Entry) {
+  const heading=elements.heading[2]()
+  heading.text=page.title
+  heading.level=1
+  inheritDefaults(heading,site)
+  return section('Section',[heading])
 }
 
 // A slash command consumes exactly one empty line. Keep the first surviving
@@ -376,5 +392,5 @@ export function installInserter({left,canvas,icon,label,context,find,remember,fi
     queueMicrotask(()=>input.focus({preventScroll:true}))
     return {el,position}
   }
-  return {panel,insert,recent,slash,refresh}
+  return {panel,insert,recent,slash,refresh,emptyPage:()=>emptyPage(context())}
 }

@@ -24,6 +24,7 @@ export type Accounts=ReturnType<typeof createAccounts>
 export type Store=ReturnType<typeof createContentStore<Publication>>
 export type Discussion=ReturnType<typeof createDiscussion>
 export type Media=ReturnType<typeof createMedia>
+export type SiteSetup={initialSiteName?:string;starter?:'studio'|'blank';initialTheme?:string}
 export type MediaPolicy={quotaMiB:number;allowed:string[]|null}
 export type Extensions=Registry & {
   fonts?:()=>Font[]

@@ -47,6 +47,8 @@ export const sections:Section[]=[
       ['inserter','Add a block'],
       ['builder-tools','Layers and shortcuts'],
       ['blocks','Block reference'],
+      ['checklists','Checklists'],
+      ['reading','Reading preferences'],
       ['code-editor','Code editor'],
       ['grid','Sections, flex and grid'],
       ['responsive','Responsive design'],

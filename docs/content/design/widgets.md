@@ -6,6 +6,7 @@ Use **Insert** in the visual editor, then select a block’s **Content** tab to 
 
 - **Breadcrumbs** follows parent pages or links to the post or custom entry archive. Choose a separator and whether to include the current title.
 - **Entry link** links to the current, previous or next public entry of the same type. Leave the label blank to use the destination title. **Post links** shows both directions together.
+- **Post list** displays selected entries or cards. Add [visitor filters](templates.md#filter-a-post-list) for instant title search, term selection and sorting.
 - **Post calendar** starts on the latest month with public posts or the current entry’s month. The first day follows **Settings → General → Week starts on** (Monday by default). Pick any day on a calendar to override the site setting. Existing calendars keep their explicit choices. The month heading and adjacent months link to available archives. Days with one post open it directly. Days with multiple posts open the monthly archive. Dates follow the site time zone.
 - **Tag cloud** sizes terms by public post count. **Terms list** can include empty terms. **Entry terms** shows the tags or categories assigned to this entry. All three support counts. Category totals include child categories and count each post once.
 - **Result count** belongs in collection and search templates. It counts the results on the displayed page, including zero for an empty search.

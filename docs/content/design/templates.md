@@ -49,6 +49,17 @@ Post lists can filter by content type, category, tag and author, skip entries, e
 
 Template revisions appear in the builder's **History** panel. Administrators can restore an earlier design to the draft. Site-wide releases retain the full set of designs.
 
+## Filter a post list
+
+For a journal with a small back catalogue, visitors can narrow the stories without leaving the page. If you installed v0.1.1, [run Plinth from source](../start/quickstart.md#work-on-plinth-itself) to follow these steps.
+
+1. Select **Post list**. Under **Content → Query**, choose the entries to include and set **Limit** high enough to cover them. Review **Skip** and **Skip current entry** in **Pagination**.
+2. Set **Visitor filters** to **Search and sort** for a title search and an order menu. Choose **Categories**, **Tags** or a taxonomy attached to the selected content type to add a term menu. Only terms used in this list appear. Choosing a parent includes entries in its child terms.
+3. Use the standard list or a query card. Pick **No pagination**, **Previous and next** or **Load more**. Switching to **Tabs** or **Carousel** hides these filters until you change navigation back.
+4. In **Preview**, search for part of a title and sort by date or title. Try a term, an empty result and **Reset**. Changing a filter starts on the first page. Reset restores your original order.
+
+The browser works with the public entries already rendered in that list. It sends no search words to the server and saves no choices. Without JavaScript, readers get the full selected list with its links. For a large archive or a whole-site search, use a **Search** block and paginated results.
+
 ## Build tabs from entries
 
 If you installed v0.1.1, [run Plinth from source](../start/quickstart.md#work-on-plinth-itself) to use **Tabs** or **Carousel** on a post list.

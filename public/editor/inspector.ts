@@ -15,7 +15,7 @@ const toggles=['fullHeight','wrap','row','hidden','external','arrow','link','aut
 const strings=[...colorFields,'align','justify','textAlign','layoutMode','font','bgFill','textFill','textShadow',
   'borderStyle','shadow','selfAlign','html','shortcode','name','anchor','cssClass','alt','url','placeholder',
   'commentsTitle','formLabel','linkLabel','menuId','collapse','taxonomy','field','postType','postFormat','category',
-  'tag','term','authorId','sort','cardId','columns','pager','commentLimit','formPosition','separator','monthSource',
+  'tag','term','authorId','sort','cardId','columns','pager','visitorFilter','commentLimit','formPosition','separator','monthSource',
   'weekStarts','avatarSize','speed','dateKind','customDate','dateFormat','destination','feedId','feedCount','feedColumns','feedWords','direction'] as const
 
 export function setInspectorValue(target:Partial<Block>,key:string,value:string|number|boolean|null) {

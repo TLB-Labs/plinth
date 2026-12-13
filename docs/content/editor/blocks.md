@@ -79,7 +79,9 @@ Double-click a list item to edit it. Select words for the same formatting and li
 
 | Block | Editing controls |
 | --- | --- |
-| List and ordered list | Format, nest and split [list items](#lists) on the canvas. Set the list style and starting number in Content. |
+| List and ordered list | Format, nest and split [list items](#lists) on the canvas. Set the list style and starting number in Content. Turn on [checklist progress](checklists.md) to let visitors tick each step. |
+| [Reading preferences](reading.md) | Give readers text size and contrast controls with optional device memory. |
+| Post list | Choose results, a layout and navigation. Let visitors [search and sort this list](../design/templates.md#filter-a-post-list). |
 | Details | Set a summary, body and initial open state. Visitors can expand or collapse each disclosure. |
 | Pullquote | Write the quotation and an optional source. |
 | Verse / Poetry | Preserve line breaks, indentation and spaces while styling individual words. |

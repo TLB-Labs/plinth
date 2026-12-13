@@ -1,6 +1,6 @@
 import {mountCovers} from '../site/cover.ts'
 import {mountCarousels} from '../site/carousel.ts'
-import {mountPluginBlocks} from '../site/site.ts'
+import {mountInteractiveBlocks} from '../site/site.ts'
 import {transformBlocks,transformTargets} from './transforms.ts'
 import {inheritDefaults,setInspectorValue,styleGroup} from './inspector.ts'
 import {setAdminLanguage} from '../admin/admin-i18n.ts'
@@ -476,7 +476,7 @@ function renderCanvas() {
     canvas.innerHTML = renderPage({...site,authors,image:editorImage,feedSources},parts[previewPart-1],plugins,!preview,
       {example,coverSizes:Math.ceil(paper.getBoundingClientRect().width)+'px',thread:partNavigation('',previewPart,parts.length,true,false,site)})
   }
-  unmountPreview=preview?mountPluginBlocks(canvas,plugins):undefined
+  unmountPreview=preview?mountInteractiveBlocks(canvas,plugins):undefined
   mountCarousels(canvas)
   mountCovers(canvas)
   resize()
@@ -666,7 +666,10 @@ function dynamicInspector(b:Block) {
     (b.taxonomy?dropdown('term','Term',[['','All terms'],...(taxonomyFor(site,b.taxonomy)?.terms||[]).map(t=>[t.slug,t.name])]):'')+
     dropdown('authorId','Author',[['','All authors'],...authors.map(a=>[a.id,a.name])])+
     dropdown('sort','Order',[['recent','Newest first'],['oldest','Oldest first'],['title','Title A–Z']])+field('Limit',num('limit',b.limit,'',100))+
-    primary('new:post','New post'))+loop()
+    (b.pager==='tabs' || b.pager==='carousel'?'':dropdown('visitorFilter','Visitor filters',[
+      ['',bt('Off')],['search',bt('Search and sort')],['categories',bt('Categories')],['tags',bt('Tags')],
+      ...attached(site,b.postType||'post').map(t=>[t.slug,t.name])
+    ]))+primary('new:post','New post'))+loop()
   if(['post-title','post-excerpt','featured-image'].includes(b.type)) return group('Page','<button class="secondary" data-action="page-options:'+page.id+'">Edit page details</button>')
   if(b.type.startsWith('site-') && canAdmin) return group('Site identity','<button class="secondary" data-action="go:settings">Site settings</button>')
   return ''
@@ -920,7 +923,11 @@ function updateField(input:Control) {
   else setInspectorValue(target,key,value)
   if(selected.type==='posts' && (key==='postType' || key==='taxonomy')) {
     delete selected.term
-    if(key==='postType') delete selected.taxonomy
+    if(key==='postType') {
+      delete selected.taxonomy
+      const filter=selected.visitorFilter
+      if(filter && !['categories','tags','search'].includes(filter) && !attached(site,selected.postType||'post').some(t=>t.slug===filter)) selected.visitorFilter='search'
+    }
     renderRight(true)
   }
   if (key==='gridColumns') {

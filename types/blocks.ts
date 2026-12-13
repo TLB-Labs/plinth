@@ -135,6 +135,7 @@ export interface Block extends BlockStyle {
   shortcode?:string
   open?:boolean
   copyCode?:boolean
+  checklist?:boolean
   multiple?:boolean
   active?:number
   start?:number
@@ -183,6 +184,7 @@ export interface Block extends BlockStyle {
   collapse?:string
   cardId?:string
   pager?:string
+  visitorFilter?:string
   offset?:number
   perPage?:number
   limit?:number

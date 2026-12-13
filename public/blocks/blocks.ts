@@ -1,3 +1,4 @@
+import {readingPreferences} from './reading-preferences.ts'
 import {tabPanels} from './tabs.ts'
 import type {Block,BlockOptions,BlockItem,BlockEditor,Photo,RenderOptions,InspectorOptions,Escape,TextTrack,BlockFactory,Elements} from '../../types/blocks.ts'
 import type {MediaItem,MediaKind} from '../../types/admin.ts'
@@ -7,6 +8,7 @@ export {embedURL} from './embed-block.ts'
 import { renderInline, validMarks } from '../editor/format.ts'
 import {alignColumn,columnAlignment,editTable,renderTable,selectTableCell,tableCells} from './table.ts'
 import { listHTML } from './lists.ts'
+import {checklistHTML,checklistRow} from './checklist.ts'
 import { imageAttrs } from '../site/responsive-image.ts'
 import { focalEditor, installPhoto, photoControls, photoLink, photoLinkControls, photoRatio, photoStyle, validPhoto } from './photo-block.ts'
 import { mathML, formulaLimit } from './math.ts'
@@ -31,6 +33,7 @@ const socialItem=(network:string)=>({network,label:'',url:''})
 export function blockElements(block:BlockFactory,images:string[]):Elements {
   const list = (type:string)=>block(type,{text:'Concept design\nDetailed drawings\nConstruction',size:18,start:1})
   return {
+    'reading-preferences':['Reading preferences','a-large-small',()=>block('reading-preferences',{label:'',width:100})],
     list:['List','list',()=>list('list')],
     'ordered-list':['Ordered list','list-ordered',()=>list('ordered-list')],
     details:['Details','chevrons-up-down',()=>block('details',{summary:'How do we get started?',text:'Tell us about your site, timeline and ideas for the project.',size:18,open:false})],
@@ -95,6 +98,7 @@ export function validBlock(b:Unchecked<Block> & Pick<Block,'type'>,mediaURL:Esca
   const picture = (item:Unchecked<BlockItem>)=>!!item && !!localMedia(item.src,'image',mediaURL) &&
     (item.alt===undefined || isString(item.alt)) && (item.caption===undefined || isString(item.caption))
   switch (b.type) {
+    case 'reading-preferences': return text('label')
     case 'image': return picture(b)
     case 'tabs': case 'accordion':
       return Array.isArray(b.items) && items(item=>isString(item.title) && isString(item.text)) && !!b.items.length && text('label') &&
@@ -131,8 +135,10 @@ export function validBlock(b:Unchecked<Block> & Pick<Block,'type'>,mediaURL:Esca
           b.columnAlignments.every((value:unknown)=>columnAlignment(value)===value))
     }
     case 'code': return isString(b.text) && text('summary','citation') && (b.copyCode===undefined || typeof b.copyCode==='boolean')
+    case 'list': case 'ordered-list':
+      return isString(b.text) && text('summary','citation') && (b.checklist===undefined || typeof b.checklist==='boolean')
     case 'heading': case 'paragraph': case 'details': case 'pullquote':
-    case 'preformatted': case 'verse': case 'list': case 'ordered-list':
+    case 'preformatted': case 'verse':
       return isString(b.text) && text('summary','citation')
     default: return true
   }
@@ -199,16 +205,18 @@ export function renderBlock(b:RenderInput,{escape:esc,mediaURL,safeURL,edit,imag
       }
       return tabPanels(b.id,b.label||translate(site,'Tabs'),items.map(item=>item.title||''),active,i=>content(items[i],i),esc)
     }
+    case 'reading-preferences': return readingPreferences({label:b.label},{escape:esc,site,edit,mediaURL,safeURL})
     case 'image': return picture(b.src,b.alt,b.caption,undefined,b.photo)
     case 'list': case 'ordered-list': {
       const ordered = b.type==='ordered-list'
       const tag = ordered ? 'ol' : 'ul'
       const start = ordered ? ' start="'+number(b.start,1,99999,1)+'"' : ''
-      return listHTML({...b,text:b.text||''},(row,i,child)=>{
+      const html=listHTML({...b,text:b.text||''},(row,i,child)=>{
         const text=renderInline(row,value=>esc(value).replaceAll('\u2028','<br>'),safeURL,reference && (m=>reference(m,row.start)))
         const body=edit?'<span'+part('item:'+i)+'>'+text+'</span>':text
-        return '<li>'+body+child+'</li>'
+        return '<li>'+(b.checklist?checklistRow(row,body,esc,edit):body)+child+'</li>'
       },(items,depth)=>'<'+tag+(depth?'':start)+'>'+items.join('')+'</'+tag+'>')
+      return b.checklist?checklistHTML(b.id,html,esc,site,edit):html
     }
     case 'details':
       return '<details'+(b.open?' open':'')+'><summary>'+esc(b.summary)+'</summary><p>'+inline()+'</p></details>'
@@ -362,6 +370,7 @@ export function blockInspector(b:BlockInput,{group,field,icon,escape:esc,mediaUR
   }).join('')
   const linkHelp='<span class="sub">Use a web address, /page, #anchor, mailto: or tel: link. Incomplete links stay inactive.</span>'
   switch (b.type) {
+    case 'reading-preferences': return group('Reading preferences',input('label','Label'))
     case 'code': return contentOnly?'':group('Code',check('copyCode','Show copy button'))
     case 'image': return group('Caption',caption())+group('Image link',photoLinkControls(b,photoOptions))
     case 'tabs': case 'accordion': {
@@ -397,7 +406,7 @@ export function blockInspector(b:BlockInput,{group,field,icon,escape:esc,mediaUR
     case 'list': case 'ordered-list':
       if (contentOnly) return ''
       return group('List','<span class="sub">'+bt('One item per line. Indent with two spaces, or double-click an item and use Tab or Shift + Tab.')+'</span>'+select('type','Style',[['list','Bulleted'],['ordered-list','Numbered']])+
-        (b.type==='ordered-list'?amount('start','Start at',1,99999,1):''))
+        (b.type==='ordered-list'?amount('start','Start at',1,99999,1):'')+check('checklist','Track checklist progress'))
     case 'details': return group('Disclosure',input('summary','Summary')+check('open','Open by default'))
     case 'pullquote': return group('Attribution',input('citation','Source'))
     case 'separator':

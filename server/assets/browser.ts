@@ -85,7 +85,7 @@ visitorFiles.set('/site.css',stylesheet(publicStyles.map(name=>'/'+name+'.css'))
 for(const [name,file] of files) if(name.startsWith('/plugins/chunks/')) {
   visitorFiles.set(name,file)
 }
-for(const name of ['site.js','navigation.js','embeds.js','photo.js','cover.js','carousel.js','tones.js','content.js','html.js','i18n.js','responsive-image.js','comments.js','comments.css','inter.woff2']) {
+for(const name of ['site.js','navigation.js','embeds.js','photo.js','cover.js','carousel.js','checklist-controls.js','reading-controls.js','collection-controls.js','tones.js','content.js','html.js','i18n.js','responsive-image.js','comments.js','comments.css','inter.woff2']) {
   visitorFiles.set('/'+name,files.get('/'+name)!)
 }
 for(const [name,plugin] of Object.entries(plugins)) {

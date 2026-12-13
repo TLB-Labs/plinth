@@ -1,11 +1,30 @@
 import {installNavigation} from './navigation.ts'
 import type {Plugin,Plugins} from '../../types/extensions.ts'
 installNavigation()
-export function mountPluginBlocks(root:ParentNode,installed?:Plugins) {
+export function mountInteractiveBlocks(root:ParentNode,installed?:Plugins) {
   const blocks=root.querySelectorAll<HTMLElement>('.site .node[data-plinth-mount]')
-  if(!blocks.length)return
+  const checklist=root.querySelector('.site [data-checklist]')
+  const reading=root.querySelector('.site [data-reading-controls]')
+  const collections=root.querySelector('.site [data-collection]')
+  if(!blocks.length && !checklist && !reading && !collections) return
   const controller=new AbortController()
   const {signal}=controller
+  const preview=!!installed || location.pathname==='/admin/preview'
+  async function enhance() {
+    if(checklist) {
+      const {mountChecklists}=await import('./checklist-controls.ts')
+      if(!signal.aborted) signal.addEventListener('abort',mountChecklists(root,preview),{once:true})
+    }
+    if(collections) {
+      const {mountCollections}=await import('./collection-controls.ts')
+      if(!signal.aborted) mountCollections(root,signal)
+    }
+    if(reading) {
+      const {mountReadingControls}=await import('./reading-controls.ts')
+      if(!signal.aborted) signal.addEventListener('abort',mountReadingControls(root,preview),{once:true})
+    }
+  }
+  if(checklist || reading || collections) void enhance().catch(error=>{if(!signal.aborted) console.error('Could not start interactive blocks',error)})
   for(const element of blocks) {
     const path=element.dataset.plinthMount!
     const name=path.match(/^(?:\/_plinth\/[\w-]+)?\/plugins\/([\w-]+)\.js$/)?.[1]
@@ -16,7 +35,7 @@ export function mountPluginBlocks(root:ParentNode,installed?:Plugins) {
   }
   return ()=>controller.abort()
 }
-const cleanup=mountPluginBlocks(document)
+const cleanup=mountInteractiveBlocks(document)
 if(cleanup)window.addEventListener('pagehide',event=>{if(!event.persisted)cleanup()})
 if(document.querySelector('main.site .entry-carousel > .carousel-controls')) {
   void import('./carousel.ts').then(({mountCarousels})=>mountCarousels(document))

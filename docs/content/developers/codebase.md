@@ -33,6 +33,8 @@ The last directory is private. Never deploy the repository root or the data dire
 | Shared defaults from the inspector | `public/editor/inspector.ts`, `public/editor/builder-tools.ts` and `public/design/design.ts` | `tests/editor/inspector.test.ts` and `tests/design/design.test.ts` |
 | Site styles and templates | `public/design/design.ts` and `public/design/layouts.ts` | `tests/design/design.test.ts` and `tests/design/layouts.test.ts` |
 | Query cards, tabs, carousels and search | `public/blocks/loop.ts`, `public/blocks/tabs.ts`, `public/site/carousel.ts`, `public/blocks/dynamic.ts` and `server/content/publication.ts` | `tests/design/layouts.test.ts` and `tests/content/cms.test.ts` |
+| [Visitor filters](../design/templates.md#filter-a-post-list) | `public/blocks/loop.ts` and `public/site/collection-controls.ts` | `tests/blocks/collection.test.ts` and `tests/browser/collection.browser.ts` |
+| [Checklists](../editor/checklists.md) and [reading preferences](../editor/reading.md) | `public/blocks/checklist.ts`, `public/blocks/reading-preferences.ts`, `public/site/checklist-controls.ts` and `public/site/reading-controls.ts` | `tests/browser/checklist.browser.ts` and `tests/browser/reading.browser.ts` |
 | Saved menus and mobile search | `public/content/menu-model.ts`, `public/admin/settings.ts` and `public/site/navigation.ts` | `tests/content/navigation.test.ts` |
 | Page drafts and releases | `server/content/content-store.ts` and `server/content/publication.ts` | `tests/content/cms.test.ts` |
 | Roles and sessions | `server/admin/accounts.ts` and `public/admin/accounts.ts` | `tests/admin/accounts.test.ts` |

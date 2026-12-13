@@ -33,6 +33,10 @@ The owner, the administrator performing the action and the last active administr
 
 Protect the JSON file. It can contain private notes and personal information. It excludes passwords, credential hashes and tokens. Plinth does not keep a generated download on the server.
 
+## On the visitor’s device
+
+[Reading preferences](../editor/reading.md) and [checklists](../editor/checklists.md) offer **Remember on this device**. Each choice is optional. The site receives neither preferences nor ticks. Explain this storage in your policy if you use the blocks. On shared computers, visitors can turn the option off or clear site data in the browser. A server export or erasure cannot change a browser’s local data.
+
 ## Review separately
 
 Check **Plugins → Responses** for [Plinth Forms](../plugins/forms.md) and other form inboxes. The request tool does not search, export or erase these submissions. Administrators can review the answers and permanently delete selected records. Describe what you collect and how long you keep it on your policy page.

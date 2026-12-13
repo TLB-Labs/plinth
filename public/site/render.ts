@@ -7,6 +7,7 @@ import {checklistCSS} from '../blocks/checklist.ts'
 import {readingCSS} from '../blocks/reading-preferences.ts'
 import {footnotes} from '../blocks/footnotes.ts'
 import {locale,translate} from './i18n.ts'
+import {searchMetadata,structuredData} from './search-metadata.ts'
 import {fitGridSpan,gridTracks,trackCount} from '../blocks/grid.ts'
 import {imageAttrs,imageSrcset} from './responsive-image.ts'
 import {coverPosition} from '../blocks/photo-block.ts'
@@ -359,30 +360,35 @@ export function documentHTML(site:Site,input:PageInput,plugins:Plugins,theme:str
   const content=options.content ?? renderPage(site,page,plugins)
   const settings=site.settings || {}
   const preview=typeof site.previewPart==='function'
-  const title=(preview?'Preview · ':'')+escape(page.seoTitle || page.title+' — '+site.name)
-  const description=escape(page.description || page.excerpt || excerpt(page))
-  const url=escape((options.origin || '')+(options.path || permalink(site,page)))
-  const image=mediaURL(page.featuredImage)
+  const origin=settings.url || options.origin || ''
+  const meta=searchMetadata(site,page,origin,options.path,options.noIndex)
+  const title=(preview?'Preview · ':'')+escape(meta.title)
+  const description=escape(meta.description)
+  const url=escape(meta.canonical)
+  const image=localMedia(page.featuredImage,'image',mediaURL)
+  const robots=[meta.noIndex?'noindex':'',meta.noFollow?'nofollow':''].filter(Boolean).join(', ')
   const icon=mediaURL(settings.icon)
   const root=site.assetRoot || ''
   const font=bodyFontFile(site.fonts,site.styles?.body || themeStyles(site)?.body)
   const sheets=root?'<link rel="stylesheet" href="'+root+'/site.css"><link rel="modulepreload" href="'+root+'/navigation.js">':
     publicStyles.map(name=>'<link rel="stylesheet" href="/'+name+'.css">').join('')
-  const noIndex=options.noIndex || settings.discourageSearch || page.noIndex || (page.visibility && page.visibility!=='public')
   return `<!doctype html><html lang="${escape(locale(site))}" dir="${settings.rtl?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><meta name="description" content="${description}">
 <link rel="canonical" href="${url}">${options.apiRoot?'<link rel="https://api.w.org/" href="'+escape(options.apiRoot)+'">':''}
 <link rel="alternate" type="application/rss+xml" title="${escape(site.name)}" href="/feed.xml">
 <link rel="alternate" type="application/atom+xml" title="${escape(site.name)}" href="/feed/atom">
 <link rel="alternate" type="application/rss+xml" title="${escape(translate(site,'Comments'))}" href="/feed/comments">
-<meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${url}">
-${image?'<meta property="og:image" content="'+escape(options.origin || '')+image+'">':''}
+<meta property="og:title" content="${escape(page.socialTitle?.trim() || meta.title)}"><meta property="og:description" content="${escape(page.socialDescription?.trim() || meta.description)}"><meta property="og:url" content="${url}">
+<meta property="og:site_name" content="${escape(site.name)}"><meta property="og:type" content="${page.type==='post'?'article':'website'}">
+<meta name="twitter:card" content="${image?'summary_large_image':'summary'}">
+${image?'<meta property="og:image" content="'+escape(origin+image)+'">'+(page.imageAlt?'<meta property="og:image:alt" content="'+escape(page.imageAlt)+'">':''):''}
 ${icon?'<link rel="icon" href="'+icon+'">':''}
-${noIndex?'<meta name="robots" content="noindex, nofollow">':''}
+${robots?'<meta name="robots" content="'+robots+'">':''}
+${structuredData(site,page,meta,origin,image,localMedia(settings.logo,'image',mediaURL))}
 ${font?'<link rel="preload" href="'+(font==='/inter.woff2'?root:'')+font+'" as="font" type="font/woff2" crossorigin>':''}
 ${sheets}${preview?'<link rel="stylesheet" href="'+root+'/comments.css">':''}<style>${options.css??themeCSS(site,theme)}</style></head><body style="margin:0">
 <main class="site"${page.type==='post'?' data-format="'+escape(page.postFormat||'standard')+'"':''}>${content}</main><script type="module" src="${root}/site.js"></script></body></html>`
 }
 import { localMedia,renderBlock } from '../blocks/blocks.ts'
 import { dynamicContent, searchForm } from '../blocks/dynamic.ts'
-import { excerpt, isPublic, permalink, queryPosts, textContent } from './content.ts'
+import { isPublic, permalink, queryPosts, textContent } from './content.ts'

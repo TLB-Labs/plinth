@@ -16,9 +16,9 @@ type Options={db:DB;accounts:Accounts;store:Store;media:Media;discussion:Discuss
 type EntryList=Pick<Block,'type'|'hidden'|'src'|'source'|'url'|'slides'|'coverSource'|'coverVideo'|'items'|'poster'|'tracks'|'children'>
 const base = '/api/v1'
 const resources = ['posts','pages','content/{type}','search','categories','tags','types','taxonomies','taxonomies/{slug}/terms','users','media','comments','settings','mail','abilities',...designRoutes]
-const pageFields = ['title','slug','authorId','children','description','excerpt','seoTitle','parentId','featuredImage','imageAlt',
-  'draft','pending','publishAt','visibility','comments','sticky','noIndex','categories','tags','terms','fields','postFormat']
-const settingsFields = ['tagline','url','language','timezone','dateStyle','clock','weekStarts','rtl','logo','icon','postsPerPage','feedSize','permalink','homeMode','postsPageId','defaultFormat','defaultCategory']
+const pageFields = ['title','slug','authorId','children','description','excerpt','seoTitle','focusPhrase','socialTitle','socialDescription','canonicalUrl','parentId','featuredImage','imageAlt',
+  'draft','pending','publishAt','visibility','comments','sticky','noIndex','noFollow','categories','tags','terms','fields','postFormat']
+const settingsFields = ['tagline','publisherType','publisherName','url','language','timezone','dateStyle','clock','weekStarts','rtl','logo','icon','postsPerPage','feedSize','permalink','homeMode','postsPageId','defaultFormat','defaultCategory']
 const builtIns = [{slug:'page',name:'Pages'},{slug:'post',name:'Posts'}]
 const lower = (value:unknown) => String(value || '').toLowerCase()
 const project = (value:object,keys:string[]):Input => Object.fromEntries(Object.entries(value).filter(([key])=>keys.includes(key)))
@@ -105,7 +105,7 @@ function entries(site:Site,type:string|null,params:URLSearchParams,editing:boole
 }
 
 function updateEntry(page:Entry,data:Input,user:User) {
-  for (const field of ['draft','pending','sticky','noIndex','comments','publish']) {
+  for (const field of ['draft','pending','sticky','noIndex','noFollow','comments','publish']) {
     if (field in data) check(typeof data[field]==='boolean','Expected a boolean for '+field+'.')
   }
   if ('authorId' in data && data.authorId!==page.authorId) requirePermission(user,'site')

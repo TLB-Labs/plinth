@@ -9,7 +9,9 @@
     ],
     "settings": {
       "tagline": "An island field journal",
-      "dateStyle": "long"
+      "dateStyle": "long",
+      "publisherType": "Person",
+      "publisherName": "Mara Bell"
     },
     "styles": {
       "body": "Georgia",
@@ -153,7 +155,8 @@
                 "offset": 1,
                 "limit": 12,
                 "pager": "more",
-                "perPage": 4
+                "perPage": 4,
+                "visitorFilter": "search"
               }
             ]
           },
@@ -331,6 +334,12 @@
             "cssClass": "essay",
             "children": [
               {
+                "id": "2b3b81d8-830c-4ea5-b6eb-471e4d8b9ac7",
+                "type": "reading-preferences",
+                "label": "",
+                "width": 100
+              },
+              {
                 "id": "tt-61",
                 "type": "paragraph",
                 "text": "The name came from our kitchen table. It has a deep crack down the middle and a drawer full of old tide charts. By Friday morning there’s usually a ring of sand under the teapot and a line of drying sketchbooks along the windowsill."
@@ -350,6 +359,14 @@
                 "id": "tt-64",
                 "type": "paragraph",
                 "text": "Choose a place you pass often. Draw one small thing there today, then go back tomorrow and draw it from the same spot. Write down the time and the first sound you heard. Leave a little space at the bottom for the thing you got wrong."
+              },
+              {
+                "id": "204cfc7b-d8b7-4d98-bdce-74087105efb9",
+                "type": "list",
+                "text": "Sketch one thing on the shore\nNote the time and the first sound\nDraw it again tomorrow",
+                "size": 18,
+                "start": 1,
+                "checklist": true
               },
               {
                 "id": "tt-65",
@@ -565,7 +582,11 @@
             ],
             "syncId": "c9d72f00-1b01-4614-a92e-8ae35334def4"
           }
-        ]
+        ],
+        "description": "Mara sketches two oystercatchers as the tide rises over their rocky ledge.",
+        "seoTitle": "Oystercatchers in Inish Bay | Tide Table",
+        "focusPhrase": "oystercatchers",
+        "socialTitle": "Two birds and a rising tide"
       },
       {
         "id": "tt-wrack",

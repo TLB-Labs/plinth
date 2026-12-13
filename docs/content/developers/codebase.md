@@ -36,6 +36,7 @@ The last directory is private. Never deploy the repository root or the data dire
 | [Visitor filters](../design/templates.md#filter-a-post-list) | `public/blocks/loop.ts` and `public/site/collection-controls.ts` | `tests/blocks/collection.test.ts` and `tests/browser/collection.browser.ts` |
 | [Checklists](../editor/checklists.md) and [reading preferences](../editor/reading.md) | `public/blocks/checklist.ts`, `public/blocks/reading-preferences.ts`, `public/site/checklist-controls.ts` and `public/site/reading-controls.ts` | `tests/browser/checklist.browser.ts` and `tests/browser/reading.browser.ts` |
 | Saved menus and mobile search | `public/content/menu-model.ts`, `public/admin/settings.ts` and `public/site/navigation.ts` | `tests/content/navigation.test.ts` |
+| [Search and structured data](../publishing/seo.md) | `public/content/search-panel.ts`, `public/site/search-metadata.ts` and `server/content/publication.ts` | `tests/content/search-metadata.test.ts` and `tests/browser/search-metadata.browser.ts` |
 | Page drafts and releases | `server/content/content-store.ts` and `server/content/publication.ts` | `tests/content/cms.test.ts` |
 | Roles and sessions | `server/admin/accounts.ts` and `public/admin/accounts.ts` | `tests/admin/accounts.test.ts` |
 | Media and image variants | `server/media/media.ts` and `public/media/media.ts` | `tests/media/media.test.ts` |

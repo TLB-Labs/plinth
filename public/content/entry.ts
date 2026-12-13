@@ -144,23 +144,37 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
         <strong>${esc(tr('Custom fields'))}</strong><div class="entry-fields">${Object.entries(fields).map(([k,v])=>fieldRow(k,v)).join('')}</div>
         <button type="button" class="entry-secondary" data-add>+ ${esc(tr('Add a field'))}</button>
       </div>
-      <div data-section="seo" hidden>
-        ${input('seoTitle',tr('Search title'),p.seoTitle,'placeholder="'+esc(tr('Page title and site name'))+'"')}
-        ${textArea('description',tr('SEO description'),p.description)}
-        ${flag('noIndex',tr('Discourage search engines from indexing this entry'),p.noIndex)}
-        <div class="entry-snippet"></div>
-      </div>
+      <div data-section="seo" hidden></div>
     </div>
     <div role="alert" class="entry-error"></div>
     <footer><button type="button" data-close class="entry-secondary">${esc(tr('Cancel'))}</button><button class="entry-primary">${esc(tr('Save'))}</button></footer></form>`
   document.body.append(dialog)
   const form=required<HTMLFormElement>(dialog,'form')
-  const control=(name:string)=>required<HTMLInputElement|HTMLTextAreaElement>(form,'[name='+name+']')
   const error=required(dialog,'.entry-error')
   let image=p.featuredImage || '',alt=p.imageAlt || ''
+  let searchPanel:ReturnType<typeof import('./search-panel.ts').mountSearchPanel> | undefined
   function show(name:string) {
+    dialog.classList.toggle('entry-search',name==='seo')
     dialog.querySelectorAll<HTMLElement>('[data-pane]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.pane===name)))
     dialog.querySelectorAll<HTMLElement>('[data-section]').forEach(el=>el.hidden=el.dataset.section!==name)
+    required(dialog,'.entry-form').scrollTop=0
+    if(name==='seo') void loadSearchPanel()
+  }
+  async function loadSearchPanel() {
+    try {
+      const {mountSearchPanel}=await import('./search-panel.ts')
+      searchPanel??=mountSearchPanel(required(form,'[data-section=seo]'),site,p)
+      const values=formValues(form)
+      const title=values.title.trim() || tr('Page title')
+      let publishAt=p.publishAt
+      try {if(values.publishAt!==undefined) publishAt=utcDate(values.publishAt,timezone)} catch {}
+      const category=values.categories?.split(',')[0].trim()
+      const slug=category && (site.categories?.find(t=>t.name.toLowerCase()===category.toLowerCase() || t.slug===category)?.slug || slugify(category))
+      searchPanel({...p,title,publishAt,slug:home?'':values.slug.trim() || nextSlug(site,title),parentId:values.parentId,
+        authorId:values.authorId || p.authorId,categories:slug?[slug]:site.settings?.defaultCategory?[site.settings.defaultCategory]:[],
+        visibility:values.visibility==='password'||values.visibility==='private'?values.visibility:'public',
+        excerpt:values.excerpt.trim(),featuredImage:image,imageAlt:alt})
+    } catch(err) {error.textContent=errorMessage(err)}
   }
   function cover() {
     const el=dialog.querySelector('.entry-cover')
@@ -168,18 +182,11 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
     el.innerHTML=(image?'<img src="'+esc(image)+'" alt="">':'')+'<div><button type="button" class="entry-secondary" data-cover>'+(image?tr('Replace'):tr('Set featured image'))+'</button>'+
       (image?'<button type="button" data-clear>'+esc(tr('Remove'))+'</button></div>'+input('alt',tr('Image description'),alt):'</div>')
   }
-  function preview() {
-    const title=control('seoTitle').value || (control('title').value || tr('Page title'))+' — '+site.name
-    const slug=home?'':control('slug').value || slugify(control('title').value)
-    required(dialog,'.entry-snippet').innerHTML='<small>'+esc((site.settings?.url||location.origin)+'/'+slug)+'</small><strong>'+esc(title)+'</strong>'+esc(control('description').value || control('excerpt').value || tr('Describe this entry for search results.'))
-  }
   cover()
-  preview()
   form.oninput=e=>{
     if(!(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement)) return
     if(e.target.name==='visibility') required(dialog,'[data-password]').hidden=e.target.value!=='password'
     if(e.target.name==='alt') alt=e.target.value
-    preview()
   }
   form.addEventListener('invalid',e=>{if(e.target instanceof Element) show(e.target.closest<HTMLElement>('[data-section]')!.dataset.section!)},true)
   form.onclick=async e=>{
@@ -245,9 +252,17 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
         if(values.comments) entry.comments=values.comments==='open'
         else delete entry.comments
         entry.excerpt=values.excerpt.trim()
-        entry.description=values.description.trim()
-        entry.seoTitle=values.seoTitle.trim()
-        entry.noIndex=!!values.noIndex
+        if(searchPanel) {
+          if(values.description!==undefined) entry.description=values.description.trim()
+          if(values.seoTitle!==undefined) entry.seoTitle=values.seoTitle.trim()
+          for(const key of ['focusPhrase','socialTitle','socialDescription'] as const) {
+            if(values[key]?.trim()) entry[key]=values[key].trim()
+            else delete entry[key]
+          }
+          entry.canonicalUrl=values.canonicalUrl.trim()
+          entry.noIndex=!!values.noIndex
+          entry.noFollow=!!values.noFollow
+        }
         entry.featuredImage=image
         entry.imageAlt=alt
         entry.fields={}

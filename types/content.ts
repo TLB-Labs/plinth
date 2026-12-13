@@ -69,6 +69,8 @@ export interface DiscussionSettings {
 
 export interface SiteSettings {
   tagline?:string
+  publisherType?:'Organization'|'Person'
+  publisherName?:string
   logo?:string
   icon?:string
   url?:string
@@ -114,6 +116,10 @@ export interface Entry {
   parentId?:string
   layoutId?:string
   seoTitle?:string
+  focusPhrase?:string
+  socialTitle?:string
+  socialDescription?:string
+  canonicalUrl?:string
   featuredImage?:string
   imageAlt?:string
   categories?:string[]
@@ -121,6 +127,7 @@ export interface Entry {
   terms?:Record<string,string[]>
   postFormat?:string
   noIndex?:boolean
+  noFollow?:boolean
   comments?:boolean
   sticky?:boolean
   draft?:boolean

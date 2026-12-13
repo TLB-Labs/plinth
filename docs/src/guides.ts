@@ -85,6 +85,7 @@ export const sections:Section[]=[
     intro:'Write and schedule posts, review changes and manage your library.',
     pages:[
       ['publishing','Pages and posts'],
+      ['seo','Search and structured data'],
       ['entry-list','Bulk editing'],
       ['media','Media library'],
       ['collaboration','Collaboration'],

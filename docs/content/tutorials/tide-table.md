@@ -228,6 +228,42 @@ Use the finished first edition. Mara saw two oystercatchers on the ledge on 18 J
 6. Switch to **Mobile** and open **View data table**. Check all three dates and counts. Return to **Desktop**, then choose **Exit preview → Publish → Publish site** to release both the plugin and the edited story.
 7. Follow **View live site**. Scroll to the end of the essay and select **18 June**. The chart belongs to this story. The other two posts still use the original field note layout.
 
+## Keep a field notebook
+
+[Find the shell story and make a sketching checklist](../videos/tide-table-readers.mp4)
+
+A reader remembers a shell in the sand. Help them find Mara’s drawing, then invite them to sketch a place they know. This lesson starts with the journal’s three original stories and the bird count chart.
+
+1. Open **Home** in the builder. Expand **Earlier notes** in Layers and select **Earlier field notes**. Under **Content → Query**, set **Visitor filters** to **Search and sort**. Leave **Skip** at `1` so the lead stays separate.
+2. Choose **Preview** on desktop. In **Search titles**, enter `sand`. **A fan in the sand** should be the only earlier note left. Select **Reset** to bring both stories back. The [filters](../design/templates.md#filter-a-post-list) work within this list.
+3. Exit Preview. Open **Pages → About** and select the paragraph beginning “The name came from our kitchen table”. Choose **Insert**, set **Block placement** to **Before Paragraph**, then find and insert [Reading preferences](../editor/reading.md).
+4. Under **A page of your own**, select the paragraph beginning “Choose a place you pass often”. Choose **Insert → After Paragraph** and add **List**. Open **Content** and replace the sample text with these three lines.
+
+   - Sketch one thing on the shore
+   - Note the time and the first sound
+   - Draw it again tomorrow
+
+5. Turn on **Track checklist progress**. Choose **Preview → Mobile**. Try **130%** and **Higher contrast**, then **Reset**. Scroll down and tick the sketch. Look for **1 of 3 complete**.
+6. Return to **Desktop**, exit Preview and choose **Publish → Publish site** to release both pages. Open **View live site**. On About, try **115%** and reset the text size. The [checklist](../editor/checklists.md) starts at zero, even though you ticked a step in Preview.
+7. Tick the first two steps. In the checklist, select **Remember on this device** and refresh the page. You should still see **2 of 3 complete** in this browser. Follow **Earlier notes** in the header and set **Sort by** to **Oldest first**. The shell story comes first.
+
+In the handbook’s **View site** preview, you can try the filters, text controls and ticks. The option to remember choices is available on your published practice site. See [reading preferences](../editor/reading.md) and [filtering a post list](../design/templates.md#filter-a-post-list).
+
+## Help readers find a field note
+
+[Choose a search title and check the shared story](../videos/tide-table-seo.mp4)
+
+A reader looking for oystercatchers might pass over a title like *A whistle on the rocks*. Give the search result a more descriptive title while keeping Mara’s original heading on the page. The enhanced project file includes Mara’s publisher details and the story’s metadata. It leaves the public address blank so you can use your own site.
+
+1. Open **Settings → General**. The lesson uses `https://tidetable.example` as a sample **Public URL**. On a real site, enter your own public address. Leave this field blank to use the local server address during practice.
+2. Under **Search identity**, choose **Person** for **Publisher type**. Enter `Mara Bell` as **Publisher name** for this edition. Choose **Save changes**.
+3. Open **Posts → A whistle on the rocks**. In the builder, select **Pages**, then the three dots beside the story. Open **SEO**. The first preview uses the post’s excerpt.
+4. Enter `Oystercatchers in Inish Bay | Tide Table` in **Search title**. For **SEO description**, use “Mara sketches two oystercatchers as the tide rises over their rocky ledge.”
+5. Leave **Canonical URL** blank so this original story keeps its own preferred address. Leave both boxes clear. Check for **Sitemap** and **BlogPosting** under **Publishing checks**.
+6. Expand **Focus phrase**. Enter `oystercatchers` and check which parts of the story use that word. Close it and switch to **Social share** to see the illustration and new words. Open **Sharing text** and set **Social title** to “Two birds and a rising tide”. The picture stays put. The new headline appears on the share card.
+7. Choose **Save**, then **Preview → Mobile**. The original heading and excerpt still appear beneath the print. Return to **Desktop**, exit Preview and choose **Publish → Publish site** to release the publisher details alongside the post.
+8. Open **View live site**. Check the new title in your browser tab and the original title on the page. See [Search previews and structured data](../publishing/seo.md#check-the-published-result) to verify the canonical address and publisher in the published source.
+
 ## Copy the layouts
 
 Expand a layout and copy its entire contents. Use each layout only on its matching new entry. Home includes the shared header and footer.

@@ -206,6 +206,32 @@ test('taxonomy, custom type, settings, media and comment routes share Plinth per
   assert.doesNotMatch(JSON.stringify(result.items),/pending|private@example.test/)
 })
 
+test('search overrides and publisher identity stay in edit context until published',async t=>{
+  const {call,edit,write,publish}=await setup(t)
+  await publish()
+  const {items,version}=await edit('/posts')
+  const path='/posts/'+rows(items)[0].id
+  const canonicalUrl='https://new.example/first-story'
+  for(const invalid of [{canonicalUrl:'//no-host'},{noFollow:'false'},{focusPhrase:'x'.repeat(121)},{socialTitle:1},{socialDescription:false}]) {
+    assert.equal((await write(path,{version,...invalid},'editor','PATCH')).status,400)
+  }
+  const result=await write(path,{version,canonicalUrl,noIndex:false,noFollow:true,focusPhrase:'first story',socialTitle:'Open the book'},'editor','PATCH')
+  assert.equal(result.status,200,result.error)
+  assert.equal(detail(await edit(path)).canonicalUrl,canonicalUrl)
+  assert.equal(detail(await edit(path)).noFollow,true)
+  assert.equal(detail(await edit(path)).focusPhrase,'first story')
+  assert.equal(detail(await edit(path)).socialTitle,'Open the book')
+  assert.equal(detail(await call(path)).canonicalUrl,undefined)
+  const identity={version:result.version,publisherType:'Person',publisherName:'Alex Lake'}
+  assert.equal((await write('/settings',identity,'editor','PATCH')).status,403)
+  assert.equal((await write('/settings',identity,'administrator','PATCH')).status,200)
+  assert.equal(detail(await call('/settings')).publisherName,undefined)
+  await publish()
+  assert.equal(detail(await call('/settings')).publisherName,'Alex Lake')
+  assert.equal(detail(await call(path)).noFollow,undefined)
+  assert.equal(detail(await call(path)).focusPhrase,undefined)
+})
+
 test('REST entry and permalink updates relink existing menus and content in the draft',async t=>{
   const {publish,edit,write}=await setup(t)
   await publish(site=>{

@@ -145,6 +145,9 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
       group(imageField('logo',tr('Site logo'))+imageField('icon',tr('Browser icon')))+
       input('url',tr('Public URL'),s.url,'type="url" placeholder="'+esc(location.origin)+'"')+
       hint('Used in canonical links, feeds and the sitemap. Leave blank for this local address.'))+
+      card(tr('Search identity'),group(select('publisherType',tr('Publisher type'),s.publisherType||'Organization',[['Organization',tr('Organisation')],['Person',tr('Person')]])+
+        input('publisherName',tr('Publisher name'),s.publisherName,'maxlength="120" placeholder="'+esc(site.name)+'"'))+
+        hint('Structured data uses the site name unless you specify a publisher. Your site logo represents the organisation.'))+
       card(tr('Language and time'),group(input('language',tr('Language code'),s.language || 'en-GB','required placeholder="en-GB" list="site-languages"')+select('timezone',tr('Time zone'),zone,zones.map(t=>[t,t])))+
         '<datalist id="site-languages"><option value="en-GB">English</option><option value="fr-FR">Français</option><option value="es-ES">Español</option><option value="de-DE">Deutsch</option></datalist>'+
         hint('Choose a language for reader controls and dates. Other valid locale codes use English labels and local date formats. Your content stays as written.')+
@@ -309,6 +312,8 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
     next.settings??={}
     if(active==='General') {
       next.name=values.name.trim()
+      next.settings.publisherType=values.publisherType==='Person'?'Person':'Organization'
+      next.settings.publisherName=values.publisherName.trim()
       if(mailEnabled) Object.assign(next.settings,{notifySignups:!!values.notifySignups,notifyModeration:!!values.notifyModeration,notifyNotes:!!values.notifyNotes})
       const url=values.url.trim().replace(/\/$/,'')
       Object.assign(next.settings,{tagline:values.tagline.trim(),url,language:values.language,timezone:values.timezone,dateStyle:values.dateStyle,clock:values.clock,weekStarts:+values.weekStarts,rtl:!!values.rtl,registration:!!values.registration,...pictures})

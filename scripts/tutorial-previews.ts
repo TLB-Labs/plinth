@@ -61,7 +61,7 @@ for(const id of readdirSync(join(content,'projects'))) {
 <html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${escape(page.title)} — ${escape(site.name)}</title>
+<title>${escape(page.seoTitle || page.title+' — '+site.name)}</title>
 <link rel="stylesheet" href="../plinth.css"><link rel="stylesheet" href="theme.css">
 <script defer src="../site.js"></script>
 </head><body style="margin:0"><main class="site" data-preview>${html}</main></body></html>

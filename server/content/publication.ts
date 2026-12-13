@@ -6,6 +6,7 @@ import { gzipSync } from 'node:zlib'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { documentHTML, themeCSS, renderPage, renderPostsIndex, escape, mediaURL, safeURL } from '../../public/site/render.ts'
 import { indexPublication,queryPosts,available, isPublic, publishable, permalink, pageDate, calendarParts, textContent, categoryBranch,postsIndex,termBranch,sortPosts,postFormats } from '../../public/site/content.ts'
+import {preferredURL} from '../../public/site/search-metadata.ts'
 import { postRows, searchForm, searchType } from '../../public/blocks/dynamic.ts'
 import { readerRoutes } from './reader-routes.ts'
 import { can, passwordHash } from '../admin/accounts.ts'
@@ -71,8 +72,11 @@ export function serve(req:Request,res:Response,send:Send,file:PreparedFile,statu
 
 function sitemap(site:Site,origin:string) {
   return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
-    site.pages.filter(p=>!p.noIndex).map(p=>'<url><loc>'+escape(origin+permalink(site,p))+'</loc>'+
-      (p.updatedAt?'<lastmod>'+escape(p.updatedAt)+'</lastmod>':'')+'</url>').join('')+'</urlset>'
+    (site.settings?.discourageSearch?'':site.pages.map(p=>{
+      const url=origin+permalink(site,p)
+      if(p.noIndex || preferredURL(p,url)!==url) return ''
+      return '<url><loc>'+escape(url)+'</loc>'+(p.updatedAt?'<lastmod>'+escape(p.updatedAt)+'</lastmod>':'')+'</url>'
+    }).join(''))+'</urlset>'
 }
 type SearchQuery={q:string,type?:string}
 function pageLinks(path:string,page:number,count:number,query:SearchQuery|undefined,t:Translate) {

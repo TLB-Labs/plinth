@@ -18,6 +18,7 @@ import { randomUUID } from 'node:crypto'
 import { blankStarter, starter, elements } from '../../public/blocks/model.ts'
 import { coverImage, mediaURL, safeURL } from '../../public/site/render.ts'
 import { nextSlug, permalink, relink, reserved, slugs, publishable, available, validPostFormat, walkBlocks } from '../../public/site/content.ts'
+import {canonicalURL} from '../../public/site/search-metadata.ts'
 import { can, requirePermission } from '../admin/accounts.ts'
 import {fontKey} from '../../public/design/fonts.ts'
 import { resolveExtensions, validatePluginBlock } from '../../public/extensions/extensions.ts'
@@ -82,6 +83,8 @@ function validateSettings(s?:SiteSettings) {
   check(validDiscussion(s.discussion),'Check discussion settings')
   if(s.weekStarts!==undefined) check(Number.isInteger(s.weekStarts) && s.weekStarts>=0 && s.weekStarts<=6,'Choose a day of the week.')
   for(const field of ['notifySignups','notifyModeration','notifyNotes','registration','rtl','discourageSearch','fullFeed','xmlRpc','wpRestEditing','wpRestTerms','postByEmail'] as const) if(s[field]!=null) check(typeof s[field]==='boolean','Check the site preferences.')
+  if(s.publisherType!==undefined) check(s.publisherType==='Organization' || s.publisherType==='Person','Choose a publisher type.')
+  if(s.publisherName!==undefined) check(text(s.publisherName,120),'Choose a publisher name of up to 120 characters.')
   if(s.homeMode!=null) check(['static','latest'].includes(s.homeMode),'Choose how to display the home page.')
   if(s.defaultFormat!=null) check(validPostFormat(s.defaultFormat),'Choose a valid default post format.')
   if(s.allowRandom!=null) check(typeof s.allowRandom==='boolean','Check the random post setting.')
@@ -241,11 +244,15 @@ export function validate(site:Site,extensions:Extensions,unchanged?:Known) {
     if(p.visibility==='password') check(validID(p.passwordId),'Set the page password first')
     for(const key of ['createdAt','publishedAt','updatedAt','publishAt','trashedAt'] as const) if(p[key]) check(isoDate(p[key]),'Choose a valid date')
     for(const key of ['categories','tags'] as const) if(p[key]) check(list(p[key],validSlug),'Choose valid categories and tags')
+    if(p.canonicalUrl!==undefined) check(p.canonicalUrl==='' || canonicalURL(p.canonicalUrl),'Enter a full HTTP or HTTPS canonical URL without credentials or a fragment.')
+    for(const key of ['noIndex','noFollow'] as const) if(p[key]!==undefined) check(typeof p[key]==='boolean','Choose valid search preferences.')
     if(p.featuredImage) check(mediaURL(p.featuredImage),'Choose a featured image from the library')
     if(p.parentId) check(p.type==='page' && validID(p.parentId),'Choose a valid parent page')
     if(p.postFormat!=null) check(p.type==='post' && validPostFormat(p.postFormat),'Choose a valid post format.')
     if(p.layoutId) check(validID(p.layoutId),'Choose a valid template ID')
     if(p.fields) check(record(p.fields) && Object.entries(p.fields).every(([key,value])=>/^[\w-]+$/.test(key) && text(value,30000)),'Custom fields must have simple keys and text values')
+    if(p.focusPhrase!==undefined) check(text(p.focusPhrase,120),'Use a focus phrase of up to 120 characters.')
+    for(const key of ['socialTitle','socialDescription'] as const) if(p[key]!==undefined) check(text(p[key],30000),'Invalid sharing text.')
     for(const key of ['description','excerpt','seoTitle'] as const) if(p[key]!=null) check(text(p[key],30000),'Invalid description')
     // Previously checked immutable trees still participate in the site's ID namespace.
     if(unchanged?.has(p)) {

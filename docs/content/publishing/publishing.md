@@ -2,7 +2,7 @@
 
 ## Create content
 
-Open **Pages**, **Posts** or a custom collection in the dashboard. Create an entry and choose its initial layout. Edit the title, URL, parent, excerpt, author, cover image, custom fields, SEO title and description from entry settings. The home page remains available at `/`. To change it, use **Settings → Reading**.
+Open **Pages**, **Posts** or a custom collection in the dashboard. Create an entry and choose its initial layout. Edit the title, URL, parent, excerpt, author, cover image and custom fields from entry settings. Use [SEO](seo.md) to preview search results and social links, choose the preferred URL and review structured data. The home page remains available at `/`. To change it, use **Settings → Reading**.
 
 Posts can be sticky, categorised or tagged. Categories support parent categories. The dashboard has separate views for review, draft, scheduled, published, changed and trashed entries. Filter, sort and select entries for bulk actions. Removing a trashed entry permanently is separate from taking it offline.
 
@@ -68,7 +68,7 @@ A **Shortcode** block takes one expression. Built-ins include `[site-title]`, `[
 | `/category/{slug}/feed`, `/tag/{slug}/feed/atom` | Feeds for individual archives |
 | `/random`, `/?random`, `/category/{slug}/random` | Temporary redirect to a random public entry |
 | `/feed/comments` | Approved comments, optionally filtered by `?pageId={id}` |
-| `/sitemap.xml`, `/robots.txt` | Crawler discovery and preferences |
+| `/sitemap.xml`, `/robots.txt` | [Crawler discovery and preferences](seo.md#control-indexing-and-links) |
 | `/api/v1` | REST API discovery |
 
 Use **Settings → Permalinks** to change the random URL base or disable this feature. Search, feeds and individual pages retain their own behavior. An empty random selection returns 404. You can also filter with `?random&tag=ideas`, `?random&category_name=studio`, `?random&author=local` or `?random&post_type=project`.

@@ -108,3 +108,18 @@ Start with the finished portfolio. These are practice prices for a fictional stu
 6. In **Note below estimate**, enter “A guide price. Email Romy to confirm the brief and usage rights.” Set **Result background** to `#2144ca` to match **Email Romy**. Keep the result text white.
 7. Open **Preview**. With **Spot illustration** selected, enter `2` under **Illustrations**. The total should be **£360**. Tick **Extra sketch round** to see **£405**. The extra applies once to the commission.
 8. Choose **Mobile**. Check that the total sits below the choices. Return to **Desktop**, choose **Exit preview → Publish → Publish site** and follow **View live site**. About should open with one illustration at **£180**. The calculator sends no enquiry. The email button above it is still the way to reach Romy.
+
+## Protect your sign-in
+
+[Protect Romy’s dashboard with two-step sign-in](../videos/romy-security.mp4)
+
+Use the current Plinth source checkout and an authenticator app. The film uses a temporary training account. Passwords, the QR image, the setup key and all codes are hidden.
+
+1. Open **People**. If this is your first visit, create the owner account with your own email and a unique password of at least 15 characters. Otherwise, sign in to your existing account. Choose **My profile**.
+2. Under **Two-step sign-in**, select **Set up authenticator**. Confirm your current password and choose **Continue**.
+3. In your authenticator app, add an account. Scan the QR code on your own screen or type the **Manual setup key** into the app. Keep both private.
+4. Enter the **Six-digit code** from the app and choose **Turn on two-step sign-in**. Save the ten recovery codes somewhere secure, separate from your phone. You see this list once. Each code works once. Choose **Done**.
+5. **Sign out**, then sign in with your email and password. Wait for a fresh code in the app, enter it and choose **Verify and sign in**. You should see the dashboard.
+6. Open **Tools** and scroll to **Sign-in security**. The training site shows one protected administrator out of one. On a shared site, ask every administrator to do the same.
+
+Read [People and sign-in](../admin/accounts.md#two-step-sign-in) before replacing a device. The site operator should [back up the authenticator key](../operations/backup.md#authenticator-key) separately.

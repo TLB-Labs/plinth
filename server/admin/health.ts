@@ -1,6 +1,7 @@
 import type {DB,Store,Publication,Site,Entry,Block,User} from '../types.ts'
 import type {PluginPackage,PluginField} from '../../types/extensions.ts'
 import {select} from '../sqlite.ts'
+import {coreRoot,source} from '../paths.ts'
 import { readFileSync } from 'node:fs'
 import { lstat } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -168,6 +169,9 @@ export function createHealth({db,store,uploads}:{db:DB;store:Store;uploads:strin
         small?'The saved draft version matches and SQLite’s quick check passed.':
         'The draft version matches. Use the backup command for an integrity check on this larger database.',
       '#backup-guide','Backup guide')
+    const integrity=source?{level:'info' as const,detail:'Source checkout. Release file checks require a packaged Plinth runtime.'}:
+      await (await import('./integrity.ts')).checkRelease(coreRoot,version)
+    add('integrity',integrity.level,'Release files',integrity.detail,'/admin/tools#backup-guide','Back up and restore')
     const totals = select(db,'SELECT count(*) AS files,coalesce(sum(size),0) AS bytes FROM media WHERE starter=0',{files:'number',bytes:'number'}).one()
     const info = {plinth:version,node:process.versions.node,sqlite,journal,databaseBytes:dbBytes,uploadedFiles:totals.files,
       uploadBytes:totals.bytes,plugins:site.plugins.length,packages:site.packages?.length || 0,templates:site.templates?.length || 0,

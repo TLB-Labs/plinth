@@ -1,3 +1,5 @@
+import {account} from './account-request.ts'
+import {adminLanguage,t} from './admin-i18n.ts'
 import { escape as esc } from '../site/render.ts'
 import { icon, required, errorMessage } from './manage-ui.ts'
 
@@ -31,12 +33,40 @@ function report({checks,info,checkedAt}:HealthReport) {
     <div class="m-form" hidden><label>System info<textarea readonly rows="8"></textarea></label></div>`
 }
 
-export function mountHealth(root:HTMLElement) {
+type Security={
+  since:number,passwordFailures:number,codeFailures:number,limited:number,recoveries:number,
+  total:number,protected:number,admins:number,protectedAdmins:number,sessions:number,apps:number,
+  hasOwner:boolean,https:boolean,registration:boolean,keyAvailable:boolean
+}
+function security(data:Security) {
+  const check=(level:HealthLevel,title:string,detail:string,href:string,label:string)=>row({level,title:t(title),detail,href,label:t(label),id:'',examples:[]})
+  const date=new Date(data.since).toLocaleString(adminLanguage(),{dateStyle:'medium',timeStyle:'short'})
+  const activity=[
+    ['Failed password checks',data.passwordFailures],['Failed code checks',data.codeFailures],
+    ['Rate-limited checks',data.limited],['Recovery codes used',data.recoveries]
+  ] as const
+  return `<dl class="sh-security">${activity.map(([label,count])=>`<div><dt>${esc(t(label))}</dt><dd>${count}</dd></div>`).join('')}</dl>
+    <p>${esc(t('Since this server started on {date}. Password and code checks are limited separately to six failures per account per minute.',{date}))}</p>
+    ${data.keyAvailable?'':check('issue','Two-step sign-in',t('Restore the original plinth-totp.key before relying on authenticator codes.'),'#backup-guide','Back up and restore')}
+    ${data.hasOwner?check(data.admins===data.protectedAdmins?'ok':'review','Two-step sign-in',
+      t('{covered} of {admins} administrators and {protected} of {total} active accounts use an authenticator.',{covered:data.protectedAdmins,admins:data.admins,protected:data.protected,total:data.total}),'/admin/people#profile','My profile'):
+      check('issue','Create the owner account',t('Set up sign-in before sharing this site.'),'/admin/people','People')}
+    ${data.hasOwner?check('info','Signed-in sessions',t('Active sessions: {sessions}. Application passwords: {apps}. Revoke access you no longer use.',{sessions:data.sessions,apps:data.apps}),'/admin/people#profile','My profile'):''}
+    ${check(data.registration?'review':'ok','Membership',t(data.registration?'Public registration is open. Keep it open only if needed.':'Public registration is closed.'),'/admin/settings','Settings')}
+    ${check(data.https?'ok':'review','HTTPS',t(data.https?'This dashboard uses HTTPS.':'Use HTTPS before allowing remote sign-in.'),'#site-health','Site health')}`
+}
+
+export async function mountHealth(root:HTMLElement) {
   root.innerHTML = `<section id="site-health" class="m-card sh-tool" aria-labelledby="sh-title">
     <div class="m-row"><h2 id="sh-title">${icon('activity',19)}Site health</h2>
       <button class="mb primary" type="button" data-run>Run checks</button></div>
     <p>Review local storage, access, publication and the working site’s links and images. No external requests or site changes.</p>
     <p role="status"></p><div class="sh-report"></div></section>
+    <section class="m-card sh-tool" id="security" aria-labelledby="sh-security">
+      <div class="m-row"><h2 id="sh-security">${icon('shield-check',19)}${esc(t('Sign-in security'))}</h2>
+        <button class="mb" type="button" data-refresh-security>${esc(t('Refresh'))}</button></div>
+      <div data-security aria-live="polite"></div>
+    </section>
     <section class="m-card sh-tool" id="backup-guide" aria-labelledby="sh-backup">
       <h2 id="sh-backup">${icon('database-backup',19)}Back up and restore</h2>
       <p>Backups include the database, private accounts, history and original uploads. Keep the entire directory secure. It is unencrypted.</p>
@@ -48,6 +78,7 @@ export function mountHealth(root:HTMLElement) {
           <strong>Restore a trusted snapshot into a new data folder</strong>
           <pre><code>npm run backup -- restore ../plinth-backup ../restored-site</code></pre>
           <p>Review saved plugin and theme source before installing it separately. Check for personal data erased since the snapshot.</p>
+          <p>${esc(t('Back up plinth-totp.key separately. Restore it beside the database and replace recovery codes after signing in.'))}</p>
           <strong>Verify the restored copy on another port (macOS or Linux)</strong>
           <pre><code>PLINTH_DATA=../restored-site PORT=4091 npm start</code></pre>
           <p>Use a local shell without hosted settings and a separate browser profile. Sign in again and check the live site and draft. Reissue application passwords and outstanding requests after switching over.</p>
@@ -66,7 +97,7 @@ export function mountHealth(root:HTMLElement) {
       const issues = data.checks.filter(c=>c.level==='issue').length
       notice.textContent = issues ? (issues===1?'One check needs attention.':issues+' checks need attention.') : 'Checks complete. No blocking issues found.'
       output.innerHTML = report(data)
-      $('a[href="#backup-guide"]').onclick = () => {$<HTMLDetailsElement>('#backup-guide details').open=true}
+      $('.sh-report a[href="#backup-guide"]').onclick = () => {$<HTMLDetailsElement>('#backup-guide details').open=true}
       $('[data-copy-info]').onclick = async () => {
         const text = JSON.stringify(data.info,null,2)
         try {
@@ -84,4 +115,14 @@ export function mountHealth(root:HTMLElement) {
     } catch (error) {notice.textContent = errorMessage(error)}
     finally {button.disabled=false}
   }
+  const refresh=$<HTMLButtonElement>('[data-refresh-security]')
+  const summary=$('[data-security]')
+  async function loadSecurity() {
+    refresh.disabled=true
+    try {summary.innerHTML=security(await account<Security>('/security'))}
+    catch(error) {summary.textContent=errorMessage(error)}
+    finally {refresh.disabled=false}
+  }
+  refresh.onclick=loadSecurity
+  await loadSecurity()
 }

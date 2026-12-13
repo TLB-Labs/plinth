@@ -4,6 +4,22 @@ Open **People** at `/admin/people` to create the owner account. Plinth signs you
 
 Keep the HTTP server on loopback. Hosted single sites require a configured HTTPS origin, an existing owner and a trusted reverse proxy. Keep the database and backups private. A site-specific cookie name lets multiple local installations coexist, but cookies on the same hostname are shared across ports.
 
+## Two-step sign-in
+
+**Requires the current source checkout.** The v0.1.1 release predates this feature. Every account can add an authenticator app, including the owner and subscribers. Start with administrators. Repeat setup on each site you use.
+
+1. Open **People → My profile → Two-step sign-in** and choose **Set up authenticator**. Enter your current password.
+2. Scan the QR code with your authenticator app. Alternatively, enter the **Manual setup key** in the app and choose a time-based code with six digits, SHA-1 and a 30-second interval. Plinth generates the QR code locally. Keep the QR image and key private.
+3. Enter the current six digits and choose **Turn on two-step sign-in** within ten minutes. Setup takes effect only after the code works. Leaving before that point keeps your existing sign-in method.
+4. Save the ten **Recovery codes** away from your phone, for example in a secure password manager. The dialog shows them once. Each code works once. Clear any copied codes from your clipboard.
+5. Sign out and test signing in. After your password, enter a fresh code within five minutes. Wait for the next code if you just used one. Starting another sign-in replaces the pending request.
+
+If you lose your phone, enter an unused recovery code after your password. This closes other browser sessions. **Keep a second unused code** to confirm a change. In **My profile**, choose **Turn off**, enter your password and a different recovery code, then enrol your new device immediately. If you still have access to the app, use **Replace recovery codes** whenever your list is low or exposed. Replacement invalidates the entire old list.
+
+Turning two-step sign-in on or off and replacing codes starts a new session in this browser and signs out other browsers. Application passwords stay active. Review them separately under **My profile**. Browser sign-in requires a second factor even after a password reset, including the local recovery command. If you lose both factors and every recovery code, there is no password-only override. Preserve your authenticator backup and the operator’s [separate site key](../operations/backup.md#authenticator-key).
+
+Plinth uses [time-based one-time passwords](https://www.rfc-editor.org/rfc/rfc6238.html). It accepts the adjacent 30-second intervals for clock drift and rejects a previously accepted interval or an older one. Use automatic time on your phone and server. Only enter codes on the correct site. Authenticator codes can be phished. See [OWASP’s guidance on multi-factor authentication](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html).
+
 ## Manage access
 
 Administrators can **Add person** with an initial password or **Invite** someone to choose their own. An invitation reserves the email and role for 24 hours. Copy the link when it appears and share it privately with the intended recipient. A loopback link opens on the machine running the site. On hosted sites with [transactional mail](mail.md), choose **Delivery → Email to this address** to queue an invitation directly. The recipient opens the link, chooses a password and signs in with the invited email.
@@ -32,7 +48,7 @@ Choose **Manage → Remove account** for a permanent departure. Use deactivation
 2. Type the person’s email address, then select **Remove account permanently**. If the draft has changed, reopen the dialog to review the current entries.
 3. Publish the site when the new bylines are ready to go live. Removing an account does not publish pending edits.
 
-Reassignment and account retirement happen in the same database transaction. Plinth revokes sessions, application passwords and outstanding account links, removes the sign-in email, password, website, biography and profile image reference, and makes the email available for a new account with a different ID. The changes apply to this site only.
+Reassignment and account retirement happen in the same database transaction. Plinth revokes sessions, application passwords and outstanding account links, removes the sign-in email, password, authenticator enrolment, recovery codes, website, biography and profile image reference, and makes the email available for a new account with a different ID. The changes apply to this site only.
 
 **Removal preserves the editorial record.** The original account ID and display name remain for earlier bylines and revision history. Old releases, comments and editorial notes remain intact. If someone requests anonymization, use [Tools → Privacy](privacy.md) **before removing the account**. After removal, the original email no longer identifies that account for privacy requests. Anonymization preserves content ownership, so reassign entries first if needed.
 

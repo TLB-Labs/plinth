@@ -38,6 +38,7 @@ The last directory is private. Never deploy the repository root or the data dire
 | Saved menus and mobile search | `public/content/menu-model.ts`, `public/admin/settings.ts` and `public/site/navigation.ts` | `tests/content/navigation.test.ts` |
 | [Search and structured data](../publishing/seo.md) | `public/content/search-panel.ts`, `public/site/search-metadata.ts` and `server/content/publication.ts` | `tests/content/search-metadata.test.ts` and `tests/browser/search-metadata.browser.ts` |
 | Page drafts and releases | `server/content/content-store.ts` and `server/content/publication.ts` | `tests/content/cms.test.ts` |
+| [Two-step sign-in](../admin/accounts.md#two-step-sign-in) and [sign-in security](../operations/health.md#sign-in-security) | `server/admin/two-factor.ts`, `server/admin/accounts.ts`, `public/admin/accounts.ts`, `public/admin/login.ts` and `public/admin/health.ts` | `tests/admin/accounts.test.ts`, `tests/admin/backup.test.ts` and `tests/browser/security.browser.ts` |
 | Roles and sessions | `server/admin/accounts.ts` and `public/admin/accounts.ts` | `tests/admin/accounts.test.ts` |
 | Media and image variants | `server/media/media.ts` and `public/media/media.ts` | `tests/media/media.test.ts` |
 | Plugins, interactive blocks and packages | `types/extensions.ts`, `public/extensions/extensions.ts`, `public/site/site.ts` and `server/extensions/server-extensions.ts` | `tests/extensions/extensions.test.ts` and `tests/extensions/browser-plugin.test.ts` |

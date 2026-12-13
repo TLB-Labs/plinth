@@ -2,6 +2,7 @@ import type {DB,Entry,User,Role,SiteSettings,Store,Request,Response,Send,Body,In
 import type {Mail} from './mail.ts'
 import {isRole,select,type Row} from '../sqlite.ts'
 import {jsonObject} from '../input.ts'
+import {createTwoFactor} from './two-factor.ts'
 import {requestOrigin} from '../api/request-origin.ts'
 import { relink } from '../../public/site/content.ts'
 import { privacyURL } from '../../public/admin/privacy-policy.ts'
@@ -157,13 +158,17 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
     void mail.send(kind,recipient.email)
   }
   const basic = process.env.PLINTH_PASSWORD && digest('Basic ' + Buffer.from('admin:' + process.env.PLINTH_PASSWORD).toString('base64'))
+  const factors=createTwoFactor(db)
+  const activity={since:Date.now(),passwordFailures:0,codeFailures:0,limited:0,recoveries:0}
   const attempts:{time:number;scope:string;email:string}[] = []
   function throttle(email:string,scope='login') {
     const now = Date.now()
     while (attempts.length && attempts[0].time < now - 60000) attempts.shift()
     const recent = attempts.filter(item=>item.scope===scope)
-    check(recent.length < 30 && recent.filter(item=>item.email === email).length < 6,
-      'Too many attempts. Try again in a minute.', 429)
+    if(recent.length>=30 || recent.filter(item=>item.email===email).length>=6) {
+      if(scope==='login' || scope==='factor') activity.limited++
+      check(false,'Too many attempts. Try again in a minute.',429)
+    }
     const attempt = {email,scope,time:now}
     attempts.push(attempt)
     return () => {
@@ -175,8 +180,11 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
     const success = throttle(email)
     const stored = row?.password || 'scrypt$' + '0'.repeat(32) + '$' + '0'.repeat(64)
     const candidate = await passwordHash(typeof password === 'string' ? password : '', stored.split('$')[1])
-    check(timingSafeEqual(Buffer.from(candidate), Buffer.from(stored)) && row && !row.disabled &&
-      account.get(row.id)?.password === stored, 'Incorrect email or password.', 401)
+    if(!timingSafeEqual(Buffer.from(candidate),Buffer.from(stored)) || !row || row.disabled ||
+      account.get(row.id)?.password!==stored) {
+      activity.passwordFailures++
+      check(false,'Incorrect email or password.',401)
+    }
     success()
   }
   function cookie(req:Request) {
@@ -191,6 +199,19 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
     }
     res.setHeader('Set-Cookie', 'plinth_' + owner.one().id + '=' + value +
       '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + (id ? lifetime : 0) + (requestOrigin(req).startsWith('https://') ? '; Secure' : ''))
+  }
+  function confirmFactor(req:Request,res:Response,id:string,action:'enable'|'disable'|'codes'|'login',code:unknown,session:string) {
+    const success=throttle(id,'factor')
+    try {
+      const result=factors.change(id,action,code,session,()=>setSession(req,res,id))
+      success()
+      if(result.recovery) activity.recoveries++
+      return result
+    } catch(error) {
+      if(error instanceof Error && 'status' in error && error.status===401) activity.codeFailures++
+      else success()
+      throw error
+    }
   }
   const applicationUser=(password:string)=>visible(application.get(digest(password)),true)
   function current(req:Request) {
@@ -452,7 +473,17 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       check(row,'Incorrect email or password.',401)
       const user = self(account.get(row.id))
       check(user && !user.disabled && user.email === email, 'Incorrect email or password.', 401)
+      const challenge=factors.start(user.id)
+      if(challenge) return reply(202,{challenge})
       setSession(req,res,user.id)
+      return reply(200,{user})
+    }
+    if(!read && route==='/challenge') {
+      const challenge=clean(input.challenge)
+      const id=factors.challenged(challenge)
+      const user=self(account.get(id))
+      check(user && !user.disabled,'Sign in again to continue.',401)
+      confirmFactor(req,res,id,'login',input.code,challenge)
       return reply(200,{user})
     }
     if (!requireUser(req,res,actor)) return true
@@ -471,7 +502,32 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       profileChanged()
       return reply(201,{user:self(account.get(id))})
     }
+    if(read && route==='/security') {
+      requirePermission(actor,'admin')
+      const stats=select(db,`SELECT count(*) AS total,count(f.userId) AS protected,
+        count(*) FILTER(WHERE a.role='administrator') AS admins,
+        count(f.userId) FILTER(WHERE a.role='administrator') AS protectedAdmins,
+        (SELECT count(*) FROM sessions WHERE expires>?) AS sessions,
+        (SELECT count(*) FROM application_passwords) AS apps
+        FROM accounts a LEFT JOIN account_totp f ON f.userId=a.id WHERE a.disabled=0 AND a.password!=''`,
+        {total:'number',protected:'number',admins:'number',protectedAdmins:'number',sessions:'number',apps:'number'}).one(Date.now())
+      return reply(200,{...stats,...activity,hasOwner:!!owner.get(),https:requestOrigin(req).startsWith('https://'),
+        registration:registrationOpen(),keyAvailable:factors.keyAvailable()})
+    }
     check(!actor.local, 'Create the owner account first.', 409)
+    if(read && route==='/two-factor') return reply(200,factors.status(actor.id))
+    if(!read && route.startsWith('/two-factor/')) {
+      const action=route.slice('/two-factor/'.length)
+      check(action==='setup' || action==='enable' || action==='disable' || action==='codes','Not found.',404)
+      const session=digest(cookie(req)||'')
+      if(action!=='enable') {
+        await verify(account.get(actor.id),actor.email,input.currentPassword)
+        stillSignedIn()
+      }
+      if(action==='setup') return reply(200,factors.setup(actor.id,session,actor.email,new URL(requestOrigin(req)).host))
+      const {codes}=confirmFactor(req,res,actor.id,action,input.code,session)
+      return reply(200,{codes,ok:true})
+    }
     if (!read && route === '/logout') {
       db.prepare('DELETE FROM sessions WHERE hash=?').run(digest(cookie(req)||''))
       setSession(req,res,null)

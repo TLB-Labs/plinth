@@ -16,6 +16,8 @@ For hosted installations, verify the exact HTTPS origin and create an owner loca
 
 Use the same scheme, hostname and port where you created the account. Check the email address. Ask the site owner to verify that your account is active or send a new invitation. See [password recovery](../admin/accounts.md#password-recovery) for the owner’s local recovery command.
 
+For [two-step sign-in](../admin/accounts.md#two-step-sign-in), wait for a fresh code and synchronise your device clock. If the sign-in expires, enter your password again. After too many attempts, wait a minute. A missing authenticator key after a restore requires the [original key file](backup.md#authenticator-key). Password resets leave two-step sign-in enabled.
+
 ## The editor reports a conflict
 
 Another writer or tab may have changed the draft. Open the change review and compare the incoming and local versions. Save a separate copy of important text before replacing it. For a reopened tab, check [recovering unsaved edits](../publishing/revisions.md#recover-unsaved-edits). A local recovery copy is tied to the editing session.

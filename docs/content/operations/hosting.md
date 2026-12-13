@@ -18,7 +18,7 @@ Plinth binds to `127.0.0.1`. Start one server per data directory. The default ed
 
 Use a dedicated, unprivileged service account. Point `PLINTH_DATA` at an absolute path on persistent local storage outside the deployment directory and any static file server. Restrict the directory to the service account, for example with mode `0700` on Linux. The service needs write access there. Keep application code, plugins and themes read-only for that account.
 
-The directory contains `plinth.sqlite`, SQLite write-ahead log files and `uploads/`. The [site network](../admin/network.md) stores additional sites under `sites/`. Each site needs its own [backup](backup.md). Monitor available space for uploads, generated image sizes, database growth and backups.
+The directory contains `plinth.sqlite`, SQLite write-ahead log files and `uploads/`. If anyone uses two-step sign-in, protect and [back up the site’s authenticator key](backup.md#authenticator-key) separately. The [site network](../admin/network.md) stores additional sites under `sites/`. Each site needs its own [backup](backup.md). Monitor available space for uploads, generated image sizes, database growth and backups.
 
 ## An HTTPS origin
 
@@ -56,4 +56,4 @@ Review the manifest and lockfile changes together. Build any Tailwind output aga
 
 If a check fails, keep traffic paused and stop the new server. Preserve its data for investigation. Use the previous project with its matching dependencies and configuration. Point `PLINTH_DATA` at a clean restore of the final pre-upgrade backup. Running older code against a database already opened by a newer release can leave incompatible data.
 
-Verify the restored site and each child site before resuming traffic. A restore revokes sessions and application passwords. Reissue integration credentials and review the [other recovery steps](backup.md#restore-to-a-new-location). If traffic has already resumed, identify new content, uploads, accounts, comments and privacy changes before switching back. A restore does not merge later writes.
+Verify the restored site and each child site before resuming traffic. Only use versions that enforce all sign-in protections required by those sites. Versions up to v0.1.1 predate two-step sign-in. A restore revokes sessions and application passwords. Reissue integration credentials and review the [other recovery steps](backup.md#restore-to-a-new-location). If traffic has already resumed, identify new content, uploads, accounts, comments and privacy changes before switching back. A restore does not merge later writes.

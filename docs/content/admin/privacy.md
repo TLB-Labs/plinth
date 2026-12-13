@@ -23,7 +23,7 @@ Links are single use. The entire request expires 24 hours after creation, includ
 
 | Records | JSON export | Erasure |
 | --- | --- | --- |
-| Account | Display name, email, profile, role, account status and recovery request time | Replace identity with a disabled placeholder, clear the password and profile, revoke sessions, application passwords and account links. |
+| Account | Display name, email, profile, role, account status and recovery request time | Replace identity with a disabled placeholder, clear the password and profile, revoke sessions, application passwords and account links. Remove authenticator enrolment, recovery codes and pending sign-ins. |
 | Sign-in records | Session expiry times, application names and creation dates, and matching invitation or reset metadata | Revoke access for an erased account. Remove pending invitations to the address. |
 | Comments | Guest comments matching the normalized email and comments linked to the account ID, including earlier addresses | Remove the name, email, account link and text. Preserve comment IDs, status, dates and reply structure. |
 | Editorial collaboration | The person's notes, attached quotes, reactions and IDs of notes read or mentioning them | Replace note author and text with placeholders. Clear attached quotes, mentions, read receipts and the person's reactions. Other people's notes and replies remain, including names typed into them. |
@@ -31,7 +31,7 @@ Links are single use. The entire request expires 24 hours after creation, includ
 
 The owner, the administrator performing the action and the last active administrator retain their profiles and sign-in access. The preview identifies protected accounts. Their matching comments, notes and reactions are still in scope. Signed-in comments belonging to a different account are excluded even when their stored email matches.
 
-Protect the JSON file. It can contain private notes and personal information. It excludes passwords, credential hashes and tokens. Plinth does not keep a generated download on the server.
+Protect the JSON file. It can contain private notes and personal information. It excludes passwords, credential hashes, authenticator keys, recovery codes and tokens. Plinth does not keep a generated download on the server.
 
 ## On the visitor’s device
 
@@ -43,4 +43,4 @@ Check **Plugins → Responses** for [Plinth Forms](../plugins/forms.md) and othe
 
 The tool does not inspect text for names or quotations, attribute uploads to people, or rewrite media, editorial content, revision history, releases, prior exports or backups. Review these separately, including imported bylines, embedded metadata, third-party integrations and information copied by others. Erasure updates current records. It cannot recall copies already distributed or guarantee physical removal from SQLite journals or storage.
 
-New [backups](../operations/backup.md) exclude outstanding requests, sessions, application passwords and account links. They retain password hashes and personal data. Restoring an earlier copy can bring back personal data. Check for completed erasure requests before using a restored site.
+New [backups](../operations/backup.md) exclude outstanding requests, sessions, application passwords, account links, two-step challenges and recovery codes. They include encrypted authenticator enrolments and require the [separate authenticator key](../operations/backup.md#authenticator-key) to restore them. They retain password hashes and personal data. Restoring an earlier copy can bring back personal data. Check for completed erasure requests before using a restored site.

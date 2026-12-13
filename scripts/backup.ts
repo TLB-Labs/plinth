@@ -67,8 +67,8 @@ function inspectSnapshot(path:string,revoke:boolean) {
       if (recovery) db.exec('UPDATE accounts SET recoveryRequested=NULL WHERE recoveryRequested IS NOT NULL')
       if (hasTable.get('feed_sources')) db.exec('UPDATE feed_sources SET actor=NULL')
     }
-    for (const table of ['sessions','application_passwords','account_links','privacy_requests','recovery_secret','package_updates']) {
-      if (['account_links','privacy_requests','package_updates'].includes(table) && !hasTable.get(table)) continue
+    for (const table of ['sessions','application_passwords','account_links','account_recovery_codes','account_challenges','privacy_requests','recovery_secret','package_updates']) {
+      if (['account_links','account_recovery_codes','account_challenges','privacy_requests','package_updates'].includes(table) && !hasTable.get(table)) continue
       if (revoke) db.exec('DELETE FROM '+table)
       check(!db.prepare('SELECT 1 FROM '+table+' LIMIT 1').get(),'Snapshot contains credentials, outstanding requests or active package updates.')
     }

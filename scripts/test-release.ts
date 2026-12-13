@@ -6,6 +6,7 @@ import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
+import type {HealthReport} from '../public/admin/health.ts'
 import type {EditorState} from '../types/admin.ts'
 import {officialPlugins} from '../public/extensions/extensions.ts'
 
@@ -38,6 +39,9 @@ async function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean) {
       assert.equal((await get('/plugins/'+key+'.server.js')).status,404)
     }
     if(tailwind) assert.match(state.themes.Tailwind,/tw\\:rounded-2xl/)
+    const health:HealthReport=await (await get('/api/health')).json()
+    const integrity=health.checks.find(check=>check.id==='integrity')
+    assert.equal(integrity?.level,'ok',integrity?.detail)
     const html=await (await get('/admin')).text()
     const path=html.match(/src="(\/_editor\/[\w-]+\/admin.js)"/)?.[1]
     assert.ok(path)

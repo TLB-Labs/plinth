@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.900
+Romy’s portfolio is ready. Let’s protect the dashboard with two-step sign-in.
+
+00:00:05.900 --> 00:00:12.370
+In People, create the owner account. If you’ve already got one, open My profile.
+
+00:00:12.370 --> 00:00:18.690
+Choose Set up authenticator and confirm your password. I’ve hidden the private details.
+
+00:00:18.690 --> 00:00:24.330
+In your authenticator app, scan the square code or enter the setup key by hand.
+
+00:00:24.330 --> 00:00:29.430
+Type the six digits from the app and turn on two-step sign-in.
+
+00:00:29.430 --> 00:00:36.050
+Save all ten recovery codes somewhere safe, away from your phone. Each works once.
+
+00:00:36.050 --> 00:00:41.970
+Let’s test it. Sign out, then sign back in with your email address and password.
+
+00:00:41.970 --> 00:00:47.660
+Now enter a fresh code from the app. That takes us back to the dashboard.
+
+00:00:47.660 --> 00:00:54.040
+Open Tools and scroll to Sign-in security to see how many administrators are protected.
+
+00:00:54.040 --> 00:00:59.969
+Romy’s the only administrator, so one out of one means we’re done.

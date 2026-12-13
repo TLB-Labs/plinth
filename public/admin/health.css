@@ -26,3 +26,10 @@
   .sh-runtime span:last-child {margin-left:0}
 }
 @media(max-width:550px){.sh-tool{padding:15px}}
+.sh-security {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:2px 0 12px}
+.sh-security div {display:flex;flex-direction:column-reverse;justify-content:end;gap:5px;padding:13px;background:var(--light);border-radius:8px}
+.sh-security dt {font-size:12px;color:#455067;overflow-wrap:anywhere}
+.sh-security dd {font-size:22px;font-weight:600;margin:0;font-variant-numeric:tabular-nums}
+.sh-tool [data-security]>.sh-check {border-top:1px solid var(--line);padding-top:14px}
+.sh-tool [data-security]>p {margin-bottom:14px}
+@container(max-width:640px){.sh-security {grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -14,6 +14,11 @@ const validation=new Set([
   'That email is reserved for an invitation.',
   'Choose an image from this site’s media library.',
   'Incorrect email or password.',
+  'Use a new authenticator code or an unused recovery code.',
+  'This sign-in has expired. Start again.',
+  'The authenticator key is unavailable. Contact the site operator or use a recovery code.',
+  'Start authenticator setup again.',
+  'Two-step sign-in is already on.',
   'Enter an application name of up to 80 characters.',
   'Type the account email address to confirm removal.',
   'Too many attempts. Try again in a minute.',
@@ -32,6 +37,6 @@ export async function account(path='', data?:object):Promise<unknown> {
     if (!validation.has(result.error)) throw Error(result.error)
     throw Object.assign(Error(t(result.error)),{messageKey:result.error})
   }
-  if (['/logout','/login','/setup','/password'].includes(path)) clearRecovery()
+  if (['/logout','/challenge','/setup','/password','/two-factor/enable','/two-factor/disable','/two-factor/codes'].includes(path) || (path==='/login' && result.user)) clearRecovery()
   return result
 }

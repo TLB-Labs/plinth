@@ -104,3 +104,6 @@
   .plinth-accounts .pa-picture .pa-avatar {width:42px;height:42px}
   .plinth-accounts .pa-picture button {padding-inline:9px}
 }
+.plinth-accounts .pa-qr {align-self:center;width:auto;max-width:100%;height:auto;image-rendering:pixelated}
+.plinth-accounts input.pa-key[readonly],.plinth-accounts textarea.pa-codes {font:13px/1.7 ui-monospace,monospace;background:var(--light,#f5f7fb)}
+.plinth-accounts textarea.pa-codes {width:100%;min-width:0;padding:10px;border:1px solid var(--pa-line);border-radius:8px;resize:vertical}

@@ -71,6 +71,8 @@ test('only a signed-in administrator can read the report on a configured site',a
   assert.equal(result.checks.owner.level,'ok')
   assert.equal(result.checks.privacy.level,'review')
   assert.equal(result.checks.database.level,'ok')
+  assert.equal(result.checks.integrity.level,'info')
+  assert.match(result.checks.integrity.detail,/Source checkout/)
   for (const name of ['paths','links','alt','media']) assert.equal(result.checks[name].level,'ok',result.checks[name].detail)
   assert.equal(result.info.entries,site.pages.length)
   assert.equal(result.info.publicEntries,0)

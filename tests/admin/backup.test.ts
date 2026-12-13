@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { createCMS } from '../../server.ts'
 import { createBackup, restoreBackup } from '../../scripts/backup.ts'
+import {authenticator} from '../helpers/authenticator.ts'
 import sharp from 'sharp'
 
 const image = readFileSync(new URL('../../public/images/interior.webp',import.meta.url))
@@ -255,4 +256,37 @@ test('restored media includes WebVTT captions at their original URL',async t=>{
   const response=await restored.get(track.src)
   assert.equal(response.headers.get('content-type'),'text/vtt')
   assert.equal(await response.text(),cues)
+})
+
+test('a snapshot keeps authenticator enrolment but excludes its key, outstanding sign-ins and recovery codes',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.now()})
+  const {data,backup,target,original}=await fixture(t)
+  await original.post('account/setup',account)
+  const {secret}=await original.post('account/two-factor/setup',{currentPassword:account.password})
+  await original.post('account/two-factor/enable',{code:authenticator(secret)})
+  const pending=await original.post('account/login',account)
+  assert.ok(pending.challenge)
+  await createBackup(data,backup)
+  await restoreBackup(backup,target)
+  const key='plinth-totp.key'
+  assert.equal(existsSync(join(backup,key)),false)
+  assert.equal(existsSync(join(target,key)),false)
+  assert.equal(statSync(join(data,key)).mode&0o077,0)
+  const db=new DatabaseSync(join(target,'plinth.sqlite'),{readOnly:true})
+  try {
+    assert.ok(db.prepare('SELECT 1 FROM account_totp').get())
+    for(const table of ['account_challenges','account_recovery_codes','sessions'])
+      assert.equal(db.prepare('SELECT 1 FROM '+table).get(),undefined)
+  } finally {db.close()}
+  const restored=await listen(t,target)
+  t.mock.timers.setTime(Date.now()+30000)
+  const {challenge}=await restored.post('account/login',account)
+  assert.ok(challenge)
+  const code=authenticator(secret)
+  await assert.rejects(restored.post('account/challenge',{challenge,code}),/authenticator key is unavailable/)
+  assert.equal(existsSync(join(target,key)),false)
+  writeFileSync(join(target,key),readFileSync(join(data,key)),{mode:0o600})
+  const verified=await restored.post('account/challenge',{challenge,code})
+  assert.equal(verified.user.email,account.email)
+  assert.deepEqual(await (await restored.get('/api/account/two-factor')).json(),{enabled:true,remaining:0})
 })

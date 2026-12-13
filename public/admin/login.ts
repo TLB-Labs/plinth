@@ -13,7 +13,7 @@ if (kind) history.replaceState(null,'','/admin/login')
 window.addEventListener('hashchange',()=>{
   if (/^#(invite|reset)=/.test(location.hash)) location.reload()
 })
-let route = '/login', registration = false, mailEnabled = false
+let challenge='',route = '/login', registration = false, mailEnabled = false
 let title='Sign in', description='', submit='Sign in', policy:HTMLAnchorElement|undefined, errorKey=''
 
 // Keep the temporary login choice separate from both account and local editor preferences.
@@ -109,8 +109,14 @@ form.addEventListener('submit', async event => {
       delete data.repeat
     }
     if (route==='/redeem') Object.assign(data,{kind,token:fragment.get(kind!)})
-    const result = await account<{user:User}>(route,data)
-    if (route==='/login') return openWorkspace(result.user)
+    if(route==='/challenge') data.challenge=challenge
+    const result = await account<{user:User}|{challenge:string}|{ok:true}>(route,data)
+    if ('challenge' in result) {
+      challenge=result.challenge
+      return screen('/challenge','Two-step sign-in','Enter the six digits from your authenticator or one recovery code. You have five minutes.',
+        '<label><span data-label="Authenticator or recovery code"></span><input name="code" autocomplete="one-time-code" maxlength="64" autocapitalize="off" spellcheck="false" required></label>','Verify and sign in')
+    }
+    if ('user' in result) return openWorkspace(result.user)
     if (route==='/redeem') {
       fragment.delete(kind!)
       signIn('Password saved. Sign in with the email address linked to your account.')
@@ -124,7 +130,7 @@ form.addEventListener('submit', async event => {
   } catch (error) {
     showError(error)
     button.disabled = false
-    form.querySelector<HTMLInputElement>('[name=password]')?.select()
+    form.querySelector<HTMLInputElement>('[name=password],[name=code]')?.select()
   }
 })
 

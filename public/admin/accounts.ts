@@ -12,7 +12,8 @@ type Team={users:Member[],links:AccountLink[],mailEnabled:boolean}
 type App={id:string,name:string,created:string}
 type Session={id:string,current:boolean,created:number,expires:number}
 type Removal={user:Member,version:number,count:number,authors:Author[]}
-type Update={user?:Member,sent?:boolean,link?:string,expires?:number,password?:string,changed?:number,reassigned?:number}
+type FactorStatus={enabled:boolean,remaining:number}
+type Update={secret?:string,qr?:string,codes?:string[],user?:Member,sent?:boolean,link?:string,expires?:number,password?:string,changed?:number,reassigned?:number}
 const roles:Record<Role,string> = {
   administrator:'Manages the site, settings and people.',
   editor:'Edits and publishes everyone’s pages and posts.',
@@ -177,7 +178,7 @@ function editPerson(user:Member|undefined,invite=false,mailEnabled=false) {
   </form>`
 }
 
-function profile(user:User,apps:App[],sessions:Session[]) {
+function profile(user:User,apps:App[],sessions:Session[],factor:FactorStatus) {
   return `<div class="pa-grid">
     <div class="pa-stack">
       <form class="pa-card" data-route="/profile" method="post">
@@ -193,6 +194,16 @@ function profile(user:User,apps:App[],sessions:Session[]) {
       </form>
     </div>
     <div class="pa-stack">
+    <section class="pa-card">
+      <h2>${icon('shield-check')}${label('Two-step sign-in')}</h2>
+      ${factor.enabled?
+        `<strong>${label('Authenticator enabled')}</strong>
+        <p>${label('Recovery codes left: {count}',{count:factor.remaining})}</p>
+        ${factor.remaining<3?'<p role="alert">'+label('Replace your codes before you run out.')+'</p>':''}
+        <div class="pa-actions">${action('factor:codes','Replace recovery codes')}${action('factor:disable','Turn off','pa-danger')}</div>`:
+        `<p>${label('Use an authenticator app alongside your password when you sign in.')}</p>
+        ${action('factor:setup','Set up authenticator','pa-primary')}`}
+    </section>
     <section class="pa-card">
       <h2>${icon('monitor')}${label('Signed-in sessions')}</h2>
       ${sessions.map(item=>`<div class="pa-row">
@@ -246,8 +257,9 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
     }
     let content
     if (personal) {
-      const [{apps},{sessions}] = await Promise.all([account<{apps:App[]}>('/apps'),account<{sessions:Session[]}>('/sessions')])
-      content = profile(user,apps,sessions)
+      const [{apps},{sessions},factor] = await Promise.all([account<{apps:App[]}>('/apps'),
+        account<{sessions:Session[]}>('/sessions'),account<FactorStatus>('/two-factor')])
+      content = profile(user,apps,sessions,factor)
     } else {
       const result = await account<Team>('/users')
       users = result.users
@@ -269,16 +281,17 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
   function modal(html:string) {
     const dialog = required<HTMLDialogElement>(root,'dialog')
     dialog.innerHTML = html
+    dialog.onclose=()=>dialog.replaceChildren()
     if (!dialog.open) dialog.showModal()
-    dialog.querySelector<HTMLElement>('input:not([hidden]),select')?.focus()
+    dialog.querySelector<HTMLElement>('input:not([hidden],[readonly]),select,textarea')?.focus()
   }
   function reveal(title:string,description:string,label:string,value:string,notice:string) {
     modal(`<h2 id="pa-title">${esc(title)}</h2><p>${esc(description)}</p>
-      <label>${esc(label)}<input readonly value="${esc(value)}"></label>
+      <label>${esc(label)}${value.includes('\n')?`<textarea class="pa-codes" rows="10" readonly spellcheck="false">${esc(value)}</textarea>`:`<input readonly value="${esc(value)}">`}</label>
       <div class="pa-actions">${action('copy','Copy','pa-primary')}${action('close','Done')}</div>
       <p role="status"></p>`)
     const dialog = required<HTMLDialogElement>(root,'dialog')
-    dialog.querySelector('input')!.select()
+    dialog.querySelector<HTMLInputElement|HTMLTextAreaElement>('input,textarea')!.select()
     dialog.onclose = () => {
       dialog.replaceChildren()
       dialog.onclose = null
@@ -340,7 +353,7 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
         button.closest('.pa-picture')!.outerHTML=picture({name,avatar:selected.src},['administrator','editor','author'].includes(user.role))
       }
       if (key === 'copy') {
-        const input = required<HTMLInputElement>(root,'dialog input')
+        const input = required<HTMLInputElement|HTMLTextAreaElement>(root,'dialog input,dialog textarea')
         const status = required(root,'dialog [role=status]')
         try { await navigator.clipboard.writeText(input.value); status.textContent=t('Copied.') }
         catch { input.select(); status.textContent=t('Select Copy from your browser’s Edit menu.') }
@@ -365,6 +378,17 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
       if (key === 'logout') {
         await account('/logout',{})
         location.replace('/admin/login')
+      }
+      if(key==='factor') {
+        const heading=id==='setup'?'Set up authenticator':id==='disable'?'Turn off two-step sign-in?':'Replace recovery codes'
+        modal(`<form data-route="/two-factor/${id}" method="post">
+          <div class="pa-actions"><h2 id="pa-title">${label(heading)}</h2>${action('close','Cancel')}</div>
+          <p>${label(id==='setup'?'Confirm your password to get a private setup key.':
+            id==='codes'?'Your previous recovery codes will stop working.':'You will only need your password to sign in.')}</p>
+          <p>${label('This change signs out all other sessions. Application passwords stay active.')}</p>
+          ${username(user)}${currentPassword()}
+          ${id==='setup'?'':`<label>${label('Authenticator or recovery code')}<input name="code" autocomplete="one-time-code" maxlength="64" spellcheck="false" required></label>`}
+          ${submit(id==='setup'?'Continue':id==='disable'?'Turn off':'Replace recovery codes')}</form>`)
       }
       if (key === 'add-app') modal(`<form data-route="/apps" method="post">
         <div class="pa-actions"><h2 id="pa-title">${label('New application password')}</h2>${action('close','Cancel')}</div>
@@ -406,6 +430,21 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
       }
       if (route==='/setup') data.adminLanguage=adminLanguage()
       const result = await account<Update>(route,data)
+      if(route==='/two-factor/setup' && result.secret && result.qr) {
+        return modal(`<form data-route="/two-factor/enable" method="post">
+          <div class="pa-actions"><h2 id="pa-title">${label('Set up authenticator')}</h2>${action('close','Cancel')}</div>
+          <p>${label('Scan this QR code in your authenticator or enter the key manually. Keep both private.')}</p>
+          <img class="pa-qr" src="${esc(result.qr)}" alt="${label('Authenticator setup QR code')}">
+          <label>${label('Manual setup key')}<input class="pa-key" readonly spellcheck="false" value="${esc(result.secret)}"></label>
+          <label>${label('Six-digit code')}<input name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" required>
+            <small>${label('Finish within ten minutes. Use a fresh code each time.')}</small></label>
+          ${submit('Turn on two-step sign-in')}</form>`)
+      }
+      if(result.codes) {
+        reveal(t('Save your recovery codes'),t('Store these somewhere safe, away from your device. Each works once. You won’t see them again.'),
+          t('Recovery codes'),result.codes.join('\n'),t('Authenticator enabled'))
+        return
+      }
       if (route==='/profile' && user.email!==result.user?.email) clearRecovery()
       if (route === '/setup') return location.reload()
       if (route==='/profile' && (user.name!==result.user?.name || user.avatar!==result.user?.avatar || user.adminLanguage!==result.user?.adminLanguage)) return location.reload()

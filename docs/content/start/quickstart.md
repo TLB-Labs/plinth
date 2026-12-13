@@ -48,6 +48,8 @@ Go to [the visual builder](http://127.0.0.1:4090/admin). On a blank site, choose
 
 You can now [build a page](first-page.md) or [tour the builder](tour.md). Until the first site release, the home address opens the editor. Every upload has its own public URL, even if the page using it is private.
 
+In a source checkout, enable [two-step sign-in](../admin/accounts.md#two-step-sign-in) for the owner and keep the [authenticator key](../operations/backup.md#authenticator-key) in a separate backup.
+
 ## Stop and restart
 
 Press **Ctrl + C** in the server terminal. Start the site again with `npm start` from the same directory. Your working draft, past releases and account are kept in the data directory. Use one process per data directory.

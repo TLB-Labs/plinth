@@ -13,6 +13,8 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { can, createAccounts, requirePermission } from '../../server/admin/accounts.ts'
 import { createCMS } from '../../server.ts'
+import {totp} from '../../server/admin/two-factor.ts'
+import {authenticator} from '../helpers/authenticator.ts'
 import { block } from '../../public/blocks/model.ts'
 
 const owner = {name:'Owner',email:'owner@example.test',password:'the first strong passphrase'}
@@ -20,6 +22,8 @@ const writer = {name:'Writer',email:'writer@example.test',password:'the second s
 const next = 'a different long passphrase'
 
 type AccountReply={
+  enabled:boolean,remaining:number,secret:string,qr:string,codes:string[],challenge:string,keyAvailable:boolean,
+  protectedAdmins:number,protected:number,codeFailures:number,limited:number,recoveries:number,
   status:number,headers:Record<string,string>,cookie:string,registration:boolean,error:string,changed:number,
   user:User & {password?:never,recoveryRequested?:never},users:(User & {recoveryRequested?:number|null})[],
   link:string,links:{id:string,hash?:never}[],apps:{id:string}[],password:string,
@@ -623,4 +627,105 @@ test('browser recovery keys are installation and session scoped, stable on resta
   assert.equal(accounts.recoveryKey(req(reader.cookie)),undefined)
   await call('/logout',{},first.cookie)
   assert.equal(accounts.recoveryKey(req(first.cookie)),undefined)
+})
+
+test('six-digit TOTP matches the SHA-1 vectors in RFC 6238 appendix B',()=>{
+  const seed=Buffer.from('12345678901234567890')
+  for(const [seconds,value] of [[59,'287082'],[1111111109,'081804'],[1111111111,'050471'],[20000000000,'353130']] as const)
+    assert.equal(totp(seed,Math.floor(seconds/30)),value)
+})
+
+test('enrolment binds the verified seed to the current browser and preserves application passwords',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.now()})
+  const {call,db,accounts}=context(t)
+  const first=await call('/setup',owner)
+  const other=await call('/login',owner)
+  const password={currentPassword:owner.password}
+  const app=await call('/apps',{name:'client',...password},first.cookie)
+  const bearer={authorization:'Bearer '+app.password}
+  assert.equal((await call('/two-factor/setup',{},first.cookie)).status,401)
+  assert.equal((await call('/two-factor/setup',password,null,bearer)).status,403)
+  assert.equal((await call('/security',undefined,null,bearer)).status,403)
+  const setup=await call('/two-factor/setup',password,first.cookie)
+  assert.match(setup.secret!,/^[A-Z2-7]{32}$/)
+  assert.match(setup.qr!,/^data:image\/gif;base64,/)
+  const code=authenticator(setup.secret!)
+  assert.equal((await call('/two-factor/enable',{code},other.cookie)).status,409)
+  assert.equal((await call('/two-factor/enable',{code:'invalid'},first.cookie)).status,401)
+  assert.equal((await call('/two-factor',undefined,first.cookie)).enabled,false)
+  const enabled=await call('/two-factor/enable',{code},first.cookie)
+  assert.equal(new Set(enabled.codes).size,10)
+  assert.ok(enabled.cookie && enabled.cookie!==first.cookie)
+  assert.equal((await call('',undefined,first.cookie)).user,null)
+  assert.equal((await call('',undefined,other.cookie)).user,null)
+  assert.ok(accounts.applicationUser(app.password!)?.application)
+  assert.equal((await call('/two-factor/setup',password,enabled.cookie)).status,409)
+  assert.deepEqual(await call('/two-factor',undefined,enabled.cookie),{status:200,enabled:true,remaining:10})
+  assert.equal(db.prepare('SELECT length(seed) AS n FROM account_totp').get()?.n,48)
+  assert.equal(db.prepare('SELECT length(hash) AS n FROM account_recovery_codes').get()?.n,64)
+  const login=await call('/login',owner)
+  assert.equal(login.status,202)
+  assert.ok(login.challenge && !login.cookie && !login.user)
+  const challenge=login.challenge
+  assert.equal((await call('/challenge',{challenge,code})).status,401)
+  t.mock.timers.setTime(Date.now()+30000)
+  const fresh=authenticator(setup.secret!)
+  const verified=await call('/challenge',{challenge,code:fresh})
+  assert.equal(verified.user?.id,first.user?.id)
+  assert.ok(verified.cookie)
+  const backup=enabled.codes!
+  assert.equal((await call('/challenge',{challenge,code:backup[0]})).status,401)
+  const second=await call('/login',owner)
+  assert.equal((await call('/challenge',{challenge:second.challenge,code:fresh})).status,401)
+  const recovered=await call('/challenge',{challenge:second.challenge,code:backup[0].toUpperCase()})
+  assert.ok(recovered.cookie)
+  assert.equal((await call('',undefined,verified.cookie)).user,null)
+  assert.equal((await call('/two-factor',undefined,recovered.cookie)).remaining,9)
+  const security=await call('/security',undefined,recovered.cookie)
+  assert.equal(security.recoveries,1)
+  assert.equal(security.protectedAdmins,1)
+  assert.ok(!JSON.stringify(security).includes(owner.email))
+  assert.equal((await call('/two-factor/codes',{...password,code:backup[0]},recovered.cookie)).status,401)
+  const changed=await call('/two-factor/codes',{...password,code:backup[1]},recovered.cookie)
+  assert.equal(changed.codes?.length,10)
+  assert.equal((await call('/two-factor/disable',{...password,code:backup[2]},changed.cookie)).status,401)
+  assert.equal((await call('/two-factor/disable',{code:changed.codes![0]},changed.cookie)).status,401)
+  const disabled=await call('/two-factor/disable',{...password,code:changed.codes![0]},changed.cookie)
+  assert.deepEqual(await call('/two-factor',undefined,disabled.cookie),{status:200,enabled:false,remaining:0})
+  assert.ok(accounts.applicationUser(app.password!)?.application)
+  assert.equal((await call('/login',owner)).status,200)
+})
+
+test('expired setup and challenges, factor rate limits and reset links fail closed',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.now()})
+  const {call}=context(t)
+  const admin=await call('/setup',owner)
+  const {user}=await call('/users',writer,admin.cookie)
+  const session=await call('/login',writer)
+  const setup=()=>call('/two-factor/setup',{currentPassword:writer.password},session.cookie)
+  assert.equal((await call('/security',undefined,session.cookie)).status,403)
+  const expired=await setup()
+  t.mock.timers.setTime(Date.now()+600001)
+  assert.equal((await call('/two-factor/enable',{code:authenticator(expired.secret!)},session.cookie)).status,409)
+  const fresh=await setup()
+  const {codes}=await call('/two-factor/enable',{code:authenticator(fresh.secret!)},session.cookie)
+  const first=await call('/login',writer)
+  t.mock.timers.setTime(Date.now()+300001)
+  assert.equal((await call('/challenge',{challenge:first.challenge,code:codes![0]})).status,401)
+  const {challenge}=await call('/login',writer)
+  for(let n=0;n<6;n++) assert.equal((await call('/challenge',{challenge,code:'invalid'})).status,401)
+  const retry=await call('/login',writer)
+  assert.equal((await call('/challenge',{challenge:retry.challenge,code:codes![0]})).status,429)
+  const security=await call('/security',undefined,admin.cookie)
+  assert.equal(security.limited,1)
+  assert.equal(security.codeFailures,6)
+  assert.equal(security.protected,1)
+  t.mock.timers.setTime(Date.now()+60001)
+  const reset=await call('/users/'+user!.id+'/reset',{},admin.cookie)
+  assert.equal((await call('/redeem',redemption(reset))).status,200)
+  assert.equal((await call('/challenge',{challenge:retry.challenge,code:codes![0]})).status,401)
+  const after=await call('/login',{...writer,password:next})
+  assert.equal(after.status,202)
+  assert.ok(!after.cookie && after.challenge)
+  assert.equal((await call('/challenge',{challenge:after.challenge,code:codes![0]})).status,200)
 })

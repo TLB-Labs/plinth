@@ -2,6 +2,7 @@ import {execFileSync} from 'node:child_process'
 import {chmodSync,copyFileSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,renameSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {dirname,join,resolve} from 'node:path'
+import {manifestName,releaseManifest} from '../server/admin/integrity.ts'
 import {starterFiles} from './create.ts'
 
 const root=resolve(import.meta.dirname,'..')
@@ -20,11 +21,12 @@ function copy(folder:string,path:string) {
   mkdirSync(dirname(join(folder,path)),{recursive:true})
   copyFileSync(join(root,path),join(folder,path))
 }
-function pack(folder:string,name:string,fields:Record<string,unknown>) {
+async function pack(folder:string,name:string,fields:Record<string,unknown>) {
   const npm=process.env.npm_execpath
   if(!npm) throw Error('Run npm run package.')
   copy(folder,'LICENSE')
   writeFileSync(join(folder,'package.json'),JSON.stringify({name,...shared,...fields},null,2)+'\n')
+  if(folder===runtime) writeFileSync(join(runtime,manifestName),await releaseManifest(runtime,version))
   execFileSync(process.execPath,[npm,'pack','--ignore-scripts','--silent','--pack-destination',output],{cwd:folder,stdio:'inherit'})
   renameSync(join(output,name+'-'+version+'.tgz'),join(output,name+'.tgz'))
 }
@@ -39,7 +41,7 @@ try {
   copyFileSync(join(runtime,'scripts/create.js'),join(installer,'scripts/create.js'))
   chmodSync(join(installer,'scripts/create.js'),0o755)
   for(const file of ['create.d.ts','create.js']) rmSync(join(runtime,'scripts',file))
-  pack(installer,'create-plinth-cms',{
+  await pack(installer,'create-plinth-cms',{
     description:'Create a Plinth site with native CSS or Tailwind.',
     bin:{'create-plinth-cms':'scripts/create.js'},
     devDependencies:{'@types/node':pkg.devDependencies['@types/node'],typescript:pkg.devDependencies.typescript}
@@ -49,7 +51,7 @@ try {
   }
   // Keep dependencies on the versions tested for this release.
   const dependencies=Object.fromEntries(Object.keys(pkg.dependencies).map(key=>[key,lock.packages['node_modules/'+key].version]))
-  pack(runtime,'plinth-cms',{
+  await pack(runtime,'plinth-cms',{
     description:pkg.description,dependencies,
     exports:{'.':{types:'./types/index.d.ts',default:'./types/index.js'}}
   })

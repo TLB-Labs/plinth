@@ -22,6 +22,12 @@ Keep the entire directory together. The snapshot contains personal data and priv
 
 Keep the matching project files, lockfile, operator code, configuration and runtime version separately. Choose a backup interval based on how much work you can afford to lose. Check the command's exit status, keep multiple generations and regularly test a restore from the stored copy.
 
+## Authenticator key
+
+On a site using [two-step sign-in](../admin/accounts.md#two-step-sign-in), Plinth creates a private 32-byte `plinth-totp.key` file beside `plinth.sqlite` on first verified setup. Back up this file separately in encrypted, access-controlled storage. Keep a matching key for each site and snapshot generation. Do not add the key to the snapshot directory, source control or a support report.
+
+The snapshot keeps encrypted authenticator enrolments and their last accepted time steps. It excludes the key, pending sign-ins and all recovery codes. An old recovery code cannot become valid again after a restore. Without the matching key, enrolled accounts cannot sign in to a restored snapshot. A password reset cannot repair a missing key.
+
 ## Restore to a new location
 
 ```sh
@@ -32,13 +38,14 @@ Choose a destination outside the backup. The restore checks the directory invent
 
 1. Use a matching Plinth installation with its dependencies and bundled starter images. Application code, environment variables and the Node.js runtime are separate.
 2. Compare the saved `extensions/themes/*.css.txt` and `extensions/plugins/*.ts.txt` or `extensions/plugins/*.js.txt` with the destination installation. Restore leaves these files as inert reference copies. Review any missing or changed source before manually installing trusted files in the project's `themes/` or `plugins/` directories, removing the final `.txt` suffix. JavaScript plugins run on the server and in the editor.
-3. For a network, [restore each child](../admin/network.md#storage-and-recovery) under the matching key first. Start a separate instance on loopback from a shell without hosted origin, mail or network settings. Keep it away from public traffic and production integrations. Use a separate browser profile for the rehearsal because cookies can be shared across ports.
+3. If the site uses authenticators, restore its original `plinth-totp.key` alongside the restored `plinth.sqlite` before starting Plinth. Restrict it to the server account with owner-only read and write access. Never generate a replacement for existing enrolments.
+4. For a network, [restore each child](../admin/network.md#storage-and-recovery) under the matching key first. Start a separate instance on loopback from a shell without hosted origin, mail or network settings. Keep it away from public traffic and production integrations. Use a separate browser profile for the rehearsal because cookies can be shared across ports.
 
    ```sh
    PLINTH_DATA=/path/to/studio-restored PORT=4091 npm start
    ```
 
-4. Sign in with an account and password from the snapshot. Check the live site, draft, history, uploads and comments. Review the configured site URL and access permissions before switching over. Create new application passwords for integrations. The backup clears sessions, application passwords, invitations, recovery links and requests, and all outstanding privacy requests in the copy only. It leaves the original site signed in. [Automatic package updates](../developers/extensions.md#automatic-draft-updates) and [automatic feed refresh](../design/widgets.md#refresh-and-remove) are off on a restored site. Preserve the operator's optional `catalog.json` separately and review it before enabling updates again. Reissue any necessary requests and check whether an older backup reintroduced previously erased data.
+5. Sign in with an account and password from the snapshot and, when enabled, a fresh authenticator code. After switching over, each enrolled user should choose **My profile → Replace recovery codes** and save the new list. Check the live site, draft, history, uploads and comments. Review the configured site URL and access permissions before switching over. Create new application passwords for integrations. The backup clears sessions, application passwords, invitations, recovery links and requests, and all outstanding privacy requests in the copy only. It leaves the original site signed in. [Automatic package updates](../developers/extensions.md#automatic-draft-updates) and [automatic feed refresh](../design/widgets.md#refresh-and-remove) are off on a restored site. Preserve the operator's optional `catalog.json` separately and review it before enabling updates again. Reissue any necessary requests and check whether an older backup reintroduced previously erased data.
 
 A site without an owner account still needs its original access configuration, such as `PLINTH_PASSWORD`, or owner setup. Keep the original data directory available until you have verified the restore.
 

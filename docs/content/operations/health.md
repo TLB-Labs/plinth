@@ -4,6 +4,25 @@ In **Tools → Site health**, select **Run checks**. Results describe this site 
 
 The read-only `GET /api/health` endpoint requires administrator access. Application passwords cannot use it. In local setup mode the report warns when the site has no owner. **Copy system info** copies only Plinth, Node.js and SQLite versions, the database journal mode, counts and sizes. It omits example paths, personal information, site addresses, plugin values and filesystem locations.
 
+## Sign-in security
+
+Open **Tools → Sign-in security** at `/admin/tools#security` in the current source checkout. Choose **Refresh** to review this site. The read-only `GET /api/account/security` endpoint is for browser administrators, including the local administrator before owner setup. It returns counts and configuration flags without names, addresses or credentials.
+
+- Create the owner locally before sharing a site. Check administrator and active account coverage, then ask each administrator to enable [two-step sign-in](../admin/accounts.md#two-step-sign-in). An authenticator key warning means the site operator should check the [original site key](backup.md#authenticator-key).
+- Review sessions and application passwords. The totals cover everyone. **My profile** lets you revoke your own unrecognised sessions or unused credentials. An administrator can deactivate a compromised teammate under **People**.
+- Close public registration in **Settings → Membership** and publish if visitors no longer need it. Use [HTTPS](hosting.md) for remote sign-in.
+- Failed password and code checks include reauthentication for account changes. Plinth counts blocked attempts and uses of recovery codes separately. Review unexplained increases with the team and secure affected accounts.
+
+Counters start with this site’s server process and reset on restart. They provide aggregate indicators without a persistent audit trail. Passwords and second factors have separate limits of six failed or pending checks per account and thirty per site in a rolling minute. Requests over the limit receive HTTP 429. Wait a minute before retrying. Use a single Plinth process per site and apply additional request limits at the trusted hosting proxy.
+
+## Release files
+
+On a packaged installation that includes the integrity check, **Run checks** compares the installed Plinth runtime and bundled plugins with the local SHA-256 inventory generated when the package was built. The inventory is `plinth-integrity.json` in the runtime package. A source checkout has no release baseline, so the report skips this check. It runs only when an administrator requests Site health.
+
+The report counts missing, changed or unreadable files, unexpected executable files, and links or special files. It skips linked targets and files with an unexpected size. Limits on file size, total bytes and directory entries keep the check bounded. A missing, unreadable or invalid inventory, or an incomplete check, needs attention. The check excludes dependencies, the site's own plugins and themes, uploads and the database.
+
+A match only confirms agreement with the local inventory. Anyone able to replace the runtime may also replace that inventory or the checker. This provides neither a release signature nor a malware scan. If a difference is unexplained, keep the site off public traffic, preserve the changed installation for investigation and [restore a known-good build](hosting.md#rollback) from a trusted source. Use the matching dependencies and verify the new installation before resuming traffic. The check cannot repair files or update its own baseline.
+
 ## What the checks cover
 
 - Access and privacy show whether there is an active owner and how many verified, unexpired privacy requests need review.

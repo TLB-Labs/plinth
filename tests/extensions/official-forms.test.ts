@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict'
+import {DatabaseSync} from 'node:sqlite'
+import test,{type TestContext} from 'node:test'
+import PlinthForms from '../../plugins/official/PlinthForms.ts'
+import companion from '../../plugins/official/PlinthForms.server.ts'
+import {blankStarter,block,section} from '../../public/blocks/model.ts'
+import {renderPage} from '../../public/site/render.ts'
+import {createForms} from '../../server/extensions/forms.ts'
+import {createServerExtensions} from '../../server/extensions/server-extensions.ts'
+import {request} from '../helpers/http.ts'
+
+const questions=[
+  {label:'Topic',kind:'choice',choices:'Classes\nOrders'},
+  {label:'Subjects',kind:'multiple',choices:'Music\nArt',when:'Topic',equals:'Classes'},
+  {label:'Name',kind:'text',when:'Subjects',equals:'Music'},
+  {label:'Email',kind:'email'},
+  {label:'Details',kind:'message',required:'false'}
+].map(row=>({choices:'',when:'',equals:'',required:'true',...row}))
+const results=[
+  {when:'Subjects',equals:'Music',message:'See our timetable.'},
+  {when:'Topic',equals:'Classes',message:'See our classes.'}
+]
+const valid={Topic:'Orders',Email:'visitor@example.test',Details:''}
+const id='PlinthForms'
+function setup(t:TestContext) {
+  const db=new DatabaseSync(':memory:')
+  t.after(()=>db.close())
+  const site=blankStarter(),page=site.pages[0]
+  site.plugins=[id]
+  const values:Record<string,string>={title:'Enquiry',questions:JSON.stringify(questions),results:JSON.stringify(results),fallback:'Received.'}
+  const form=block('plugin-PlinthForms',{values})
+  const group=section('Contact',[form])
+  page.children=[group]
+  const modules={PlinthForms:companion}
+  const hooks=createServerExtensions(db,modules,{PlinthForms})
+  const forms=createForms(db,modules,()=>site)
+  const origin='http://localhost:4090'
+  let count=0
+  function submit(answers:unknown,extra:Record<string,unknown>={},change?:()=>void) {
+    const req=request({plinthOrigin:origin,method:'POST',remoteAddress:String(count++),
+      headers:{origin,'x-plinth':'form','content-type':'application/json'}})
+    return forms.submit(req,id,async()=>{change?.();return {entry:page.id,block:form.id,answers,...extra}})
+  }
+  return {forms,site,page,values,form,group,submit,hooks}
+}
+
+test('the inbox stores only visible fields and the first matching published result',async t=>{
+  const {forms,submit}=setup(t)
+  assert.deepEqual(await submit(valid),{received:true})
+  assert.deepEqual(await submit({...valid,Topic:'Classes',Subjects:['Music','Art'],Name:'Avery',Details:'<b>Notes</b>\nLine two'}),{received:true})
+  const [music,order]=forms.inbox(id)
+  assert.deepEqual(music.answers,[['Form','Enquiry'],['Page','Home'],['Topic','Classes'],['Subjects','Music, Art'],
+    ['Name','Avery'],['Email',valid.Email],['Details','<b>Notes</b>\nLine two'],['Result','See our timetable.']])
+  assert.deepEqual(order.answers,[['Form','Enquiry'],['Page','Home'],['Topic','Orders'],['Email',valid.Email],['Details',''],['Result','Received.']])
+  assert.deepEqual(forms.inbox(id,{remove:[music.id]}),[order])
+})
+
+test('published questions control visibility, permitted choices, types and answer limits',async t=>{
+  const {forms,submit}=setup(t)
+  const classes={...valid,Topic:'Classes',Subjects:['Music'],Name:'Avery'}
+  for(const answers of [null,[],{Topic:'Orders',Email:valid.Email},{...valid,Topic:'Something else'},{...valid,Email:123},
+    {...valid,Email:'invalid'},{...valid,Email:'a'.repeat(254)+'@example.test'},{...valid,Details:'x'.repeat(4001)},
+    {...valid,Details:'bad\0text'},{...valid,Name:'hidden'},{...valid,Subjects:['Music']},{...valid,Topic:'Classes'},
+    {...classes,Subjects:[]},{...classes,Subjects:'Music'},{...classes,Subjects:['Music','Music']},
+    {...classes,Subjects:['Music','Other']},{...classes,Subjects:['Art']},{...classes,Name:' '},
+    {...classes,Name:'line\nbreak'},{...classes,Name:'x'.repeat(201)}])
+    await assert.rejects(submit(answers),{status:400})
+  await assert.rejects(submit(valid,{questions}),{status:400})
+  await assert.rejects(submit(valid,{result:'Forged'}),{status:400})
+  assert.deepEqual(forms.inbox(id),[])
+})
+
+test('submission rechecks the current public entry, active plugin and block after reading the body',async t=>{
+  const {forms,site,page,group,form,submit,values}=setup(t)
+  for(const patch of [{visibility:'private'},{visibility:'password'},{draft:true},{pending:true},
+    {trashedAt:'2026-01-01'},{publishAt:'2999-01-01'}] as const) {
+    site.pages=[{...page,...patch}]
+    await assert.rejects(submit(valid),{status:404})
+  }
+  site.pages=[page]
+  await assert.rejects(submit(valid,{entry:'unknown'}),{status:404})
+  await assert.rejects(submit(valid,{block:'unknown'}),{status:404})
+  await assert.rejects(submit(valid,{},()=>{group.hidden=true}),{status:404})
+  group.hidden=false
+  await assert.rejects(submit(valid,{},()=>{values.collect='false'}),{status:404})
+  values.collect='true'
+  await assert.rejects(submit(valid,{},()=>{form.hidden=true}),{status:404})
+  form.hidden=false
+  await assert.rejects(submit(valid,{},()=>{site.plugins=[]}),{status:404})
+  assert.deepEqual(forms.inbox(id),[])
+})
+
+test('invalid references block publication while drafts remain editable and content stays escaped',t=>{
+  const {site,page,values,hooks}=setup(t)
+  const user={id:'owner',name:'Owner',role:'administrator'} as const
+  values.title='<Enquiry "form">'
+  values.intro='<script>alert(1)</script>'
+  values.fallback='</form><img src=x>'
+  hooks.validate(site,'validatePublication',user)
+  const html=renderPage(site,page,{PlinthForms})
+  assert.match(html,/&lt;Enquiry &quot;form&quot;&gt;/)
+  assert.doesNotMatch(html,/<script|<img/)
+  values.questions=JSON.stringify([...questions].reverse())
+  hooks.validate(site,'validateDraft',user)
+  assert.throws(()=>hooks.validate(site,'validatePublication',user),/match an earlier question/)
+  assert.match(renderPage(site,page,{PlinthForms},true),/match an earlier question/)
+  values.questions=JSON.stringify(questions)
+  values.results=JSON.stringify([{when:'Topic',equals:'Unknown',message:'Details'}])
+  assert.throws(()=>hooks.validate(site,'validatePublication',user),/result 1/)
+  page.draft=true
+  hooks.validate(site,'validatePublication',user)
+})

@@ -8,7 +8,7 @@
     "declaration": true
   },
   "include": [
-    "../server.ts", "../server/**/*.ts", "../public/**/*.ts", "../types/**/*.ts",
+    "../server.ts", "../server/**/*.ts", "../public/**/*.ts", "../types/**/*.ts", "../plugins/official/**/*.ts",
     "backup.ts", "create.ts", "dev.ts", "dev-reload.ts", "generate.ts", "mail-delivery.ts", "reset-password.ts"
   ]
 }

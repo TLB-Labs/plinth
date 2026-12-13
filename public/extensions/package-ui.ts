@@ -4,7 +4,7 @@ import type {EditorState,Commit} from '../../types/admin.ts'
 import {escape as esc} from '../site/render.ts'
 import {t} from './package-i18n.ts'
 import {variation,designChoices,addDesigns} from './theme-designs.ts'
-import {fieldValues,loadPlugins,resolveExtensions,validatePackage,validateValues,validatePluginBlock,packageCSS,comparePackageVersions,packageChanges} from './extensions.ts'
+import {officialPlugins,fieldValues,loadPlugins,resolveExtensions,validatePackage,validateValues,validatePluginBlock,packageCSS,comparePackageVersions,packageChanges} from './extensions.ts'
 import {pluginControl} from './plugin-fields.ts'
 import {gallery} from './catalog.ts'
 import {walkBlocks} from '../site/content.ts'
@@ -144,22 +144,31 @@ async function archivePreview(file:File):Promise<ArchivePreview> {
   return result
 }
 
-export function installPackage(kind:Package['kind'],{site,plugins,themes,fonts,catalog}:EditorState,commit:Commit,preset?:Package,restore=false) {
+export async function installPackage(kind:Package['kind'],{site,plugins,themes,fonts,catalog,safeMode}:EditorState,commit:Commit,preset?:Package,restore=false) {
   if(!catalog) return
   const {local,automatic}=catalog
   const entries=catalog.packages.filter(p=>p.kind===kind && !installed(site,kind,p.id))
-  const data=entries.map(p=>'<button type="button" class="package-choice" data-choice="'+p.id+'">'+describe(p)+'</button>').join('')
+  const names=kind==='plugin' && !preset && !safeMode?officialPlugins.filter(key=>plugins.includes(key) && !site.plugins.includes(key)):[]
+  const bundled=await loadPlugins(names)
+  const data=names.map(key=>{
+    const plugin=bundled[key]
+    return '<button type="button" class="package-choice" data-choice="'+key+'"><div class="package-info">'+
+      '<span class="setting-icon">'+icon(plugin.icon||'blocks',20)+'</span><div><strong>'+esc(plugin.title)+'</strong> '+
+      '<small>'+t('Included with Plinth')+'</small><p>'+esc(plugin.description)+'</p></div></div></button>'
+  }).join('')+entries.map(p=>'<button type="button" class="package-choice" data-choice="'+p.id+'">'+describe(p)+'</button>').join('')
   const select=preset?'':'<label>'+t(kind==='theme'?'Upload a Plinth or WordPress theme':'Upload a Plinth package')+
     '<input name="file" type="file" accept=".json,application/json'+(kind==='theme'?',.zip,application/zip':'')+'"></label>'+
     (kind==='theme'?'<p>'+t('Choose a Plinth theme, a WordPress theme.json (up to 512 KiB), or a block theme ZIP (up to 16 MiB).')+'</p><div data-conversion hidden></div>':
       '<p>'+t('Choose a JSON file to add or update a plugin. Packages in the gallery work offline.')+'</p>')+
     (catalog.warning?'<p role="alert">'+t('The site catalog could not be read. Showing the built-in gallery.')+'</p>':'')+
-    (entries.length>4?input('find-package',t('Search packages'),'','type="search"'):'')+
+    (entries.length+names.length>4?input('find-package',t('Search packages'),'','type="search"'):'')+
     '<div class="package-choices">'+data+'<p hidden>'+t('No matching packages.')+'</p></div>'
   const title=restore?'Restore previous '+kind:preset && installed(site,kind,preset.id)?'Review '+kind+' update':'Install '+kind
   let choice:Package|null=null
+  let included=''
   const el=modal(t(title),select+'<div id="package-summary" aria-live="polite"></div>'+
     flag('activate',t(kind==='theme'?'Apply to this draft':'Activate in this draft'),true),t('Install'),async values=>{
+      if(included) return commit({...site,plugins:[...site.plugins,included]},{message:t('Plugin enabled in draft')})
       if(!choice) throw Error('Choose a package first.')
       const next=withPackage(site,choice,!!values.activate)
       await commit(next,{message:t('{title} v{version} saved to draft',{title:choice.title,version:choice.version})})
@@ -172,6 +181,7 @@ export function installPackage(kind:Package['kind'],{site,plugins,themes,fonts,c
   const choices=el.querySelector<HTMLElement>('.package-choices')
   function reset(keepConversion=false) {
     choice=null
+    included=''
     confirm.disabled=true
     confirm.textContent=t('Install')
     errors.textContent=''
@@ -232,7 +242,14 @@ export function installPackage(kind:Package['kind'],{site,plugins,themes,fonts,c
   }
   el.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach(b=>b.onclick=()=>{
     upload.value=''
-    choose(entries.find(p=>p.id===b.dataset.choice))
+    const key=b.dataset.choice!
+    if(names.includes(key)) {
+      reset()
+      included=key
+      summary.innerHTML=b.innerHTML+'<p>'+t('Changes stay in the draft until you publish the site.')+'</p>'
+      confirm.textContent=t('Activate in this draft')
+      confirm.disabled=false
+    } else choose(entries.find(p=>p.id===key))
     b.setAttribute('aria-pressed','true')
   })
   upload.onchange=async()=>{
@@ -344,7 +361,7 @@ export async function pluginScreen(root:HTMLElement,current:EditorState,commit:C
     const on=site.plugins.includes(key)
     const pkg=installed(site,'plugin',key)
     return '<div class="setting-row plugin-row"><span class="setting-icon">'+icon(plugin.icon||'blocks',22)+'</span><div><strong>'+esc(plugin.title)+
-      ' <span class="package-version">'+(pkg?'v'+esc(pkg.version):t('Project file'))+'</span></strong><small>'+esc(plugin.description)+'</small>'+
+      ' <span class="package-version">'+(pkg?'v'+esc(pkg.version):t(officialPlugins.includes(key)?'Included with Plinth':'Project file'))+'</span></strong><small>'+esc(plugin.description)+'</small>'+
       (pkg?versions(pkg,current.catalog!):'')+'</div><div class="m-row">'+
       (current.formPlugins?.includes(key)?action('responses:'+key,t('Responses · {title}',{title:plugin.title||key}),'inbox','flat icon-only'):'')+
       (pkg?controls(pkg,on):'')+(plugin.settings?.length?action('configure:'+key,t('Configure {title}',{title:plugin.title||key}),'settings-2','flat icon-only'):'')+

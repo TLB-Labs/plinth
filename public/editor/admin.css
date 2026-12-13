@@ -132,6 +132,15 @@ button.group-title:hover {background:transparent}
 .group .ext-control {min-width:0;overflow-wrap:anywhere}
 .group .ext-control:is(.ext-boolean,.ext-color):not(.field) {display:flex;justify-content:space-between;align-items:center;min-height:30px}
 .group .ext-control input[type=color] {width:46px;height:26px}
+.ext-rows,.ext-fields {display:grid;gap:9px;min-width:0}
+.ext-rows {font-size:12px}
+.ext-rows details {min-width:0;border:1px solid var(--line);border-radius:8px}
+.ext-rows summary {padding:10px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.ext-rows summary:focus-visible {outline:2px solid var(--blue);border-radius:8px}
+.ext-fields {padding:4px 10px 10px}
+.ext-tools {display:flex;gap:4px}
+.ext-tools button {width:30px;height:30px;border:1px solid var(--line)}
+.ext-tools button:last-child {margin-inline-start:auto;color:#ac2944}
 .plugin-style {position:relative;min-width:0}
 .plugin-style label:not(.field) {padding-inline-end:42px}
 .plugin-style .reset-control {position:absolute;inset-inline-end:0;bottom:6px;height:22px;font-size:11px;color:var(--blue)}

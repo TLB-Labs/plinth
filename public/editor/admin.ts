@@ -21,7 +21,8 @@ import {footnoteDialog,hasFootnotesBlock,notesIn,setFootnote} from '../blocks/fo
 import {widgetInspector} from '../blocks/widgets.ts'
 import {isTemplate,isSingle,samples,sampleContext,validScope,layoutFor,missingSlot} from '../design/layouts.ts'
 import {resolveExtensions,loadPlugins} from '../extensions/extensions.ts'
-import {pluginValue,pluginControl,validFieldValue} from '../extensions/plugin-fields.ts'
+import {pluginValue,pluginControl,pluginRows,validFieldValue} from '../extensions/plugin-fields.ts'
+import {rowControls,rowTitle,moveRow} from './plugin-rows.ts'
 import {installBuilderTools,isLocked,layerPathHTML} from './builder-tools.ts'
 import {arrangeLayers,layerIssue,pickSiblings,protectedSection,selectionPanel} from './selection.ts'
 import {canvasSize,deviceStyle,deviceHidden,resizeHandles,installResize,installViewport} from '../design/responsive.ts'
@@ -678,6 +679,11 @@ function pluginControls(responsive:boolean,contentOnly=false) {
   const layer=device==='Desktop'?selected:selected[deviceKey()]
   const current=selected
   const controls=fields.map(f=>{
+    if(f.visibleWhen) {
+      const parent=plugin.fields?.find(p=>p.key===f.visibleWhen!.key)
+      if(!parent || pluginValue(current,parent,device)!==f.visibleWhen.value) return ''
+    }
+    if(f.type==='rows') return rowControls(f,pluginValue(current,f,device),icon)
     const control=pluginControl(f,pluginValue(current,f,device),esc)
     if(!responsive) return control
     const reset='<button class="reset-control" data-action="reset-control:'+f.key+'" aria-label="'+esc(bt('Reset {name}',{name:f.label}))+'" '+
@@ -928,6 +934,17 @@ function updateField(input:Control) {
   if (['hidden','name','menuId'].includes(key)) renderLeft()
   if(['menuId','cardId','pager','borderStyle','gridColumns','gridSpan','gridRowSpan','wrap'].includes(key)) renderRight(true)
 }
+function rowInput(input:Control) {
+  const details=input.closest('details[data-ext-row]')
+  const key=input.closest<HTMLElement>('[data-ext-rows]')?.dataset.extRows
+  if(!key || !selected || !(details instanceof HTMLDetailsElement)) return
+  const field=plugins[selected.type.slice(7)]?.fields?.find(f=>f.key===key)
+  const column=field?.columns?.find(c=>c.key===input.dataset.ext)
+  if(!field || !column) return
+  const index=Number(details.dataset.extRow)
+  const rows=pluginRows(field,pluginValue(selected,field,device))
+  if(rows?.[index]) return {key,field,column,rows,index,details}
+}
 right.addEventListener('input',e=>{
   if (!selected || !isControl(e.target)) return
   if (e.target.hasAttribute('data-list-row')) {
@@ -941,8 +958,27 @@ right.addEventListener('input',e=>{
   if(e.target.dataset.prop) updateField(e.target)
   const key=e.target.dataset.ext
   if(key && selected?.type.startsWith('plugin-')) {
-    const f=plugins[selected.type.slice(7)]?.fields?.find(f=>f.key===key)
     const value=e.target instanceof HTMLInputElement && e.target.type==='checkbox'?String(e.target.checked):e.target.value
+    const row=rowInput(e.target)
+    if(row) {
+      if(!validFieldValue(row.column,value)) return
+      const item=row.rows[row.index]
+      const previous=item[key]
+      item[key]=value
+      const encoded=JSON.stringify(row.rows)
+      if(encoded.length>30000) {
+        e.target.value=previous
+        return toast(bt('Shorten this group of fields. Previous value kept.'))
+      }
+      remember(selected.id+':plugin:'+row.key+':'+row.index+':'+key)
+      selected.values??={}
+      selected.values[row.key]=encoded
+      row.details.querySelector('summary')!.textContent=rowTitle(row.field,item,row.index)
+      renderCanvas()
+      changed(false)
+      return
+    }
+    const f=plugins[selected.type.slice(7)]?.fields?.find(f=>f.key===key)
     if(!f || !validFieldValue(f,value)) return
     remember(selected.id+':plugin:'+key+(f.responsive?':'+device:''))
     const target=f.responsive?deviceTarget(selected):selected
@@ -951,6 +987,10 @@ right.addEventListener('input',e=>{
     if(f.responsive) {
       right.querySelector<HTMLElement>('[data-action="reset-control:'+key+'"]')!.hidden=false
       cleanOverride(target)
+    }
+    if(plugins[selected.type.slice(7)].fields?.some(field=>field.visibleWhen?.key===key)) {
+      renderRight(true)
+      right.querySelector<HTMLElement>('[data-ext="'+key+'"]')?.focus({preventScroll:true})
     }
     renderCanvas()
     changed(false)
@@ -968,12 +1008,13 @@ right.addEventListener('focusout',e=>{
     toast(bt('Enter a valid date and time. Previous value kept.'))
     return
   }
-  if(!(e.target instanceof HTMLInputElement) || !e.target.dataset.ext || e.target.type!=='number' || e.target.validity.valid || !selected) return
+  if(!(e.target instanceof HTMLInputElement) || !e.target.dataset.ext || e.target.type!=='number' || !selected) return
   const key=e.target.dataset.ext
-  const f=plugins[selected.type.slice(7)]?.fields?.find(f=>f.key===key)
-  if(f) {
-    e.target.value=pluginValue(selected,f,device)
-    toast('Choose a number from '+e.target.min+' to '+e.target.max+' in steps of '+e.target.step+'.')
+  const row=rowInput(e.target)
+  const f=row?.column || plugins[selected.type.slice(7)]?.fields?.find(f=>f.key===key)
+  if(f && !validFieldValue(f,e.target.value)) {
+    e.target.value=row?row.rows[row.index][key]:pluginValue(selected,f,device)
+    toast(f.type==='decimal'?'Check the number. Previous value kept.':'Choose a number from '+e.target.min+' to '+e.target.max+' in steps of '+e.target.step+'.')
   }
 })
 left.addEventListener('input',e=>{
@@ -1178,6 +1219,29 @@ async function act(command:string) {
   const [action,key,value]=command.split(':')
   if(['panel','inspector','bindings','rename','add-after'].includes(action)) preferences.reveal()
   switch(action) {
+    case 'plugin-add': case 'plugin-up': case 'plugin-down': case 'plugin-remove': {
+      if(!selected?.type.startsWith('plugin-') || designOwner(selected)) return
+      const field=plugins[selected.type.slice(7)]?.fields?.find(f=>f.key===key && f.type==='rows')
+      if(!field) return
+      const rows=pluginRows(field,pluginValue(selected,field,device))
+      if(!rows) return
+      const index=moveRow(field,rows,action,Number(value))
+      const result=JSON.stringify(rows)
+      if(index===undefined) return
+      if(result.length>30000) return toast(bt('Shorten this group of fields. Previous value kept.'))
+      if(!validFieldValue(field,result)) return
+      remember()
+      selected.values??={}
+      selected.values[key]=result
+      changed(false)
+      renderCanvas()
+      renderRight(true)
+      const group=right.querySelector<HTMLElement>('[data-ext-rows="'+key+'"]')!
+      for(const row of group.querySelectorAll('details')) row.open=Number(row.dataset.extRow)===index
+      const focus=index<0?'button:last-child':'[data-ext-row="'+index+'"] '+(action==='plugin-add'?'[data-ext]':'summary')
+      group.querySelector<HTMLElement>(focus)?.focus()
+      break
+    }
     case 'close': dialog.close(); break
     case 'preferences': dialog.close();preferences.open(key);break
     case 'code-editor': {

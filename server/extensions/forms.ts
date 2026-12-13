@@ -3,9 +3,10 @@ import type {ServerPlugin} from './server-extensions.ts'
 import {check} from '../input.ts'
 import {select} from '../sqlite.ts'
 import {allowSubmission,type Submission} from '../content/discussion.ts'
+import plinthForms,{publishedAnswers} from '../../plugins/official/PlinthForms.server.ts'
 
-// A public form can store only options declared by its server companion. It
-// cannot call a privileged route or save arbitrary text and request metadata.
+// Operator plugins may only store choices declared by their server companion.
+// The built-in form resolves its own field contract from the public release.
 export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>Site|undefined) {
   const recent:Submission[]=[]
   const plugins=Object.keys(modules).filter(id=>modules[id].formChoices)
@@ -16,11 +17,14 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
       Array.isArray(options) && options.length>0 && options.every(value=>typeof value==='string' && value.trim() && value.length<=180)),
     'Invalid form choices for '+id)
   }
+  if(modules.PlinthForms===plinthForms) plugins.push('PlinthForms')
   function table() {
     db.exec('CREATE TABLE IF NOT EXISTS form_responses (id INTEGER PRIMARY KEY AUTOINCREMENT, plugin TEXT NOT NULL, created TEXT NOT NULL, answers TEXT NOT NULL)')
   }
   function active(id:string) {
-    check(plugins.includes(id) && live()?.plugins.includes(id),'Form unavailable.',404)
+    const site=live()
+    check(plugins.includes(id) && site && site.plugins.includes(id),'Form unavailable.',404)
+    return site
   }
   async function submit(req:Request,id:string,body:()=>Promise<Input>) {
     active(id)
@@ -30,14 +34,17 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
     check(req.headers['content-type']?.split(';')[0].trim().toLowerCase()==='application/json','Send JSON.',415)
     check(allowSubmission(recent,req.socket.remoteAddress),'Try again in a minute.',429)
     const input=await body()
-    active(id)
-    const fields=Object.entries(modules[id].formChoices!)
-    const answers=fields.map(([label,options])=>{
-      const value=input[label]
-      check(Object.hasOwn(input,label) && typeof value==='string' && options.includes(value),'Choose an option for each field.')
-      return [label,value]
-    })
-    check(Object.keys(input).length===answers.length,'Unexpected form fields.')
+    const site=active(id)
+    let answers
+    if(modules[id]===plinthForms) answers=publishedAnswers(site,input)
+    else {
+      answers=Object.entries(modules[id].formChoices!).map(([label,options])=>{
+        const value=input[label]
+        check(Object.hasOwn(input,label) && typeof value==='string' && options.includes(value),'Choose an option for each field.')
+        return [label,value]
+      })
+      check(Object.keys(input).length===answers.length,'Unexpected form fields.')
+    }
     const encoded=JSON.stringify(answers)
     table()
     const added=db.prepare('INSERT INTO form_responses(plugin,created,answers) SELECT ?,?,? WHERE (SELECT count(*) FROM form_responses WHERE plugin=?) < 100')

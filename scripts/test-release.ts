@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import type {EditorState} from '../types/admin.ts'
+import {officialPlugins} from '../public/extensions/extensions.ts'
 
 const root=resolve(import.meta.dirname,'..')
 const archive=(name:string)=>pathToFileURL(join(root,'output/release',name+'.tgz')).href
@@ -31,6 +32,11 @@ async function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean) {
     assert.equal(state.site.pages.length,starter==='blank'?1:5)
     assert.equal(state.hasRelease,false)
     assert.ok(state.themes.Linen && state.plugins.includes('StudioNote'))
+    for(const key of officialPlugins) {
+      assert.ok(state.plugins.includes(key) && !state.site.plugins.includes(key),key)
+      assert.equal((await get('/plugins/'+key+'.js')).status,200)
+      assert.equal((await get('/plugins/'+key+'.server.js')).status,404)
+    }
     if(tailwind) assert.match(state.themes.Tailwind,/tw\\:rounded-2xl/)
     const html=await (await get('/admin')).text()
     const path=html.match(/src="(\/_editor\/[\w-]+\/admin.js)"/)?.[1]

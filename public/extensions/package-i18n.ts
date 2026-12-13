@@ -2,6 +2,7 @@ import type {Labels} from '../admin/admin-i18n.ts'
 import {adminLanguage,translateAdmin} from '../admin/admin-i18n.ts'
 
 const messages={
+  "Included with Plinth":["Inclus avec Plinth","Incluido con Plinth","In Plinth enthalten"],
   "Plugin":["Extension","Plugin","Plugin"],
   "Responses · {title}":["Réponses · {title}","Respuestas · {title}","Antworten · {title}"],
   "No responses yet.":["Aucune réponse pour le moment.","Aún no hay respuestas.","Noch keine Antworten."],

@@ -158,6 +158,7 @@ interface RenderExtras {
   card?:boolean
   noteScopes?:{next:number}
   toneDefs?:Map<string,string>
+  pluginStyles?:Set<string>
   coverSizes?:string
   staticCovers?:boolean
   thread?:string
@@ -176,6 +177,7 @@ function renderEntry(input:PageInput):Entry {
 export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = false, extras:RenderExtras = {}):string {
   let page=renderEntry(input)
   const toneDefs=extras.toneDefs || new Map<string,string>()
+  const pluginStyles=extras.pluginStyles || new Set<string>()
   const template=isTemplate(page)?page:extras.template || (!edit && !extras.fragment && layoutFor(site,page))
   const layout=template || page
   const staticCovers=edit || extras.staticCovers
@@ -257,11 +259,11 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
     if(type==='footnotes') html=notes.section(item)
     else if(type==='post-content') {
       const children=template?page.children.filter(child=>!isEdge(child)):[]
-      html=children.length ? renderPage(site,{...page,children},plugins,false,{fragment:true,toneDefs,noteScopes,staticCovers}) :
+      html=children.length ? renderPage(site,{...page,children},plugins,false,{fragment:true,toneDefs,noteScopes,staticCovers,pluginStyles}) :
         (edit?'<span class="empty-block">Entry content appears here</span>':'')
     } else if(type==='query-results' || type==='posts') {
       html=extras.card?'':loopContent(site,page,b,extras.rows,options,
-        (item,card)=>renderPage(site,item,plugins,false,{template:card,fragment:true,card:true,toneDefs,noteScopes,staticCovers}))
+        (item,card)=>renderPage(site,item,plugins,false,{template:card,fragment:true,card:true,toneDefs,noteScopes,staticCovers,pluginStyles}))
     } else if(type==='query-pagination') {
       html=extras.navigation || (edit?'<span class="empty-block">Previous · Next</span>':'')
     } else if(type==='archive-description') {
@@ -302,6 +304,7 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
       const key = type.slice(7)
       if (!site.plugins.includes(key) || !plugins[key]) return edit ? '<div ' + attrs + '>Plugin disabled</div>' : ''
       html = plugins[key].render!(b, escape, context(key))
+      if(html && plugins[key].css) pluginStyles.add(plugins[key].css)
       if(!edit && html && typeof plugins[key].mount==='function') {
         attrs+=' data-plinth-mount="'+escape((site.assetRoot||'')+'/plugins/'+key+'.js')+'"'
       }
@@ -316,7 +319,7 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
   const header=layout.children[0]?.kind==='header'?parts.shift():''
   const html=(header||'')+placements('beforeContent')+parts.join('')+notes.append()+placements('afterContent')+(extras.thread||'')+(footer||'')
   const query=(condition:string,rules:string[])=>rules.length?'@container ('+condition+'){'+rules.join('')+'}':''
-  const css=query('width > 900px',desktop)+query('max-width:900px',tablet)+
+  const css=(extras.pluginStyles?'':[...pluginStyles].join('\n'))+query('width > 900px',desktop)+query('max-width:900px',tablet)+
     query('580px < width <= 900px',tabletOnly)+query('max-width:580px',mobile)
   return html+(css?'<style>'+css+'</style>':'')+(!extras.toneDefs?toneDefinitions(toneDefs):'')
 }

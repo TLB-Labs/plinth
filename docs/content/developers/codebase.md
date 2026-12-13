@@ -11,7 +11,7 @@ server.ts    Starts the server and routes requests
 server/      Server-only code, permissions, storage and integrations
 public/      Editor, dashboard, shared rendering and visitor code
 types/       Shared TypeScript definitions
-plugins/     Trusted operator modules
+plugins/     Site modules at the top level, included plugins under official/
 themes/      Operator CSS themes
 scripts/     Installer, generators, dev server, releases, backups, mail and benchmarks
 tests/       Test suites grouped by feature
@@ -38,6 +38,8 @@ The last directory is private. Never deploy the repository root or the data dire
 | Roles and sessions | `server/admin/accounts.ts` and `public/admin/accounts.ts` | `tests/admin/accounts.test.ts` |
 | Media and image variants | `server/media/media.ts` and `public/media/media.ts` | `tests/media/media.test.ts` |
 | Plugins, interactive blocks and packages | `types/extensions.ts`, `public/extensions/extensions.ts`, `public/site/site.ts` and `server/extensions/server-extensions.ts` | `tests/extensions/extensions.test.ts` and `tests/extensions/browser-plugin.test.ts` |
+| Included plugins and repeating fields | `server/extensions/installed.ts`, `public/extensions/plugin-fields.ts` and `public/editor/plugin-rows.ts` | `tests/extensions/official.test.ts` and `tests/browser/official.browser.ts` |
+| [Plinth Forms](../plugins/forms.md) | `plugins/official/PlinthForms.ts` and `plugins/official/PlinthForms.server.ts` | `tests/extensions/official-forms.test.ts` and `tests/browser/forms.browser.ts` |
 | Choice forms and the response inbox | `server/extensions/forms.ts`, `public/extensions/package-ui.ts` and `server.ts` | `tests/extensions/forms.test.ts` and `tests/content/cms.test.ts` |
 | Public and editor APIs | `server/api/rest.ts` and `server.ts` | `tests/api/rest.test.ts` |
 | WordPress clients | `server/wordpress/rest/wp-rest.ts` and `server/wordpress/xmlrpc/xmlrpc.ts` | `tests/wordpress/wp-rest.test.ts`, `tests/wordpress/wp-rest-edit.test.ts` and `tests/wordpress/xmlrpc.test.ts` |

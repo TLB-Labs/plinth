@@ -68,6 +68,13 @@ export const sections:Section[]=[
     ]
   },
   {
+    id:'plugins',name:'Included plugins',icon:'puzzle',
+    intro:'Activate optional blocks, edit their settings and try them in Preview.',
+    pages:[
+      ['forms','Plinth Forms']
+    ]
+  },
+  {
     id:'publishing',name:'Content and publishing',icon:'newspaper',
     intro:'Write and schedule posts, review changes and manage your library.',
     pages:[

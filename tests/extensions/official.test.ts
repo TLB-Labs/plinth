@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {block,starter} from '../../public/blocks/model.ts'
+import {renderPage} from '../../public/site/render.ts'
+import {officialPlugins,validatePackage,validatePluginBlock} from '../../public/extensions/extensions.ts'
+import {pluginRows,validFieldValue} from '../../public/extensions/plugin-fields.ts'
+import {plugins} from '../../server/extensions/installed.ts'
+import type {PluginField} from '../../types/extensions.ts'
+
+test('included blocks start inactive and use valid, editable defaults',()=>{
+  const site=starter()
+  for(const key of officialPlugins) {
+    const plugin=plugins[key]
+    assert.ok(plugin?.render,key)
+    assert.equal(site.plugins.includes(key),false,key)
+    const fields=plugin.fields||[]
+    assert.equal(new Set(fields.map(f=>f.key)).size,fields.length)
+    for(const field of fields) {
+      assert.ok(validFieldValue(field,field.default??''),key+'.'+field.key)
+      if(field.visibleWhen) assert.ok(fields.some(parent=>parent.key===field.visibleWhen?.key))
+    }
+  }
+})
+
+test('repeating controls validate every cell, cap rows and stay out of portable packages',()=>{
+  const field:PluginField={type:'rows',label:'Rates',key:'rates',min:1,max:2,columns:[
+    {key:'name',type:'text',label:'Name'},{key:'value',type:'decimal',label:'Value',min:-2,max:10}
+  ]}
+  const row={name:'First',value:'-1.75'}
+  const values=JSON.stringify([row])
+  assert.deepEqual(pluginRows(field,values),[row])
+  validatePluginBlock([field],{values:{rates:values}})
+  for(const data of ['broken','[]','{}','[null]','[[]]',JSON.stringify([row,row,row]),
+    JSON.stringify([{...row,extra:'no'}]),JSON.stringify([{name:'no value'}]),
+    ...['1e8','NaN','0x2','','10.1','-3',true,2].map(value=>JSON.stringify([{...row,value}]))]) {
+    assert.throws(()=>validatePluginBlock([field],{values:{rates:data}}),/Rates/)
+  }
+  assert.throws(()=>validatePackage({kind:'plugin',id:'Rates',title:'Rates',version:'1.0.0',
+    block:{fields:[field],view:{tag:'p',text:'Rates'}}}))
+})
+
+test('block styles appear once per render and only with enabled, visible content',()=>{
+  const site=starter(),page=site.pages[0]
+  const plugins={Widget:{css:'.widget{display:grid}',render:()=>'<span class="widget">Ready</span>',mount(){}}}
+  page.children=[block('plugin-Widget'),block('plugin-Widget')]
+  assert.doesNotMatch(renderPage(site,page,plugins),/widget|data-plinth-mount/)
+  site.plugins=['Widget']
+  for(const edit of [true,false]) {
+    const html=renderPage(site,page,plugins,edit)
+    assert.equal(html.split(plugins.Widget.css).length,2)
+    assert.equal(html.split('data-plinth-mount').length,edit?1:3)
+  }
+  for(const item of page.children) item.hidden=true
+  assert.doesNotMatch(renderPage(site,page,plugins),/widget|data-plinth-mount/)
+})

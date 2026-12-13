@@ -11,6 +11,9 @@ export interface PluginField {
   max?:number
   step?:number
   options?:{label:string,value:string}[]
+  columns?:PluginField[]
+  rowLabel?:string
+  visibleWhen?:{key:string,value:string}
   responsive?:boolean
 }
 export interface PluginView {
@@ -59,6 +62,8 @@ export interface PluginContext {
   settings:Record<string,string>
 }
 export interface Plugin {
+  /** Trusted, scoped styles included once on pages rendering this block. */
+  css?:string
   title?:string
   description?:string
   version?:string

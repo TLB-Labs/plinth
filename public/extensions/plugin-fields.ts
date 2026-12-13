@@ -14,9 +14,26 @@ const properties:Record<string,string|string[]>={
 }
 const numeric=(field:Partial<PluginField>)=>[field.min??0,field.max??2000,field.step??1]
 
+// Repeating fields in trusted block modules share the same string storage,
+// revision history and validation path as a single inspector control.
+export function pluginRows(field:Partial<PluginField>,value:string):Record<string,string>[]|undefined {
+  const columns=field.columns
+  if(!columns?.length || value.length>30000) return
+  try {
+    const rows:unknown=JSON.parse(value)
+    if(!Array.isArray(rows) || rows.length<(field.min??0) || rows.length>(field.max??100)) return
+    if(rows.every(row=>row && typeof row==='object' && !Array.isArray(row) &&
+      Object.keys(row).length===columns.length && columns.every(column=>column.type!=='rows' &&
+        Object.hasOwn(row,column.key) && validFieldValue(column,row[column.key])))) return rows
+  } catch {}
+}
+
 export function validFieldValue(field:Partial<PluginField>,value:unknown):value is string {
   if(typeof value!=='string') return false
   switch(field.type) {
+    case 'rows': return !!pluginRows(field,value)
+    case 'decimal': return /^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value) && value.length<=32 &&
+      +value>=(field.min??-Number.MAX_SAFE_INTEGER) && +value<=(field.max??Number.MAX_SAFE_INTEGER)
     case 'color': return /^#[\da-f]{6}$/i.test(value)
     case 'boolean': return value==='true' || value==='false'
     case 'number': {
@@ -98,7 +115,10 @@ export function pluginControl(field:PluginField,value:string,escape:Escape,setti
   else if(field.type==='boolean') control='<input type="checkbox"'+attrs+' value="true"'+(value==='true'?' checked':'')+'>'
   else if(field.type==='select') control='<select'+attrs+'>'+(field.options||[]).map(o=>'<option value="'+escape(o.value)+
     '"'+(value===o.value?' selected':'')+'>'+escape(o.label)+'</option>').join('')+'</select>'
-  else if(field.type==='number') {
+  else if(field.type==='decimal') {
+    control='<input type="number" required step="any"'+(field.min!=null?' min="'+field.min+'"':'')+
+      (field.max!=null?' max="'+field.max+'"':'')+attrs+' value="'+body+'">'
+  } else if(field.type==='number') {
     const [min,max,step]=numeric(field)
     control='<input type="number" required min="'+min+'" max="'+max+'" step="'+step+'"'+attrs+' value="'+body+'">'
   } else if(field.type==='color') control='<input type="color"'+attrs+' value="'+body+'">'

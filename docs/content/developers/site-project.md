@@ -15,6 +15,8 @@
 
 Commit these files and the generated README and `.gitignore`. Keep `data/`, local secrets, generated Tailwind output and `node_modules/` out of Git. [Back up the data](../operations/backup.md) independently. The `plinth` fields in the manifest initialize a new site. Change an existing site's name in **Settings** and its theme in **Appearance**.
 
+[Included plugins](extensions.md#included-plugins) live inside the runtime. Activate them in **Plugins**. Keep your own modules at the top level of `plugins/` and use a distinct ID. A duplicate module name prevents startup.
+
 ## Add a block and a theme
 
 Run the development server in one terminal. Run the following commands from the same project in another.

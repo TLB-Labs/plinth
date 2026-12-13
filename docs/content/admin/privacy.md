@@ -35,6 +35,8 @@ Protect the JSON file. It can contain private notes and personal information. It
 
 ## Review separately
 
+Check **Plugins → Responses** for [Plinth Forms](../plugins/forms.md) and other form inboxes. The request tool does not search, export or erase these submissions. Administrators can review the answers and permanently delete selected records. Describe what you collect and how long you keep it on your policy page.
+
 The tool does not inspect text for names or quotations, attribute uploads to people, or rewrite media, editorial content, revision history, releases, prior exports or backups. Review these separately, including imported bylines, embedded metadata, third-party integrations and information copied by others. Erasure updates current records. It cannot recall copies already distributed or guarantee physical removal from SQLite journals or storage.
 
 New [backups](../operations/backup.md) exclude outstanding requests, sessions, application passwords and account links. They retain password hashes and personal data. Restoring an earlier copy can bring back personal data. Check for completed erasure requests before using a restored site.

@@ -58,6 +58,8 @@ These interfaces describe data used by the program. HTTP payloads, uploaded pack
 
 For an ordinary page, the request path selects a prepared file. The server uses its content type, compressed representation and ETag to answer the browser. A matching conditional request can finish with a 304 response. Published pages do not load the editing application.
 
+Plinth ships [optional plugins](extensions.md#included-plugins) in `plugins/official/`. The server loads the registered modules alongside site plugins. Each site's draft and public release have separate activation lists. Page rendering includes the scoped styles for visible plugin blocks once, even inside repeated query cards.
+
 The visitor script in `public/site/site.ts` loads carousel controls and video covers when the page uses them. A trusted [interactive block](extensions.md#add-interaction-to-a-block) also loads its browser module when rendered. `server/assets/browser.ts` gives these assets versioned URLs. The builder uses the same interactions in Preview and keeps operator blocks selectable while editing.
 
 Private pages and password prompts check access separately. Search, comments, APIs and media use their own request paths. The image service can generate smaller variants for supported originals. Direct upload addresses are public. See [media handling](../publishing/media.md).

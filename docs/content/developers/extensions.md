@@ -1,8 +1,16 @@
 # Themes and plugins
 
-Plinth has two installation paths. Editors can use packages installed by an administrator. Operators can extend the renderer itself with trusted code. Plinth uses its own block and rendering contracts. PHP extensions require porting. The theme installer can convert supported designs in WordPress block theme ZIPs.
+Administrators can activate included plugins and install portable packages for editors. Operators can extend the renderer itself with trusted code. Plinth uses its own block and rendering contracts. PHP extensions require porting. The theme installer can convert supported designs in WordPress block theme ZIPs.
 
 ![The Plugins screen with installed modules and their activation controls](../images/plugins.jpg)
+
+## Included plugins
+
+On the [current source branch](../start/quickstart.md#work-on-plinth-itself), open **Plugins** and look for **Included with Plinth**. Choose **Activate** beside a plugin or select it under **Install plugin** and choose **Activate in this draft**. Each plugin starts off. No account, download or uploaded code is required.
+
+- [Plinth Forms](../plugins/forms.md) adds contact forms, conditional questions and guides with branching results.
+
+Open **Insert**, add the block and edit it under **Content**. Test the page in **Preview**, then publish the site. Deactivation preserves saved blocks for later. Publish again to remove their live output. The runtime supplies updates with Plinth itself. These modules are absent from the v0.1.1 installer.
 
 ## Install a package
 
@@ -132,11 +140,17 @@ Add a field such as `{"key":"inset","label":"Padding (px)","type":"number","min"
 
 The desktop value lives in `block.values`. Tablet and mobile overrides use `block.tablet.values` and `block.mobile.values`. For example `"mobile":{"values":{"inset":"12"}}` sets 12 px on mobile. Styles follow the [canvas breakpoints](../editor/responsive.md). Text and URL substitutions always use the desktop value. Invalid style arguments in a shortcode fall back to the field default.
 
+## Rich block controls
+
+Trusted modules can present a group of fields as a reorderable list. Declare a block field with `type: 'rows'`, a singular `rowLabel` and a `columns` array of ordinary field definitions. Give each column a string default for new rows. The group's `default` is `JSON.stringify` of an array of records, one string per column key. The inspector handles the JSON while editors add, reorder and remove rows. Set `min` and `max` to bound the count. The defaults are zero and 100. The whole field must fit in 30,000 characters.
+
+For signed numeric inputs use `type: 'decimal'` and optional `min` and `max`. To show a block field only for one selected option, set `visibleWhen: {key: 'mode', value: 'custom'}` on that field. Switching options preserves hidden values. Check the mode when rendering. These trusted controls apply to block fields. Portable JSON packages keep the [standard controls](#controls-and-responsive-styles).
+
 ## Operator extensions
 
 For a guided example, [create a typed block and a CSS theme](site-project.md#add-a-block-and-a-theme). Both generated projects and source checkouts support `npm run generate -- plugin StudioNote` and `npm run generate -- theme Linen`. The `plinth-cms` module exports the shared plugin types. Import `record` from it in server companions to narrow unknown JSON values to objects.
 
-Place trusted TypeScript or JavaScript ES modules in `plugins/` and CSS in `themes/`. Use one source extension per plugin. The browser module can be `Quote.ts` or `Quote.js`, with a matching `.server.ts` or `.server.js` companion. Plinth serves browser code as JavaScript. The browser build bundles each plugin with its imported helpers and browser-compatible packages. Put local helpers in a subdirectory of `plugins/` so Plinth only discovers the entry module. Use type-only imports for contracts. The build rejects imports of server companions. Keep CSS in the theme. Choose TypeScript syntax Node.js can erase directly. Run `npm run typecheck` from the project root to check TypeScript plugins. Filenames use letters, digits, underscores and hyphens. Run `npm run dev` for automatic discovery on save, or restart a server started with `npm start`. Files are shared by sites running this installation. The editor imports plugin modules in the browser and the publisher imports them under Node. Module top-level code runs even before activation. Protect these directories and never put credentials or private logic in browser-visible modules.
+Place trusted TypeScript or JavaScript ES modules in `plugins/` and CSS in `themes/`. Use one source extension per plugin. The browser module can be `Quote.ts` or `Quote.js`, with a matching `.server.ts` or `.server.js` companion. Plinth serves browser code as JavaScript. The browser build bundles each plugin with its imported helpers and browser-compatible packages. Put local helpers in a subdirectory of `plugins/` so Plinth only discovers the entry module. Use type-only imports for contracts. The build rejects imports of server companions. Keep site-wide CSS in the theme. For local block styles, give the plugin a static `css` string scoped under a unique class. Plinth adds the stylesheet once per page with visible output from that block. Never interpolate editor values into the stylesheet. Choose TypeScript syntax Node.js can erase directly. Run `npm run typecheck` from the project root to check TypeScript plugins. Filenames use letters, digits, underscores and hyphens. Run `npm run dev` for automatic discovery on save, or restart a server started with `npm start`. Files are shared by sites running this installation. The editor imports plugin modules in the browser and the publisher imports them under Node. Module top-level code runs even before activation. Protect these directories and never put credentials or private logic in browser-visible modules.
 
 A plugin can expose a synchronous `render(block, escape, context)`, `beforeContent(context)`, `afterContent(context)` or `shortcode(attributes, context)` function. Hook output is trusted HTML. Escape every user-provided string. Context includes the current site and entry, editor mode, global settings, text extraction, permalink and safe link/media helpers. Keep output deterministic, as public HTML is rendered at publication and cached. See Quote (`plugins/Quote.ts`) and ReadingTime (`plugins/ReadingTime.ts`).
 

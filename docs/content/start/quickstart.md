@@ -6,7 +6,7 @@ If a teammate has already set up Plinth, ask them for the site address and your 
 
 ## Choose the matching handbook
 
-The online handbook follows the `main` branch. If you installed v0.1.1, download the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) for that release. To try newer features such as post-list tabs and carousels, scoped search, code copy buttons, interactive plugins and fixed-choice forms, [run the CMS from source](#work-on-plinth-itself).
+The online handbook follows the `main` branch. If you installed v0.1.1, download the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) for that release. To try newer features such as post-list tabs and carousels, scoped search, code copy buttons, interactive plugins, fixed-choice forms and the [included plugins](../developers/extensions.md#included-plugins), [run the CMS from source](#work-on-plinth-itself).
 
 ## Create a site
 

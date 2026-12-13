@@ -2,6 +2,11 @@ import {adminLanguage,translateAdmin,type Labels} from '../admin/admin-i18n.ts'
 
 // Editor labels only. Never use stored layer, entry, plugin or theme names as keys.
 const messages:Record<string,string[]>={
+  "Add {item}":["Ajouter {item}","Añadir {item}","{item} hinzufügen"],
+  "Move {item} up":["Remonter {item}","Subir {item}","{item} nach oben"],
+  "Move {item} down":["Descendre {item}","Bajar {item}","{item} nach unten"],
+  "Remove {item}":["Supprimer {item}","Eliminar {item}","{item} entfernen"],
+  "Shorten this group of fields. Previous value kept.":["Raccourcissez ce groupe de champs. La valeur précédente est conservée.","Acorta este grupo de campos. Se mantiene el valor anterior.","Kürze diese Feldgruppe. Der vorherige Wert bleibt erhalten."],
   "Code editor":["Éditeur de code","Editor de código","Code-Editor"],
   "Close code editor":["Fermer l’éditeur de code","Cerrar el editor de código","Code-Editor schließen"],
   "Jump to layer":["Aller au calque","Ir a la capa","Zur Ebene springen"],

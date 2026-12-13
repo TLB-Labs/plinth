@@ -2,6 +2,12 @@
 
 Open **Insert** to add a block. Select the block and open **Content** for its fields. Use **Style** for typography, size and colors where available.
 
+## Included plugin blocks
+
+Ask an administrator to [activate a plugin](../developers/extensions.md#included-plugins) in the draft. Then find its name in **Insert** and select the block to edit it.
+
+- [Plinth Forms](../plugins/forms.md) can collect messages or guide visitors through a set of questions without saving their answers.
+
 ## Text and links
 
 Double-click a heading, paragraph, pullquote, verse, details body or the text in **Media & text**. This selects the whole passage. Drag across a smaller range to format individual words. The toolbar offers bold, italic, underline, strikethrough, highlight, inline code, subscript, superscript, links and clear formatting. Use subscript for a formula such as H₂O and superscript for an exponent such as x². Choosing one replaces the other on the selected characters.

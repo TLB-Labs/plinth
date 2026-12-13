@@ -684,11 +684,12 @@ function pluginControls(responsive:boolean,contentOnly=false) {
       if(!parent || pluginValue(current,parent,device)!==f.visibleWhen.value) return ''
     }
     if(f.type==='rows') return rowControls(f,pluginValue(current,f,device),icon,current.values)
-    if(f.type==='image') {
+    if(f.type==='image' || f.type==='model') {
       const value=pluginValue(current,f,device)
       const name=esc(bt('Choose {item}',{item:f.label}))
       return '<div class="ext-media"><strong>'+esc(f.label)+'</strong><button type="button" class="secondary" data-action="plugin-pick:'+f.key+'" aria-label="'+name+'">'+
-        (value && validFieldValue(f,value)?'<img alt="" src="'+esc(thumbnail(value))+'">':icon('image',15)+esc(bt('Choose {item}',{item:f.label})))+'</button>'+
+        (value && validFieldValue(f,value)?f.type==='image'?'<img alt="" src="'+esc(thumbnail(value))+'">':icon('box',15)+esc(value.slice(9)):
+          icon(f.type==='image'?'image':'box',15)+name)+'</button>'+
         (value?'<button type="button" data-action="plugin-clear:'+f.key+'">'+esc(bt('Remove {item}',{item:f.label}))+'</button>':'')+'</div>'
     }
     const control=pluginControl(f,pluginValue(current,f,device),esc)
@@ -1278,7 +1279,7 @@ async function act(command:string) {
       const target=selected
       if(!target?.type.startsWith('plugin-') || designOwner(target)) return
       const field=plugins[target.type.slice(7)]?.fields?.find(f=>f.key===key)
-      if(field?.type!=='image') return
+      if(field?.type!=='image' && field?.type!=='model') return
       if(!canUpload) return toast('Ask an editor to add media.')
       const src=action==='plugin-clear'?'':(await pickMedia(field.type))?.src
       if(selected!==target || !canUpload || !validFieldValue(field,src)) return

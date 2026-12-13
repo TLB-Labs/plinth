@@ -16,7 +16,7 @@ type Registration=Row<typeof siteColumns>
 type Child={server:ReturnType<typeof CMS>;active:number;retire:boolean}
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const roles = ['editor','author','contributor','subscriber']
-const mediaKinds=['image','audio','video','document','track']
+const mediaKinds=['image','audio','video','document','track','model']
 function check(ok:unknown,message:string,status=400):asserts ok {
   if (!ok) throw Object.assign(new Error(message),{status})
 }

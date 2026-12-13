@@ -1,9 +1,15 @@
 import {adminLanguage,translateAdmin} from '../admin/admin-i18n.ts'
 import {numberLabel} from '../site/i18n.ts'
 
-export const mediaCategories={image:'Images',audio:'Audio',video:'Video',document:'Documents',track:'Text tracks'}
+export const mediaCategories={image:'Images',audio:'Audio',video:'Video',document:'Documents',track:'Text tracks',model:'3D models'}
 
 const messages={
+  "3D model":["Modèle 3D","Modelo 3D","3D-Modell"],
+  "3D models":["Modèles 3D","Modelos 3D","3D-Modelle"],
+  "Download GLB":["Télécharger le fichier GLB","Descargar GLB","GLB herunterladen"],
+  "Choose a 3D model":["Choisir un modèle 3D","Elegir un modelo 3D","3D-Modell auswählen"],
+  "Choose a GLB file up to 16 MiB.":["Choisissez un fichier GLB de 16 Mio maximum.","Elige un archivo GLB de hasta 16 MiB.","Wähle eine GLB-Datei mit höchstens 16 MiB."],
+  "Choose a self-contained static GLB 2.0 model.":["Choisissez un modèle GLB 2.0 statique et autonome.","Elige un modelo GLB 2.0 estático y autónomo.","Wähle ein eigenständiges statisches GLB-2.0-Modell."],
   "Filter by attachment":["Filtrer par rattachement","Filtrar por vinculación","Nach Zuordnung filtern"],
   "All attachments":["Tous les rattachements","Todas las vinculaciones","Alle Zuordnungen"],
   "Attached to":["Rattaché à","Vinculado a","Zugeordnet zu"],
@@ -186,7 +192,7 @@ const messages={
   "Could not complete request.":["Impossible de traiter la demande.","No se pudo completar la solicitud.","Die Anfrage konnte nicht abgeschlossen werden."],
   "The image processor is busy. Try again shortly.":["Le traitement des images est occupé. Réessayez dans un instant.","El procesador de imágenes está ocupado. Inténtalo de nuevo en breve.","Die Bildverarbeitung ist ausgelastet. Versuche es gleich noch einmal."],
   "Choose a complete JPEG, PNG, WebP or still AVIF image up to 64 megapixels.":["Choisissez une image JPEG, PNG, WebP ou AVIF fixe complète de 64 mégapixels maximum.","Elige una imagen JPEG, PNG, WebP o AVIF estática completa de hasta 64 megapíxeles.","Wähle eine vollständige JPEG-, PNG-, WebP- oder unbewegte AVIF-Datei mit höchstens 64 Megapixeln."],
-  "Choose a JPEG, PNG, GIF, WebP, AVIF, MP3, WAV, Ogg, M4A, MP4, WebM, WebVTT or PDF file.":["Choisissez un fichier JPEG, PNG, GIF, WebP, AVIF, MP3, WAV, Ogg, M4A, MP4, WebM, WebVTT ou PDF.","Elige un archivo JPEG, PNG, GIF, WebP, AVIF, MP3, WAV, Ogg, M4A, MP4, WebM, WebVTT o PDF.","Wähle eine JPEG-, PNG-, GIF-, WebP-, AVIF-, MP3-, WAV-, Ogg-, M4A-, MP4-, WebM-, WebVTT- oder PDF-Datei."],
+  "Choose a JPEG, PNG, GIF, WebP, AVIF, MP3, WAV, Ogg, M4A, MP4, WebM, WebVTT, PDF or GLB file.":["Choisissez un fichier JPEG, PNG, GIF, WebP, AVIF, MP3, WAV, Ogg, M4A, MP4, WebM, WebVTT, PDF ou GLB.","Elige un archivo JPEG, PNG, GIF, WebP, AVIF, MP3, WAV, Ogg, M4A, MP4, WebM, WebVTT, PDF o GLB.","Wähle eine JPEG-, PNG-, GIF-, WebP-, AVIF-, MP3-, WAV-, Ogg-, M4A-, MP4-, WebM-, WebVTT-, PDF- oder GLB-Datei."],
   "Choose a WebVTT file up to 256 KiB.":["Choisissez un fichier WebVTT de 256 Kio maximum.","Elige un archivo WebVTT de hasta 256 KiB.","Wähle eine WebVTT-Datei mit höchstens 256 KiB."],
   "Choose UTF-8 WebVTT with timed cues. Omit styles, regions and unsupported markup.":["Choisissez un fichier WebVTT en UTF-8 avec des repères temporels, sans styles, régions ni balises non prises en charge.","Elige un WebVTT en UTF-8 con marcas de tiempo. Omite estilos, regiones y etiquetas no compatibles.","Wähle WebVTT in UTF-8 mit Zeitmarken. Lasse Stile, Regionen und nicht unterstützte Auszeichnungen weg."],
   "Maximum file size is {limit} MB for this format.":["La taille maximale est de {limit} Mo pour ce format.","El tamaño máximo para este formato es de {limit} MB.","Die maximale Dateigröße für dieses Format beträgt {limit} MB."],

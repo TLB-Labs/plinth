@@ -3,7 +3,8 @@ import type {DB,Request,Response,Send,User,MediaItem,MediaPolicy,Site,SiteSettin
 import {record,jsonObject} from '../input.ts'
 import {select} from '../sqlite.ts'
 import { randomUUID } from 'node:crypto'
-import { open, rename, unlink } from 'node:fs/promises'
+import {maxModelBytes,validModel} from '../../plugins/official/glb.ts'
+import { open, readFile, rename, unlink } from 'node:fs/promises'
 import { closeSync, createReadStream, opendirSync, openSync, readSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +16,7 @@ import { can, requirePermission } from '../admin/accounts.ts'
 const types = {
   jpg:'image/jpeg', png:'image/png', gif:'image/gif', webp:'image/webp', avif:'image/avif',
   mp3:'audio/mpeg', wav:'audio/wav', ogg:'audio/ogg', m4a:'audio/mp4',
-  mp4:'video/mp4', webm:'video/webm', pdf:'application/pdf', vtt:'text/vtt'
+  mp4:'video/mp4', webm:'video/webm', pdf:'application/pdf', vtt:'text/vtt', glb:'model/gltf-binary'
 }
 const limits = {image:8, audio:64, video:128, document:32}
 const headerLimit = 256 * 1024
@@ -83,6 +84,7 @@ function inspect(data:Buffer):[extension?:(keyof typeof types),width?:number|nul
   const le = (pos:number) => data.readUInt16LE(pos)
   if (at(0,'WEBVTT') || at(0,'\xef\xbb\xbfWEBVTT')) return ['vtt']
   if (data.length < 12) return []
+  if (at(0,'glTF')) return ['glb']
   if (sig === '89504e470d0a1a0a' && data.length >= 33 && at(12,'IHDR'))
     return ['png',data.readUInt32BE(16),data.readUInt32BE(20)]
   if (at(0,'GIF87a') || at(0,'GIF89a')) return ['gif',le(6),le(8)]
@@ -127,7 +129,13 @@ function inspect(data:Buffer):[extension?:(keyof typeof types),width?:number|nul
 function describe(data:Buffer,size:number,legacyExt?:string):UploadInfo|undefined {
   const [detected, width = null, height = null, sequence = false] = inspect(data)
   const ext = detected || legacyExt
-  check(extension(ext), 'Choose a JPEG, PNG, GIF, WebP, AVIF, MP3, WAV, Ogg, M4A, MP4, WebM, WebVTT or PDF file.')
+  check(extension(ext), 'Choose a JPEG, PNG, GIF, WebP, AVIF, MP3, WAV, Ogg, M4A, MP4, WebM, WebVTT, PDF or GLB file.')
+  if(ext==='glb' || legacyExt==='glb') {
+    if(legacyExt && (legacyExt!=='glb' || !validModel(data))) return
+    check(size<=maxModelBytes,'Choose a GLB file up to 16 MiB.',413)
+    check(legacyExt || validModel(data),'Choose a self-contained static GLB 2.0 model.')
+    return {ext:'glb',mime:types.glb,kind:'model',width:null,height:null,size,animated:0}
+  }
   if(ext==='vtt' || legacyExt==='vtt') {
     if(legacyExt && (legacyExt!=='vtt' || size>headerLimit || !validVTT(data))) return
     check(size<=headerLimit,'Choose a WebVTT file up to 256 KiB.',413)
@@ -169,7 +177,9 @@ async function upload(req:UploadSource, uploads:string, name:string, insert:Inse
         await file.writeFile(chunk)
       }
     } finally { await file.close() }
-    const detected = describe(header.subarray(0,size),size)
+    const prefix=header.subarray(0,size)
+    const model=prefix.toString('latin1',0,4)==='glTF'
+    const detected=describe(model && size>headerLimit && size<=maxModelBytes?await readFile(path):prefix,size)
     check(detected,'Unsupported media type.')
     info={...detected,src:'/uploads/'+id+'.'+detected.ext}
     check(!start?.allowed || start.allowed.includes(info.kind),kindError,403)
@@ -269,6 +279,8 @@ function mediaLocations(tree:UsageSource,src:string,section:string) {
   if(tree.featuredImage===src) uses.add('Featured image')
   if(Array.isArray(tree.children)) walkBlocks(tree,b=>{
     if(b.src===src) uses.add('Image')
+    if(b.type==='plugin-PlinthMotion' && b.values?.model===src) uses.add('3D model')
+    if(b.type==='plugin-PlinthMotion' && b.values?.poster===src || b.type==='plugin-PlinthMaps' && b.values?.image===src) uses.add('Image')
     if(b.poster===src) uses.add('Video poster')
     if(b.coverVideo===src) uses.add('Background video')
     if(b.source===src) uses.add(b.type==='audio'?'Audio':b.type==='video'?'Video':b.type==='file'?'Document':'Image')
@@ -331,8 +343,8 @@ export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,
         const src = (starter ? '/images/' : '/uploads/') + name
         if (find.get(src)) continue
         const file = join(directory,name), stat = statSync(file)
-        if (!stat.size) continue
-        const header = Buffer.alloc(Math.min(headerLimit,stat.size))
+        if (!stat.size || ext==='glb' && stat.size>maxModelBytes) continue
+        const header = Buffer.alloc(ext==='glb'?stat.size:Math.min(headerLimit,stat.size))
         const fd = openSync(file,'r')
         try { readSync(fd,header) } finally { closeSync(fd) }
         const info=describe(header,stat.size,ext)

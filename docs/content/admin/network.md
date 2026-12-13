@@ -53,7 +53,7 @@ Like [WordPress network upload settings](https://wordpress.org/documentation/art
 
 1. In **Network**, open **Media limits** beside the site. The dialog shows the number of bytes used by its uploaded originals.
 2. Enter a whole number of MiB (1 MiB is 1,048,576 bytes). Zero removes the storage limit.
-3. Select at least one allowed category. The choices are images, audio, video, PDF documents and WebVTT text tracks. Select all five to restore the default. Choose **Save limits**.
+3. Select at least one allowed category. The choices are images, audio, video, PDF documents, WebVTT text tracks and GLB models. Select all six to restore the default. Choose **Save limits**.
 
 The media library, builder, REST and XML-RPC use the same checks, including for child administrators. The detected file content determines its category. Normal [file size and format limits](../publishing/media.md) still apply. Changes take effect without restarting the site. Lowering a limit leaves existing files and their URLs intact.
 

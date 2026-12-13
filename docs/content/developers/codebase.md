@@ -43,6 +43,7 @@ The last directory is private. Never deploy the repository root or the data dire
 | [Plinth Calculator](../plugins/calculator.md) | `plugins/official/PlinthCalculator.ts` and `plugins/official/calculator/estimate.ts` | `tests/extensions/official-calculator.test.ts` and `tests/browser/calculator.browser.ts` |
 | [Plinth Charts](../plugins/charts.md) | `plugins/official/PlinthCharts.ts` and `plugins/official/charts/plot.ts` | `tests/extensions/official-charts.test.ts` and `tests/browser/charts.browser.ts` |
 | [Plinth Maps](../plugins/maps.md) | `plugins/official/PlinthMaps.ts` and `plugins/official/maps/controls.ts` | `tests/extensions/official-maps.test.ts` and `tests/browser/maps.browser.ts` |
+| [Plinth Motion](../plugins/motion.md) | `plugins/official/PlinthMotion.ts` and `plugins/official/glb.ts` | `tests/extensions/official-motion.test.ts` and `tests/browser/motion.browser.ts` |
 | Choice forms and the response inbox | `server/extensions/forms.ts`, `public/extensions/package-ui.ts` and `server.ts` | `tests/extensions/forms.test.ts` and `tests/content/cms.test.ts` |
 | Public and editor APIs | `server/api/rest.ts` and `server.ts` | `tests/api/rest.test.ts` |
 | WordPress clients | `server/wordpress/rest/wp-rest.ts` and `server/wordpress/xmlrpc/xmlrpc.ts` | `tests/wordpress/wp-rest.test.ts`, `tests/wordpress/wp-rest-edit.test.ts` and `tests/wordpress/xmlrpc.test.ts` |

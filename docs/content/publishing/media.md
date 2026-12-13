@@ -45,6 +45,7 @@ The frame stays on the original image. The smaller preview shows the rotated or 
 | Video | MP4, WebM | 128 MiB |
 | Document | PDF | 32 MiB |
 | Text track | UTF-8 WebVTT | 256 KiB |
+| 3D model | Self-contained static GLB 2.0 | 16 MiB |
 
 The server checks file signatures from a bounded header. Sharp verifies AVIF dimensions, AV1 encoding and decoding. Animated AVIF sequences and HEIC files are rejected. Use GIF or animated WebP for animation. Plinth does not scan files for malware. Playback depends on browser codec support. Image editing is limited to 8,192 pixels per side and 32 megapixels per copy.
 
@@ -65,6 +66,12 @@ Welcome to the studio.
 ```
 
 Start with a `WEBVTT` header and a blank line. Separate cues with blank lines. Use minutes and seconds or hours, minutes and seconds, with three decimal places. Start times must be in order. Each cue needs an end later than its start and nonempty text. Optional cue identifiers, NOTE comments, basic positioning and simple bold, italic, underline and ruby tags are supported. Omit STYLE and REGION sections, scripts, voice and class tags and other markup. Convert SRT to WebVTT before uploading.
+
+## Add a 3D model
+
+Choose **3D models** in the media library and upload a `.glb` file. Select it from [Plinth Motion](../plugins/motion.md#use-a-local-model) to preview the scene. The library offers a download link. Public file URLs work even if you deactivate the block or move the model to Trash. The same quota, usage and backup rules apply as for other uploads.
+
+Use one scene with embedded geometry and textures. Models that require external resources, compressed meshes or animations are rejected. Check the [model limits](../plugins/motion.md#use-a-local-model) before exporting. On a network site the owner can turn off this upload category.
 
 ## Add images or tracks in order
 
@@ -105,7 +112,7 @@ Permanent deletion removes the original and its local cached sizes. It requires 
 
 The editor sends one raw file per `POST /api/uploads?name=...` request. The name is optional. The response includes `src` and the library record. Public `GET` and `HEAD /uploads/<filename>` support single byte ranges.
 
-- `GET /api/media` takes optional `q`, `kind` (image, video, audio, document or track), `page` (one-based), `trash=1` and `month=YYYY-MM`. It returns `items`, `total`, `page` and `pages`. Add `months=1` to include available upload months.
+- `GET /api/media` takes optional `q`, `kind` (image, video, audio, document, track or model), `page` (one-based), `trash=1` and `month=YYYY-MM`. It returns `items`, `total`, `page` and `pages`. Add `months=1` to include available upload months.
 - Editors and administrators can request `attachments=1` for each upload’s `attachedTo` value and `parents=1` for available entries. Filter by `attachedTo=<entry-id>` or use `attachedTo=` for unattached uploads. They can also filter with `unused=1`, fetch `GET /api/media/<id>/usage` for sources and entries, and send `POST /api/media/bulk` with `{"ids":[1,2],"action":"trash"}` or action `restore`.
 - `GET /api/media/<id>` returns one record. Image records include a `variants` array with `src`, `width` and `height` for each smaller image. POST to the same URL with JSON fields `title`, `alt`, `caption` and `description` to save its details. To change an active upload’s assignment, include both `previousAttachment` and `attachedTo` as entry IDs. Use an empty string for an unassigned value.
 - POST to `/api/media/<id>/trash` or `/api/media/<id>/restore`. DELETE at `/api/media/<id>` permanently removes an eligible file.

@@ -32,6 +32,7 @@ export function validFieldValue(field:Partial<PluginField>,value:unknown):value 
   if(typeof value!=='string') return false
   switch(field.type) {
     case 'rows': return !!pluginRows(field,value)
+    case 'model': return !value || /^\/uploads\/[\w-]+\.glb$/.test(value)
     case 'image': return !value || /^\/(images|uploads)\/[\w-]+\.(webp|jpg|png|gif|avif)$/.test(value)
     case 'decimal': return /^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value) && value.length<=32 &&
       +value>=(field.min??-Number.MAX_SAFE_INTEGER) && +value<=(field.max??Number.MAX_SAFE_INTEGER)

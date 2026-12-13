@@ -1,7 +1,7 @@
 import type {Author,MediaKind} from './admin.ts'
 import type {ContentType,Taxonomy} from './content.ts'
 
-export type Original={id:string,path:string,kind:Exclude<MediaKind,'track'>,unique:boolean,title:string,alt:string,caption:string,description:string}
+export type Original={id:string,path:string,kind:Exclude<MediaKind,'track'|'model'>,unique:boolean,title:string,alt:string,caption:string,description:string}
 export type Mapping={
   authors:string[],users:Author[],types:string[],destinations:Pick<ContentType,'name'|'slug'>[],
   taxonomies:string[],native:Pick<Taxonomy,'name'|'slug'|'types'>[],fields:string[],menuCount:number,blockMenus:number,commentCount:number

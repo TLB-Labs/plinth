@@ -9,7 +9,7 @@ import { projectRoot } from '../server/paths.ts'
 
 const database = 'plinth.sqlite'
 const folders = ['uploads','extensions','extensions/plugins','extensions/themes']
-const uploadName = /^uploads\/[\w-]+\.(webp|jpg|png|gif|avif|mp3|wav|ogg|m4a|mp4|webm|pdf|vtt)$/
+const uploadName = /^uploads\/[\w-]+\.(webp|jpg|png|gif|avif|mp3|wav|ogg|m4a|mp4|webm|pdf|vtt|glb)$/
 const extensionName = /^extensions\/(plugins\/[\w-]+(?:\.server)?\.[jt]s|themes\/[\w-]+\.css)\.txt$/
 
 function check(ok:unknown,message:string):asserts ok {

@@ -16,9 +16,9 @@ type Prepared={file:File,select:HTMLSelectElement,copy?:File}
 type PhotoHeader=Awaited<ReturnType<typeof inspectPhoto>>
 const formats:Record<MediaKind,string> = {
   image:'image/jpeg,image/png,image/gif,image/webp,image/avif', audio:'audio/mpeg,audio/wav,audio/ogg,audio/mp4',
-  video:'video/mp4,video/webm', document:'application/pdf', track:'text/vtt,.vtt'
+  video:'video/mp4,video/webm', document:'application/pdf', track:'text/vtt,.vtt', model:'model/gltf-binary,.glb'
 }
-const icons = {image:'image',audio:'music',video:'video',document:'file-text',track:'file-text'}
+const icons = {image:'image',audio:'music',video:'video',document:'file-text',track:'file-text',model:'box'}
 const icon = (name:string) => `<i aria-hidden="true" style="--ml-icon:url(/icons/${name}.svg)"></i>`
 const h = (key:string,values?:Labels) => esc(mt(key,values))
 function button(action:string,key:string,symbol?:string|null,style='',values?:Labels) {
@@ -175,7 +175,7 @@ export function pickMedia(kind:Filter,options:{multiple:boolean}):Promise<MediaI
 export function pickMedia(kind:Filter = 'image',{multiple=false}={}) {
   return new Promise<MediaItem|MediaItem[]|null>(resolve => {
     const title=multiple?(kind==='image'?'Add images to gallery':'Add tracks to playlist'):
-      'Choose ' + (kind === 'image' ? 'an image' : kind==='track' ? 'a WebVTT text track' : kind || 'media')
+      'Choose ' + (kind === 'image' ? 'an image' : kind==='track' ? 'a WebVTT text track' : kind==='model' ? 'a 3D model' : kind || 'media')
     const dialog = modal(title,'<div class="ml-picker"></div>')
     dialog.addEventListener('close', () => resolve(null))
     mountMedia(required(dialog,'.ml-picker'),{kind,multiple,onSelect:item => {
@@ -203,7 +203,7 @@ export function mountMedia(root:HTMLElement,{kind='',onSelect,multiple=false,rea
     ${multiple ? `<p class="ml-hint">${h('Choose files in order across searches and pages. New uploads join the selection. Drag or use the arrows to reorder.')}</p>` : ''}
     <div class="ml-row ml-tools">
       <label class="ml-search">${icon('search')}<input type="search" aria-label="${h('Search media')}" placeholder="${h('Search media…')}"></label>
-      ${kind ? '' : `<select class="ml-kind" aria-label="${h('File type')}"><option value="">${h('All types')}</option><option value="image">${h('Images')}</option><option value="video">${h('Video')}</option><option value="audio">${h('Audio')}</option><option value="document">${h('Documents')}</option><option value="track">${h('Text tracks')}</option></select>`}
+      ${kind ? '' : `<select class="ml-kind" aria-label="${h('File type')}"><option value="">${h('All types')}</option><option value="image">${h('Images')}</option><option value="video">${h('Video')}</option><option value="audio">${h('Audio')}</option><option value="document">${h('Documents')}</option><option value="model">${h('3D models')}</option><option value="track">${h('Text tracks')}</option></select>`}
       ${onSelect ? '' : `<select class="ml-month" aria-label="${h('Upload month (UTC)')}"><option value="">${h('All dates')}</option></select>`}
       ${manage ? `<select class="ml-attachment" aria-label="${h('Filter by attachment')}"><option value="">${h('All attachments')}</option><option value="#">${h('Unattached')}</option></select>` : ''}
       ${manage ? button('unused','Unused') + button('trash','Trash','trash-2') : ''}
@@ -638,6 +638,7 @@ function preparePhotos(send:(files:File[],prepared:boolean)=>Promise<void>) {
 function details(item:MediaItem,readOnly:boolean,parents:Map<string,string>,refresh:()=>unknown) {
   const {kind,src,starter,trashed} = item
   const preview = kind === 'image' ? `<img src="${src}"${imageAttrs(imageInfo(item),'(max-width: 700px) 90vw, 460px')} alt="${esc(item.alt)}">` :
+    kind === 'model' ? `<a href="${esc(src)}" download>${icon('box')}${h('Download GLB')}</a>` :
     kind === 'track' ? `<a href="${esc(src)}" download>${icon('file-text')}${h('Download WebVTT')}</a>` :
     kind === 'document' ? `<a href="${src}" target="_blank" rel="noopener">${icon('file-text')}${h('Open PDF')}</a>` :
     `<${kind} controls preload="metadata" src="${src}"></${kind}>`

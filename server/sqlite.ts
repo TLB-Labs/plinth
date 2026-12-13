@@ -11,7 +11,7 @@ export function isRole(value:unknown):value is Role {
   return value==='administrator' || value==='editor' || value==='author' || value==='contributor' || value==='subscriber'
 }
 function isMediaKind(value:unknown):value is MediaKind {
-  return value==='image'||value==='audio'||value==='video'||value==='document'||value==='track'
+  return value==='image'||value==='audio'||value==='video'||value==='document'||value==='track'||value==='model'
 }
 function valid<S extends Schema>(value:Record<string,SQLOutputValue>,shape:S):value is Record<string,SQLOutputValue> & Row<S> {
   for(const key in shape) {

@@ -72,6 +72,7 @@ export const sections:Section[]=[
     intro:'Activate optional blocks, edit their settings and try them in Preview.',
     pages:[
       ['forms','Plinth Forms'],
+      ['motion','Plinth Motion'],
       ['maps','Plinth Maps'],
       ['charts','Plinth Charts'],
       ['calculator','Plinth Calculator']

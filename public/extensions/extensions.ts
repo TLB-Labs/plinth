@@ -6,7 +6,7 @@ import {fontKey} from '../design/fonts.ts'
 import {validDesign,designCSS} from '../design/design.ts'
 import {validControl,validFieldValue,viewField,supportsStyle,viewStyle} from './plugin-fields.ts'
 // JSON packages are portable data. Only operator-installed ES modules can execute code.
-export const officialPlugins=['PlinthForms','PlinthCalculator','PlinthCharts','PlinthMaps']
+export const officialPlugins=['PlinthForms','PlinthCalculator','PlinthCharts','PlinthMaps','PlinthMotion']
 export const fonts=['Inter','Georgia','Arial','Verdana','monospace']
 const icons=['blocks','type','align-left','quote','message-square','badge-info','sparkles','circle-alert','heart','clock','heading','link','flag','star','megaphone']
 const tags=['div','aside','section','article','header','footer','figure','figcaption','blockquote','cite','p','h2','h3','h4','h5','h6','strong','em','span','small','code','ul','ol','li','a','time','mark','details','summary']

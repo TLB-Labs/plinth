@@ -11,6 +11,7 @@ On the [current source branch](../start/quickstart.md#work-on-plinth-itself), op
 - [Plinth Calculator](../plugins/calculator.md) estimates service prices and material quantities with a live breakdown.
 - [Plinth Charts](../plugins/charts.md) plots editable data or numbers from public entries, with an accessible data table.
 - [Plinth Maps](../plugins/maps.md) turns a local plan into an interactive map with stops, directions and links.
+- [Plinth Motion](../plugins/motion.md) displays an interactive model or built-in shape, with scroll, drag and reduced motion controls.
 - [Plinth Forms](../plugins/forms.md) adds contact forms, conditional questions and guides with branching results.
 
 Open **Insert**, add the block and edit it under **Content**. Test the page in **Preview**, then publish the site. Deactivation preserves saved blocks for later. Publish again to remove their live output. The runtime supplies updates with Plinth itself. These modules are absent from the v0.1.1 installer.
@@ -150,6 +151,8 @@ Trusted modules can present a group of fields as a reorderable list. Declare a b
 For signed numeric inputs use `type: 'decimal'` and optional `min` and `max`. To show a block field only for one selected option, set `visibleWhen: {key: 'mode', value: 'custom'}` on that field. Switching options preserves hidden values. Check the mode when rendering. These trusted controls apply to block fields. Portable JSON packages keep the [standard controls](#controls-and-responsive-styles).
 
 Use a top-level `image` field to choose a file from the local media library. Its value is a site-relative image path or an empty string. For a visual position control on each row, set `pointPicker` to an object with `image` (the image field key), `x` and `y` (decimal column keys with a range of 0–100), and `fallback` (a trusted static SVG plan). The inspector measures percentages from the left and top. The [Maps guide](../plugins/maps.md) shows how this works. URL columns can search published pages and posts.
+
+A trusted `model` field selects a [GLB file](../publishing/media.md#add-a-3d-model) from the local library. It stores an empty string or a path under `/uploads/`. The [Motion plugin](../plugins/motion.md) uses a static poster and defers the 3D engine until the viewer approaches the viewport.
 
 ## Operator extensions
 

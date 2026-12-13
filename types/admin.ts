@@ -20,7 +20,7 @@ export interface User extends Author {
   local?:boolean
   application?:boolean
 }
-export type MediaKind='image'|'audio'|'video'|'document'|'track'
+export type MediaKind='image'|'audio'|'video'|'document'|'track'|'model'
 export interface ImageSize {
   src:string
   size:number

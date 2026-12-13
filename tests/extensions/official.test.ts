@@ -45,6 +45,12 @@ test('image controls point only to local library images',()=>{
     assert.equal(validFieldValue({type:'image'},value),false)
 })
 
+test('model fields allow only the local GLB library',()=>{
+  assert.ok(validFieldValue({type:'model'},'/uploads/first-1.glb'))
+  for(const path of ['/images/plan.glb','/uploads/a.gltf','/uploads/a.glb#external','https://example.test/scene.glb'])
+    assert.equal(validFieldValue({type:'model'},path),false)
+})
+
 test('block styles appear once per render and only with enabled, visible content',()=>{
   const site=starter(),page=site.pages[0]
   const plugins={Widget:{css:'.widget{display:grid}',render:()=>'<span class="widget">Ready</span>',mount(){}}}

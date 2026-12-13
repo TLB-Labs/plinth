@@ -9,7 +9,7 @@ export function mountInteractiveBlocks(root:ParentNode,installed?:Plugins) {
   if(!blocks.length && !checklist && !reading && !collections) return
   const controller=new AbortController()
   const {signal}=controller
-  const preview=!!installed || location.pathname==='/admin/preview'
+  const preview=!!installed || location.pathname==='/admin/preview' || !!root.querySelector('.site[data-preview]')
   async function enhance() {
     if(checklist) {
       const {mountChecklists}=await import('./checklist-controls.ts')
@@ -27,7 +27,7 @@ export function mountInteractiveBlocks(root:ParentNode,installed?:Plugins) {
   if(checklist || reading || collections) void enhance().catch(error=>{if(!signal.aborted) console.error('Could not start interactive blocks',error)})
   for(const element of blocks) {
     const path=element.dataset.plinthMount!
-    const name=path.match(/^(?:\/_plinth\/[\w-]+)?\/plugins\/([\w-]+)\.js$/)?.[1]
+    const name=path.match(/^(?:\/_plinth\/[\w-]+|\.)?\/plugins\/([\w-]+)\.js$/)?.[1]
     if(!name)continue
     const module:Promise<Plugin>=installed?Promise.resolve(installed[name]):import(path).then(m=>m.default)
     void module.then(plugin=>element.isConnected&&!signal.aborted?plugin?.mount?.(element,signal):undefined)

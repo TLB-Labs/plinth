@@ -205,6 +205,29 @@ Save and open **The vanishing light**. The copied shell essay is still in the bo
 
 Check the picture in the preview and resolve the note once you’re happy with it. In **Pages**, choose the settings beside **The vanishing light**. Under **Publishing**, set **Status** to **Ready for publication** once approved and save. Choose **Publish → Publish post**. Open the live story and follow **Latest**. The cove should lead and the oystercatchers should have moved into **Earlier notes**.
 
+## Compare three bird counts
+
+The extra chapters use the [included plugins](../developers/extensions.md#included-plugins) from a source checkout. If you installed v0.1.1, use [these setup steps](../start/quickstart.md#work-on-plinth-itself) before continuing.
+
+[Add a chart to Mara’s field note](../videos/tide-table-charts.mp4)
+
+Use the finished first edition. Mara saw two oystercatchers on the ledge on 18 June. For this exercise, give her two earlier counts from the same spot. The first two numbers are invented for the workshop.
+
+1. On the dashboard, open **Plugins** and choose **Activate** beside [Plinth Charts](../plugins/charts.md). Open **Posts → A whistle on the rocks**.
+2. Select **Field journal** in **Layers**. Choose **Insert**, set **Block placement** to **Inside Field journal**, search for **Charts** and add **Plinth Charts**. Look for the chart below the last paragraph, above **More from the shore**.
+3. In **Content**, keep **Chart type** at **Bar** and **Data source** at **Manual values**. Enter “Birds on the ledge” as **Chart title** and “Oystercatchers” as **Series name**. Leave **Unit** and **Second series name** empty.
+4. Under **Data points**, expand **May** and choose **Remove point 5**, then **Remove point 4** to drop April. Expand the three remaining rows and replace **Category** and **Value** using the table.
+
+| Category | Value |
+| --- | ---: |
+| 4 June | 5 |
+| 11 June | 8 |
+| 18 June | 2 |
+
+5. Set **First color** to `#b73c1a`, the rust colour of the journal’s initials. Open **Preview**. Select the middle bar for 11 June, then press **Right arrow**. The count should change from eight to the pair in Mara’s story.
+6. Switch to **Mobile** and open **View data table**. Check all three dates and counts. Return to **Desktop**, then choose **Exit preview → Publish → Publish site** to release both the plugin and the edited story.
+7. Follow **View live site**. Scroll to the end of the essay and select **18 June**. The chart belongs to this story. The other two posts still use the original field note layout.
+
 ## Copy the layouts
 
 Expand a layout and copy its entire contents. Use each layout only on its matching new entry. Home includes the shared header and footer.

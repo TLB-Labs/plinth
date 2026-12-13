@@ -8,10 +8,21 @@ import {sourceBlocks} from '../../server/content/block-source.ts'
 import {validBlock} from '../../public/blocks/blocks.ts'
 import {mediaURL} from '../../public/site/render.ts'
 import {walkBlocks} from '../../public/site/content.ts'
+import {validate} from '../../server/content/content-store.ts'
+import {plugins} from '../../server/extensions/installed.ts'
+import type {Site} from '../../types/content.ts'
 import {validatePackage} from '../../public/extensions/extensions.ts'
 
 const root=new URL('../../',import.meta.url)
 const guides=new URL('docs/content/',root)
+test('all workshop drafts pass the CMS validator with their included plugins',()=>{
+  const projects=new URL('projects/',guides)
+  for(const file of readdirSync(projects,{encoding:'utf8',recursive:true}).filter(file=>file.endsWith('.json'))) {
+    const {site}:{site:Site}=JSON.parse(readFileSync(new URL(file,projects),'utf8'))
+    assert.doesNotThrow(()=>validate(site,{plugins,themes:{Forma:'',Tailwind:''}}),file)
+  }
+})
+
 test('the handbook and README point to the current source files, scripts and tests',()=>{
   const pages=readdirSync(guides,{encoding:'utf8',recursive:true})
     .filter(path=>path.endsWith('.md')).map(path=>new URL(path,guides))

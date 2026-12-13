@@ -1,0 +1,2498 @@
+{
+  "format": "plinth-draft",
+  "version": 1,
+  "site": {
+    "name": "Low Signal",
+    "theme": "Tailwind",
+    "plugins": [
+      "PlinthMaps",
+      "PlinthMotion"
+    ],
+    "pages": [
+      {
+        "id": "low-signal-home",
+        "type": "page",
+        "title": "Home",
+        "slug": "",
+        "description": "Six experimental music sets in a former cutlery works in Sheffield. Saturday 4 September 2027, 16:00–23:30.",
+        "authorId": "local",
+        "children": [
+          {
+            "id": "7dca7e26-8eee-4022-a6cb-524f5d6317a8",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "6c49aba4-f9ad-4b3d-985d-716b072cdff9",
+                "type": "link",
+                "text": "Low Signal",
+                "url": "/",
+                "cssClass": "wordmark",
+                "syncKey": "8754aedf-0828-42e2-bc4d-84e677d71fbe"
+              },
+              {
+                "id": "8f55d323-ab22-43af-be01-e5a441cbbd9e",
+                "type": "nav",
+                "name": "Navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "8a3ca081-6e98-49f1-8fa9-3c8394fbf672",
+                    "type": "link",
+                    "text": "Programme",
+                    "url": "/programme",
+                    "syncKey": "b68252b3-5a07-4312-ac44-c1acc56245c7"
+                  },
+                  {
+                    "id": "d1bd2032-2f3f-4516-a209-5aed379e297c",
+                    "type": "link",
+                    "text": "Artists",
+                    "url": "/artists",
+                    "syncKey": "a0d38812-5f7c-4f45-8f8c-3f2e657df142"
+                  },
+                  {
+                    "id": "7f284ef1-2577-4fb0-b0ba-24ebae1502c6",
+                    "type": "link",
+                    "text": "Visit",
+                    "url": "/visit",
+                    "syncKey": "56e88a91-db87-497c-8e59-1cc3ccde9b8c"
+                  }
+                ],
+                "syncKey": "a4f12034-027f-4868-a7dc-1118ee1f52e0"
+              },
+              {
+                "id": "469e5fd6-c046-4b01-89af-55dfe73412ab",
+                "type": "button",
+                "text": "Tickets",
+                "url": "/visit#tickets",
+                "arrow": true,
+                "outline": true,
+                "radius": 50,
+                "cssClass": "tw:hover:text-signal! tw:transition-colors",
+                "syncKey": "2e53aa36-4972-4d45-8d7e-5d810810c8c0"
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 12,
+            "padding": [
+              16,
+              45,
+              16,
+              45
+            ],
+            "kind": "header",
+            "align": "center",
+            "justify": "space-between",
+            "mobile": {
+              "padding": [
+                10,
+                20,
+                10,
+                20
+              ],
+              "gap": 10
+            },
+            "cssClass": "tw:border-b tw:border-rule",
+            "syncId": "52bf9ef2-f534-4b75-8c3a-ab90939406f8"
+          },
+          {
+            "id": "1556f853-e221-47ec-bcd0-d6557ad7cc4b",
+            "type": "section",
+            "name": "Festival poster",
+            "children": [
+              {
+                "id": "22b5aa53-9628-4d91-aab0-414b1c03fc0a",
+                "type": "section",
+                "name": "Festival details",
+                "children": [
+                  {
+                    "id": "5a3b5458-e514-4ffa-907a-09b891e9eb71",
+                    "type": "paragraph",
+                    "text": "Sat 04 Sep 2027  /  Sheffield, UK",
+                    "size": 14,
+                    "tablet": {
+                      "size": 12
+                    },
+                    "cssClass": "tw:font-mono tw:uppercase tw:tracking-wide! tw:text-signal"
+                  },
+                  {
+                    "id": "deaebd09-7850-4157-9e9d-64c536cb4df3",
+                    "type": "heading",
+                    "text": "LOW\nSIGNAL",
+                    "size": 119,
+                    "tablet": {
+                      "size": 70
+                    },
+                    "level": 1,
+                    "leading": 85,
+                    "mobile": {
+                      "size": 82
+                    },
+                    "cssClass": "tw:font-extrabold!"
+                  },
+                  {
+                    "id": "6188c41b-54b3-4e2e-a0ce-df8f3cac1bd2",
+                    "type": "paragraph",
+                    "text": "A one-day festival of experimental music at Line Works, Sheffield.",
+                    "size": 19,
+                    "tablet": {
+                      "size": 17
+                    },
+                    "leading": 132,
+                    "width": 88,
+                    "mobile": {
+                      "width": 100
+                    }
+                  },
+                  {
+                    "id": "45b77573-dd90-4464-9016-d3a9acd134df",
+                    "type": "button",
+                    "text": "View programme",
+                    "url": "/programme",
+                    "arrow": true,
+                    "radius": 0,
+                    "cssClass": "tw:bg-signal! tw:text-carbon! tw:hover:bg-flare! tw:transition-colors tw:px-5! tw:py-3! tw:@2xl:px-7! tw:@2xl:py-4!"
+                  }
+                ],
+                "layoutMode": "stack",
+                "gap": 23,
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "tablet": {
+                  "gap": 18
+                }
+              },
+              {
+                "id": "4a46e3f5-b4aa-421a-b61b-d2ca4e0c9865",
+                "type": "image",
+                "src": "/uploads/low-signal-knot.webp",
+                "alt": "A striped chartreuse knot twists over a vermilion sun."
+              }
+            ],
+            "layoutMode": "grid",
+            "gap": 16,
+            "padding": [
+              32,
+              45,
+              32,
+              45
+            ],
+            "gridColumns": 2,
+            "align": "center",
+            "mobile": {
+              "gridColumns": 1,
+              "padding": [
+                28,
+                20,
+                28,
+                20
+              ],
+              "gap": 26
+            }
+          },
+          {
+            "id": "162c59a9-8a6e-40b2-8131-2289331c7ebb",
+            "type": "section",
+            "name": "Line-up",
+            "children": [
+              {
+                "id": "7058cb11-7157-4a9e-9573-1ff22e7a97d8",
+                "type": "link",
+                "text": "Neve Sen",
+                "url": "/artists#neve-sen",
+                "size": 17,
+                "tablet": {
+                  "size": 15
+                }
+              },
+              {
+                "id": "2a80a35b-a95c-49a3-a9af-5348e5845e40",
+                "type": "link",
+                "text": "Coil Choir",
+                "url": "/artists#coil-choir",
+                "size": 17,
+                "tablet": {
+                  "size": 15
+                }
+              },
+              {
+                "id": "cbe1f90c-359e-487b-bc47-3d6ccd45ca6a",
+                "type": "link",
+                "text": "Order Form",
+                "url": "/artists#order-form",
+                "size": 17,
+                "tablet": {
+                  "size": 15
+                }
+              },
+              {
+                "id": "94f1292e-4e36-4eeb-a48f-004449d50412",
+                "type": "link",
+                "text": "Yara Quill",
+                "url": "/artists#yara-quill",
+                "size": 17,
+                "tablet": {
+                  "size": 15
+                }
+              },
+              {
+                "id": "71debbcd-6d2a-4feb-808b-a7e9106f4f85",
+                "type": "link",
+                "text": "Ferrite",
+                "url": "/artists#ferrite",
+                "size": 17,
+                "tablet": {
+                  "size": 15
+                }
+              },
+              {
+                "id": "602f2c54-8554-42f2-92be-acd4f033a18c",
+                "type": "link",
+                "text": "Kiln Index",
+                "url": "/artists#kiln-index",
+                "size": 17,
+                "tablet": {
+                  "size": 15
+                }
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 10,
+            "padding": [
+              16,
+              45,
+              16,
+              45
+            ],
+            "justify": "space-between",
+            "align": "center",
+            "cssClass": "bill tw:bg-flare tw:text-carbon",
+            "tablet": {
+              "layoutMode": "grid",
+              "gridColumns": 3,
+              "gap": 12,
+              "padding": [
+                16,
+                26,
+                16,
+                26
+              ]
+            },
+            "mobile": {
+              "gridColumns": 2,
+              "padding": [
+                18,
+                20,
+                18,
+                20
+              ],
+              "gap": 12
+            }
+          },
+          {
+            "id": "6c59d8a4-9009-4d5a-a89a-6078170e0021",
+            "type": "section",
+            "name": "The event",
+            "children": [
+              {
+                "id": "71687dfd-8969-46a1-84f1-2c96a6b93610",
+                "type": "heading",
+                "text": "Six sets.\nOne room.",
+                "size": 63,
+                "tablet": {
+                  "size": 45
+                }
+              },
+              {
+                "id": "4ce485d1-ac7d-4f89-ab71-39f077b38a43",
+                "type": "section",
+                "name": "Listening room",
+                "children": [
+                  {
+                    "id": "65e9f1a3-f417-41b2-b3e1-9b35f796e838",
+                    "type": "paragraph",
+                    "text": "For one Saturday, a former cutlery works becomes a listening room. Hear the River Don through underwater microphones, catch a choir of motorised trombones and stay for the last beat of Kiln Index.",
+                    "size": 18,
+                    "tablet": {
+                      "size": 17
+                    }
+                  },
+                  {
+                    "id": "07d3c605-7f9c-496c-9144-bb3ef7737267",
+                    "type": "paragraph",
+                    "text": "Doors open at 16:00. Pay £18 or £10 on the door. There are 240 places and no advance sales.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  },
+                  {
+                    "id": "540b79fe-831e-4551-a0a6-83245f28ce00",
+                    "type": "link",
+                    "text": "Tickets, travel and access",
+                    "url": "/visit",
+                    "arrow": true,
+                    "size": 17,
+                    "weight": 600,
+                    "tablet": {
+                      "size": 17
+                    },
+                    "cssClass": "tw:hover:text-signal!"
+                  }
+                ],
+                "layoutMode": "stack",
+                "gap": 16,
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "tablet": {
+                  "gap": 16
+                }
+              }
+            ],
+            "layoutMode": "grid",
+            "gap": 16,
+            "padding": [
+              54,
+              45,
+              54,
+              45
+            ],
+            "gridColumns": 2,
+            "mobile": {
+              "gridColumns": 1,
+              "padding": [
+                34,
+                20,
+                34,
+                20
+              ],
+              "gap": 22
+            }
+          },
+          {
+            "id": "7de28b60-47f2-4c68-a42f-d477a003dbcc",
+            "type": "section",
+            "name": "Footer",
+            "children": [
+              {
+                "id": "70ee93e2-9d55-4bb2-88c5-adf7954bab79",
+                "type": "link",
+                "text": "Low Signal",
+                "url": "/",
+                "cssClass": "wordmark",
+                "syncKey": "18b6b114-60f0-4a83-8f22-02b51dac07ac"
+              },
+              {
+                "id": "9151d155-f151-4845-935b-1440daff5ed8",
+                "type": "paragraph",
+                "text": "A fictional festival in Sheffield, UK",
+                "size": 13,
+                "tablet": {
+                  "size": 14
+                },
+                "cssClass": "tw:text-mist",
+                "syncKey": "caef63a4-0ab6-4617-a027-de0df31ead3b"
+              },
+              {
+                "id": "e1b2999d-b9cf-4567-a3e2-b00fa8a55d24",
+                "type": "link",
+                "text": "hello@lowsignal.example",
+                "url": "mailto:hello@lowsignal.example",
+                "arrow": true,
+                "size": 14,
+                "tablet": {
+                  "size": 15
+                },
+                "cssClass": "tw:hover:text-signal!",
+                "syncKey": "01c53c6a-d7dd-4589-9648-01b41e18de0b"
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 16,
+            "padding": [
+              28,
+              45,
+              28,
+              45
+            ],
+            "kind": "footer",
+            "align": "center",
+            "justify": "space-between",
+            "tablet": {
+              "wrap": true,
+              "gap": 14
+            },
+            "mobile": {
+              "layoutMode": "stack",
+              "padding": [
+                24,
+                20,
+                24,
+                20
+              ],
+              "align": "start",
+              "gap": 12
+            },
+            "cssClass": "tw:border-t tw:border-rule",
+            "syncId": "dab51577-1e90-40ff-bdaa-2abe473168f4"
+          }
+        ]
+      },
+      {
+        "id": "low-signal-programme",
+        "type": "page",
+        "title": "Programme",
+        "slug": "programme",
+        "description": "See all six set times at Line Works, plus doors, the supper break and last entry.",
+        "authorId": "local",
+        "children": [
+          {
+            "id": "e9a3c1ba-9d22-4804-b81b-072de86f969e",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "3c99faf5-2c05-4516-b2fe-6ddc2fd7e748",
+                "type": "link",
+                "text": "Low Signal",
+                "url": "/",
+                "cssClass": "wordmark",
+                "syncKey": "8754aedf-0828-42e2-bc4d-84e677d71fbe"
+              },
+              {
+                "id": "4bd9ffe8-3475-4860-9e56-0642dd1a8b27",
+                "type": "nav",
+                "name": "Navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "16f0f3dd-f6dd-4ca4-8022-1bccd6b24226",
+                    "type": "link",
+                    "text": "Programme",
+                    "url": "/programme",
+                    "syncKey": "b68252b3-5a07-4312-ac44-c1acc56245c7"
+                  },
+                  {
+                    "id": "6ae90697-87d1-4a3f-aba7-43cdbd9ee13c",
+                    "type": "link",
+                    "text": "Artists",
+                    "url": "/artists",
+                    "syncKey": "a0d38812-5f7c-4f45-8f8c-3f2e657df142"
+                  },
+                  {
+                    "id": "5f5ef98d-8fae-4a7f-83d8-63a7902420c1",
+                    "type": "link",
+                    "text": "Visit",
+                    "url": "/visit",
+                    "syncKey": "56e88a91-db87-497c-8e59-1cc3ccde9b8c"
+                  }
+                ],
+                "syncKey": "a4f12034-027f-4868-a7dc-1118ee1f52e0"
+              },
+              {
+                "id": "12acdc6d-2512-46f2-8d48-38d7dafd16fd",
+                "type": "button",
+                "text": "Tickets",
+                "url": "/visit#tickets",
+                "arrow": true,
+                "outline": true,
+                "radius": 50,
+                "cssClass": "tw:hover:text-signal! tw:transition-colors",
+                "syncKey": "2e53aa36-4972-4d45-8d7e-5d810810c8c0"
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 12,
+            "padding": [
+              16,
+              45,
+              16,
+              45
+            ],
+            "kind": "header",
+            "align": "center",
+            "justify": "space-between",
+            "mobile": {
+              "padding": [
+                10,
+                20,
+                10,
+                20
+              ],
+              "gap": 10
+            },
+            "cssClass": "tw:border-b tw:border-rule",
+            "syncId": "52bf9ef2-f534-4b75-8c3a-ab90939406f8"
+          },
+          {
+            "id": "ca0a5181-d6df-48eb-b908-5bff8f326e71",
+            "type": "section",
+            "name": "Programme intro",
+            "children": [
+              {
+                "id": "9ea35d12-cc37-40c7-b3d8-580035b5e90f",
+                "type": "paragraph",
+                "text": "Sat 04 Sep 2027   /   Line Works",
+                "size": 14,
+                "tablet": {
+                  "size": 13
+                },
+                "cssClass": "tw:font-mono tw:uppercase tw:tracking-wide! tw:text-signal"
+              },
+              {
+                "id": "b897caf6-bec0-4cf4-a585-0d6abf4114fa",
+                "type": "heading",
+                "text": "Programme",
+                "size": 97,
+                "tablet": {
+                  "size": 67
+                },
+                "level": 1,
+                "mobile": {
+                  "size": 43
+                },
+                "cssClass": "tw:uppercase tw:font-extrabold!"
+              },
+              {
+                "id": "b1316918-8901-449b-af8a-c5404665ea04",
+                "type": "paragraph",
+                "text": "Doors open at 16:00. All six sets take place in the main hall. Choose an artist for listening notes.",
+                "size": 18,
+                "tablet": {
+                  "size": 17
+                },
+                "width": 75,
+                "mobile": {
+                  "width": 100
+                }
+              }
+            ],
+            "layoutMode": "stack",
+            "gap": 13,
+            "padding": [
+              38,
+              45,
+              38,
+              45
+            ],
+            "tablet": {
+              "gap": 12
+            },
+            "mobile": {
+              "padding": [
+                28,
+                20,
+                28,
+                20
+              ]
+            }
+          },
+          {
+            "id": "31eed891-80e2-405a-88a0-ab099c62e275",
+            "type": "section",
+            "name": "Running order",
+            "children": [
+              {
+                "id": "8d8b8391-93a0-418c-89f2-a4ec1b1bd362",
+                "type": "section",
+                "name": "Neve Sen",
+                "children": [
+                  {
+                    "id": "96547a34-e505-4240-a534-9afc4ddb1dc2",
+                    "type": "paragraph",
+                    "text": "16:30–17:05",
+                    "size": 17,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "cssClass": "tw:font-mono tw:tabular-nums tw:text-signal"
+                  },
+                  {
+                    "id": "cafa4120-6749-4709-bef1-a96e2dbff0b4",
+                    "type": "link",
+                    "text": "Neve Sen",
+                    "url": "/artists#neve-sen",
+                    "size": 32,
+                    "tablet": {
+                      "size": 24
+                    },
+                    "arrow": true,
+                    "cssClass": "tw:hover:text-signal!"
+                  },
+                  {
+                    "id": "0749a2f7-8376-4482-87c5-48b866b6d76a",
+                    "type": "paragraph",
+                    "text": "Hydrophones & tape",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "grid",
+                "gap": 12,
+                "padding": [
+                  20,
+                  0,
+                  20,
+                  0
+                ],
+                "gridColumns": 3,
+                "gridPattern": "1-2-1",
+                "cssClass": "slot tw:border-t tw:border-rule",
+                "align": "center",
+                "mobile": {
+                  "gridColumns": 1,
+                  "padding": [
+                    20,
+                    0,
+                    20,
+                    0
+                  ],
+                  "gap": 5
+                }
+              },
+              {
+                "id": "9ecb5663-10a6-4a84-bd96-fec318634b5e",
+                "type": "section",
+                "name": "Coil Choir",
+                "children": [
+                  {
+                    "id": "34ce04bb-2b26-4811-8716-bdac7a070013",
+                    "type": "paragraph",
+                    "text": "17:25–18:05",
+                    "size": 17,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "cssClass": "tw:font-mono tw:tabular-nums tw:text-signal"
+                  },
+                  {
+                    "id": "42d66918-f9a0-4257-8ab1-cdd5c66fde71",
+                    "type": "link",
+                    "text": "Coil Choir",
+                    "url": "/artists#coil-choir",
+                    "size": 32,
+                    "tablet": {
+                      "size": 24
+                    },
+                    "arrow": true,
+                    "cssClass": "tw:hover:text-signal!"
+                  },
+                  {
+                    "id": "3a7b174f-669b-4b2c-bfb2-7aa06041740e",
+                    "type": "paragraph",
+                    "text": "Brass & motors",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "grid",
+                "gap": 12,
+                "padding": [
+                  20,
+                  0,
+                  20,
+                  0
+                ],
+                "gridColumns": 3,
+                "gridPattern": "1-2-1",
+                "cssClass": "slot tw:border-t tw:border-rule",
+                "align": "center",
+                "mobile": {
+                  "gridColumns": 1,
+                  "padding": [
+                    20,
+                    0,
+                    20,
+                    0
+                  ],
+                  "gap": 5
+                }
+              },
+              {
+                "id": "8b626e56-7b8f-4454-9827-ab2e34857877",
+                "type": "section",
+                "name": "Order Form",
+                "children": [
+                  {
+                    "id": "857458c1-9597-4581-9f3f-d53d372246c1",
+                    "type": "paragraph",
+                    "text": "18:25–19:05",
+                    "size": 17,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "cssClass": "tw:font-mono tw:tabular-nums tw:text-signal"
+                  },
+                  {
+                    "id": "6d73fe02-015f-46b8-8ffc-a7180d1b308b",
+                    "type": "link",
+                    "text": "Order Form",
+                    "url": "/artists#order-form",
+                    "size": 32,
+                    "tablet": {
+                      "size": 24
+                    },
+                    "arrow": true,
+                    "cssClass": "tw:hover:text-signal!"
+                  },
+                  {
+                    "id": "c8a25b07-83c8-487e-b218-bd1a91d2a251",
+                    "type": "paragraph",
+                    "text": "Prepared typewriters",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "grid",
+                "gap": 12,
+                "padding": [
+                  20,
+                  0,
+                  20,
+                  0
+                ],
+                "gridColumns": 3,
+                "gridPattern": "1-2-1",
+                "cssClass": "slot tw:border-t tw:border-rule",
+                "align": "center",
+                "mobile": {
+                  "gridColumns": 1,
+                  "padding": [
+                    20,
+                    0,
+                    20,
+                    0
+                  ],
+                  "gap": 5
+                }
+              },
+              {
+                "id": "9d42f639-291e-4d68-a619-d8181ea4f7af",
+                "type": "section",
+                "name": "Yara Quill",
+                "children": [
+                  {
+                    "id": "ee9f1858-d80f-40b4-9dd1-56f5cf4c92ba",
+                    "type": "paragraph",
+                    "text": "19:45–20:30",
+                    "size": 17,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "cssClass": "tw:font-mono tw:tabular-nums tw:text-signal"
+                  },
+                  {
+                    "id": "b855eda4-7c55-4cc1-b140-caea44de0d14",
+                    "type": "link",
+                    "text": "Yara Quill",
+                    "url": "/artists#yara-quill",
+                    "size": 32,
+                    "tablet": {
+                      "size": 24
+                    },
+                    "arrow": true,
+                    "cssClass": "tw:hover:text-signal!"
+                  },
+                  {
+                    "id": "9d71fcb9-9553-42bf-88f8-8717cefa2483",
+                    "type": "paragraph",
+                    "text": "Voice & loops",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "grid",
+                "gap": 12,
+                "padding": [
+                  20,
+                  0,
+                  20,
+                  0
+                ],
+                "gridColumns": 3,
+                "gridPattern": "1-2-1",
+                "cssClass": "slot tw:border-t tw:border-rule",
+                "align": "center",
+                "mobile": {
+                  "gridColumns": 1,
+                  "padding": [
+                    20,
+                    0,
+                    20,
+                    0
+                  ],
+                  "gap": 5
+                }
+              },
+              {
+                "id": "014298ff-a679-45d4-b6a7-c5133b5a4450",
+                "type": "section",
+                "name": "Ferrite",
+                "children": [
+                  {
+                    "id": "bc441420-f41f-42ad-86ea-697049681a04",
+                    "type": "paragraph",
+                    "text": "20:55–21:45",
+                    "size": 17,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "cssClass": "tw:font-mono tw:tabular-nums tw:text-signal"
+                  },
+                  {
+                    "id": "248ecc0e-a172-47de-bbd8-25988166ccd3",
+                    "type": "link",
+                    "text": "Ferrite",
+                    "url": "/artists#ferrite",
+                    "size": 32,
+                    "tablet": {
+                      "size": 24
+                    },
+                    "arrow": true,
+                    "cssClass": "tw:hover:text-signal!"
+                  },
+                  {
+                    "id": "55c0a93b-cfd7-4630-831b-34ce7c3ebdde",
+                    "type": "paragraph",
+                    "text": "Cello & feedback",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "grid",
+                "gap": 12,
+                "padding": [
+                  20,
+                  0,
+                  20,
+                  0
+                ],
+                "gridColumns": 3,
+                "gridPattern": "1-2-1",
+                "cssClass": "slot tw:border-t tw:border-rule",
+                "align": "center",
+                "mobile": {
+                  "gridColumns": 1,
+                  "padding": [
+                    20,
+                    0,
+                    20,
+                    0
+                  ],
+                  "gap": 5
+                }
+              },
+              {
+                "id": "51cd3d33-87c8-4d60-8cf6-abcdc782c076",
+                "type": "section",
+                "name": "Kiln Index",
+                "children": [
+                  {
+                    "id": "332baff4-6b09-48e8-8cad-263b56f58015",
+                    "type": "paragraph",
+                    "text": "22:10–23:15",
+                    "size": 17,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "cssClass": "tw:font-mono tw:tabular-nums tw:text-signal"
+                  },
+                  {
+                    "id": "ea146336-bffa-4bdb-9d37-53f047962e94",
+                    "type": "link",
+                    "text": "Kiln Index",
+                    "url": "/artists#kiln-index",
+                    "size": 32,
+                    "tablet": {
+                      "size": 24
+                    },
+                    "arrow": true,
+                    "cssClass": "tw:hover:text-signal!"
+                  },
+                  {
+                    "id": "bedc97e9-3bd8-41aa-a76f-66750ec04a74",
+                    "type": "paragraph",
+                    "text": "Drums & electronics",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "grid",
+                "gap": 12,
+                "padding": [
+                  20,
+                  0,
+                  20,
+                  0
+                ],
+                "gridColumns": 3,
+                "gridPattern": "1-2-1",
+                "cssClass": "slot tw:border-t tw:border-rule",
+                "align": "center",
+                "mobile": {
+                  "gridColumns": 1,
+                  "padding": [
+                    20,
+                    0,
+                    20,
+                    0
+                  ],
+                  "gap": 5
+                }
+              }
+            ],
+            "layoutMode": "stack",
+            "gap": 0,
+            "padding": [
+              0,
+              45,
+              32,
+              45
+            ],
+            "mobile": {
+              "padding": [
+                0,
+                20,
+                20,
+                20
+              ]
+            }
+          },
+          {
+            "id": "7d60d819-1b63-4bed-87a2-919fc67999fd",
+            "type": "section",
+            "name": "Intervals",
+            "children": [
+              {
+                "id": "55c3b3c3-41d0-4c1c-aeb0-a4b3385789a3",
+                "type": "heading",
+                "text": "Between sets",
+                "size": 37,
+                "tablet": {
+                  "size": 31
+                }
+              },
+              {
+                "id": "66084b79-0ae3-4f5d-8723-966bd541a411",
+                "type": "paragraph",
+                "text": "The long break runs from 19:05 to 19:45. Pick up supper in the yard or take a seat in the quiet room. Last entry is at 21:30 and the building closes at 23:30.",
+                "size": 17,
+                "tablet": {
+                  "size": 17
+                }
+              },
+              {
+                "id": "b98eeb64-2e99-4093-8830-0ffddb67ff66",
+                "type": "paragraph",
+                "text": "Loop Study · A moving sculpture for the supper break.",
+                "size": 18
+              },
+              {
+                "id": "3d0a4c49-6b85-4b86-a3e0-fa3c9620e886",
+                "type": "plugin-PlinthMotion",
+                "values": {
+                  "model": "",
+                  "poster": "",
+                  "description": "A chartreuse knot with three loops turns against a charcoal backdrop.",
+                  "shape": "knot",
+                  "color": "#ceff1c",
+                  "finish": "satin",
+                  "motion": "spin",
+                  "angle": "0",
+                  "travel": "270",
+                  "duration": "16",
+                  "reverse": "false",
+                  "scale": "100",
+                  "background": "#0f0f0e",
+                  "height": "460",
+                  "corners": "0"
+                },
+                "width": 100,
+                "mobile": {
+                  "values": {
+                    "height": "320"
+                  }
+                }
+              },
+              {
+                "id": "217416c3-fb2e-4e67-bf4e-9e9e07d05145",
+                "type": "link",
+                "text": "Plan your visit",
+                "url": "/visit",
+                "size": 17,
+                "tablet": {
+                  "size": 17
+                },
+                "arrow": true,
+                "weight": 700
+              }
+            ],
+            "layoutMode": "stack",
+            "gap": 14,
+            "padding": [
+              32,
+              45,
+              32,
+              45
+            ],
+            "cssClass": "tw:bg-signal tw:text-carbon",
+            "mobile": {
+              "padding": [
+                26,
+                20,
+                26,
+                20
+              ],
+              "gap": 14
+            }
+          },
+          {
+            "id": "acce5f7f-1223-49e3-ba56-c6c99274b7e7",
+            "type": "section",
+            "name": "Footer",
+            "children": [
+              {
+                "id": "6cd16e77-bac8-45ad-8865-19e907892dd9",
+                "type": "link",
+                "text": "Low Signal",
+                "url": "/",
+                "cssClass": "wordmark",
+                "syncKey": "18b6b114-60f0-4a83-8f22-02b51dac07ac"
+              },
+              {
+                "id": "855f525e-a58f-4c1e-93ad-cfeb3f0252ae",
+                "type": "paragraph",
+                "text": "A fictional festival in Sheffield, UK",
+                "size": 13,
+                "tablet": {
+                  "size": 14
+                },
+                "cssClass": "tw:text-mist",
+                "syncKey": "caef63a4-0ab6-4617-a027-de0df31ead3b"
+              },
+              {
+                "id": "9bec616d-3523-4be0-ba70-8c53e2668b83",
+                "type": "link",
+                "text": "hello@lowsignal.example",
+                "url": "mailto:hello@lowsignal.example",
+                "arrow": true,
+                "size": 14,
+                "tablet": {
+                  "size": 15
+                },
+                "cssClass": "tw:hover:text-signal!",
+                "syncKey": "01c53c6a-d7dd-4589-9648-01b41e18de0b"
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 16,
+            "padding": [
+              28,
+              45,
+              28,
+              45
+            ],
+            "kind": "footer",
+            "align": "center",
+            "justify": "space-between",
+            "tablet": {
+              "wrap": true,
+              "gap": 14
+            },
+            "mobile": {
+              "layoutMode": "stack",
+              "padding": [
+                24,
+                20,
+                24,
+                20
+              ],
+              "align": "start",
+              "gap": 12
+            },
+            "cssClass": "tw:border-t tw:border-rule",
+            "syncId": "dab51577-1e90-40ff-bdaa-2abe473168f4"
+          }
+        ]
+      },
+      {
+        "id": "low-signal-artists",
+        "type": "page",
+        "title": "Artists",
+        "slug": "artists",
+        "description": "Listening notes for Neve Sen, Coil Choir, Order Form, Yara Quill, Ferrite and Kiln Index.",
+        "authorId": "local",
+        "children": [
+          {
+            "id": "6fcb5ebb-e116-495e-8a89-e97eefeaff88",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "0003fd8c-672e-4d8d-927c-3c7724d53a50",
+                "type": "link",
+                "text": "Low Signal",
+                "url": "/",
+                "cssClass": "wordmark",
+                "syncKey": "8754aedf-0828-42e2-bc4d-84e677d71fbe"
+              },
+              {
+                "id": "86d6f5b6-3e53-4f91-9e6d-937cf6507947",
+                "type": "nav",
+                "name": "Navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "921ec956-b609-471f-a401-5c9d27028ef4",
+                    "type": "link",
+                    "text": "Programme",
+                    "url": "/programme",
+                    "syncKey": "b68252b3-5a07-4312-ac44-c1acc56245c7"
+                  },
+                  {
+                    "id": "f3966d1d-5383-4ed1-bd65-a1c05727a97e",
+                    "type": "link",
+                    "text": "Artists",
+                    "url": "/artists",
+                    "syncKey": "a0d38812-5f7c-4f45-8f8c-3f2e657df142"
+                  },
+                  {
+                    "id": "0250baad-5e38-4807-921a-d57985bf88d5",
+                    "type": "link",
+                    "text": "Visit",
+                    "url": "/visit",
+                    "syncKey": "56e88a91-db87-497c-8e59-1cc3ccde9b8c"
+                  }
+                ],
+                "syncKey": "a4f12034-027f-4868-a7dc-1118ee1f52e0"
+              },
+              {
+                "id": "3bbc6fc7-4907-4c6d-9d8c-28204c843ccf",
+                "type": "button",
+                "text": "Tickets",
+                "url": "/visit#tickets",
+                "arrow": true,
+                "outline": true,
+                "radius": 50,
+                "cssClass": "tw:hover:text-signal! tw:transition-colors",
+                "syncKey": "2e53aa36-4972-4d45-8d7e-5d810810c8c0"
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 12,
+            "padding": [
+              16,
+              45,
+              16,
+              45
+            ],
+            "kind": "header",
+            "align": "center",
+            "justify": "space-between",
+            "mobile": {
+              "padding": [
+                10,
+                20,
+                10,
+                20
+              ],
+              "gap": 10
+            },
+            "cssClass": "tw:border-b tw:border-rule",
+            "syncId": "52bf9ef2-f534-4b75-8c3a-ab90939406f8"
+          },
+          {
+            "id": "dd79b06a-7c70-4a49-8b03-247b81fb1c38",
+            "type": "section",
+            "name": "Artists intro",
+            "children": [
+              {
+                "id": "7ce4e034-3cb8-41a0-baf8-834e4d25b81f",
+                "type": "paragraph",
+                "text": "Listening notes   /   01–06",
+                "size": 14,
+                "tablet": {
+                  "size": 13
+                },
+                "cssClass": "tw:font-mono tw:uppercase tw:tracking-wide! tw:text-signal"
+              },
+              {
+                "id": "2ecf64e7-6a48-49f4-8d6d-4ab7232dca9d",
+                "type": "heading",
+                "text": "Artists",
+                "size": 97,
+                "tablet": {
+                  "size": 67
+                },
+                "level": 1,
+                "mobile": {
+                  "size": 43
+                },
+                "cssClass": "tw:uppercase tw:font-extrabold!"
+              },
+              {
+                "id": "8b6cffa5-fe66-4e76-a985-b615b2c4f9ec",
+                "type": "paragraph",
+                "text": "Meet the six acts in running order, from the river recordings that open the hall to the drum kit that closes it.",
+                "size": 18,
+                "tablet": {
+                  "size": 17
+                },
+                "width": 75,
+                "mobile": {
+                  "width": 100
+                }
+              }
+            ],
+            "layoutMode": "stack",
+            "gap": 13,
+            "padding": [
+              38,
+              45,
+              38,
+              45
+            ],
+            "tablet": {
+              "gap": 12
+            },
+            "mobile": {
+              "padding": [
+                28,
+                20,
+                28,
+                20
+              ]
+            }
+          },
+          {
+            "id": "57a263cb-84ec-4f30-87bd-8d65ff9b9b79",
+            "type": "section",
+            "name": "Artist index",
+            "children": [
+              {
+                "id": "4f5444fb-c25c-49f0-a103-f20773865494",
+                "type": "section",
+                "name": "Neve Sen",
+                "children": [
+                  {
+                    "id": "474a2122-0cfc-4681-96b1-bd8a588a668e",
+                    "type": "image",
+                    "src": "/uploads/low-signal-neve-sen.webp",
+                    "alt": ""
+                  },
+                  {
+                    "id": "59f433a0-6ba7-4966-900c-b679226c40eb",
+                    "type": "paragraph",
+                    "text": "16:30–17:05   /   Hydrophones & tape",
+                    "size": 13,
+                    "tablet": {
+                      "size": 13
+                    },
+                    "cssClass": "tw:font-mono tw:uppercase tw:tracking-wide! tw:text-signal"
+                  },
+                  {
+                    "id": "75699170-b07d-4d8f-9e67-d1b72bf29ebd",
+                    "type": "heading",
+                    "text": "Neve Sen",
+                    "size": 38,
+                    "tablet": {
+                      "size": 31
+                    }
+                  },
+                  {
+                    "id": "3e82f32b-e6ed-47d3-83e6-cd0224b52a56",
+                    "type": "paragraph",
+                    "text": "Neve spent a winter lowering microphones into the Don. Tonight she runs those recordings through two tape decks. A weir turns into a held note, then a passing train sets the whole river rattling.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "stack",
+                "gap": 13,
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "anchor": "neve-sen",
+                "tablet": {
+                  "gap": 12
+                }
+              },
+              {
+                "id": "34f64322-79da-4785-8fb0-645e92f77111",
+                "type": "section",
+                "name": "Coil Choir",
+                "children": [
+                  {
+                    "id": "1b7d501e-b95b-474b-b85c-caafcf535943",
+                    "type": "image",
+                    "src": "/uploads/low-signal-coil-choir.webp",
+                    "alt": ""
+                  },
+                  {
+                    "id": "d2ec0bd1-df96-4d1e-9891-192bb9234e96",
+                    "type": "paragraph",
+                    "text": "17:25–18:05   /   Brass & motors",
+                    "size": 13,
+                    "tablet": {
+                      "size": 13
+                    },
+                    "cssClass": "tw:font-mono tw:uppercase tw:tracking-wide! tw:text-signal"
+                  },
+                  {
+                    "id": "e1026744-414c-4851-87a0-21a5a62b3f79",
+                    "type": "heading",
+                    "text": "Coil Choir",
+                    "size": 38,
+                    "tablet": {
+                      "size": 31
+                    }
+                  },
+                  {
+                    "id": "d041b1c4-8ab7-4c44-bdba-6b95621a1295",
+                    "type": "paragraph",
+                    "text": "Three trombonists face the walls of Line Works. Tiny motors tug at their slides, bending the same chord in three directions. Listen for the fourth note that appears halfway down the room.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "stack",
+                "gap": 13,
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "anchor": "coil-choir",
+                "tablet": {
+                  "gap": 12
+                }
+              },
+              {
+                "id": "f1892dcc-dd2f-4b33-a4e5-c0e1f923fc81",
+                "type": "section",
+                "name": "Order Form",
+                "children": [
+                  {
+                    "id": "50615e52-3def-455f-9a7e-7998807ff7ef",
+                    "type": "image",
+                    "src": "/uploads/low-signal-order-form.webp",
+                    "alt": ""
+                  },
+                  {
+                    "id": "8388a014-2d69-41c3-a32a-76efab567c3a",
+                    "type": "paragraph",
+                    "text": "18:25–19:05   /   Prepared typewriters",
+                    "size": 13,
+                    "tablet": {
+                      "size": 13
+                    },
+                    "cssClass": "tw:font-mono tw:uppercase tw:tracking-wide! tw:text-signal"
+                  },
+                  {
+                    "id": "8f9ea89a-f19b-477c-8a0e-c41960ac63e7",
+                    "type": "heading",
+                    "text": "Order Form",
+                    "size": 38,
+                    "tablet": {
+                      "size": 31
+                    }
+                  },
+                  {
+                    "id": "04f81952-cabf-4a5b-a301-e218fdb85900",
+                    "type": "paragraph",
+                    "text": "The duo rescued six typewriters from a closed print shop. They damp the keys with felt, amplify the return levers and play a score cut into long rolls of invoice paper.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "stack",
+                "gap": 13,
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "anchor": "order-form",
+                "tablet": {
+                  "gap": 12
+                }
+              },
+              {
+                "id": "4ef11099-db17-475f-a97c-1f9aa1b264b4",
+                "type": "section",
+                "name": "Yara Quill",
+                "children": [
+                  {
+                    "id": "31f789e8-6136-45e0-b5a8-7f13ad7daa13",
+                    "type": "image",
+                    "src": "/uploads/low-signal-yara-quill.webp",
+                    "alt": ""
+                  },
+                  {
+                    "id": "3470d6e3-d852-4cda-a641-cf20351fd0ae",
+                    "type": "paragraph",
+                    "text": "19:45–20:30   /   Voice & loops",
+                    "size": 13,
+                    "tablet": {
+                      "size": 13
+                    },
+                    "cssClass": "tw:font-mono tw:uppercase tw:tracking-wide! tw:text-signal"
+                  },
+                  {
+                    "id": "d75751c4-1760-40b0-8951-c2e08f243576",
+                    "type": "heading",
+                    "text": "Yara Quill",
+                    "size": 38,
+                    "tablet": {
+                      "size": 31
+                    }
+                  },
+                  {
+                    "id": "2238ceca-faa9-48bc-9528-3c9b4475633a",
+                    "type": "paragraph",
+                    "text": "Yara starts with a single breath. Two open-reel machines catch it, stretch it and send it back into the hall. By the last song she’s singing to a choir of her own earlier selves.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "stack",
+                "gap": 13,
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "anchor": "yara-quill",
+                "tablet": {
+                  "gap": 12
+                }
+              },
+              {
+                "id": "3e27f187-e815-45ba-948a-739f5bf66f1a",
+                "type": "section",
+                "name": "Ferrite",
+                "children": [
+                  {
+                    "id": "99fca2e5-805d-4b87-ae0d-30356dfcc202",
+                    "type": "image",
+                    "src": "/uploads/low-signal-ferrite.webp",
+                    "alt": ""
+                  },
+                  {
+                    "id": "24974657-1339-45ed-8b53-fa1bac9e65cd",
+                    "type": "paragraph",
+                    "text": "20:55–21:45   /   Cello & feedback",
+                    "size": 13,
+                    "tablet": {
+                      "size": 13
+                    },
+                    "cssClass": "tw:font-mono tw:uppercase tw:tracking-wide! tw:text-signal"
+                  },
+                  {
+                    "id": "f2152674-bfb4-4995-b42c-3eb94bcddde0",
+                    "type": "heading",
+                    "text": "Ferrite",
+                    "size": 38,
+                    "tablet": {
+                      "size": 31
+                    }
+                  },
+                  {
+                    "id": "2c210296-b0de-4eed-befc-d2a26a84ba8e",
+                    "type": "paragraph",
+                    "text": "A steel plate hangs beside a cello. As Kit Rao bows, a pickup sends the strings through the plate and back into the instrument. Small shifts of the chair steer the feedback between a whisper and a roar.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "stack",
+                "gap": 13,
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "anchor": "ferrite",
+                "tablet": {
+                  "gap": 12
+                }
+              },
+              {
+                "id": "82d75071-f63e-4ae2-bb77-0057916abce6",
+                "type": "section",
+                "name": "Kiln Index",
+                "children": [
+                  {
+                    "id": "c83729a8-2eba-4a1c-ba03-10aa7c6b2d3c",
+                    "type": "image",
+                    "src": "/uploads/low-signal-kiln-index.webp",
+                    "alt": ""
+                  },
+                  {
+                    "id": "e48825d1-c4a6-4518-8b8b-baa92c62de17",
+                    "type": "paragraph",
+                    "text": "22:10–23:15   /   Drums & electronics",
+                    "size": 13,
+                    "tablet": {
+                      "size": 13
+                    },
+                    "cssClass": "tw:font-mono tw:uppercase tw:tracking-wide! tw:text-signal"
+                  },
+                  {
+                    "id": "1fe73bd3-9f92-47b6-a1ab-104853c4892d",
+                    "type": "heading",
+                    "text": "Kiln Index",
+                    "size": 38,
+                    "tablet": {
+                      "size": 31
+                    }
+                  },
+                  {
+                    "id": "89dfd629-d02c-4269-8282-d192896a8f8f",
+                    "type": "paragraph",
+                    "text": "Mae and Esk close the night with a live exchange between a drum kit and a rack of samplers. Every hit gives the machines new material. The last ten minutes are built from the first ten seconds.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "stack",
+                "gap": 13,
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "anchor": "kiln-index",
+                "tablet": {
+                  "gap": 12
+                }
+              }
+            ],
+            "layoutMode": "grid",
+            "gap": 30,
+            "padding": [
+              0,
+              45,
+              50,
+              45
+            ],
+            "gridColumns": 2,
+            "rowGap": 44,
+            "mobile": {
+              "gridColumns": 1,
+              "gap": 32,
+              "rowGap": 32,
+              "padding": [
+                0,
+                20,
+                36,
+                20
+              ]
+            }
+          },
+          {
+            "id": "2c48ff3e-4985-4469-8a1f-599702daf949",
+            "type": "section",
+            "name": "Check times",
+            "children": [
+              {
+                "id": "3e2c2fa3-cf3d-403f-b8d7-ff90d321da5a",
+                "type": "link",
+                "text": "See the full programme",
+                "url": "/programme",
+                "size": 24,
+                "tablet": {
+                  "size": 22
+                },
+                "arrow": true,
+                "weight": 700
+              }
+            ],
+            "layoutMode": "stack",
+            "gap": 0,
+            "padding": [
+              24,
+              45,
+              24,
+              45
+            ],
+            "cssClass": "tw:bg-flare tw:text-carbon",
+            "mobile": {
+              "padding": [
+                24,
+                20,
+                24,
+                20
+              ]
+            }
+          },
+          {
+            "id": "f84394d4-21c1-45de-ad43-c5925444ff2e",
+            "type": "section",
+            "name": "Footer",
+            "children": [
+              {
+                "id": "9dfa20a5-c2b5-4513-bd53-1428ebe43b58",
+                "type": "link",
+                "text": "Low Signal",
+                "url": "/",
+                "cssClass": "wordmark",
+                "syncKey": "18b6b114-60f0-4a83-8f22-02b51dac07ac"
+              },
+              {
+                "id": "60faa975-cc0f-4aee-965b-fb6956cfb769",
+                "type": "paragraph",
+                "text": "A fictional festival in Sheffield, UK",
+                "size": 13,
+                "tablet": {
+                  "size": 14
+                },
+                "cssClass": "tw:text-mist",
+                "syncKey": "caef63a4-0ab6-4617-a027-de0df31ead3b"
+              },
+              {
+                "id": "048f5ed6-8e5d-476c-982a-ba58b868c19e",
+                "type": "link",
+                "text": "hello@lowsignal.example",
+                "url": "mailto:hello@lowsignal.example",
+                "arrow": true,
+                "size": 14,
+                "tablet": {
+                  "size": 15
+                },
+                "cssClass": "tw:hover:text-signal!",
+                "syncKey": "01c53c6a-d7dd-4589-9648-01b41e18de0b"
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 16,
+            "padding": [
+              28,
+              45,
+              28,
+              45
+            ],
+            "kind": "footer",
+            "align": "center",
+            "justify": "space-between",
+            "tablet": {
+              "wrap": true,
+              "gap": 14
+            },
+            "mobile": {
+              "layoutMode": "stack",
+              "padding": [
+                24,
+                20,
+                24,
+                20
+              ],
+              "align": "start",
+              "gap": 12
+            },
+            "cssClass": "tw:border-t tw:border-rule",
+            "syncId": "dab51577-1e90-40ff-bdaa-2abe473168f4"
+          }
+        ]
+      },
+      {
+        "id": "low-signal-visit",
+        "type": "page",
+        "title": "Visit",
+        "slug": "visit",
+        "description": "Find Line Works, check door prices and plan a step-free visit to Low Signal in Sheffield.",
+        "authorId": "local",
+        "children": [
+          {
+            "id": "504bce1c-ac9b-4d9c-bf22-95f403d5785e",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "767c8436-79e1-40e7-885d-5c82026c0cf6",
+                "type": "link",
+                "text": "Low Signal",
+                "url": "/",
+                "cssClass": "wordmark",
+                "syncKey": "8754aedf-0828-42e2-bc4d-84e677d71fbe"
+              },
+              {
+                "id": "3111e042-9aa3-47e4-a172-820959940737",
+                "type": "nav",
+                "name": "Navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "446fc1fe-e6bb-4864-96c5-737aa5d28a43",
+                    "type": "link",
+                    "text": "Programme",
+                    "url": "/programme",
+                    "syncKey": "b68252b3-5a07-4312-ac44-c1acc56245c7"
+                  },
+                  {
+                    "id": "0d166673-fc81-484d-81cf-70c191fb6b33",
+                    "type": "link",
+                    "text": "Artists",
+                    "url": "/artists",
+                    "syncKey": "a0d38812-5f7c-4f45-8f8c-3f2e657df142"
+                  },
+                  {
+                    "id": "209e210b-04aa-42b0-ba0c-fa38405954c4",
+                    "type": "link",
+                    "text": "Visit",
+                    "url": "/visit",
+                    "syncKey": "56e88a91-db87-497c-8e59-1cc3ccde9b8c"
+                  }
+                ],
+                "syncKey": "a4f12034-027f-4868-a7dc-1118ee1f52e0"
+              },
+              {
+                "id": "d3069459-14ec-4c6e-bcc1-f80da8ad327a",
+                "type": "button",
+                "text": "Tickets",
+                "url": "/visit#tickets",
+                "arrow": true,
+                "outline": true,
+                "radius": 50,
+                "cssClass": "tw:hover:text-signal! tw:transition-colors",
+                "syncKey": "2e53aa36-4972-4d45-8d7e-5d810810c8c0"
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 12,
+            "padding": [
+              16,
+              45,
+              16,
+              45
+            ],
+            "kind": "header",
+            "align": "center",
+            "justify": "space-between",
+            "mobile": {
+              "padding": [
+                10,
+                20,
+                10,
+                20
+              ],
+              "gap": 10
+            },
+            "cssClass": "tw:border-b tw:border-rule",
+            "syncId": "52bf9ef2-f534-4b75-8c3a-ab90939406f8"
+          },
+          {
+            "id": "d358db96-d47c-4c1a-b46f-9bfb926fad31",
+            "type": "section",
+            "name": "Visit intro",
+            "children": [
+              {
+                "id": "89037b70-8b88-463d-a9c1-88f9d9dec146",
+                "type": "paragraph",
+                "text": "Sat 04 Sep 2027  /  Sheffield, UK",
+                "size": 14,
+                "tablet": {
+                  "size": 13
+                },
+                "cssClass": "tw:font-mono tw:uppercase tw:tracking-wide! tw:text-signal"
+              },
+              {
+                "id": "d5d5cb22-5993-4813-a285-1a3ed1034b14",
+                "type": "heading",
+                "text": "Visit",
+                "size": 97,
+                "tablet": {
+                  "size": 67
+                },
+                "level": 1,
+                "mobile": {
+                  "size": 43
+                },
+                "cssClass": "tw:uppercase tw:font-extrabold!"
+              },
+              {
+                "id": "b235dc7f-bd9d-4f4a-a53e-b210076abb39",
+                "type": "paragraph",
+                "text": "Line Works, 8 File Cutters Yard, Sheffield. Doors 16:00, first set 16:30, close 23:30. This is an 18+ event.",
+                "size": 18,
+                "tablet": {
+                  "size": 17
+                },
+                "width": 75,
+                "mobile": {
+                  "width": 100
+                }
+              },
+              {
+                "id": "1327250a-693c-4339-8468-2be5a3a52b00",
+                "type": "plugin-PlinthMaps",
+                "values": {
+                  "title": "Around Line Works",
+                  "image": "",
+                  "alt": "",
+                  "stops": "[{\"label\":\"Yard gate\",\"x\":\"15.8\",\"y\":\"74.8\",\"description\":\"Look for the orange flag on File Cutters Yard.\",\"url\":\"\",\"linkLabel\":\"\"},{\"label\":\"Box office\",\"x\":\"30\",\"y\":\"35\",\"description\":\"Pay at the desk and collect your wristband.\",\"url\":\"\",\"linkLabel\":\"\"},{\"label\":\"Quiet room\",\"x\":\"50\",\"y\":\"52\",\"description\":\"Opposite the desk. Open all evening.\",\"url\":\"\",\"linkLabel\":\"\"},{\"label\":\"Main hall\",\"x\":\"72\",\"y\":\"28\",\"description\":\"All six sets take place here. The first starts at 16:30.\",\"url\":\"/programme\",\"linkLabel\":\"Check set times\"}]",
+                  "route": "true",
+                  "pin": "#0f0f0e",
+                  "text": "#ceff1c",
+                  "line": "#ff4c28",
+                  "radius": "16"
+                },
+                "width": 100
+              }
+            ],
+            "layoutMode": "stack",
+            "gap": 13,
+            "padding": [
+              38,
+              45,
+              38,
+              45
+            ],
+            "tablet": {
+              "gap": 12
+            },
+            "mobile": {
+              "padding": [
+                28,
+                20,
+                28,
+                20
+              ]
+            }
+          },
+          {
+            "id": "4c381f06-23b0-4a97-a3fd-c2b27eb3dfae",
+            "type": "section",
+            "name": "Tickets",
+            "children": [
+              {
+                "id": "74d0efaa-e638-41f3-831e-a2607dcc6278",
+                "type": "heading",
+                "text": "Tickets",
+                "size": 38,
+                "tablet": {
+                  "size": 30
+                }
+              },
+              {
+                "id": "4e77689d-9524-4099-bb64-aa5109e6f7db",
+                "type": "section",
+                "name": "Tickets details",
+                "children": [
+                  {
+                    "id": "644e522a-db44-4e25-80d2-3082b95b61fe",
+                    "type": "paragraph",
+                    "text": "£18 standard / £10 reduced",
+                    "size": 25,
+                    "tablet": {
+                      "size": 23
+                    },
+                    "weight": 700,
+                    "leading": 112
+                  },
+                  {
+                    "id": "0b903a7c-e8c4-4e53-a7b3-162a0f31eb9a",
+                    "type": "paragraph",
+                    "text": "Pay by cash or card at the door from 16:00. Choose the reduced price if money is tight. No proof is needed. A companion can join you free if you need support.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    }
+                  },
+                  {
+                    "id": "07feeff7-20a4-4759-9fda-97fef1db520e",
+                    "type": "paragraph",
+                    "text": "There are 240 places, including companions. We admit people in arrival order until full. No advance sales. Bring photo ID and arrive before last entry at 21:30.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  },
+                  {
+                    "id": "7f9dc786-4535-4a08-85b4-e015295f6f48",
+                    "type": "link",
+                    "text": "Check set times",
+                    "url": "/programme",
+                    "size": 17,
+                    "tablet": {
+                      "size": 17
+                    },
+                    "arrow": true,
+                    "weight": 600,
+                    "cssClass": "tw:hover:text-signal!"
+                  }
+                ],
+                "layoutMode": "stack",
+                "gap": 14,
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "tablet": {
+                  "gap": 14
+                }
+              }
+            ],
+            "layoutMode": "grid",
+            "gap": 16,
+            "padding": [
+              35,
+              45,
+              35,
+              45
+            ],
+            "anchor": "tickets",
+            "gridColumns": 2,
+            "cssClass": "tw:border-t tw:border-rule",
+            "mobile": {
+              "gridColumns": 1,
+              "padding": [
+                26,
+                20,
+                26,
+                20
+              ],
+              "gap": 18
+            }
+          },
+          {
+            "id": "c831a8bf-baec-48b6-bc61-8ca1f9c67be5",
+            "type": "section",
+            "name": "Getting here",
+            "children": [
+              {
+                "id": "f7b63c24-b37f-41b5-97bb-d187787de09d",
+                "type": "heading",
+                "text": "Getting here",
+                "size": 38,
+                "tablet": {
+                  "size": 30
+                }
+              },
+              {
+                "id": "638fe1e9-c212-4914-b920-57eda4231722",
+                "type": "section",
+                "name": "Getting here details",
+                "children": [
+                  {
+                    "id": "e4c9e596-e62a-4c8d-89ce-5b99a3d7b9c0",
+                    "type": "paragraph",
+                    "text": "From Sheffield station, leave by the main entrance and follow the silver fountains uphill. Turn right at the footbridge and look for the orange Low Signal flag at the yard gate. Allow 15 minutes on foot.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    }
+                  },
+                  {
+                    "id": "322e3d21-ffee-41a0-ac68-04be79bb0063",
+                    "type": "paragraph",
+                    "text": "The gate on File Cutters Yard is also the taxi drop-off and pick-up point. Cycle racks are inside the yard. Two accessible parking spaces sit beside the gate. Email us to reserve one. There is no other parking on site.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  }
+                ],
+                "layoutMode": "stack",
+                "gap": 14,
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "tablet": {
+                  "gap": 14
+                }
+              }
+            ],
+            "layoutMode": "grid",
+            "gap": 16,
+            "padding": [
+              35,
+              45,
+              35,
+              45
+            ],
+            "anchor": "travel",
+            "gridColumns": 2,
+            "cssClass": "tw:border-t tw:border-rule",
+            "mobile": {
+              "gridColumns": 1,
+              "padding": [
+                26,
+                20,
+                26,
+                20
+              ],
+              "gap": 18
+            }
+          },
+          {
+            "id": "3b8380bb-0eaf-4af0-bc53-773d750935fb",
+            "type": "section",
+            "name": "Access",
+            "children": [
+              {
+                "id": "c2d5b5ab-7e28-4590-a7c7-22f8cc265d6b",
+                "type": "heading",
+                "text": "Access",
+                "size": 38,
+                "tablet": {
+                  "size": 30
+                }
+              },
+              {
+                "id": "8222c25d-3394-4620-80b4-2d415f0b488a",
+                "type": "section",
+                "name": "Access details",
+                "children": [
+                  {
+                    "id": "7d969a4c-f14e-438b-b74e-a21fbb59a7ec",
+                    "type": "paragraph",
+                    "text": "A level, paved route runs from the gate to the box office, hall and accessible toilet. The whole festival is on one floor. Seats with backs are available along both sides of the hall. Ask at the desk if you need a place held.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    }
+                  },
+                  {
+                    "id": "7a13dfae-0cf1-48bf-a53e-205448ff161e",
+                    "type": "paragraph",
+                    "text": "The quiet room is opposite the box office and stays open all evening. Earplugs are free at the desk. The sets use amplified sound and steady lighting, with no strobes.",
+                    "size": 16,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "cssClass": "tw:text-mist"
+                  },
+                  {
+                    "id": "4a83ee5e-2dbd-4b27-85cb-355d2ff64c50",
+                    "type": "link",
+                    "text": "Email the access team",
+                    "url": "mailto:access@lowsignal.example",
+                    "size": 17,
+                    "tablet": {
+                      "size": 17
+                    },
+                    "arrow": true,
+                    "weight": 600,
+                    "cssClass": "tw:hover:text-signal!"
+                  }
+                ],
+                "layoutMode": "stack",
+                "gap": 14,
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "tablet": {
+                  "gap": 14
+                }
+              }
+            ],
+            "layoutMode": "grid",
+            "gap": 16,
+            "padding": [
+              35,
+              45,
+              35,
+              45
+            ],
+            "anchor": "access",
+            "gridColumns": 2,
+            "cssClass": "tw:border-t tw:border-rule",
+            "mobile": {
+              "gridColumns": 1,
+              "padding": [
+                26,
+                20,
+                26,
+                20
+              ],
+              "gap": 18
+            }
+          },
+          {
+            "id": "eb82b6b4-2627-4e59-8103-408b1c4282e2",
+            "type": "section",
+            "name": "On the night",
+            "children": [
+              {
+                "id": "eca33673-eb07-4532-a2b8-c518714afbc5",
+                "type": "heading",
+                "text": "On the night",
+                "size": 38,
+                "tablet": {
+                  "size": 30
+                }
+              },
+              {
+                "id": "e7ab471c-532d-4044-a19f-73e44dc8e0e0",
+                "type": "section",
+                "name": "On the night details",
+                "children": [
+                  {
+                    "id": "39199dda-b73c-4204-864e-d0fe5e9e76bd",
+                    "type": "details",
+                    "summary": "Can I leave and come back?",
+                    "text": "Keep your wristband on. You can leave through the yard and return at the same gate until 21:30. The quiet room is inside the ticketed area.",
+                    "size": 17,
+                    "tablet": {
+                      "size": 17
+                    },
+                    "open": false
+                  },
+                  {
+                    "id": "d78458e6-e837-4488-82a0-9108123abf90",
+                    "type": "details",
+                    "summary": "Where can I eat?",
+                    "text": "The kitchen in the yard serves hot food from 17:30 to 21:00, including vegan options. The longest break is 19:05–19:45. Refill water bottles by the box office.",
+                    "size": 17,
+                    "tablet": {
+                      "size": 17
+                    },
+                    "open": false
+                  },
+                  {
+                    "id": "b1937890-e21b-48cf-82f6-d12aac39403f",
+                    "type": "details",
+                    "summary": "Can I record a set?",
+                    "text": "Please keep cameras and recorders off during performances. You’re welcome to take photos in the yard between sets. Ask first if anyone else is in the frame.",
+                    "size": 17,
+                    "tablet": {
+                      "size": 17
+                    },
+                    "open": false
+                  }
+                ],
+                "layoutMode": "stack",
+                "gap": 14,
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "tablet": {
+                  "gap": 14
+                }
+              }
+            ],
+            "layoutMode": "grid",
+            "gap": 16,
+            "padding": [
+              35,
+              45,
+              35,
+              45
+            ],
+            "anchor": "questions",
+            "gridColumns": 2,
+            "cssClass": "tw:border-t tw:border-rule",
+            "mobile": {
+              "gridColumns": 1,
+              "padding": [
+                26,
+                20,
+                26,
+                20
+              ],
+              "gap": 18
+            }
+          },
+          {
+            "id": "9710035f-37ae-4f34-a2eb-0c5873755828",
+            "type": "section",
+            "name": "Footer",
+            "children": [
+              {
+                "id": "dff3ac93-f19f-4ef9-8bf0-dc07a10c1995",
+                "type": "link",
+                "text": "Low Signal",
+                "url": "/",
+                "cssClass": "wordmark",
+                "syncKey": "18b6b114-60f0-4a83-8f22-02b51dac07ac"
+              },
+              {
+                "id": "cbca9984-57be-4204-98e8-e7f0bf07d982",
+                "type": "paragraph",
+                "text": "A fictional festival in Sheffield, UK",
+                "size": 13,
+                "tablet": {
+                  "size": 14
+                },
+                "cssClass": "tw:text-mist",
+                "syncKey": "caef63a4-0ab6-4617-a027-de0df31ead3b"
+              },
+              {
+                "id": "dc4ad246-02bf-4b58-9ef3-6aab98ba1771",
+                "type": "link",
+                "text": "hello@lowsignal.example",
+                "url": "mailto:hello@lowsignal.example",
+                "arrow": true,
+                "size": 14,
+                "tablet": {
+                  "size": 15
+                },
+                "cssClass": "tw:hover:text-signal!",
+                "syncKey": "01c53c6a-d7dd-4589-9648-01b41e18de0b"
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 16,
+            "padding": [
+              28,
+              45,
+              28,
+              45
+            ],
+            "kind": "footer",
+            "align": "center",
+            "justify": "space-between",
+            "tablet": {
+              "wrap": true,
+              "gap": 14
+            },
+            "mobile": {
+              "layoutMode": "stack",
+              "padding": [
+                24,
+                20,
+                24,
+                20
+              ],
+              "align": "start",
+              "gap": 12
+            },
+            "cssClass": "tw:border-t tw:border-rule",
+            "syncId": "dab51577-1e90-40ff-bdaa-2abe473168f4"
+          }
+        ]
+      }
+    ],
+    "patterns": [
+      {
+        "id": "52bf9ef2-f534-4b75-8c3a-ab90939406f8",
+        "name": "Header",
+        "kind": "synced",
+        "children": [
+          {
+            "id": "76b87af1-ccd6-4fb8-9ba6-417be2e887fc",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "3c4a6814-4e4e-4ba7-8a6d-838a7dbe987f",
+                "type": "link",
+                "text": "Low Signal",
+                "url": "/",
+                "cssClass": "wordmark",
+                "syncKey": "8754aedf-0828-42e2-bc4d-84e677d71fbe"
+              },
+              {
+                "id": "273e7183-bd03-45fe-af91-b65b5f58bceb",
+                "type": "nav",
+                "name": "Navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "2b451408-ea36-4d57-bfb2-282b77e6c22f",
+                    "type": "link",
+                    "text": "Programme",
+                    "url": "/programme",
+                    "syncKey": "b68252b3-5a07-4312-ac44-c1acc56245c7"
+                  },
+                  {
+                    "id": "392a2033-ee56-4c9e-8ee8-b7f80a110ebc",
+                    "type": "link",
+                    "text": "Artists",
+                    "url": "/artists",
+                    "syncKey": "a0d38812-5f7c-4f45-8f8c-3f2e657df142"
+                  },
+                  {
+                    "id": "f1dae63e-7e2b-49a7-b5d1-c15aedc34e1b",
+                    "type": "link",
+                    "text": "Visit",
+                    "url": "/visit",
+                    "syncKey": "56e88a91-db87-497c-8e59-1cc3ccde9b8c"
+                  }
+                ],
+                "syncKey": "a4f12034-027f-4868-a7dc-1118ee1f52e0"
+              },
+              {
+                "id": "c101adda-3456-4ac6-8e65-2f9ed448b84b",
+                "type": "button",
+                "text": "Tickets",
+                "url": "/visit#tickets",
+                "arrow": true,
+                "outline": true,
+                "radius": 50,
+                "cssClass": "tw:hover:text-signal! tw:transition-colors",
+                "syncKey": "2e53aa36-4972-4d45-8d7e-5d810810c8c0"
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 12,
+            "padding": [
+              16,
+              45,
+              16,
+              45
+            ],
+            "kind": "header",
+            "align": "center",
+            "justify": "space-between",
+            "mobile": {
+              "padding": [
+                10,
+                20,
+                10,
+                20
+              ],
+              "gap": 10
+            },
+            "cssClass": "tw:border-b tw:border-rule"
+          }
+        ]
+      },
+      {
+        "id": "dab51577-1e90-40ff-bdaa-2abe473168f4",
+        "name": "Footer",
+        "kind": "synced",
+        "children": [
+          {
+            "id": "c9cd9159-9628-4849-8664-f2d6c309c8e9",
+            "type": "section",
+            "name": "Footer",
+            "children": [
+              {
+                "id": "9cdce7cc-9e7f-4c93-b276-32c5f60bd260",
+                "type": "link",
+                "text": "Low Signal",
+                "url": "/",
+                "cssClass": "wordmark",
+                "syncKey": "18b6b114-60f0-4a83-8f22-02b51dac07ac"
+              },
+              {
+                "id": "abdf98f1-c871-444c-8515-ed52d7a48742",
+                "type": "paragraph",
+                "text": "A fictional festival in Sheffield, UK",
+                "size": 13,
+                "tablet": {
+                  "size": 14
+                },
+                "cssClass": "tw:text-mist",
+                "syncKey": "caef63a4-0ab6-4617-a027-de0df31ead3b"
+              },
+              {
+                "id": "2763e04b-43d0-4cc7-b405-90242485805b",
+                "type": "link",
+                "text": "hello@lowsignal.example",
+                "url": "mailto:hello@lowsignal.example",
+                "arrow": true,
+                "size": 14,
+                "tablet": {
+                  "size": 15
+                },
+                "cssClass": "tw:hover:text-signal!",
+                "syncKey": "01c53c6a-d7dd-4589-9648-01b41e18de0b"
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 16,
+            "padding": [
+              28,
+              45,
+              28,
+              45
+            ],
+            "kind": "footer",
+            "align": "center",
+            "justify": "space-between",
+            "tablet": {
+              "wrap": true,
+              "gap": 14
+            },
+            "mobile": {
+              "layoutMode": "stack",
+              "padding": [
+                24,
+                20,
+                24,
+                20
+              ],
+              "align": "start",
+              "gap": 12
+            },
+            "cssClass": "tw:border-t tw:border-rule"
+          }
+        ]
+      }
+    ]
+  }
+}

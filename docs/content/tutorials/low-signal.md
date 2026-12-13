@@ -159,6 +159,46 @@ Tailwind builds the classes listed in the source file. It cannot scan a class ty
 
 Before adapting this project for a real audience, replace the sample details and both `.example` email addresses. Build the theme with `npm run build:css` before deployment and include the generated `themes/Tailwind.css`. Follow the [hosting guide](../operations/hosting.md) when you’re ready to put the site online.
 
+## Plan a festival route
+
+The extra chapters use the [included plugins](../developers/extensions.md#included-plugins) from a source checkout. If you installed v0.1.1, use [these setup steps](../start/quickstart.md#work-on-plinth-itself) before continuing.
+
+[Plan a festival route](../videos/low-signal-map.mp4)
+
+Start with the finished Low Signal draft and its compiled Tailwind theme. Use [Plinth Maps](../plugins/maps.md) to guide visitors from the yard gate to the main hall. This practice route uses the built-in garden illustration. For a real festival, choose an accurate venue plan and check the directions on site.
+
+1. In **Plugins → Install plugin**, search for `Maps`. Choose **Plinth Maps → Activate in this draft**, then **Open builder**.
+2. Open **Pages → Visit**. In **Layers**, select **Visit intro**. Choose **Insert**, set **Block placement** to **Inside Visit intro**, search for `Maps` and choose **Plinth Maps**.
+3. Open **Content**. Set **Map heading** to `Around Line Works`. Keep **Plan image** empty. Expand each stop, replace **Place name** and **Directions or details** with the words below, then close that row.
+4. For the first stop, click the path immediately below the gatehouse on the small plan. Aim for 16% from the left and 75% from the top. The other three pins keep their starting positions.
+
+| Stop | Place name | Directions or details |
+| --- | --- | --- |
+| 1 | Yard gate | Look for the orange flag on File Cutters Yard. |
+| 2 | Box office | Pay at the desk and collect your wristband. |
+| 3 | Quiet room | Opposite the desk. Open all evening. |
+| 4 | Main hall | All six sets take place here. The first starts at 16:30. |
+
+5. In **Main hall**, type `Programme` in **Public page URL** and select the matching page. Set **Link text** to `Check set times`. Open **Lakeside café** and choose **Remove stop 5**. Check that the route now ends at the main hall.
+6. Set **Pin colour** to `#0f0f0e`, **Pin text** to `#ceff1c` and **Route colour** to `#ff4c28`. These match the carbon, chartreuse and vermilion in the festival theme.
+7. Choose **Preview**. Select pin 2, zoom in and choose **Reset view**. Select **Main hall** from the list and check pin 4 is highlighted. Switch to **Mobile** to check the numbered directions below the plan.
+8. Return to **Desktop**, exit Preview and wait for **Saved**. Choose **Publish → Publish site → View live site**. On Visit, follow **Check set times** to Programme.
+
+## Make a moving sculpture
+
+[Make a moving sculpture](../videos/low-signal-motion.mp4)
+
+Give visitors a digital installation to explore during the supper break. Use [Plinth Motion](../plugins/motion.md) to echo the chartreuse knot on the festival poster. The built-in shape works without a model upload.
+
+1. Open **Plugins → Install plugin**, search for `Motion`, select **Plinth Motion** and choose **Activate in this draft**.
+2. Choose **Open builder → Pages → Programme**. Scroll down to **Between sets**. Select the paragraph beginning “The long break runs” and insert a **Paragraph** immediately after it.
+3. In **Content**, enter `Loop Study · A moving sculpture for the supper break.` Keep the new paragraph selected. Choose **Insert**, search for **Plinth Motion** and insert it after the caption. **Plan your visit** should stay below the viewer.
+4. Open **Content**. Leave **3D model (.glb)** and **Poster image** empty. Set **Built-in shape** to **Trefoil knot**, **Shape color** to `#ceff1c` and **Shape finish** to **Satin**.
+5. For **Model description**, enter “A chartreuse knot with three loops turns against a charcoal backdrop.” Choose **Motion → Continuous turntable** and set **Seconds per turn** to `16`.
+6. Under **Style → Block styles**, change **Backdrop** to `#0f0f0e` and **Viewer corners (px)** to `0`. Keep the desktop height at `460`. Switch to **Mobile** and set **Viewer height (px)** to `320`.
+7. Open **Preview**. Watch the knot turn, then choose **Pause motion**. Focus the sculpture and press the right arrow to turn it by hand. Check the **Desktop** view too. If your device requests reduced motion, choose **Play motion** to start the turntable.
+8. Exit Preview, wait for **Saved** and choose **Publish → Publish site → View live site**. Scroll down Programme to see *Loop Study* between the last set and the link to Visit.
+
 ## Copy the layouts
 
 Expand a layout and copy its entire contents. Use each layout only on its matching new entry. Home includes the shared header and footer.

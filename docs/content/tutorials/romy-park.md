@@ -91,3 +91,20 @@ Choose **Preview**, then **Mobile**. You should see the title and introduction a
 4. Click the hare and use **Next photo** to see the tulips. Press **Escape**. Follow **About** and check the destination of **Email Romy**. Clicking **Romy Park** or **Work** should bring you back to the two prints.
 
 Try swapping the pictures using **Move image up** in the gallery. Check the titles and alternative text travelled with them. You can [preview changes](../publishing/publishing.md) before publishing a new version.
+
+## Estimate a commission
+
+The extra chapters use the [included plugins](../developers/extensions.md#included-plugins) from a source checkout. If you installed v0.1.1, use [these setup steps](../start/quickstart.md#work-on-plinth-itself) before continuing.
+
+[Give Romy’s clients a guide price](../videos/romy-estimate.mp4)
+
+Start with the finished portfolio. These are practice prices for a fictional studio. Use your own rates and terms on a real site.
+
+1. On the dashboard, open **Plugins**. Choose **Activate** beside [Plinth Calculator](../plugins/calculator.md). Open **Pages → About**.
+2. In **Layers**, select **Columns** so you have both the swimmer and the biography. Choose **Insert**, set **Block placement** to **After Columns** and add a **Section**. The new section should sit below both columns.
+3. Keep the empty section selected. Choose **Insert**, search for **Calculator** and add **Plinth Calculator**. In **Content**, keep **Service quote** and **GBP**. Set **Heading** to “Illustration estimate”.
+4. In **Services**, replace the first name with “Spot illustration” and set **Price per unit** to `180`. Expand the second row and enter “Book cover” and `480`. Change **Quantity label** to “Illustrations” and **Starting quantity** to `1`.
+5. Under **Optional extras**, change the first name to “Extra sketch round” and **One-off price** to `45`. Leave **Selected by default** off. Expand **Follow-up call** and choose **Remove extra 2**. Leave the fixed fee and tax at zero.
+6. In **Note below estimate**, enter “A guide price. Email Romy to confirm the brief and usage rights.” Set **Result background** to `#2144ca` to match **Email Romy**. Keep the result text white.
+7. Open **Preview**. With **Spot illustration** selected, enter `2` under **Illustrations**. The total should be **£360**. Tick **Extra sketch round** to see **£405**. The extra applies once to the commission.
+8. Choose **Mobile**. Check that the total sits below the choices. Return to **Desktop**, choose **Exit preview → Publish → Publish site** and follow **View live site**. About should open with one illustration at **£180**. The calculator sends no enquiry. The email button above it is still the way to reach Romy.

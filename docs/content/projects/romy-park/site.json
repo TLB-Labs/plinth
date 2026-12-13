@@ -4,7 +4,9 @@
   "site": {
     "name": "Romy Park",
     "theme": "Forma",
-    "plugins": [],
+    "plugins": [
+      "PlinthCalculator"
+    ],
     "pages": [
       {
         "id": "rp-3",
@@ -281,6 +283,45 @@
             "mobile": {
               "gridColumns": 1
             }
+          },
+          {
+            "id": "6477bbec-f169-4c1c-a6a6-48419c2b13f1",
+            "type": "section",
+            "name": "Section",
+            "children": [
+              {
+                "id": "2d158b41-ddf9-4275-80c6-49d6bb3adc05",
+                "type": "plugin-PlinthCalculator",
+                "values": {
+                  "mode": "quote",
+                  "title": "Illustration estimate",
+                  "currency": "GBP",
+                  "services": "[{\"name\":\"Spot illustration\",\"price\":\"180\"},{\"name\":\"Book cover\",\"price\":\"480\"}]",
+                  "quantityLabel": "Illustrations",
+                  "quantity": "1",
+                  "extras": "[{\"name\":\"Extra sketch round\",\"price\":\"45\",\"selected\":\"false\"}]",
+                  "unit": "m2",
+                  "materials": "[{\"name\":\"Oak boards\",\"coverage\":\"2.2\",\"price\":\"48\"},{\"name\":\"Cork tiles\",\"coverage\":\"1.5\",\"price\":\"32\"}]",
+                  "area": "20",
+                  "waste": "10",
+                  "fee": "0",
+                  "tax": "0",
+                  "note": "A guide price. Email Romy to confirm the brief and usage rights.",
+                  "panel": "#2144ca",
+                  "ink": "#ffffff",
+                  "radius": "16"
+                },
+                "width": 100
+              }
+            ],
+            "padding": [
+              56,
+              65,
+              56,
+              65
+            ],
+            "gap": 24,
+            "minHeight": 160
           }
         ],
         "pending": false,

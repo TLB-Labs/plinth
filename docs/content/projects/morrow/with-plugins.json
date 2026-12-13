@@ -1,0 +1,2100 @@
+{
+  "format": "plinth-draft",
+  "version": 1,
+  "site": {
+    "name": "Morrow Bakehouse",
+    "theme": "Forma",
+    "plugins": [
+      "PlinthForms"
+    ],
+    "styles": {
+      "heading": "Georgia",
+      "body": "Inter",
+      "ink": "#7f281c",
+      "paper": "#fff8ed",
+      "accent": "#7f281c"
+    },
+    "pages": [
+      {
+        "id": "morrow-home",
+        "type": "page",
+        "slug": "",
+        "title": "Home",
+        "authorId": "local",
+        "children": [
+          {
+            "id": "mb-1",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "mb-2",
+                "type": "link",
+                "text": "✺ Morrow",
+                "url": "/",
+                "size": 31,
+                "weight": 700,
+                "tablet": {
+                  "size": 26
+                },
+                "name": "Wordmark",
+                "font": "Georgia",
+                "tracking": -1.6,
+                "syncKey": "mb-3"
+              },
+              {
+                "id": "mb-4",
+                "type": "nav",
+                "name": "Navigation",
+                "menuId": "local",
+                "children": [
+                  {
+                    "id": "mb-5",
+                    "type": "link",
+                    "text": "Home",
+                    "url": "/",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "syncKey": "mb-6"
+                  },
+                  {
+                    "id": "mb-7",
+                    "type": "link",
+                    "text": "Bake list",
+                    "url": "/bake-list",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "syncKey": "mb-8"
+                  },
+                  {
+                    "id": "mb-9",
+                    "type": "link",
+                    "text": "Visit us",
+                    "url": "/visit",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "syncKey": "mb-10"
+                  }
+                ],
+                "syncKey": "mb-11"
+              }
+            ],
+            "padding": [
+              12,
+              50,
+              12,
+              50
+            ],
+            "gap": 24,
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "kind": "header",
+            "bg": "#fff8ed",
+            "color": "#7f281c",
+            "mobile": {
+              "padding": [
+                12,
+                21,
+                12,
+                21
+              ]
+            },
+            "syncId": "mb-12"
+          },
+          {
+            "id": "mb-13",
+            "type": "section",
+            "name": "Bakery window",
+            "children": [
+              {
+                "id": "mb-14",
+                "type": "section",
+                "name": "Welcome",
+                "children": [
+                  {
+                    "id": "mb-15",
+                    "type": "paragraph",
+                    "text": "NEIGHBOURHOOD BAKERY   /   BRISTOL",
+                    "size": 10,
+                    "leading": 140,
+                    "tablet": {
+                      "size": 11,
+                      "tracking": 1.2
+                    },
+                    "tracking": 1.6,
+                    "weight": 650
+                  },
+                  {
+                    "id": "mb-16",
+                    "type": "heading",
+                    "level": 1,
+                    "text": "Bread worth\nrising for.",
+                    "size": 69,
+                    "weight": 400,
+                    "leading": 98,
+                    "tracking": -2.5,
+                    "mobile": {
+                      "size": 52,
+                      "tracking": -1.6
+                    }
+                  },
+                  {
+                    "id": "mb-17",
+                    "type": "paragraph",
+                    "text": "Sourdough, cardamom knots and a pot of coffee on the corner of Mill Lane.",
+                    "size": 15,
+                    "leading": 155,
+                    "tablet": {
+                      "size": 16
+                    },
+                    "maxWidth": 420
+                  },
+                  {
+                    "id": "mb-18",
+                    "type": "button",
+                    "text": "See the bake list",
+                    "url": "/bake-list",
+                    "arrow": true,
+                    "bg": "#7f281c",
+                    "color": "#fff8ed",
+                    "size": 13,
+                    "radius": 45,
+                    "padding": [
+                      12,
+                      22,
+                      12,
+                      22
+                    ],
+                    "tablet": {
+                      "size": 15,
+                      "padding": [
+                        14,
+                        21,
+                        14,
+                        21
+                      ]
+                    }
+                  }
+                ],
+                "padding": [
+                  43,
+                  48,
+                  43,
+                  50
+                ],
+                "gap": 22,
+                "layoutMode": "stack",
+                "justify": "center",
+                "tablet": {
+                  "gap": 17,
+                  "padding": [
+                    35,
+                    26,
+                    35,
+                    28
+                  ]
+                },
+                "mobile": {
+                  "gap": 20,
+                  "padding": [
+                    38,
+                    22,
+                    34,
+                    22
+                  ]
+                }
+              },
+              {
+                "id": "mb-19",
+                "type": "image",
+                "src": "/uploads/morrow-loaf.webp",
+                "alt": "A scored sourdough loaf and a thick slice on a blue striped cloth.",
+                "photo": {
+                  "fit": "cover",
+                  "ratio": "1:1"
+                }
+              }
+            ],
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap": 0,
+            "layoutMode": "grid",
+            "gridColumns": 2,
+            "align": "stretch",
+            "mobile": {
+              "gridColumns": 1
+            },
+            "bg": "#f9decf"
+          },
+          {
+            "id": "mb-20",
+            "type": "section",
+            "name": "Opening strip",
+            "children": [
+              {
+                "id": "mb-21",
+                "type": "paragraph",
+                "text": "FIND US AT THE COUNTER",
+                "size": 10,
+                "leading": 140,
+                "tablet": {
+                  "size": 11,
+                  "tracking": 1.2
+                },
+                "tracking": 1.6,
+                "weight": 650
+              },
+              {
+                "id": "mb-22",
+                "type": "paragraph",
+                "text": "Wednesday – Sunday  ·  8 am – 2 pm",
+                "size": 19,
+                "leading": 155,
+                "tablet": {
+                  "size": 17
+                },
+                "font": "Georgia"
+              },
+              {
+                "id": "mb-23",
+                "type": "link",
+                "text": "Plan your visit",
+                "url": "/visit",
+                "size": 13,
+                "weight": 550,
+                "tablet": {
+                  "size": 15
+                },
+                "arrow": true
+              }
+            ],
+            "padding": [
+              18,
+              50,
+              18,
+              50
+            ],
+            "gap": 24,
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "bg": "#ffd569",
+            "color": "#461e14",
+            "mobile": {
+              "layoutMode": "stack",
+              "align": "start",
+              "padding": [
+                24,
+                22,
+                24,
+                22
+              ],
+              "gap": 9
+            }
+          },
+          {
+            "id": "mb-24",
+            "type": "section",
+            "name": "From the oven",
+            "children": [
+              {
+                "id": "mb-25",
+                "type": "image",
+                "src": "/uploads/morrow-buns.webp",
+                "alt": "Golden knots of cardamom dough scattered with sugar.",
+                "photo": {
+                  "fit": "cover",
+                  "ratio": "4:3"
+                }
+              },
+              {
+                "id": "mb-26",
+                "type": "section",
+                "name": "This morning",
+                "children": [
+                  {
+                    "id": "mb-27",
+                    "type": "paragraph",
+                    "text": "ON THE TRAY  /  8 AM",
+                    "size": 10,
+                    "leading": 140,
+                    "tablet": {
+                      "size": 11,
+                      "tracking": 1.2
+                    },
+                    "tracking": 1.6,
+                    "weight": 650
+                  },
+                  {
+                    "id": "mb-28",
+                    "type": "heading",
+                    "level": 2,
+                    "text": "The first batch",
+                    "size": 43,
+                    "weight": 400,
+                    "leading": 98,
+                    "tracking": -2.5,
+                    "mobile": {
+                      "size": 39,
+                      "tracking": -1.6
+                    }
+                  },
+                  {
+                    "id": "mb-29",
+                    "type": "paragraph",
+                    "text": "We fold cardamom and brown sugar into long strips of dough, tie each one by hand and brush the warm knots with syrup. Look for the tray by the window.",
+                    "size": 15,
+                    "leading": 155,
+                    "tablet": {
+                      "size": 16
+                    }
+                  },
+                  {
+                    "id": "mb-30",
+                    "type": "link",
+                    "text": "What else is baking?",
+                    "url": "/bake-list",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "arrow": true
+                  }
+                ],
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "gap": 17,
+                "layoutMode": "stack",
+                "justify": "center",
+                "mobile": {
+                  "gap": 15
+                }
+              }
+            ],
+            "padding": [
+              60,
+              50,
+              60,
+              50
+            ],
+            "gap": 60,
+            "layoutMode": "grid",
+            "gridColumns": 2,
+            "align": "center",
+            "mobile": {
+              "gridColumns": 1,
+              "padding": [
+                35,
+                22,
+                44,
+                22
+              ],
+              "gap": 25
+            }
+          },
+          {
+            "id": "mb-31",
+            "type": "section",
+            "name": "Footer",
+            "children": [
+              {
+                "id": "mb-32",
+                "type": "link",
+                "text": "✺ Morrow",
+                "url": "/",
+                "size": 31,
+                "weight": 700,
+                "tablet": {
+                  "size": 26
+                },
+                "name": "Wordmark",
+                "font": "Georgia",
+                "tracking": -1.6,
+                "syncKey": "mb-33"
+              },
+              {
+                "id": "mb-34",
+                "type": "link",
+                "text": "12 Mill Lane, Bristol",
+                "url": "/visit",
+                "size": 13,
+                "weight": 550,
+                "tablet": {
+                  "size": 15
+                },
+                "arrow": true,
+                "syncKey": "mb-35"
+              },
+              {
+                "id": "mb-36",
+                "type": "link",
+                "text": "hello@morrow.example",
+                "url": "mailto:hello@morrow.example",
+                "size": 13,
+                "weight": 550,
+                "tablet": {
+                  "size": 15
+                },
+                "arrow": true,
+                "syncKey": "mb-37"
+              }
+            ],
+            "padding": [
+              29,
+              50,
+              29,
+              50
+            ],
+            "gap": 24,
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "kind": "footer",
+            "bg": "#7f281c",
+            "color": "#fff8ed",
+            "mobile": {
+              "layoutMode": "stack",
+              "align": "start",
+              "padding": [
+                28,
+                22,
+                30,
+                22
+              ],
+              "gap": 15
+            },
+            "syncId": "mb-38"
+          }
+        ],
+        "description": "Neighbourhood bread, buns and coffee in Bristol. Open Wednesday to Sunday from 8 am."
+      },
+      {
+        "id": "morrow-bake-list",
+        "type": "page",
+        "slug": "bake-list",
+        "title": "Bake list",
+        "authorId": "local",
+        "children": [
+          {
+            "id": "mb-39",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "mb-40",
+                "type": "link",
+                "text": "✺ Morrow",
+                "url": "/",
+                "size": 31,
+                "weight": 700,
+                "tablet": {
+                  "size": 26
+                },
+                "name": "Wordmark",
+                "font": "Georgia",
+                "tracking": -1.6,
+                "syncKey": "mb-3"
+              },
+              {
+                "id": "mb-41",
+                "type": "nav",
+                "name": "Navigation",
+                "menuId": "local",
+                "children": [
+                  {
+                    "id": "mb-42",
+                    "type": "link",
+                    "text": "Home",
+                    "url": "/",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "syncKey": "mb-6"
+                  },
+                  {
+                    "id": "mb-43",
+                    "type": "link",
+                    "text": "Bake list",
+                    "url": "/bake-list",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "syncKey": "mb-8"
+                  },
+                  {
+                    "id": "mb-44",
+                    "type": "link",
+                    "text": "Visit us",
+                    "url": "/visit",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "syncKey": "mb-10"
+                  }
+                ],
+                "syncKey": "mb-11"
+              }
+            ],
+            "padding": [
+              12,
+              50,
+              12,
+              50
+            ],
+            "gap": 24,
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "kind": "header",
+            "bg": "#fff8ed",
+            "color": "#7f281c",
+            "mobile": {
+              "padding": [
+                12,
+                21,
+                12,
+                21
+              ]
+            },
+            "syncId": "mb-12"
+          },
+          {
+            "id": "mb-45",
+            "type": "section",
+            "name": "Bake list",
+            "children": [
+              {
+                "id": "mb-46",
+                "type": "section",
+                "name": "Menu heading",
+                "children": [
+                  {
+                    "id": "mb-47",
+                    "type": "paragraph",
+                    "text": "WEDNESDAY – SUNDAY",
+                    "size": 10,
+                    "leading": 140,
+                    "tablet": {
+                      "size": 11,
+                      "tracking": 1.2
+                    },
+                    "tracking": 1.6,
+                    "weight": 650
+                  },
+                  {
+                    "id": "mb-48",
+                    "type": "heading",
+                    "level": 1,
+                    "text": "The bake list",
+                    "size": 65,
+                    "weight": 400,
+                    "leading": 98,
+                    "tracking": -2.5,
+                    "mobile": {
+                      "size": 49,
+                      "tracking": -1.6
+                    }
+                  },
+                  {
+                    "id": "mb-49",
+                    "type": "paragraph",
+                    "text": "Our loaves and buns come out in small batches. Follow the times below for the best pick.",
+                    "size": 15,
+                    "leading": 155,
+                    "tablet": {
+                      "size": 16
+                    }
+                  }
+                ],
+                "padding": [
+                  52,
+                  50,
+                  44,
+                  50
+                ],
+                "gap": 14,
+                "layoutMode": "stack",
+                "bg": "#f9decf",
+                "align": "center",
+                "mobile": {
+                  "padding": [
+                    36,
+                    22,
+                    32,
+                    22
+                  ],
+                  "gap": 16
+                }
+              },
+              {
+                "id": "mb-50",
+                "type": "section",
+                "name": "Two counters",
+                "children": [
+                  {
+                    "id": "mb-51",
+                    "type": "section",
+                    "name": "Bread",
+                    "children": [
+                      {
+                        "id": "mb-52",
+                        "type": "heading",
+                        "level": 2,
+                        "text": "Loaves",
+                        "size": 36,
+                        "weight": 400,
+                        "leading": 98,
+                        "tracking": -2.5,
+                        "mobile": {
+                          "size": 36,
+                          "tracking": -1.6
+                        }
+                      },
+                      {
+                        "id": "mb-53",
+                        "type": "paragraph",
+                        "text": "FROM 8 AM",
+                        "size": 10,
+                        "leading": 140,
+                        "tablet": {
+                          "size": 11,
+                          "tracking": 1.2
+                        },
+                        "tracking": 1.6,
+                        "weight": 650
+                      },
+                      {
+                        "id": "mb-54",
+                        "type": "section",
+                        "name": "Morrow sourdough",
+                        "children": [
+                          {
+                            "id": "mb-55",
+                            "type": "section",
+                            "name": "Item and price",
+                            "children": [
+                              {
+                                "id": "mb-56",
+                                "type": "heading",
+                                "level": 3,
+                                "text": "Morrow sourdough",
+                                "size": 23,
+                                "weight": 400,
+                                "tracking": -0.7,
+                                "mobile": {
+                                  "size": 25
+                                }
+                              },
+                              {
+                                "id": "mb-57",
+                                "type": "paragraph",
+                                "text": "£4.80",
+                                "size": 15,
+                                "leading": 155,
+                                "tablet": {
+                                  "size": 16
+                                },
+                                "weight": 600
+                              }
+                            ],
+                            "padding": [
+                              0,
+                              0,
+                              0,
+                              0
+                            ],
+                            "gap": 12,
+                            "layoutMode": "row",
+                            "justify": "space-between",
+                            "align": "center"
+                          },
+                          {
+                            "id": "mb-58",
+                            "type": "paragraph",
+                            "text": "A dark, crisp crust with a soft, open middle. Made with white and wholemeal wheat.",
+                            "size": 13,
+                            "leading": 155,
+                            "tablet": {
+                              "size": 15
+                            },
+                            "color": "#461e14"
+                          }
+                        ],
+                        "padding": [
+                          19,
+                          0,
+                          21,
+                          0
+                        ],
+                        "gap": 7,
+                        "layoutMode": "stack",
+                        "borderColor": "#7f281c",
+                        "borderWidth": [
+                          1,
+                          0,
+                          0,
+                          0
+                        ],
+                        "tablet": {
+                          "padding": [
+                            20,
+                            0,
+                            22,
+                            0
+                          ],
+                          "gap": 8
+                        }
+                      },
+                      {
+                        "id": "mb-59",
+                        "type": "section",
+                        "name": "Rye tin",
+                        "children": [
+                          {
+                            "id": "mb-60",
+                            "type": "section",
+                            "name": "Item and price",
+                            "children": [
+                              {
+                                "id": "mb-61",
+                                "type": "heading",
+                                "level": 3,
+                                "text": "Rye tin",
+                                "size": 23,
+                                "weight": 400,
+                                "tracking": -0.7,
+                                "mobile": {
+                                  "size": 25
+                                }
+                              },
+                              {
+                                "id": "mb-62",
+                                "type": "paragraph",
+                                "text": "£5.20",
+                                "size": 15,
+                                "leading": 155,
+                                "tablet": {
+                                  "size": 16
+                                },
+                                "weight": 600
+                              }
+                            ],
+                            "padding": [
+                              0,
+                              0,
+                              0,
+                              0
+                            ],
+                            "gap": 12,
+                            "layoutMode": "row",
+                            "justify": "space-between",
+                            "align": "center"
+                          },
+                          {
+                            "id": "mb-63",
+                            "type": "paragraph",
+                            "text": "A close, malty crumb with toasted sunflower seeds. Slice thinly for butter and jam.",
+                            "size": 13,
+                            "leading": 155,
+                            "tablet": {
+                              "size": 15
+                            },
+                            "color": "#461e14"
+                          }
+                        ],
+                        "padding": [
+                          19,
+                          0,
+                          21,
+                          0
+                        ],
+                        "gap": 7,
+                        "layoutMode": "stack",
+                        "borderColor": "#7f281c",
+                        "borderWidth": [
+                          1,
+                          0,
+                          0,
+                          0
+                        ],
+                        "tablet": {
+                          "padding": [
+                            20,
+                            0,
+                            22,
+                            0
+                          ],
+                          "gap": 8
+                        }
+                      },
+                      {
+                        "id": "mb-64",
+                        "type": "section",
+                        "name": "Focaccia",
+                        "children": [
+                          {
+                            "id": "mb-65",
+                            "type": "section",
+                            "name": "Item and price",
+                            "children": [
+                              {
+                                "id": "mb-66",
+                                "type": "heading",
+                                "level": 3,
+                                "text": "Focaccia",
+                                "size": 23,
+                                "weight": 400,
+                                "tracking": -0.7,
+                                "mobile": {
+                                  "size": 25
+                                }
+                              },
+                              {
+                                "id": "mb-67",
+                                "type": "paragraph",
+                                "text": "£3.50",
+                                "size": 15,
+                                "leading": 155,
+                                "tablet": {
+                                  "size": 16
+                                },
+                                "weight": 600
+                              }
+                            ],
+                            "padding": [
+                              0,
+                              0,
+                              0,
+                              0
+                            ],
+                            "gap": 12,
+                            "layoutMode": "row",
+                            "justify": "space-between",
+                            "align": "center"
+                          },
+                          {
+                            "id": "mb-68",
+                            "type": "paragraph",
+                            "text": "A square of rosemary and sea salt focaccia. The second tray comes out at 11 am.",
+                            "size": 13,
+                            "leading": 155,
+                            "tablet": {
+                              "size": 15
+                            },
+                            "color": "#461e14"
+                          }
+                        ],
+                        "padding": [
+                          19,
+                          0,
+                          21,
+                          0
+                        ],
+                        "gap": 7,
+                        "layoutMode": "stack",
+                        "borderColor": "#7f281c",
+                        "borderWidth": [
+                          1,
+                          0,
+                          0,
+                          0
+                        ],
+                        "tablet": {
+                          "padding": [
+                            20,
+                            0,
+                            22,
+                            0
+                          ],
+                          "gap": 8
+                        }
+                      }
+                    ],
+                    "padding": [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    "gap": 13,
+                    "layoutMode": "stack"
+                  },
+                  {
+                    "id": "mb-69",
+                    "type": "section",
+                    "name": "Pastry",
+                    "children": [
+                      {
+                        "id": "mb-70",
+                        "type": "heading",
+                        "level": 2,
+                        "text": "Buns & slices",
+                        "size": 36,
+                        "weight": 400,
+                        "leading": 98,
+                        "tracking": -2.5,
+                        "mobile": {
+                          "size": 36,
+                          "tracking": -1.6
+                        }
+                      },
+                      {
+                        "id": "mb-71",
+                        "type": "paragraph",
+                        "text": "FROM 8 AM",
+                        "size": 10,
+                        "leading": 140,
+                        "tablet": {
+                          "size": 11,
+                          "tracking": 1.2
+                        },
+                        "tracking": 1.6,
+                        "weight": 650
+                      },
+                      {
+                        "id": "mb-72",
+                        "type": "section",
+                        "name": "Cardamom knot",
+                        "children": [
+                          {
+                            "id": "mb-73",
+                            "type": "section",
+                            "name": "Item and price",
+                            "children": [
+                              {
+                                "id": "mb-74",
+                                "type": "heading",
+                                "level": 3,
+                                "text": "Cardamom knot",
+                                "size": 23,
+                                "weight": 400,
+                                "tracking": -0.7,
+                                "mobile": {
+                                  "size": 25
+                                }
+                              },
+                              {
+                                "id": "mb-75",
+                                "type": "paragraph",
+                                "text": "£3.40",
+                                "size": 15,
+                                "leading": 155,
+                                "tablet": {
+                                  "size": 16
+                                },
+                                "weight": 600
+                              }
+                            ],
+                            "padding": [
+                              0,
+                              0,
+                              0,
+                              0
+                            ],
+                            "gap": 12,
+                            "layoutMode": "row",
+                            "justify": "space-between",
+                            "align": "center"
+                          },
+                          {
+                            "id": "mb-76",
+                            "type": "paragraph",
+                            "text": "Coarsely crushed cardamom, brown sugar and butter, finished with a gloss of syrup.",
+                            "size": 13,
+                            "leading": 155,
+                            "tablet": {
+                              "size": 15
+                            },
+                            "color": "#461e14"
+                          }
+                        ],
+                        "padding": [
+                          19,
+                          0,
+                          21,
+                          0
+                        ],
+                        "gap": 7,
+                        "layoutMode": "stack",
+                        "borderColor": "#7f281c",
+                        "borderWidth": [
+                          1,
+                          0,
+                          0,
+                          0
+                        ],
+                        "tablet": {
+                          "padding": [
+                            20,
+                            0,
+                            22,
+                            0
+                          ],
+                          "gap": 8
+                        }
+                      },
+                      {
+                        "id": "mb-77",
+                        "type": "section",
+                        "name": "Lemon bun",
+                        "children": [
+                          {
+                            "id": "mb-78",
+                            "type": "section",
+                            "name": "Item and price",
+                            "children": [
+                              {
+                                "id": "mb-79",
+                                "type": "heading",
+                                "level": 3,
+                                "text": "Lemon bun",
+                                "size": 23,
+                                "weight": 400,
+                                "tracking": -0.7,
+                                "mobile": {
+                                  "size": 25
+                                }
+                              },
+                              {
+                                "id": "mb-80",
+                                "type": "paragraph",
+                                "text": "£3.60",
+                                "size": 15,
+                                "leading": 155,
+                                "tablet": {
+                                  "size": 16
+                                },
+                                "weight": 600
+                              }
+                            ],
+                            "padding": [
+                              0,
+                              0,
+                              0,
+                              0
+                            ],
+                            "gap": 12,
+                            "layoutMode": "row",
+                            "justify": "space-between",
+                            "align": "center"
+                          },
+                          {
+                            "id": "mb-81",
+                            "type": "paragraph",
+                            "text": "A soft bun filled with sharp lemon curd and a little vanilla cream.",
+                            "size": 13,
+                            "leading": 155,
+                            "tablet": {
+                              "size": 15
+                            },
+                            "color": "#461e14"
+                          }
+                        ],
+                        "padding": [
+                          19,
+                          0,
+                          21,
+                          0
+                        ],
+                        "gap": 7,
+                        "layoutMode": "stack",
+                        "borderColor": "#7f281c",
+                        "borderWidth": [
+                          1,
+                          0,
+                          0,
+                          0
+                        ],
+                        "tablet": {
+                          "padding": [
+                            20,
+                            0,
+                            22,
+                            0
+                          ],
+                          "gap": 8
+                        }
+                      },
+                      {
+                        "id": "mb-82",
+                        "type": "section",
+                        "name": "The weekend slice",
+                        "children": [
+                          {
+                            "id": "mb-83",
+                            "type": "section",
+                            "name": "Item and price",
+                            "children": [
+                              {
+                                "id": "mb-84",
+                                "type": "heading",
+                                "level": 3,
+                                "text": "The weekend slice",
+                                "size": 23,
+                                "weight": 400,
+                                "tracking": -0.7,
+                                "mobile": {
+                                  "size": 25
+                                }
+                              },
+                              {
+                                "id": "mb-85",
+                                "type": "paragraph",
+                                "text": "£4.00",
+                                "size": 15,
+                                "leading": 155,
+                                "tablet": {
+                                  "size": 16
+                                },
+                                "weight": 600
+                              }
+                            ],
+                            "padding": [
+                              0,
+                              0,
+                              0,
+                              0
+                            ],
+                            "gap": 12,
+                            "layoutMode": "row",
+                            "justify": "space-between",
+                            "align": "center"
+                          },
+                          {
+                            "id": "mb-86",
+                            "type": "paragraph",
+                            "text": "Our Saturday and Sunday special. This week, pear and ginger cake with a toasted oat top.",
+                            "size": 13,
+                            "leading": 155,
+                            "tablet": {
+                              "size": 15
+                            },
+                            "color": "#461e14"
+                          }
+                        ],
+                        "padding": [
+                          19,
+                          0,
+                          21,
+                          0
+                        ],
+                        "gap": 7,
+                        "layoutMode": "stack",
+                        "borderColor": "#7f281c",
+                        "borderWidth": [
+                          1,
+                          0,
+                          0,
+                          0
+                        ],
+                        "tablet": {
+                          "padding": [
+                            20,
+                            0,
+                            22,
+                            0
+                          ],
+                          "gap": 8
+                        }
+                      }
+                    ],
+                    "padding": [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    "gap": 13,
+                    "layoutMode": "stack"
+                  }
+                ],
+                "padding": [
+                  44,
+                  50,
+                  34,
+                  50
+                ],
+                "gap": 65,
+                "layoutMode": "grid",
+                "gridColumns": 2,
+                "align": "stretch",
+                "mobile": {
+                  "gridColumns": 1,
+                  "padding": [
+                    35,
+                    22,
+                    26,
+                    22
+                  ],
+                  "gap": 28
+                }
+              },
+              {
+                "id": "mb-87",
+                "type": "section",
+                "name": "Before your visit",
+                "children": [
+                  {
+                    "id": "mb-88",
+                    "type": "heading",
+                    "level": 2,
+                    "text": "Before you come",
+                    "size": 34,
+                    "weight": 400,
+                    "leading": 98,
+                    "tracking": -2.5,
+                    "mobile": {
+                      "size": 35,
+                      "tracking": -1.6
+                    }
+                  },
+                  {
+                    "id": "mb-89",
+                    "type": "paragraph",
+                    "text": "Ask the team about ingredients and allergens before ordering. We share one kitchen and cannot guarantee an allergen-free bake.",
+                    "size": 15,
+                    "leading": 155,
+                    "tablet": {
+                      "size": 16
+                    }
+                  },
+                  {
+                    "id": "mb-90",
+                    "type": "link",
+                    "text": "Find the bakehouse",
+                    "url": "/visit",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "arrow": true
+                  }
+                ],
+                "padding": [
+                  35,
+                  50,
+                  39,
+                  50
+                ],
+                "gap": 14,
+                "layoutMode": "stack",
+                "bg": "#ffd569",
+                "color": "#461e14",
+                "mobile": {
+                  "padding": [
+                    30,
+                    22,
+                    34,
+                    22
+                  ]
+                }
+              }
+            ],
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap": 0,
+            "layoutMode": "stack"
+          },
+          {
+            "id": "mb-91",
+            "type": "section",
+            "name": "Footer",
+            "children": [
+              {
+                "id": "mb-92",
+                "type": "link",
+                "text": "✺ Morrow",
+                "url": "/",
+                "size": 31,
+                "weight": 700,
+                "tablet": {
+                  "size": 26
+                },
+                "name": "Wordmark",
+                "font": "Georgia",
+                "tracking": -1.6,
+                "syncKey": "mb-33"
+              },
+              {
+                "id": "mb-93",
+                "type": "link",
+                "text": "12 Mill Lane, Bristol",
+                "url": "/visit",
+                "size": 13,
+                "weight": 550,
+                "tablet": {
+                  "size": 15
+                },
+                "arrow": true,
+                "syncKey": "mb-35"
+              },
+              {
+                "id": "mb-94",
+                "type": "link",
+                "text": "hello@morrow.example",
+                "url": "mailto:hello@morrow.example",
+                "size": 13,
+                "weight": 550,
+                "tablet": {
+                  "size": 15
+                },
+                "arrow": true,
+                "syncKey": "mb-37"
+              }
+            ],
+            "padding": [
+              29,
+              50,
+              29,
+              50
+            ],
+            "gap": 24,
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "kind": "footer",
+            "bg": "#7f281c",
+            "color": "#fff8ed",
+            "mobile": {
+              "layoutMode": "stack",
+              "align": "start",
+              "padding": [
+                28,
+                22,
+                30,
+                22
+              ],
+              "gap": 15
+            },
+            "syncId": "mb-38"
+          }
+        ],
+        "description": "See today’s loaves, buns, prices and baking times at Morrow Bakehouse."
+      },
+      {
+        "id": "morrow-visit",
+        "type": "page",
+        "slug": "visit",
+        "title": "Visit us",
+        "authorId": "local",
+        "children": [
+          {
+            "id": "mb-95",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "mb-96",
+                "type": "link",
+                "text": "✺ Morrow",
+                "url": "/",
+                "size": 31,
+                "weight": 700,
+                "tablet": {
+                  "size": 26
+                },
+                "name": "Wordmark",
+                "font": "Georgia",
+                "tracking": -1.6,
+                "syncKey": "mb-3"
+              },
+              {
+                "id": "mb-97",
+                "type": "nav",
+                "name": "Navigation",
+                "menuId": "local",
+                "children": [
+                  {
+                    "id": "mb-98",
+                    "type": "link",
+                    "text": "Home",
+                    "url": "/",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "syncKey": "mb-6"
+                  },
+                  {
+                    "id": "mb-99",
+                    "type": "link",
+                    "text": "Bake list",
+                    "url": "/bake-list",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "syncKey": "mb-8"
+                  },
+                  {
+                    "id": "mb-100",
+                    "type": "link",
+                    "text": "Visit us",
+                    "url": "/visit",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "syncKey": "mb-10"
+                  }
+                ],
+                "syncKey": "mb-11"
+              }
+            ],
+            "padding": [
+              12,
+              50,
+              12,
+              50
+            ],
+            "gap": 24,
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "kind": "header",
+            "bg": "#fff8ed",
+            "color": "#7f281c",
+            "mobile": {
+              "padding": [
+                12,
+                21,
+                12,
+                21
+              ]
+            },
+            "syncId": "mb-12"
+          },
+          {
+            "id": "mb-101",
+            "type": "section",
+            "name": "Visit us",
+            "children": [
+              {
+                "id": "mb-102",
+                "type": "section",
+                "name": "Arrival",
+                "children": [
+                  {
+                    "id": "mb-103",
+                    "type": "section",
+                    "name": "Address",
+                    "children": [
+                      {
+                        "id": "mb-104",
+                        "type": "paragraph",
+                        "text": "12 MILL LANE  /  BRISTOL",
+                        "size": 10,
+                        "leading": 140,
+                        "tablet": {
+                          "size": 11,
+                          "tracking": 1.2
+                        },
+                        "tracking": 1.6,
+                        "weight": 650
+                      },
+                      {
+                        "id": "mb-105",
+                        "type": "heading",
+                        "level": 1,
+                        "text": "Come on in.",
+                        "size": 57,
+                        "weight": 400,
+                        "leading": 98,
+                        "tracking": -2.5,
+                        "mobile": {
+                          "size": 48,
+                          "tracking": -1.6
+                        }
+                      },
+                      {
+                        "id": "mb-106",
+                        "type": "paragraph",
+                        "text": "Find the blue door opposite the old mill. Take a seat at the window or pick up something for the walk home.",
+                        "size": 15,
+                        "leading": 155,
+                        "tablet": {
+                          "size": 16
+                        }
+                      },
+                      {
+                        "id": "mb-107",
+                        "type": "link",
+                        "text": "See opening hours",
+                        "url": "#hours",
+                        "size": 13,
+                        "weight": 550,
+                        "tablet": {
+                          "size": 15
+                        },
+                        "arrow": true
+                      }
+                    ],
+                    "padding": [
+                      32,
+                      44,
+                      32,
+                      50
+                    ],
+                    "gap": 14,
+                    "layoutMode": "stack",
+                    "justify": "center",
+                    "mobile": {
+                      "padding": [
+                        36,
+                        22,
+                        34,
+                        22
+                      ],
+                      "gap": 18
+                    }
+                  },
+                  {
+                    "id": "mb-108",
+                    "type": "image",
+                    "src": "/uploads/morrow-bench.webp",
+                    "alt": "A baker shaping a loaf on a flour-dusted wooden bench.",
+                    "photo": {
+                      "fit": "cover",
+                      "ratio": "4:3"
+                    }
+                  }
+                ],
+                "padding": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "gap": 0,
+                "layoutMode": "grid",
+                "gridColumns": 2,
+                "align": "stretch",
+                "mobile": {
+                  "gridColumns": 1
+                },
+                "bg": "#f9decf"
+              },
+              {
+                "id": "mb-109",
+                "type": "section",
+                "name": "Plan your visit",
+                "children": [
+                  {
+                    "id": "mb-110",
+                    "type": "section",
+                    "name": "Hours",
+                    "children": [
+                      {
+                        "id": "mb-111",
+                        "type": "paragraph",
+                        "text": "AT THE COUNTER",
+                        "size": 10,
+                        "leading": 140,
+                        "tablet": {
+                          "size": 11,
+                          "tracking": 1.2
+                        },
+                        "tracking": 1.6,
+                        "weight": 650
+                      },
+                      {
+                        "id": "mb-112",
+                        "type": "heading",
+                        "level": 2,
+                        "text": "Opening hours",
+                        "size": 34,
+                        "weight": 400,
+                        "leading": 98,
+                        "tracking": -2.5,
+                        "mobile": {
+                          "size": 34,
+                          "tracking": -1.6
+                        }
+                      },
+                      {
+                        "id": "mb-113",
+                        "type": "paragraph",
+                        "text": "Wednesday to Sunday\n8 am to 2 pm, or until sold out.",
+                        "size": 15,
+                        "leading": 155,
+                        "tablet": {
+                          "size": 16
+                        }
+                      },
+                      {
+                        "id": "mb-114",
+                        "type": "paragraph",
+                        "text": "Monday and Tuesday\nClosed for mixing and prep.",
+                        "size": 15,
+                        "leading": 155,
+                        "tablet": {
+                          "size": 16
+                        }
+                      }
+                    ],
+                    "padding": [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    "gap": 14,
+                    "layoutMode": "stack",
+                    "anchor": "hours"
+                  },
+                  {
+                    "id": "mb-115",
+                    "type": "section",
+                    "name": "Access",
+                    "children": [
+                      {
+                        "id": "mb-116",
+                        "type": "paragraph",
+                        "text": "GETTING HERE",
+                        "size": 10,
+                        "leading": 140,
+                        "tablet": {
+                          "size": 11,
+                          "tracking": 1.2
+                        },
+                        "tracking": 1.6,
+                        "weight": 650
+                      },
+                      {
+                        "id": "mb-117",
+                        "type": "heading",
+                        "level": 2,
+                        "text": "At the door",
+                        "size": 34,
+                        "weight": 400,
+                        "leading": 98,
+                        "tracking": -2.5,
+                        "mobile": {
+                          "size": 34,
+                          "tracking": -1.6
+                        }
+                      },
+                      {
+                        "id": "mb-118",
+                        "type": "paragraph",
+                        "text": "There’s a step-free entrance on Mill Lane. We keep the end of our shared table clear for wheelchairs and pushchairs.",
+                        "size": 15,
+                        "leading": 155,
+                        "tablet": {
+                          "size": 16
+                        }
+                      },
+                      {
+                        "id": "mb-119",
+                        "type": "paragraph",
+                        "text": "The bike stands are around the corner by the mill gates. Please leave the doorway clear.",
+                        "size": 15,
+                        "leading": 155,
+                        "tablet": {
+                          "size": 16
+                        }
+                      }
+                    ],
+                    "padding": [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    "gap": 14,
+                    "layoutMode": "stack"
+                  }
+                ],
+                "padding": [
+                  48,
+                  50,
+                  48,
+                  50
+                ],
+                "gap": 58,
+                "layoutMode": "grid",
+                "gridColumns": 2,
+                "align": "stretch",
+                "mobile": {
+                  "gridColumns": 1,
+                  "padding": [
+                    36,
+                    22,
+                    36,
+                    22
+                  ],
+                  "gap": 32
+                }
+              },
+              {
+                "id": "mb-120",
+                "type": "section",
+                "name": "Enquiries",
+                "children": [
+                  {
+                    "id": "mb-121",
+                    "type": "heading",
+                    "level": 2,
+                    "text": "Planning a big breakfast?",
+                    "size": 35,
+                    "weight": 400,
+                    "leading": 98,
+                    "tracking": -2.5,
+                    "mobile": {
+                      "size": 34,
+                      "tracking": -1.6
+                    }
+                  },
+                  {
+                    "id": "mb-122",
+                    "type": "paragraph",
+                    "text": "For eight loaves or more, email us at least three days before collection. Include the bread, quantity and day you have in mind. We’ll reply to confirm.",
+                    "size": 15,
+                    "leading": 155,
+                    "tablet": {
+                      "size": 16
+                    }
+                  },
+                  {
+                    "id": "mb-123",
+                    "type": "link",
+                    "text": "hello@morrow.example",
+                    "url": "mailto:hello@morrow.example",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "arrow": true
+                  },
+                  {
+                    "id": "abbe6e72-46b8-49d8-81e6-3859539f2792",
+                    "type": "plugin-PlinthForms",
+                    "width": 100,
+                    "values": {
+                      "title": "Saturday collections",
+                      "intro": "Help us plan the bake. Your choice won’t reserve any bread.",
+                      "questions": "[{\"label\":\"Which bread would you collect?\",\"kind\":\"choice\",\"choices\":\"Morrow sourdough\\nRye tin\\nFocaccia\",\"required\":\"true\",\"when\":\"\",\"equals\":\"\"},{\"label\":\"Which tray would you prefer?\",\"kind\":\"choice\",\"choices\":\"8 am\\n11 am\",\"required\":\"true\",\"when\":\"Which bread would you collect?\",\"equals\":\"Focaccia\"}]",
+                      "results": "[{\"when\":\"Which bread would you collect?\",\"equals\":\"Focaccia\",\"message\":\"Thanks. That helps us plan the two focaccia trays.\"}]",
+                      "fallback": "Thanks. That helps us plan Saturday’s loaves.",
+                      "button": "Send my choice"
+                    }
+                  }
+                ],
+                "padding": [
+                  34,
+                  50,
+                  39,
+                  50
+                ],
+                "gap": 14,
+                "layoutMode": "stack",
+                "bg": "#ffd569",
+                "color": "#461e14",
+                "mobile": {
+                  "padding": [
+                    31,
+                    22,
+                    33,
+                    22
+                  ]
+                }
+              }
+            ],
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap": 0,
+            "layoutMode": "stack"
+          },
+          {
+            "id": "mb-124",
+            "type": "section",
+            "name": "Footer",
+            "children": [
+              {
+                "id": "mb-125",
+                "type": "link",
+                "text": "✺ Morrow",
+                "url": "/",
+                "size": 31,
+                "weight": 700,
+                "tablet": {
+                  "size": 26
+                },
+                "name": "Wordmark",
+                "font": "Georgia",
+                "tracking": -1.6,
+                "syncKey": "mb-33"
+              },
+              {
+                "id": "mb-126",
+                "type": "link",
+                "text": "12 Mill Lane, Bristol",
+                "url": "/visit",
+                "size": 13,
+                "weight": 550,
+                "tablet": {
+                  "size": 15
+                },
+                "arrow": true,
+                "syncKey": "mb-35"
+              },
+              {
+                "id": "mb-127",
+                "type": "link",
+                "text": "hello@morrow.example",
+                "url": "mailto:hello@morrow.example",
+                "size": 13,
+                "weight": 550,
+                "tablet": {
+                  "size": 15
+                },
+                "arrow": true,
+                "syncKey": "mb-37"
+              }
+            ],
+            "padding": [
+              29,
+              50,
+              29,
+              50
+            ],
+            "gap": 24,
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "kind": "footer",
+            "bg": "#7f281c",
+            "color": "#fff8ed",
+            "mobile": {
+              "layoutMode": "stack",
+              "align": "start",
+              "padding": [
+                28,
+                22,
+                30,
+                22
+              ],
+              "gap": 15
+            },
+            "syncId": "mb-38"
+          }
+        ],
+        "description": "Find Morrow Bakehouse on Mill Lane and check opening hours, access and large orders."
+      }
+    ],
+    "patterns": [
+      {
+        "id": "mb-12",
+        "name": "Header",
+        "kind": "synced",
+        "children": [
+          {
+            "id": "mb-128",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "mb-129",
+                "type": "link",
+                "text": "✺ Morrow",
+                "url": "/",
+                "size": 31,
+                "weight": 700,
+                "tablet": {
+                  "size": 26
+                },
+                "name": "Wordmark",
+                "font": "Georgia",
+                "tracking": -1.6,
+                "syncKey": "mb-3"
+              },
+              {
+                "id": "mb-130",
+                "type": "nav",
+                "name": "Navigation",
+                "menuId": "local",
+                "children": [
+                  {
+                    "id": "mb-131",
+                    "type": "link",
+                    "text": "Home",
+                    "url": "/",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "syncKey": "mb-6"
+                  },
+                  {
+                    "id": "mb-132",
+                    "type": "link",
+                    "text": "Bake list",
+                    "url": "/bake-list",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "syncKey": "mb-8"
+                  },
+                  {
+                    "id": "mb-133",
+                    "type": "link",
+                    "text": "Visit us",
+                    "url": "/visit",
+                    "size": 13,
+                    "weight": 550,
+                    "tablet": {
+                      "size": 15
+                    },
+                    "syncKey": "mb-10"
+                  }
+                ],
+                "syncKey": "mb-11"
+              }
+            ],
+            "padding": [
+              12,
+              50,
+              12,
+              50
+            ],
+            "gap": 24,
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "kind": "header",
+            "bg": "#fff8ed",
+            "color": "#7f281c",
+            "mobile": {
+              "padding": [
+                12,
+                21,
+                12,
+                21
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "mb-38",
+        "name": "Footer",
+        "kind": "synced",
+        "children": [
+          {
+            "id": "mb-134",
+            "type": "section",
+            "name": "Footer",
+            "children": [
+              {
+                "id": "mb-135",
+                "type": "link",
+                "text": "✺ Morrow",
+                "url": "/",
+                "size": 31,
+                "weight": 700,
+                "tablet": {
+                  "size": 26
+                },
+                "name": "Wordmark",
+                "font": "Georgia",
+                "tracking": -1.6,
+                "syncKey": "mb-33"
+              },
+              {
+                "id": "mb-136",
+                "type": "link",
+                "text": "12 Mill Lane, Bristol",
+                "url": "/visit",
+                "size": 13,
+                "weight": 550,
+                "tablet": {
+                  "size": 15
+                },
+                "arrow": true,
+                "syncKey": "mb-35"
+              },
+              {
+                "id": "mb-137",
+                "type": "link",
+                "text": "hello@morrow.example",
+                "url": "mailto:hello@morrow.example",
+                "size": 13,
+                "weight": 550,
+                "tablet": {
+                  "size": 15
+                },
+                "arrow": true,
+                "syncKey": "mb-37"
+              }
+            ],
+            "padding": [
+              29,
+              50,
+              29,
+              50
+            ],
+            "gap": 24,
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "kind": "footer",
+            "bg": "#7f281c",
+            "color": "#fff8ed",
+            "mobile": {
+              "layoutMode": "stack",
+              "align": "start",
+              "padding": [
+                28,
+                22,
+                30,
+                22
+              ],
+              "gap": 15
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

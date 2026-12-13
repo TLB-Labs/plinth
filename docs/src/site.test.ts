@@ -49,7 +49,7 @@ test('project downloads carry the exact layouts, pictures and theme used by each
     const zip=unzipSync(readFileSync(new URL('assets/'+id+'.zip',output)))
     const folder=new URL('projects/'+id+'/',content)
     const files=readdirSync(folder,{recursive:true,encoding:'utf8'}).filter(name=>
-      /\.(css|webp)$/.test(name) || (id!=='romy-park' && name==='site.json'))
+      /\.(css|webp)$/.test(name) || (id!=='romy-park' && ['site.json','with-plugins.json'].includes(name)))
     assert.deepEqual(Object.keys(zip).sort(),[...files,'LICENSE.txt'].sort())
     for(const path of files) assert.deepEqual(Buffer.from(zip[path]),readFileSync(new URL(path,folder)))
     if(id==='romy-park') {
@@ -57,12 +57,19 @@ test('project downloads carry the exact layouts, pictures and theme used by each
       assert.match(read(id+'.html'),/Download artwork/)
       assert.doesNotMatch(read(id+'.html'),/Copy layouts|<pre>|class="layouts"/)
     }
-    const json=readFileSync(new URL('site.json',folder),'utf8')
-    const {site}:{site:{pages:{slug:string;title:string}[]}}=JSON.parse(json)
+    const json=readFileSync(new URL(id==='romy-park'?'site.json':'with-plugins.json',folder),'utf8')
+    const {site}:{site:{plugins:string[];pages:{slug:string;title:string}[]}}=JSON.parse(json)
+    const mounted=new Set<string>()
     for(const [,path] of json.matchAll(/"(\/uploads\/[^"]+)"/g)) assert.ok(zip[path.slice(1)],path)
     for(const entry of site.pages) {
       const name='assets/previews/'+id+'/'+(entry.slug||'index')+'.html'
       const preview=read(name)
+      assert.match(preview,/<main class="site" data-preview>/)
+      for(const [,plugin] of preview.matchAll(/data-plinth-mount="\.\/plugins\/(\w+)\.js"/g)) {
+        mounted.add(plugin)
+        assert.ok(existsSync(new URL('assets/previews/plugins/'+plugin+'.js',output)))
+        if(plugin==='PlinthForms') assert.match(preview,/<form class="plinth-form"[^>]* data-preview(?: |>)/)
+      }
       assert.equal(preview.match(/<h1[ >]/g)?.length,1,name)
       for(const [,url] of preview.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
         if(url.startsWith('mailto:')) continue
@@ -72,6 +79,7 @@ test('project downloads carry the exact layouts, pictures and theme used by each
         if(target.hash) assert.ok(readFileSync(target,'utf8').includes(' id="'+target.hash.slice(1)+'"'),name+' → '+url)
       }
     }
+    assert.deepEqual([...mounted].sort(),site.plugins.toSorted(),id)
   }
 })
 

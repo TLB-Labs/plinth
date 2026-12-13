@@ -6,6 +6,8 @@ import {join,resolve} from 'node:path'
 import {buildSync} from 'esbuild'
 import {escape,publicStyles,renderPage,themeCSS} from '../public/site/render.ts'
 import type {Site} from '../types/content.ts'
+import type {Plugins} from '../types/extensions.ts'
+import {officialPlugins} from '../public/extensions/extensions.ts'
 
 const root=resolve(import.meta.dirname,'..')
 const content=join(root,'docs/content')
@@ -25,10 +27,25 @@ const browser=buildSync({entryPoints:[join(root,'public/site/site.ts')],
   bundle:true,write:false,format:'iife',minify:true})
 save('site.js','// Generated from public/site/site.ts by npm run docs:previews.\n'+browser.outputFiles[0].text)
 
+const plugins:Plugins={}
+mkdirSync(join(output,'plugins'),{recursive:true})
 for(const id of readdirSync(join(content,'projects'))) {
   if(!/^[a-z-]+$/.test(id)) continue
   const dir=join(content,'projects',id)
-  const {site}:{site:Site}=JSON.parse(read(join(dir,'site.json')))
+  const {site}:{site:Site}=JSON.parse(read(join(dir,id==='romy-park'?'site.json':'with-plugins.json')))
+  for(const name of site.plugins) {
+    if(!officialPlugins.includes(name)) throw Error('Unknown workshop plugin '+name)
+    if(plugins[name]) continue
+    const entry=join(root,'plugins/official',name+'.ts')
+    plugins[name]=(await import(entry)).default
+    const bundle=buildSync({entryPoints:[entry],bundle:true,write:false,format:'esm',target:'es2022',
+      platform:'browser',minify:true,external:['htmlparser2']})
+    const notice=name==='PlinthMotion'?'/*! '+read(join(root,'node_modules/three/LICENSE'))+' */\n':''
+    save('plugins/'+name+'.js',notice+bundle.outputFiles[0].text.replace(/[ \t]+$/gm,''))
+  }
+  // Run the normal preview path. There is no form inbox on the static host.
+  site.previewPart=()=>''
+  site.assetRoot='.'
   const theme=site.theme==='Tailwind'?
     execFileSync(process.execPath,['node_modules/@tailwindcss/cli/dist/index.mjs','-i','-','--minify'],{
       cwd:join(root,'themes/tailwind'),input:read(join(dir,'themes/tailwind/theme.css')),encoding:'utf8'
@@ -37,7 +54,7 @@ for(const id of readdirSync(join(content,'projects'))) {
   save(id+'/theme.css',themeCSS(site,theme)+'\n')
   for(const page of site.pages) {
     if(!/^[a-z-]*$/.test(page.slug)) throw Error('Expected a flat tutorial page URL.')
-    const html=renderPage(site,page,{})
+    const html=renderPage(site,page,plugins)
       .replaceAll('src="/uploads/','src="uploads/')
       .replace(/href="\/([a-z-]*)(#[-\w]+)?"/g,(_,slug,hash)=>'href="'+(slug||'index')+'.html'+(hash||'')+'"')
     save(id+'/'+(page.slug||'index')+'.html',`<!doctype html>
@@ -47,7 +64,7 @@ for(const id of readdirSync(join(content,'projects'))) {
 <title>${escape(page.title)} — ${escape(site.name)}</title>
 <link rel="stylesheet" href="../plinth.css"><link rel="stylesheet" href="theme.css">
 <script defer src="../site.js"></script>
-</head><body style="margin:0"><main class="site">${html}</main></body></html>
+</head><body style="margin:0"><main class="site" data-preview>${html}</main></body></html>
 `)
   }
 }

@@ -104,6 +104,33 @@ Open **Pages → New page** on Desktop. Add the following pages one at a time. T
 
 Before using the site for a real business, replace the example address, email, hours, prices and allergen information. Set up an [owner account](../start/quickstart.md#create-an-owner) before making the editor accessible to others.
 
+## Take bakery enquiries
+
+[Take bakery enquiries](../videos/morrow-forms.mp4)
+
+Morrow puts out a second tray of focaccia at 11 am. Would Saturday visitors come in for the first tray or wait for the second? Ask them on **Visit us**. Keep the email link for large orders. This form helps the bakers plan how much to make, without reserving any bread.
+
+Start with the finished Morrow site. If you used the v0.1.1 installer, you’ll need a [source checkout](../developers/extensions.md#included-plugins) for this chapter.
+
+1. Open **Plugins** and choose **Activate** beside **Plinth Forms**. Open **Pages → Visit us**. In **Layers**, select **Enquiries**, the yellow section just above the footer.
+2. Choose **Insert**, search for **Plinth Forms** and insert it below the email link. Open **Content**. Set **Form title** to “Saturday collections” and **Introduction** to “Help us plan the bake. Your choice won’t reserve any bread.” Leave **Save responses in the inbox** on.
+3. Under **Questions**, change the first **Question** to “Which bread would you collect?” In **Choices, one per line**, replace the sample answers with the three lines below. A message about the earlier question appears while the old rules still refer to the workshop.
+
+```text
+Morrow sourdough
+Rye tin
+Focaccia
+```
+
+4. Expand the second question, **Preferred time**. Change **Question** to “Which tray would you prefer?” Enter `8 am` and `11 am` on separate lines. Keep both questions set to **Choose one** and **Required**.
+5. In **Show only for earlier question**, enter “Which bread would you collect?” Include the question mark. Set **Selected choice** to `Focaccia`. The other two breads won’t need a collection time.
+6. Under **Results, first match wins**, enter the same question and choice in **Question to match** and **Selected choice**. Set **Result message** to “Thanks. That helps us plan the two focaccia trays.” The form should reappear on the canvas.
+7. Set **Default result** to “Thanks. That helps us plan Saturday’s loaves.” Change **Finish button text** to “Send my choice”.
+
+Choose **Preview** on Desktop and select **Focaccia**. Check both tray times appear. Switch to **Mobile**, choose **Focaccia** again if needed, then select **Rye tin**. The time question disappears. Choose **Send my choice** to see the reply for loaves. Preview saves no answers.
+
+Return to **Desktop**, exit Preview and choose **Publish → Publish site** to release the plugin and page together. On your local practice site, open **View live site** and send one sample response for **Focaccia → 11 am**. Back in **Plugins**, choose **Responses** beside **Plinth Forms**. Look for **Saturday collections**, **Visit us** and both answers in the [response inbox](../plugins/forms.md#review-and-remove-responses). The handbook preview lets you try the questions without adding an inbox entry.
+
 ## Copy the layouts
 
 Start with **Home frame** for practice. **Home** contains the complete page for comparison. **Bake list** and **Visit us** leave room for a shared header and footer. Copy only one layout at a time.

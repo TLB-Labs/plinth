@@ -48,7 +48,7 @@ The installer downloads the matching CMS from GitHub. You should see `package.js
 
 ## Add the project files
 
-1. Choose **Download project** at the top of your tutorial. Unzip the file separately. The ZIP contains a finished `site.json`, the original `uploads` folder and a licence. The Low Signal kit also has a Tailwind source file.
+1. Choose **Download project** at the top of your tutorial. Unzip the file separately. The ZIP contains the base project (`site.json`), a copy with the extra chapters (`with-plugins.json`), the original `uploads` folder and a licence. The Low Signal kit also has a Tailwind source file.
 2. If you started the editor to look around, press **Ctrl + C** in its terminal. In your new project, create a folder called `data` if necessary. Put the kit’s `uploads` folder inside it. If Plinth already made an empty `data/uploads` folder, copy the files into that folder. Keep their original names. For example, the bakery loaf should be at `data/uploads/morrow-loaf.webp`.
 3. **For Low Signal only**, copy the supplied `themes/tailwind/theme.css` over the default stylesheet at that path in the new project. Run `npm run build:css` from the project folder. You should now have `themes/Tailwind.css`.
 
@@ -74,7 +74,9 @@ The videos use the supplied layouts to save time entering the repeated sections.
 
 ## Open the finished version
 
-Use this route to inspect the result before you build or to compare your version in a separate practice project.
+Use this route to inspect the result before you build or to compare your version in a separate practice project. **View site** opens the extended version in the handbook. The controls work locally. Morrow’s practice form never sends your answers.
+
+For the original lessons or an installation of v0.1.1, use `site.json`. To inspect the later plugin chapters, [run Plinth from source](../start/quickstart.md#work-on-plinth-itself) and choose `with-plugins.json` in step 2. This includes the blocks and their settings. The practice file carries no inbox entries, account credentials or delivery configuration. Romy Park remains an artwork-only download so you can follow every editing step by hand.
 
 1. Install the project and add the files as described above. Use a fresh project for this copy. **Replace draft** overwrites all its draft pages and settings.
 2. In **Dashboard → Tools**, find the content import. Choose the extracted `site.json` and select **Replace draft**. Preview the file. Expect three entries for Morrow, four for Low Signal or five for Tide Table. If you see skipped entries, check you chose the right mode.

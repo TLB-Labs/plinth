@@ -1,0 +1,1329 @@
+{
+  "format": "plinth-draft",
+  "version": 1,
+  "site": {
+    "name": "Tide Table",
+    "theme": "Forma",
+    "plugins": [
+      "PlinthCharts"
+    ],
+    "settings": {
+      "tagline": "An island field journal",
+      "dateStyle": "long"
+    },
+    "styles": {
+      "body": "Georgia",
+      "heading": "Georgia",
+      "ink": "#102e3e",
+      "paper": "#faf6eb",
+      "accent": "#b73c1a",
+      "customCSS": ".node.heading, .node.paragraph, .post-excerpt, .site-title {\n  font-family: Georgia, serif;\n}\n.node.folio {\n  width: 89%;\n  max-width: 1260px;\n  margin-inline: auto !important;\n}\n.node.header {\n  padding-block: clamp(24px, 2.5cqw, 42px);\n  border-bottom: 4px double;\n}\n.node.masthead {width: auto; gap: clamp(10px, 1.1cqw, 18px)}\n.masthead .image {width: clamp(40px, 4.6cqw, 72px)}\n.masthead .site-title {\n  font-size: clamp(35px, 4.8cqw, 76px);\n  font-weight: bold;\n  line-height: 1;\n  letter-spacing: -.065em;\n  white-space: nowrap;\n}\n.masthead .site-tagline {\n  margin-left: 1cqw;\n  padding-left: 2cqw;\n  border-left: 1px solid;\n  width: 15em;\n  font: 500 12px/1.6 Inter, sans-serif;\n  letter-spacing: .16em;\n  text-transform: uppercase;\n  text-wrap: balance;\n}\n.nav .nav-root {gap: 3cqw}\n.nav .link, .colophon .link {\n  font: 550 clamp(14px, 1.1cqw, 17px)/1.5 Inter, sans-serif;\n  letter-spacing: -.01em;\n}\n.nav .link:hover {text-decoration: underline; text-underline-offset: 5px}\n.node.plate {\n  grid-template-columns: minmax(0, 41fr) minmax(0, 59fr) !important;\n  gap: clamp(24px, 4cqw, 70px);\n}\n.plate.folio {padding-block: clamp(28px, 3.6cqw, 58px)}\n.plate .standfirst {gap: clamp(14px, 1.45cqw, 26px)}\n.standfirst .rubric {\n  color: var(--accent);\n  font: 650 clamp(11px, .95cqw, 14px)/1.4 Inter, sans-serif;\n  text-transform: uppercase;\n  letter-spacing: .15em;\n}\n.standfirst .heading {\n  font-size: clamp(40px, 5.5cqw, 82px);\n  font-weight: 400;\n  letter-spacing: -.055em;\n  line-height: .99;\n  text-wrap: balance;\n}\n.standfirst .post-title a {color: inherit; text-decoration: none}\n.standfirst .post-excerpt, .standfirst > .paragraph:not(.rubric) {\n  font-size: clamp(18px, 1.74cqw, 26px);\n  letter-spacing: -.012em;\n  line-height: 1.44;\n  text-wrap: pretty;\n}\n.standfirst .credit {\n  font: 450 clamp(13px, 1cqw, 16px)/1.4 Inter, sans-serif;\n  gap: .45em 1em;\n}\n.credit .paragraph {font: inherit; font-weight: 630}\n.credit .post-date {border-left: 1px solid; padding-left: 1em}\n.standfirst .post-link, .standfirst .return {\n  margin-top: .65em;\n  padding-bottom: 6px;\n  border-bottom: 2px solid var(--accent);\n  font: 600 clamp(14px, 1.15cqw, 17px)/1.35 Inter, sans-serif;\n  letter-spacing: -.01em;\n}\n.standfirst .post-link a {text-decoration: none}\n.shelf.folio {\n  border-top: 1px solid;\n  gap: 2cqw;\n  padding-block: clamp(22px, 2cqw, 34px) clamp(46px, 6cqw, 86px);\n}\n.lead > .heading, .shelf > .heading, .essay .heading {\n  font-size: clamp(30px, 3.05cqw, 46px);\n  letter-spacing: -.04em;\n  font-style: italic;\n}\n.shelf .plate {gap: 24px}\n.shelf .featured-image {order: -1}\n.shelf .standfirst {gap: 12px}\n.shelf .post-title {font-size: clamp(30px, 3.3cqw, 52px)}\n.shelf .post-excerpt {font-size: clamp(17px, 1.5cqw, 22px)}\n.shelf .post-link {display: none}\n.essay.node.section {\n  margin-inline: auto !important;\n  width: 89%;\n  max-width: 670px;\n  gap: 1.15em;\n  font-size: clamp(19px, 1.58cqw, 23px);\n  padding-block: 1em 3.4em;\n}\n.essay .paragraph {line-height: 1.65; text-wrap: pretty}\n.essay .heading {margin-top: .65em}\n.essay .paragraph:first-child::first-letter {\n  font-size: 2.1em;\n  color: var(--accent);\n  line-height: .9;\n}\n.node.colophon {\n  background: var(--ink);\n  color: var(--paper);\n  padding: 40px max(5.5cqw, (100% - 1260px) / 2);\n}\n.colophon .site-title {font-weight: bold; font-size: 34px; letter-spacing: -.06em}\n@container (max-width: 1170px) {\n  .shelf .plate {grid-template-columns: 1fr !important; gap: 20px}\n}\n@container (max-width: 800px) {\n  .node.plate {\n    grid-template-columns: 1fr !important;\n    gap: 24px;\n  }\n  .plate > .image, .plate > .featured-image {order: -1}\n  .standfirst .heading {font-size: clamp(42px, 8.8cqw, 62px)}\n  .shelf .post-title {font-size: 32px}\n  .shelf.folio {gap: 22px}\n}\n.lead.folio {\n  gap: clamp(20px, 2cqw, 32px);\n  padding-block: clamp(22px, 2cqw, 34px) clamp(28px, 3.6cqw, 58px);\n}"
+    },
+    "pages": [
+      {
+        "id": "tt-home",
+        "type": "page",
+        "title": "Home",
+        "authorId": "local",
+        "slug": "",
+        "description": "An illustrated field journal from the shores of Inish Bay. Read the latest observations from Mara Bell and Kit Orr.",
+        "children": [
+          {
+            "id": "tt-9",
+            "type": "section",
+            "name": "Header",
+            "kind": "header",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "anchor": "masthead",
+            "cssClass": "folio",
+            "children": [
+              {
+                "id": "tt-4",
+                "type": "section",
+                "name": "Masthead",
+                "cssClass": "masthead",
+                "layoutMode": "row",
+                "align": "center",
+                "children": [
+                  {
+                    "id": "tt-1",
+                    "type": "image",
+                    "src": "/uploads/tide-table-mark.webp",
+                    "alt": "",
+                    "syncKey": "2f962b6a-3b6e-4b87-a613-1fc319df04b8"
+                  },
+                  {
+                    "id": "tt-2",
+                    "type": "site-title",
+                    "syncKey": "dc131545-8519-40d1-aabd-2343650f7a58"
+                  },
+                  {
+                    "id": "tt-3",
+                    "type": "site-tagline",
+                    "tablet": {
+                      "hidden": true
+                    },
+                    "mobile": {
+                      "hidden": true
+                    },
+                    "syncKey": "fb6742b5-e36e-41ec-a2af-b343ba2153f0"
+                  }
+                ],
+                "syncKey": "4dd0727b-8e49-4bd3-a4f0-bee96358ff55"
+              },
+              {
+                "id": "tt-8",
+                "type": "nav",
+                "name": "Journal navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "tt-5",
+                    "type": "link",
+                    "text": "Latest",
+                    "url": "/",
+                    "syncKey": "1ebfb4cb-30b6-4ece-a509-9d12631f3c65"
+                  },
+                  {
+                    "id": "tt-6",
+                    "type": "link",
+                    "text": "Earlier notes",
+                    "url": "/#earlier",
+                    "syncKey": "97ce9d5a-77ba-4b19-ad3a-feb726c7cd22"
+                  },
+                  {
+                    "id": "tt-7",
+                    "type": "link",
+                    "text": "About",
+                    "url": "/about",
+                    "syncKey": "afaed65a-adfc-4bc3-aa55-52a013c8eb83"
+                  }
+                ],
+                "syncKey": "ef415611-b0bf-48c8-84b7-8ba347eb1287"
+              }
+            ],
+            "syncId": "064f85da-640b-4cf5-8527-af03bea62542"
+          },
+          {
+            "id": "tt-25",
+            "type": "section",
+            "name": "Latest note",
+            "cssClass": "lead folio",
+            "children": [
+              {
+                "id": "tt-23",
+                "type": "heading",
+                "text": "Latest field note",
+                "level": 1
+              },
+              {
+                "id": "tt-24",
+                "type": "posts",
+                "name": "Lead story",
+                "cardId": "tt-card",
+                "columns": "1",
+                "postType": "post",
+                "limit": 1
+              }
+            ]
+          },
+          {
+            "id": "tt-28",
+            "type": "section",
+            "name": "Earlier notes",
+            "cssClass": "shelf folio",
+            "anchor": "earlier",
+            "children": [
+              {
+                "id": "tt-26",
+                "type": "heading",
+                "text": "Earlier notes",
+                "level": 2
+              },
+              {
+                "id": "tt-27",
+                "type": "posts",
+                "name": "Earlier field notes",
+                "cardId": "tt-card",
+                "columns": "2",
+                "postType": "post",
+                "offset": 1,
+                "limit": 12,
+                "pager": "more",
+                "perPage": 4
+              }
+            ]
+          },
+          {
+            "id": "tt-12",
+            "type": "section",
+            "name": "Footer",
+            "kind": "footer",
+            "cssClass": "colophon",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "children": [
+              {
+                "id": "tt-10",
+                "type": "site-title",
+                "syncKey": "6b878995-f83d-4b2d-94fe-65ed34b91fac"
+              },
+              {
+                "id": "tt-11",
+                "type": "link",
+                "text": "Back to top  ↑",
+                "url": "#masthead",
+                "syncKey": "3af4154d-afa1-4d7a-a555-44e1445b1727"
+              }
+            ],
+            "syncId": "c9d72f00-1b01-4614-a92e-8ae35334def4"
+          }
+        ]
+      },
+      {
+        "id": "tt-about",
+        "type": "page",
+        "title": "About",
+        "slug": "about",
+        "authorId": "local",
+        "comments": false,
+        "description": "Meet Mara Bell and Kit Orr, the two notebook keepers behind Tide Table.",
+        "children": [
+          {
+            "id": "49aa0a1e-61a2-4cf1-8a04-c364c2fb3ff7",
+            "type": "section",
+            "name": "Header",
+            "kind": "header",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "anchor": "masthead",
+            "cssClass": "folio",
+            "children": [
+              {
+                "id": "fd2ae284-cf5e-49e2-85fd-00464a601cca",
+                "type": "section",
+                "name": "Masthead",
+                "cssClass": "masthead",
+                "layoutMode": "row",
+                "align": "center",
+                "children": [
+                  {
+                    "id": "ed969b13-e528-4440-818c-7d9da8584177",
+                    "type": "image",
+                    "src": "/uploads/tide-table-mark.webp",
+                    "alt": "",
+                    "syncKey": "2f962b6a-3b6e-4b87-a613-1fc319df04b8"
+                  },
+                  {
+                    "id": "87d7f4a4-f9bc-4641-8bb6-9a5716db5582",
+                    "type": "site-title",
+                    "syncKey": "dc131545-8519-40d1-aabd-2343650f7a58"
+                  },
+                  {
+                    "id": "040d096d-2d0f-4f38-8ebe-fc3cd4669726",
+                    "type": "site-tagline",
+                    "tablet": {
+                      "hidden": true
+                    },
+                    "mobile": {
+                      "hidden": true
+                    },
+                    "syncKey": "fb6742b5-e36e-41ec-a2af-b343ba2153f0"
+                  }
+                ],
+                "syncKey": "4dd0727b-8e49-4bd3-a4f0-bee96358ff55"
+              },
+              {
+                "id": "56559ea9-23ee-4f66-a69d-dcfbc3c7a1b1",
+                "type": "nav",
+                "name": "Journal navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "993335f4-c51b-4d4d-b66c-ec5596092969",
+                    "type": "link",
+                    "text": "Latest",
+                    "url": "/",
+                    "syncKey": "1ebfb4cb-30b6-4ece-a509-9d12631f3c65"
+                  },
+                  {
+                    "id": "6a1e2475-4009-44b9-b2f4-fc4a556179cc",
+                    "type": "link",
+                    "text": "Earlier notes",
+                    "url": "/#earlier",
+                    "syncKey": "97ce9d5a-77ba-4b19-ad3a-feb726c7cd22"
+                  },
+                  {
+                    "id": "1d12d51b-7f32-4fcf-add7-88ee37656cc1",
+                    "type": "link",
+                    "text": "About",
+                    "url": "/about",
+                    "syncKey": "afaed65a-adfc-4bc3-aa55-52a013c8eb83"
+                  }
+                ],
+                "syncKey": "ef415611-b0bf-48c8-84b7-8ba347eb1287"
+              }
+            ],
+            "syncId": "064f85da-640b-4cf5-8527-af03bea62542"
+          },
+          {
+            "id": "tt-60",
+            "type": "section",
+            "name": "About the journal",
+            "cssClass": "plate folio",
+            "layoutMode": "grid",
+            "gridColumns": 2,
+            "align": "center",
+            "mobile": {
+              "gridColumns": 1
+            },
+            "children": [
+              {
+                "id": "tt-58",
+                "type": "section",
+                "name": "Introduction",
+                "cssClass": "standfirst",
+                "children": [
+                  {
+                    "id": "tt-54",
+                    "type": "paragraph",
+                    "text": "Inish Bay   /   North Atlantic",
+                    "cssClass": "rubric"
+                  },
+                  {
+                    "id": "tt-55",
+                    "type": "heading",
+                    "text": "One bay, two notebooks",
+                    "level": 1
+                  },
+                  {
+                    "id": "tt-56",
+                    "type": "paragraph",
+                    "text": "We’re Mara Bell and Kit Orr. Each Thursday we take the same short walk from the old winch to the lighthouse and bring back one thing we’ve noticed."
+                  },
+                  {
+                    "id": "tt-57",
+                    "type": "link",
+                    "text": "Read the journal  →",
+                    "url": "/",
+                    "cssClass": "return"
+                  }
+                ]
+              },
+              {
+                "id": "tt-59",
+                "type": "image",
+                "src": "/uploads/tide-table-cove.webp",
+                "alt": "A red boat pulled up beside the cottages and a winding path to the lighthouse above Inish Bay."
+              }
+            ]
+          },
+          {
+            "id": "tt-66",
+            "type": "section",
+            "name": "Field journal",
+            "cssClass": "essay",
+            "children": [
+              {
+                "id": "tt-61",
+                "type": "paragraph",
+                "text": "The name came from our kitchen table. It has a deep crack down the middle and a drawer full of old tide charts. By Friday morning there’s usually a ring of sand under the teapot and a line of drying sketchbooks along the windowsill."
+              },
+              {
+                "id": "tt-62",
+                "type": "paragraph",
+                "text": "Mara draws birds and has a good ear for the ones she can’t see. Kit will happily spend an hour looking into a single pool of water. We swap notes over tea, choose one drawing to work up in colour and take turns writing the story that goes with it."
+              },
+              {
+                "id": "tt-63",
+                "type": "heading",
+                "text": "A page of your own",
+                "level": 2
+              },
+              {
+                "id": "tt-64",
+                "type": "paragraph",
+                "text": "Choose a place you pass often. Draw one small thing there today, then go back tomorrow and draw it from the same spot. Write down the time and the first sound you heard. Leave a little space at the bottom for the thing you got wrong."
+              },
+              {
+                "id": "tt-65",
+                "type": "paragraph",
+                "text": "We’ve kept our first pages. The gulls have legs like fence posts, and on one magnificent occasion the lighthouse is on the wrong side of the bay."
+              }
+            ]
+          },
+          {
+            "id": "f668a0c3-64a6-417e-8dd5-672c35b4ad4a",
+            "type": "section",
+            "name": "Footer",
+            "kind": "footer",
+            "cssClass": "colophon",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "children": [
+              {
+                "id": "98477e7e-70c6-4b8e-81bf-4316ccbb5f6d",
+                "type": "site-title",
+                "syncKey": "6b878995-f83d-4b2d-94fe-65ed34b91fac"
+              },
+              {
+                "id": "74ddfcaa-c83f-4179-b573-798f0c2bf14e",
+                "type": "link",
+                "text": "Back to top  ↑",
+                "url": "#masthead",
+                "syncKey": "3af4154d-afa1-4d7a-a555-44e1445b1727"
+              }
+            ],
+            "syncId": "c9d72f00-1b01-4614-a92e-8ae35334def4"
+          }
+        ]
+      },
+      {
+        "id": "tt-oystercatchers",
+        "type": "post",
+        "title": "A whistle on the rocks",
+        "slug": "a-whistle-on-the-rocks",
+        "authorId": "local",
+        "publishAt": "2026-06-18T09:00:00.000Z",
+        "comments": false,
+        "fields": {
+          "note": "No. 03   /   Shorebirds",
+          "byline": "By Mara Bell"
+        },
+        "featuredImage": "/uploads/tide-table-oystercatchers.webp",
+        "imageAlt": "Two oystercatchers on a ledge above breaking waves. One has its bill tucked into its feathers.",
+        "excerpt": "Two oystercatchers, one narrow ledge and a small mystery about who gets the dry spot.",
+        "children": [
+          {
+            "id": "c3851ad0-d556-4cf7-a3b2-cf1c587b36e8",
+            "type": "section",
+            "name": "Header",
+            "kind": "header",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "anchor": "masthead",
+            "cssClass": "folio",
+            "children": [
+              {
+                "id": "e7115b5b-1557-4e02-9904-38fe4b7d639e",
+                "type": "section",
+                "name": "Masthead",
+                "cssClass": "masthead",
+                "layoutMode": "row",
+                "align": "center",
+                "children": [
+                  {
+                    "id": "7bb9f656-b6c8-4de7-9c2b-7ad9316c364a",
+                    "type": "image",
+                    "src": "/uploads/tide-table-mark.webp",
+                    "alt": "",
+                    "syncKey": "2f962b6a-3b6e-4b87-a613-1fc319df04b8"
+                  },
+                  {
+                    "id": "c311fd17-0b26-4fb1-8c45-d3ba5ae32ff3",
+                    "type": "site-title",
+                    "syncKey": "dc131545-8519-40d1-aabd-2343650f7a58"
+                  },
+                  {
+                    "id": "de225774-8ae3-457f-a47b-611ade2340a4",
+                    "type": "site-tagline",
+                    "tablet": {
+                      "hidden": true
+                    },
+                    "mobile": {
+                      "hidden": true
+                    },
+                    "syncKey": "fb6742b5-e36e-41ec-a2af-b343ba2153f0"
+                  }
+                ],
+                "syncKey": "4dd0727b-8e49-4bd3-a4f0-bee96358ff55"
+              },
+              {
+                "id": "032ef58f-93ce-488c-9ea1-46df41f21183",
+                "type": "nav",
+                "name": "Journal navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "5755928d-d933-43cf-881a-98b3cecc2b80",
+                    "type": "link",
+                    "text": "Latest",
+                    "url": "/",
+                    "syncKey": "1ebfb4cb-30b6-4ece-a509-9d12631f3c65"
+                  },
+                  {
+                    "id": "50469297-d143-446d-8a3e-88fe26760706",
+                    "type": "link",
+                    "text": "Earlier notes",
+                    "url": "/#earlier",
+                    "syncKey": "97ce9d5a-77ba-4b19-ad3a-feb726c7cd22"
+                  },
+                  {
+                    "id": "6a30c350-a49a-4ddf-abf3-07c8a4a33646",
+                    "type": "link",
+                    "text": "About",
+                    "url": "/about",
+                    "syncKey": "afaed65a-adfc-4bc3-aa55-52a013c8eb83"
+                  }
+                ],
+                "syncKey": "ef415611-b0bf-48c8-84b7-8ba347eb1287"
+              }
+            ],
+            "syncId": "064f85da-640b-4cf5-8527-af03bea62542"
+          },
+          {
+            "id": "tt-37",
+            "type": "section",
+            "name": "Field journal",
+            "cssClass": "essay",
+            "children": [
+              {
+                "id": "tt-29",
+                "type": "paragraph",
+                "text": "At half past six the kettle began to whistle. I was halfway down the garden before it occurred to me that I’d left it cold on the stove."
+              },
+              {
+                "id": "tt-30",
+                "type": "paragraph",
+                "text": "The noise came again from the foot of the cliff. Two oystercatchers were standing on the long shelf of black rock just beyond the slip. One had its bill buried in the feathers of its back. The other was giving the day the benefit of its opinion."
+              },
+              {
+                "id": "tt-31",
+                "type": "paragraph",
+                "text": "I sat on the bench by the winch and drew the shelf. First a flat line, then a small step, then the drop into the white water. The sleeping bird stood on the step. With every third or fourth wave the other bird had to pick up its feet."
+              },
+              {
+                "id": "tt-32",
+                "type": "heading",
+                "text": "A change of places",
+                "level": 2
+              },
+              {
+                "id": "tt-33",
+                "type": "paragraph",
+                "text": "For twenty minutes I waited for a quarrel. I’d even left a little room on the page for a pair of open wings. Then a bigger wave went over the whole ledge and both birds lifted off together."
+              },
+              {
+                "id": "tt-34",
+                "type": "paragraph",
+                "text": "They made one circuit of the bay, so low that I lost them against the dark water. When they landed, the bird on the step put its head straight under its wing. The bird below began to whistle."
+              },
+              {
+                "id": "tt-35",
+                "type": "paragraph",
+                "text": "I had drawn two perfectly good birds and given neither of them an identifying mark. Had they swapped? There was no way of telling. I turned the page and started again, this time with the small white nick in the black feathers above one knee."
+              },
+              {
+                "id": "tt-36",
+                "type": "paragraph",
+                "text": "By the time I went home the sea had taken the step as well. Kit had put the kettle on. I let it go on whistling for a bit."
+              },
+              {
+                "id": "0879d29e-2c90-4380-8975-53a47063db2b",
+                "type": "plugin-PlinthCharts",
+                "width": 100,
+                "values": {
+                  "title": "Birds on the ledge",
+                  "series": "Oystercatchers",
+                  "points": "[{\"label\":\"4 June\",\"value\":\"5\",\"second\":\"31\"},{\"label\":\"11 June\",\"value\":\"8\",\"second\":\"37\"},{\"label\":\"18 June\",\"value\":\"2\",\"second\":\"48\"}]",
+                  "color": "#b73c1a"
+                }
+              }
+            ]
+          },
+          {
+            "id": "7d1d1e17-f917-4b3f-bde9-25cd59c74107",
+            "type": "section",
+            "name": "Footer",
+            "kind": "footer",
+            "cssClass": "colophon",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "children": [
+              {
+                "id": "0a802008-e18a-4d5e-acf2-3fa362326e51",
+                "type": "site-title",
+                "syncKey": "6b878995-f83d-4b2d-94fe-65ed34b91fac"
+              },
+              {
+                "id": "2f7ec1e6-4e76-43af-97d6-33ba3a40d19e",
+                "type": "link",
+                "text": "Back to top  ↑",
+                "url": "#masthead",
+                "syncKey": "3af4154d-afa1-4d7a-a555-44e1445b1727"
+              }
+            ],
+            "syncId": "c9d72f00-1b01-4614-a92e-8ae35334def4"
+          }
+        ]
+      },
+      {
+        "id": "tt-wrack",
+        "type": "post",
+        "title": "The floating forest",
+        "slug": "the-floating-forest",
+        "authorId": "local",
+        "publishAt": "2026-06-11T09:00:00.000Z",
+        "comments": false,
+        "fields": {
+          "note": "No. 02   /   Seaweeds",
+          "byline": "By Kit Orr"
+        },
+        "featuredImage": "/uploads/tide-table-wrack.webp",
+        "imageAlt": "Forked golden fronds of bladderwrack floating over dark stones in clear green water.",
+        "excerpt": "For three mornings I drew the same clump of bladderwrack. On the fourth, the tide came in.",
+        "children": [
+          {
+            "id": "c58b0564-294c-487c-8f5a-e0d87d565b45",
+            "type": "section",
+            "name": "Header",
+            "kind": "header",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "anchor": "masthead",
+            "cssClass": "folio",
+            "children": [
+              {
+                "id": "9bc4b8f8-4919-4162-a0cc-9b15232d575d",
+                "type": "section",
+                "name": "Masthead",
+                "cssClass": "masthead",
+                "layoutMode": "row",
+                "align": "center",
+                "children": [
+                  {
+                    "id": "c12ef203-bf19-4cf4-911e-e1993083811d",
+                    "type": "image",
+                    "src": "/uploads/tide-table-mark.webp",
+                    "alt": "",
+                    "syncKey": "2f962b6a-3b6e-4b87-a613-1fc319df04b8"
+                  },
+                  {
+                    "id": "16a4a784-e617-4963-ad63-36830ce9bfdb",
+                    "type": "site-title",
+                    "syncKey": "dc131545-8519-40d1-aabd-2343650f7a58"
+                  },
+                  {
+                    "id": "ca7efde2-548b-49d6-97c6-df07810a9676",
+                    "type": "site-tagline",
+                    "tablet": {
+                      "hidden": true
+                    },
+                    "mobile": {
+                      "hidden": true
+                    },
+                    "syncKey": "fb6742b5-e36e-41ec-a2af-b343ba2153f0"
+                  }
+                ],
+                "syncKey": "4dd0727b-8e49-4bd3-a4f0-bee96358ff55"
+              },
+              {
+                "id": "21e3f3cf-56b2-4f4e-a7b1-af1e0d5019b6",
+                "type": "nav",
+                "name": "Journal navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "37d9458d-b14d-4bd2-9b14-ceaa2e20cdd6",
+                    "type": "link",
+                    "text": "Latest",
+                    "url": "/",
+                    "syncKey": "1ebfb4cb-30b6-4ece-a509-9d12631f3c65"
+                  },
+                  {
+                    "id": "51849971-d8ad-40b9-8950-11f91cef1067",
+                    "type": "link",
+                    "text": "Earlier notes",
+                    "url": "/#earlier",
+                    "syncKey": "97ce9d5a-77ba-4b19-ad3a-feb726c7cd22"
+                  },
+                  {
+                    "id": "54c60fc5-ead6-4077-932d-e04a1f7b7708",
+                    "type": "link",
+                    "text": "About",
+                    "url": "/about",
+                    "syncKey": "afaed65a-adfc-4bc3-aa55-52a013c8eb83"
+                  }
+                ],
+                "syncKey": "ef415611-b0bf-48c8-84b7-8ba347eb1287"
+              }
+            ],
+            "syncId": "064f85da-640b-4cf5-8527-af03bea62542"
+          },
+          {
+            "id": "tt-45",
+            "type": "section",
+            "name": "Field journal",
+            "cssClass": "essay",
+            "children": [
+              {
+                "id": "tt-38",
+                "type": "paragraph",
+                "text": "There is a little pool below the cottages shaped exactly like the sole of a left boot. At the heel a tuft of bladderwrack grows out of a crack. The first time I tried to draw it I ran out of pencil lead."
+              },
+              {
+                "id": "tt-39",
+                "type": "paragraph",
+                "text": "The trouble was the folds. Every time I followed a ribbon to its tip it vanished under a neighbour and came out somewhere I couldn’t account for. I filled three pages with something that looked very much like a plate of noodles."
+              },
+              {
+                "id": "tt-40",
+                "type": "heading",
+                "text": "The moment it lifted",
+                "level": 2
+              },
+              {
+                "id": "tt-41",
+                "type": "paragraph",
+                "text": "On Thursday I was late. Water was already coming over the toe of the boot, and as I watched, one little pair of golden bladders came up to the surface. A strip of brown rose with them. Then another. In less than a minute the whole heap stood up."
+              },
+              {
+                "id": "tt-42",
+                "type": "paragraph",
+                "text": "There were spaces between the fronds wide enough for a small fish to turn in. A shrimp hung upside down against the palest blade, quite still except for two impossibly long feelers. The shrimp went on being a shrimp while I made an extravagant fuss of getting the binoculars out of their case."
+              },
+              {
+                "id": "tt-43",
+                "type": "paragraph",
+                "text": "I used a clean page and drew only the water I could see between the fronds. Those scraps of daylight, joined together, gave me the best likeness of the weed I’ve managed yet."
+              },
+              {
+                "id": "tt-44",
+                "type": "paragraph",
+                "text": "This evening I pinned the four drawings in a row above my desk. Mara came in, looked at the last one and said, “Oh, the boot.” I hadn’t drawn a single stone."
+              }
+            ]
+          },
+          {
+            "id": "3f8b7de3-193c-476b-88a1-8403710578cd",
+            "type": "section",
+            "name": "Footer",
+            "kind": "footer",
+            "cssClass": "colophon",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "children": [
+              {
+                "id": "f62230e2-d694-4216-a1ae-24c8e8b6650b",
+                "type": "site-title",
+                "syncKey": "6b878995-f83d-4b2d-94fe-65ed34b91fac"
+              },
+              {
+                "id": "4a388109-d3ef-4017-a710-1007c838a720",
+                "type": "link",
+                "text": "Back to top  ↑",
+                "url": "#masthead",
+                "syncKey": "3af4154d-afa1-4d7a-a555-44e1445b1727"
+              }
+            ],
+            "syncId": "c9d72f00-1b01-4614-a92e-8ae35334def4"
+          }
+        ]
+      },
+      {
+        "id": "tt-shells",
+        "type": "post",
+        "title": "A fan in the sand",
+        "slug": "a-fan-in-the-sand",
+        "authorId": "local",
+        "publishAt": "2026-06-04T09:00:00.000Z",
+        "comments": false,
+        "fields": {
+          "note": "No. 01   /   Shells",
+          "byline": "By Mara Bell"
+        },
+        "featuredImage": "/uploads/tide-table-shells.webp",
+        "imageAlt": "An orange scallop shell, two blue mussel shells and a fine strand of red weed on pale sand.",
+        "excerpt": "My father could draw a scallop in five strokes. I took a whole afternoon over one edge.",
+        "children": [
+          {
+            "id": "0d1a8d19-2260-4689-94ac-8ee52333c4c8",
+            "type": "section",
+            "name": "Header",
+            "kind": "header",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "anchor": "masthead",
+            "cssClass": "folio",
+            "children": [
+              {
+                "id": "8c525e45-ff28-41e6-bbf8-306cf0bee86e",
+                "type": "section",
+                "name": "Masthead",
+                "cssClass": "masthead",
+                "layoutMode": "row",
+                "align": "center",
+                "children": [
+                  {
+                    "id": "965c1082-ba1f-478c-b8e9-da2ab08686f2",
+                    "type": "image",
+                    "src": "/uploads/tide-table-mark.webp",
+                    "alt": "",
+                    "syncKey": "2f962b6a-3b6e-4b87-a613-1fc319df04b8"
+                  },
+                  {
+                    "id": "61666fb8-446d-4ade-92c5-87d0e8e32d39",
+                    "type": "site-title",
+                    "syncKey": "dc131545-8519-40d1-aabd-2343650f7a58"
+                  },
+                  {
+                    "id": "9008d5e2-35ac-490b-b5a6-2ae0b2f3ce0e",
+                    "type": "site-tagline",
+                    "tablet": {
+                      "hidden": true
+                    },
+                    "mobile": {
+                      "hidden": true
+                    },
+                    "syncKey": "fb6742b5-e36e-41ec-a2af-b343ba2153f0"
+                  }
+                ],
+                "syncKey": "4dd0727b-8e49-4bd3-a4f0-bee96358ff55"
+              },
+              {
+                "id": "3ec623ce-faf7-4a5e-9723-3b87a0428964",
+                "type": "nav",
+                "name": "Journal navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "3cb798b9-54fc-4c3a-a169-aa4e5006dbf3",
+                    "type": "link",
+                    "text": "Latest",
+                    "url": "/",
+                    "syncKey": "1ebfb4cb-30b6-4ece-a509-9d12631f3c65"
+                  },
+                  {
+                    "id": "d3f4eec7-a5a3-4ada-9cd4-74be8743102d",
+                    "type": "link",
+                    "text": "Earlier notes",
+                    "url": "/#earlier",
+                    "syncKey": "97ce9d5a-77ba-4b19-ad3a-feb726c7cd22"
+                  },
+                  {
+                    "id": "8ea3a584-5820-4ea4-a57d-6393c78265c1",
+                    "type": "link",
+                    "text": "About",
+                    "url": "/about",
+                    "syncKey": "afaed65a-adfc-4bc3-aa55-52a013c8eb83"
+                  }
+                ],
+                "syncKey": "ef415611-b0bf-48c8-84b7-8ba347eb1287"
+              }
+            ],
+            "syncId": "064f85da-640b-4cf5-8527-af03bea62542"
+          },
+          {
+            "id": "tt-53",
+            "type": "section",
+            "name": "Field journal",
+            "cssClass": "essay",
+            "children": [
+              {
+                "id": "tt-46",
+                "type": "paragraph",
+                "text": "When my father drew a map of the bay he marked the good swimming beach with a scallop shell. A shallow curve for the bottom, two strokes up to the hinge and two little flicks for the ears. Five strokes. He could do it without looking down."
+              },
+              {
+                "id": "tt-47",
+                "type": "paragraph",
+                "text": "I found a shell like his this morning, face up in a scatter of mussels. The wind had hollowed out the sand on one side and filled the grooves on the other. It was a very loud orange against all that blue."
+              },
+              {
+                "id": "tt-48",
+                "type": "paragraph",
+                "text": "I drew the five strokes. Then I turned the notebook so the hinge pointed away from me, the way the shell lay on the beach, and tried to put in the ribs."
+              },
+              {
+                "id": "tt-49",
+                "type": "heading",
+                "text": "A line of little bays",
+                "level": 2
+              },
+              {
+                "id": "tt-50",
+                "type": "paragraph",
+                "text": "From a standing height the bottom edge looked like a single curve. At elbow height it broke up into a row of tiny headlands, each throwing a dark triangular shadow. Between them were little bays full of sand. I could have spent the afternoon mapping just one of those."
+              },
+              {
+                "id": "tt-51",
+                "type": "paragraph",
+                "text": "The light shifted. A shadow I’d been carefully outlining for ten minutes shortened to a dot. There was a fine line of pink at the lip of the shell that I’d missed altogether when the sun was higher."
+              },
+              {
+                "id": "tt-52",
+                "type": "paragraph",
+                "text": "I left it where it was and walked back by the cottages. At the kitchen table I tried my father’s map again from memory. The beach came out in quite the wrong place. The little shell, though, went down on the paper as easily as a signature."
+              }
+            ]
+          },
+          {
+            "id": "4e306329-2870-49be-8d2a-90acb98b113b",
+            "type": "section",
+            "name": "Footer",
+            "kind": "footer",
+            "cssClass": "colophon",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "children": [
+              {
+                "id": "9d504331-a501-446f-9327-f08091799955",
+                "type": "site-title",
+                "syncKey": "6b878995-f83d-4b2d-94fe-65ed34b91fac"
+              },
+              {
+                "id": "c3e887c7-98fc-46d3-b517-92b4c1ac090b",
+                "type": "link",
+                "text": "Back to top  ↑",
+                "url": "#masthead",
+                "syncKey": "3af4154d-afa1-4d7a-a555-44e1445b1727"
+              }
+            ],
+            "syncId": "c9d72f00-1b01-4614-a92e-8ae35334def4"
+          }
+        ]
+      }
+    ],
+    "patterns": [
+      {
+        "id": "064f85da-640b-4cf5-8527-af03bea62542",
+        "name": "Header",
+        "kind": "synced",
+        "children": [
+          {
+            "id": "71fd886d-186c-4221-8fc0-ec79d05cf590",
+            "type": "section",
+            "name": "Header",
+            "kind": "header",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "anchor": "masthead",
+            "cssClass": "folio",
+            "children": [
+              {
+                "id": "3e585ca9-8834-4037-938c-273b72fc6b8a",
+                "type": "section",
+                "name": "Masthead",
+                "cssClass": "masthead",
+                "layoutMode": "row",
+                "align": "center",
+                "children": [
+                  {
+                    "id": "e97ec18c-6805-4fc7-bfdb-b19afead48d7",
+                    "type": "image",
+                    "src": "/uploads/tide-table-mark.webp",
+                    "alt": "",
+                    "syncKey": "2f962b6a-3b6e-4b87-a613-1fc319df04b8"
+                  },
+                  {
+                    "id": "94f4c8f1-ef03-4ce3-ad97-fbd4a59cf0a2",
+                    "type": "site-title",
+                    "syncKey": "dc131545-8519-40d1-aabd-2343650f7a58"
+                  },
+                  {
+                    "id": "27ed3ebe-49ff-49bc-bf5b-a1185c890a4a",
+                    "type": "site-tagline",
+                    "tablet": {
+                      "hidden": true
+                    },
+                    "mobile": {
+                      "hidden": true
+                    },
+                    "syncKey": "fb6742b5-e36e-41ec-a2af-b343ba2153f0"
+                  }
+                ],
+                "syncKey": "4dd0727b-8e49-4bd3-a4f0-bee96358ff55"
+              },
+              {
+                "id": "87e33df2-1e59-4218-9a58-fb24e91128f0",
+                "type": "nav",
+                "name": "Journal navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "fb3f4054-e8bb-42f3-973a-c8f2878d38e3",
+                    "type": "link",
+                    "text": "Latest",
+                    "url": "/",
+                    "syncKey": "1ebfb4cb-30b6-4ece-a509-9d12631f3c65"
+                  },
+                  {
+                    "id": "fef739b5-c06c-4fae-8332-72ca445006bc",
+                    "type": "link",
+                    "text": "Earlier notes",
+                    "url": "/#earlier",
+                    "syncKey": "97ce9d5a-77ba-4b19-ad3a-feb726c7cd22"
+                  },
+                  {
+                    "id": "71c912ad-51af-41c4-b609-d3ac7e07f60e",
+                    "type": "link",
+                    "text": "About",
+                    "url": "/about",
+                    "syncKey": "afaed65a-adfc-4bc3-aa55-52a013c8eb83"
+                  }
+                ],
+                "syncKey": "ef415611-b0bf-48c8-84b7-8ba347eb1287"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c9d72f00-1b01-4614-a92e-8ae35334def4",
+        "name": "Footer",
+        "kind": "synced",
+        "children": [
+          {
+            "id": "5ff21764-e1a3-4430-9ed2-431ed367f007",
+            "type": "section",
+            "name": "Footer",
+            "kind": "footer",
+            "cssClass": "colophon",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "children": [
+              {
+                "id": "e604ac38-8537-472c-b301-fb215cf41e82",
+                "type": "site-title",
+                "syncKey": "6b878995-f83d-4b2d-94fe-65ed34b91fac"
+              },
+              {
+                "id": "30823662-32fb-45fb-8207-8e4b62f7881d",
+                "type": "link",
+                "text": "Back to top  ↑",
+                "url": "#masthead",
+                "syncKey": "3af4154d-afa1-4d7a-a555-44e1445b1727"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "id": "tt-card",
+        "type": "template",
+        "title": "Field note card",
+        "slug": "query-card",
+        "enabled": true,
+        "children": [
+          {
+            "id": "tt-22",
+            "type": "section",
+            "name": "Field note card",
+            "cssClass": "plate",
+            "layoutMode": "grid",
+            "gridColumns": 2,
+            "align": "center",
+            "mobile": {
+              "gridColumns": 1
+            },
+            "children": [
+              {
+                "id": "tt-20",
+                "type": "section",
+                "name": "Introduction",
+                "cssClass": "standfirst",
+                "children": [
+                  {
+                    "id": "tt-13",
+                    "type": "paragraph",
+                    "text": "Field note",
+                    "name": "Note label",
+                    "cssClass": "rubric",
+                    "bindings": {
+                      "text": "field:note"
+                    }
+                  },
+                  {
+                    "id": "tt-14",
+                    "type": "post-title",
+                    "link": true,
+                    "level": 2
+                  },
+                  {
+                    "id": "tt-15",
+                    "type": "post-excerpt",
+                    "automatic": false
+                  },
+                  {
+                    "id": "tt-18",
+                    "type": "section",
+                    "name": "Byline and date",
+                    "cssClass": "credit",
+                    "layoutMode": "row",
+                    "align": "center",
+                    "wrap": true,
+                    "children": [
+                      {
+                        "id": "tt-16",
+                        "type": "paragraph",
+                        "text": "By the editors",
+                        "name": "Byline",
+                        "bindings": {
+                          "text": "field:byline"
+                        }
+                      },
+                      {
+                        "id": "tt-17",
+                        "type": "post-date",
+                        "dateKind": "published"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "tt-19",
+                    "type": "post-link",
+                    "direction": "current",
+                    "linkLabel": "Read field note  →"
+                  }
+                ]
+              },
+              {
+                "id": "tt-21",
+                "type": "featured-image",
+                "link": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tt-note",
+        "type": "template",
+        "title": "Field note",
+        "slug": "single-post",
+        "enabled": true,
+        "children": [
+          {
+            "id": "8ca53187-abc3-4dcf-b9cb-a4a02e25392a",
+            "type": "section",
+            "name": "Header",
+            "kind": "header",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "anchor": "masthead",
+            "cssClass": "folio",
+            "children": [
+              {
+                "id": "65a41a1b-5a35-4b2f-9dca-a1f2b53e62c0",
+                "type": "section",
+                "name": "Masthead",
+                "cssClass": "masthead",
+                "layoutMode": "row",
+                "align": "center",
+                "children": [
+                  {
+                    "id": "4c48aed4-378e-48ee-9197-5909c9ab07da",
+                    "type": "image",
+                    "src": "/uploads/tide-table-mark.webp",
+                    "alt": "",
+                    "syncKey": "2f962b6a-3b6e-4b87-a613-1fc319df04b8"
+                  },
+                  {
+                    "id": "bc4f089d-32ee-4283-adad-df5d9bcc0db7",
+                    "type": "site-title",
+                    "syncKey": "dc131545-8519-40d1-aabd-2343650f7a58"
+                  },
+                  {
+                    "id": "2bf79a8d-02ab-4b80-9f0d-1052bbad298d",
+                    "type": "site-tagline",
+                    "tablet": {
+                      "hidden": true
+                    },
+                    "mobile": {
+                      "hidden": true
+                    },
+                    "syncKey": "fb6742b5-e36e-41ec-a2af-b343ba2153f0"
+                  }
+                ],
+                "syncKey": "4dd0727b-8e49-4bd3-a4f0-bee96358ff55"
+              },
+              {
+                "id": "70ad4669-fb77-4b17-9167-69b7d06db57c",
+                "type": "nav",
+                "name": "Journal navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "bd49905e-ae44-4bfd-928c-318ce240472a",
+                    "type": "link",
+                    "text": "Latest",
+                    "url": "/",
+                    "syncKey": "1ebfb4cb-30b6-4ece-a509-9d12631f3c65"
+                  },
+                  {
+                    "id": "dd4fc4ea-c09f-47b0-aae2-6e1ae30e62ca",
+                    "type": "link",
+                    "text": "Earlier notes",
+                    "url": "/#earlier",
+                    "syncKey": "97ce9d5a-77ba-4b19-ad3a-feb726c7cd22"
+                  },
+                  {
+                    "id": "635d67d4-17eb-4263-8351-2f4ed0930b94",
+                    "type": "link",
+                    "text": "About",
+                    "url": "/about",
+                    "syncKey": "afaed65a-adfc-4bc3-aa55-52a013c8eb83"
+                  }
+                ],
+                "syncKey": "ef415611-b0bf-48c8-84b7-8ba347eb1287"
+              }
+            ],
+            "syncId": "064f85da-640b-4cf5-8527-af03bea62542"
+          },
+          {
+            "id": "tt-75",
+            "type": "section",
+            "name": "Story opening",
+            "cssClass": "plate folio",
+            "layoutMode": "grid",
+            "gridColumns": 2,
+            "align": "center",
+            "mobile": {
+              "gridColumns": 1
+            },
+            "children": [
+              {
+                "id": "tt-73",
+                "type": "section",
+                "name": "Introduction",
+                "cssClass": "standfirst",
+                "children": [
+                  {
+                    "id": "tt-67",
+                    "type": "paragraph",
+                    "text": "Field note",
+                    "name": "Note label",
+                    "cssClass": "rubric",
+                    "bindings": {
+                      "text": "field:note"
+                    }
+                  },
+                  {
+                    "id": "tt-68",
+                    "type": "post-title",
+                    "link": false,
+                    "level": 1
+                  },
+                  {
+                    "id": "tt-69",
+                    "type": "post-excerpt",
+                    "automatic": false
+                  },
+                  {
+                    "id": "tt-72",
+                    "type": "section",
+                    "name": "Byline and date",
+                    "cssClass": "credit",
+                    "layoutMode": "row",
+                    "align": "center",
+                    "wrap": true,
+                    "children": [
+                      {
+                        "id": "tt-70",
+                        "type": "paragraph",
+                        "text": "By the editors",
+                        "name": "Byline",
+                        "bindings": {
+                          "text": "field:byline"
+                        }
+                      },
+                      {
+                        "id": "tt-71",
+                        "type": "post-date",
+                        "dateKind": "published"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "tt-74",
+                "type": "featured-image",
+                "link": false
+              }
+            ]
+          },
+          {
+            "id": "tt-76",
+            "type": "post-content",
+            "name": "Entry content",
+            "locked": true
+          },
+          {
+            "id": "tt-79",
+            "type": "section",
+            "name": "More from the shore",
+            "cssClass": "shelf folio",
+            "anchor": "more",
+            "children": [
+              {
+                "id": "tt-77",
+                "type": "heading",
+                "text": "More from the shore",
+                "level": 2
+              },
+              {
+                "id": "tt-78",
+                "type": "posts",
+                "name": "Related notes",
+                "cardId": "tt-card",
+                "columns": "2",
+                "postType": "post",
+                "excludeCurrent": true,
+                "limit": 2
+              }
+            ]
+          },
+          {
+            "id": "9594ede9-43c4-4633-9ae6-155fe2df2ebe",
+            "type": "section",
+            "name": "Footer",
+            "kind": "footer",
+            "cssClass": "colophon",
+            "layoutMode": "row",
+            "justify": "space-between",
+            "align": "center",
+            "children": [
+              {
+                "id": "ba4ff203-77bb-43c6-a82e-5ccad3dbd3a5",
+                "type": "site-title",
+                "syncKey": "6b878995-f83d-4b2d-94fe-65ed34b91fac"
+              },
+              {
+                "id": "d0c627ae-a53d-43e1-977b-a7cd2d0baeb6",
+                "type": "link",
+                "text": "Back to top  ↑",
+                "url": "#masthead",
+                "syncKey": "3af4154d-afa1-4d7a-a555-44e1445b1727"
+              }
+            ],
+            "syncId": "c9d72f00-1b01-4614-a92e-8ae35334def4"
+          }
+        ]
+      }
+    ]
+  }
+}

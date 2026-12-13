@@ -13,7 +13,7 @@ export function copyProjects(assets:string) {
   for(const {id} of projects) {
     const dir=join(content,'projects',id)
     const files:Record<string,Uint8Array>={'LICENSE.txt':readFileSync(join(content,'../LICENSE'))}
-    if(id!=='romy-park') files['site.json']=readFileSync(join(dir,'site.json'))
+    if(id!=='romy-park') for(const name of ['site.json','with-plugins.json']) files[name]=readFileSync(join(dir,name))
     if(id==='low-signal') files['themes/tailwind/theme.css']=readFileSync(join(dir,'themes/tailwind/theme.css'))
     for(const name of readdirSync(join(dir,'uploads')).sort()) {
       if(name.endsWith('.webp')) files['uploads/'+name]=readFileSync(join(dir,'uploads',name))

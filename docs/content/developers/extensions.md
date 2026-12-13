@@ -9,6 +9,7 @@ Administrators can activate included plugins and install portable packages for e
 On the [current source branch](../start/quickstart.md#work-on-plinth-itself), open **Plugins** and look for **Included with Plinth**. Choose **Activate** beside a plugin or select it under **Install plugin** and choose **Activate in this draft**. Each plugin starts off. No account, download or uploaded code is required.
 
 - [Plinth Calculator](../plugins/calculator.md) estimates service prices and material quantities with a live breakdown.
+- [Plinth Charts](../plugins/charts.md) plots editable data or numbers from public entries, with an accessible data table.
 - [Plinth Forms](../plugins/forms.md) adds contact forms, conditional questions and guides with branching results.
 
 Open **Insert**, add the block and edit it under **Content**. Test the page in **Preview**, then publish the site. Deactivation preserves saved blocks for later. Publish again to remove their live output. The runtime supplies updates with Plinth itself. These modules are absent from the v0.1.1 installer.

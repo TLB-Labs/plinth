@@ -23,8 +23,10 @@ const query=`<!-- wp:query {"query":{"inherit":true}} --><div class="wp-block-qu
   <!-- wp:query-pagination --><!-- wp:query-pagination-next /--><!-- /wp:query-pagination -->
   <!-- wp:query-no-results --><p>Not found</p><!-- /wp:query-no-results -->
 </div><!-- /wp:query -->`
+// A WordPress reference longer than any group of hex digits in a generated UUID.
+const menuReference=9281200000001
 const layoutFiles={
-  'parts/header.html':group('<!-- wp:site-logo /--><!-- wp:site-title /--><!-- wp:navigation {"ref":92812} /-->'),
+  'parts/header.html':group(`<!-- wp:site-logo /--><!-- wp:site-title /--><!-- wp:navigation {"ref":${menuReference}} /-->`),
   'parts/footer.html':'<p>Copyright <strong>information</strong></p>',
   'templates/single.html':use('header')+group(`<!-- wp:post-title {"level":2,"style":{"typography":{"fontSize":"35px"}}} /-->
     <!-- wp:post-author-name /--><!-- wp:post-date {"displayType":"modified"} /-->
@@ -55,7 +57,7 @@ test('static WordPress parts are linked across native templates and survive a va
   assert.equal(result.patterns.length,2)
   assert.ok(result.templates.every(t=>!missingSlot(t)))
   assert.match(result.notes.join(' '),/primary menu/)
-  assert.doesNotMatch(JSON.stringify(result),/92812|comment-template/)
+  assert.doesNotMatch(JSON.stringify(result),new RegExp(menuReference+'|comment-template'))
   const {next,installed:theme,pkg}=installed(site,result)
   const header=next.patterns?.find(p=>p.name==='Header')
   assert.ok(header)

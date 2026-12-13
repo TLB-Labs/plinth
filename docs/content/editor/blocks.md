@@ -6,6 +6,7 @@ Open **Insert** to add a block. Select the block and open **Content** for its fi
 
 Ask an administrator to [activate a plugin](../developers/extensions.md#included-plugins) in the draft. Then find its name in **Insert** and select the block to edit it.
 
+- [Plinth Calculator](../plugins/calculator.md) estimates service prices and material quantities with a live breakdown.
 - [Plinth Forms](../plugins/forms.md) can collect messages or guide visitors through a set of questions without saving their answers.
 
 ## Text and links

@@ -71,7 +71,8 @@ export const sections:Section[]=[
     id:'plugins',name:'Included plugins',icon:'puzzle',
     intro:'Activate optional blocks, edit their settings and try them in Preview.',
     pages:[
-      ['forms','Plinth Forms']
+      ['forms','Plinth Forms'],
+      ['calculator','Plinth Calculator']
     ]
   },
   {

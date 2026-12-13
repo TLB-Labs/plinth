@@ -683,7 +683,14 @@ function pluginControls(responsive:boolean,contentOnly=false) {
       const parent=plugin.fields?.find(p=>p.key===f.visibleWhen!.key)
       if(!parent || pluginValue(current,parent,device)!==f.visibleWhen.value) return ''
     }
-    if(f.type==='rows') return rowControls(f,pluginValue(current,f,device),icon)
+    if(f.type==='rows') return rowControls(f,pluginValue(current,f,device),icon,current.values)
+    if(f.type==='image') {
+      const value=pluginValue(current,f,device)
+      const name=esc(bt('Choose {item}',{item:f.label}))
+      return '<div class="ext-media"><strong>'+esc(f.label)+'</strong><button type="button" class="secondary" data-action="plugin-pick:'+f.key+'" aria-label="'+name+'">'+
+        (value && validFieldValue(f,value)?'<img alt="" src="'+esc(thumbnail(value))+'">':icon('image',15)+esc(bt('Choose {item}',{item:f.label})))+'</button>'+
+        (value?'<button type="button" data-action="plugin-clear:'+f.key+'">'+esc(bt('Remove {item}',{item:f.label}))+'</button>':'')+'</div>'
+    }
     const control=pluginControl(f,pluginValue(current,f,device),esc)
     if(!responsive) return control
     const reset='<button class="reset-control" data-action="reset-control:'+f.key+'" aria-label="'+esc(bt('Reset {name}',{name:f.label}))+'" '+
@@ -834,6 +841,11 @@ function renderRight(keep=false) {
     url.addEventListener('blur',()=>{url.value=b.url || ''})
   }
   right.scrollTop = keep ? old : 0
+  let linkIndex=0
+  for(const input of right.querySelectorAll<HTMLInputElement>('.ext-rows .ext-url input')) {
+    input.dataset.links='plugin-links-'+linkIndex++
+    linkSearch(input,site,()=>input.dispatchEvent(new Event('input',{bubbles:true})))
+  }
   if (action) right.querySelector<HTMLElement>('[data-action="'+CSS.escape(action)+'"]')?.focus({preventScroll:true})
 }
 function layerActions() {
@@ -945,6 +957,44 @@ function rowInput(input:Control) {
   const rows=pluginRows(field,pluginValue(selected,field,device))
   if(rows?.[index]) return {key,field,column,rows,index,details}
 }
+function placePoint(event:MouseEvent|KeyboardEvent) {
+  if(!selected || !(event.target instanceof Element)) return
+  const button=event.target.closest<HTMLButtonElement>('.ext-point')
+  const input=button?.closest('details')?.querySelector<HTMLInputElement>('input[data-ext]')
+  if(!button || !input) return
+  const row=rowInput(input),picker=row?.field.pointPicker
+  if(!row || !picker) return
+  const item=row.rows[row.index]
+  let x=Number(item[picker.x]),y=Number(item[picker.y])
+  if(event instanceof KeyboardEvent) {
+    if(!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp'].includes(event.key)) return
+    event.preventDefault()
+    event.stopPropagation()
+    x+=Number(event.key==='ArrowRight')-Number(event.key==='ArrowLeft')
+    y+=Number(event.key==='ArrowDown')-Number(event.key==='ArrowUp')
+  } else {
+    if(!event.detail) return
+    const rect=button.getBoundingClientRect()
+    x=100*(event.clientX-rect.left)/rect.width
+    y=100*(event.clientY-rect.top)/rect.height
+  }
+  const percentage=(n:number)=>String(Math.min(100,Math.max(0,Math.round(n*10)/10)))
+  item[picker.x]=percentage(x)
+  item[picker.y]=percentage(y)
+  const result=JSON.stringify(row.rows)
+  if(!validFieldValue(row.field,result)) return toast(bt('Shorten this group of fields. Previous value kept.'))
+  remember(selected.id+':point:'+row.key+':'+row.index)
+  selected.values??={}
+  selected.values[row.key]=result
+  for(const key of [picker.x,picker.y]) row.details.querySelector<HTMLInputElement>('[data-ext="'+key+'"]')!.value=item[key]
+  const marker=button.querySelector('i')!
+  marker.style.left=item[picker.x]+'%'
+  marker.style.top=item[picker.y]+'%'
+  renderCanvas()
+  changed(false)
+}
+right.addEventListener('click',placePoint)
+right.addEventListener('keydown',placePoint)
 right.addEventListener('input',e=>{
   if (!selected || !isControl(e.target)) return
   if (e.target.hasAttribute('data-list-row')) {
@@ -974,6 +1024,11 @@ right.addEventListener('input',e=>{
       selected.values??={}
       selected.values[row.key]=encoded
       row.details.querySelector('summary')!.textContent=rowTitle(row.field,item,row.index)
+      const marker=row.details.querySelector<HTMLElement>('.ext-point i')
+      if(marker && row.field.pointPicker) {
+        marker.style.left=item[row.field.pointPicker.x]+'%'
+        marker.style.top=item[row.field.pointPicker.y]+'%'
+      }
       renderCanvas()
       changed(false)
       return
@@ -1219,6 +1274,23 @@ async function act(command:string) {
   const [action,key,value]=command.split(':')
   if(['panel','inspector','bindings','rename','add-after'].includes(action)) preferences.reveal()
   switch(action) {
+    case 'plugin-pick': case 'plugin-clear': {
+      const target=selected
+      if(!target?.type.startsWith('plugin-') || designOwner(target)) return
+      const field=plugins[target.type.slice(7)]?.fields?.find(f=>f.key===key)
+      if(field?.type!=='image') return
+      if(!canUpload) return toast('Ask an editor to add media.')
+      const src=action==='plugin-clear'?'':(await pickMedia(field.type))?.src
+      if(selected!==target || !canUpload || !validFieldValue(field,src)) return
+      remember()
+      target.values??={}
+      target.values[key]=src
+      changed(false)
+      renderCanvas()
+      renderRight(true)
+      right.querySelector<HTMLElement>('[data-action="plugin-pick:'+key+'"]')?.focus({preventScroll:true})
+      break
+    }
     case 'plugin-add': case 'plugin-up': case 'plugin-down': case 'plugin-remove': {
       if(!selected?.type.startsWith('plugin-') || designOwner(selected)) return
       const field=plugins[selected.type.slice(7)]?.fields?.find(f=>f.key===key && f.type==='rows')

@@ -14,6 +14,7 @@ export interface PluginField {
   columns?:PluginField[]
   rowLabel?:string
   visibleWhen?:{key:string,value:string}
+  pointPicker?:{image:string,x:string,y:string,fallback:string}
   responsive?:boolean
 }
 export interface PluginView {

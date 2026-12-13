@@ -39,6 +39,12 @@ test('repeating controls validate every cell, cap rows and stay out of portable 
     block:{fields:[field],view:{tag:'p',text:'Rates'}}}))
 })
 
+test('image controls point only to local library images',()=>{
+  for(const value of ['','/images/starter.webp','/uploads/my-photo.jpg']) assert.ok(validFieldValue({type:'image'},value))
+  for(const value of ['//remote.test/plan.png','/uploads/../plan.jpg','/uploads/file.pdf','/uploads/x.png?remote','javascript:1'])
+    assert.equal(validFieldValue({type:'image'},value),false)
+})
+
 test('block styles appear once per render and only with enabled, visible content',()=>{
   const site=starter(),page=site.pages[0]
   const plugins={Widget:{css:'.widget{display:grid}',render:()=>'<span class="widget">Ready</span>',mount(){}}}

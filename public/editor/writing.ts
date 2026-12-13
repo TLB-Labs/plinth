@@ -129,7 +129,7 @@ export function matchingLinks(site:Site,query:string) {
 export function linkSearch(input:HTMLInputElement,site:Site,choose:(entry:{title:string;url:string})=>void,position:()=>void=()=>{}) {
   const list=document.createElement('div')
   list.className='link-matches'
-  list.id=input.dataset.prop?'inspector-links':'inline-links'
+  list.id=input.dataset.links || (input.dataset.prop?'inspector-links':'inline-links')
   list.hidden=true
   list.setAttribute('role','listbox')
   list.setAttribute('aria-label',bt('Public pages and posts'))
@@ -183,8 +183,8 @@ export function linkSearch(input:HTMLInputElement,site:Site,choose:(entry:{title
   function pick(index:number) {
     input.value=entries[index].url
     input.setCustomValidity('')
-    hide()
     choose(entries[index])
+    hide()
   }
   input.addEventListener('input',search)
   input.addEventListener('focus',()=>{if (!input.value) search()})

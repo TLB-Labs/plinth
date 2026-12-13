@@ -8,6 +8,7 @@ Ask an administrator to [activate a plugin](../developers/extensions.md#included
 
 - [Plinth Calculator](../plugins/calculator.md) estimates service prices and material quantities with a live breakdown.
 - [Plinth Charts](../plugins/charts.md) plots editable data or numbers from public entries, with an accessible data table.
+- [Plinth Maps](../plugins/maps.md) turns a local plan into an interactive map with stops, directions and links.
 - [Plinth Forms](../plugins/forms.md) can collect messages or guide visitors through a set of questions without saving their answers.
 
 ## Text and links

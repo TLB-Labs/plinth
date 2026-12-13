@@ -3,6 +3,9 @@ import {adminLanguage,translateAdmin,type Labels} from '../admin/admin-i18n.ts'
 // Editor labels only. Never use stored layer, entry, plugin or theme names as keys.
 const messages:Record<string,string[]>={
   "Add {item}":["Ajouter {item}","Añadir {item}","{item} hinzufügen"],
+  "Position {item}":["Placer {item}","Posicionar {item}","{item} platzieren"],
+  "Click the plan or use arrow keys to move the pin.":["Cliquez sur le plan ou utilisez les flèches pour déplacer le repère.","Pulsa el plano o usa las flechas para mover el marcador.","Klicke auf den Plan oder verschiebe die Markierung mit den Pfeiltasten."],
+  "Choose {item}":["Choisir {item}","Elegir {item}","{item} auswählen"],
   "Move {item} up":["Remonter {item}","Subir {item}","{item} nach oben"],
   "Move {item} down":["Descendre {item}","Bajar {item}","{item} nach unten"],
   "Remove {item}":["Supprimer {item}","Eliminar {item}","{item} entfernen"],

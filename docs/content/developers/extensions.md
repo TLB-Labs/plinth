@@ -10,6 +10,7 @@ On the [current source branch](../start/quickstart.md#work-on-plinth-itself), op
 
 - [Plinth Calculator](../plugins/calculator.md) estimates service prices and material quantities with a live breakdown.
 - [Plinth Charts](../plugins/charts.md) plots editable data or numbers from public entries, with an accessible data table.
+- [Plinth Maps](../plugins/maps.md) turns a local plan into an interactive map with stops, directions and links.
 - [Plinth Forms](../plugins/forms.md) adds contact forms, conditional questions and guides with branching results.
 
 Open **Insert**, add the block and edit it under **Content**. Test the page in **Preview**, then publish the site. Deactivation preserves saved blocks for later. Publish again to remove their live output. The runtime supplies updates with Plinth itself. These modules are absent from the v0.1.1 installer.
@@ -147,6 +148,8 @@ The desktop value lives in `block.values`. Tablet and mobile overrides use `bloc
 Trusted modules can present a group of fields as a reorderable list. Declare a block field with `type: 'rows'`, a singular `rowLabel` and a `columns` array of ordinary field definitions. Give each column a string default for new rows. The group's `default` is `JSON.stringify` of an array of records, one string per column key. The inspector handles the JSON while editors add, reorder and remove rows. Set `min` and `max` to bound the count. The defaults are zero and 100. The whole field must fit in 30,000 characters.
 
 For signed numeric inputs use `type: 'decimal'` and optional `min` and `max`. To show a block field only for one selected option, set `visibleWhen: {key: 'mode', value: 'custom'}` on that field. Switching options preserves hidden values. Check the mode when rendering. These trusted controls apply to block fields. Portable JSON packages keep the [standard controls](#controls-and-responsive-styles).
+
+Use a top-level `image` field to choose a file from the local media library. Its value is a site-relative image path or an empty string. For a visual position control on each row, set `pointPicker` to an object with `image` (the image field key), `x` and `y` (decimal column keys with a range of 0–100), and `fallback` (a trusted static SVG plan). The inspector measures percentages from the left and top. The [Maps guide](../plugins/maps.md) shows how this works. URL columns can search published pages and posts.
 
 ## Operator extensions
 

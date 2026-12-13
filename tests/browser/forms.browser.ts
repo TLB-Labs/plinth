@@ -103,5 +103,7 @@ test('edit and preview a conditional form, explore a local guide and review a li
   await dialog.getByText('Message · '+message).waitFor()
   await dialog.getByText('Form · Contact us').waitFor()
   assert.equal(await dialog.getByRole('checkbox').count(),1)
+  await editor.goto(origin+'/admin/plugins?responses=PlinthForms')
+  await dialog.getByText('Message · '+message).waitFor()
   assert.deepEqual(errors,[])
 })

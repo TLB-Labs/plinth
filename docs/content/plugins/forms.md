@@ -19,7 +19,7 @@ To reuse a form on several pages, select it and choose **Patterns → Save selec
 
 Remove the sample result and second question, then change the first question to **Name** with answer type **Short text**. Add **Email** and **Message** questions using the matching types. Leave both condition fields blank to show these to everyone. Turn off **Required** on fields visitors may skip.
 
-Keep inbox saving on. A suitable default result is “We received your message.” The plugin stores responses locally. It does not send email or confirm ownership of an address.
+Keep inbox saving on. A suitable default result is “We received your message.” The plugin stores responses locally. An email question checks the address format only. It sends no confirmation to the visitor.
 
 ## Guide visitors to a result
 
@@ -38,6 +38,14 @@ Open **Plugins → Responses** beside **Plinth Forms** as an administrator. Each
 All Plinth Forms blocks on the site share **100 response slots**. When full, the inbox rejects new submissions and retains the existing ones. Review it regularly and delete responses you no longer need. Deactivate the plugin and publish the site to stop collection across the site. Existing responses remain available for review.
 
 Request only information you need. Put a link to the site's [privacy policy](../admin/privacy.md) beside the form and explain your retention period. Review form responses separately for privacy requests. The privacy tool does not search the inbox, and database [backups](../operations/backup.md) can retain earlier responses.
+
+## Email the owner
+
+On a hosted primary site with [transactional mail](../admin/mail.md#operator-setup) configured, an administrator can turn on **Settings → General → Email notifications → Email the owner when Plinth Forms receives a response**. Activate Plinth Forms in the draft first. Save changes and publish the site. Leave the switch off to use the inbox alone.
+
+The notice goes to the owner's saved account address and links to the inbox behind sign-in. It omits the form title, questions and answers. Visitors cannot choose the recipient. Preview, browser-only guides and rejected submissions trigger no email.
+
+Plinth saves a response before attempting delivery. All forms share one notification attempt per five minutes per running process. Further responses still appear in the inbox, even when delivery fails. Check the inbox regularly to keep space available.
 
 ## Limits
 

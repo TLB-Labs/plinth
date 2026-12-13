@@ -147,11 +147,10 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
   const registrationOpen = ()=>!!owner.get() && registration()===true
   const pendingReset = db.prepare('SELECT 1 FROM account_links WHERE userId=? AND expires>?')
   const requestReset = db.prepare('UPDATE accounts SET recoveryRequested=? WHERE email=? AND disabled=0 AND owner=0')
-  const notices = {signup:0,moderation:0}
-  function notify(kind:'signup'|'moderation') {
-    if (!mail || notices[kind]>Date.now()) return
-    const enabled = kind==='signup' ? settings()?.notifySignups : settings()?.notifyModeration
-    if (enabled!==true) return
+  const notices = {signup:0,moderation:0,forms:0}
+  const preferences={signup:'notifySignups',moderation:'notifyModeration',forms:'notifyForms'} as const
+  function notify(kind:keyof typeof notices) {
+    if (!mail || notices[kind]>Date.now() || settings()?.[preferences[kind]]!==true) return
     const recipient=byId(owner.get()?.id)
     if (!recipient || recipient.disabled) return
     notices[kind]=Date.now()+5*60000
@@ -634,6 +633,6 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
     return reply(404,{error:'Account route not found.'})
   }
   return {current,applicationUser,requireUser,handle,byId,listAuthors,publicProfile,recoveryKey,changeAccess,removeUser,inviteUser,inviteNetworkMember,
-    updateProfile:(actor:CurrentUser,input:Input)=>saveProfile(actor,input),notifyModeration:()=>notify('moderation'),
+    updateProfile:(actor:CurrentUser,input:Input)=>saveProfile(actor,input),notifyModeration:()=>notify('moderation'),notifyForms:()=>notify('forms'),
     limitOutgoing:(email:string)=>throttle(email,'outgoing')}
 }

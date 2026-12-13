@@ -83,6 +83,7 @@ export interface SiteSettings {
   registration?:boolean
   notifySignups?:boolean
   notifyModeration?:boolean
+  notifyForms?:boolean
   notifyNotes?:boolean
   defaultCategory?:string
   defaultFormat?:string

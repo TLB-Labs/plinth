@@ -257,7 +257,7 @@ const changedKeys=(a:object,b:object)=>[...new Set([...Object.keys(a),...Object.
 const kindOf=(a:unknown,b:unknown):Change['kind']=>a===undefined?'Added':b===undefined?'Removed':'Edited'
 const hiddenValue=(value:unknown)=>value==null?'':'Value hidden'
 const settingFields=new Set(['tagline','publisherType','publisherName','url','language','timezone','dateStyle','clock','registration','rtl','discourageSearch',
-  'fullFeed','notifySignups','notifyModeration','notifyNotes','homeMode','defaultFormat','defaultCategory','postsPerPage','feedSize',
+  'fullFeed','notifySignups','notifyModeration','notifyForms','notifyNotes','homeMode','defaultFormat','defaultCategory','postsPerPage','feedSize',
   'permalink','postsPageId','privacyPageId','randomBase','allowRandom','logo','icon'])
 function readable(value:unknown) {
   return String(value).replace(/\b(?:pf-)?[a-f\d]{32}\b/gi,'Custom asset')

@@ -46,6 +46,14 @@ test('settings localize controls while preserving weekday numbers, site language
   assert.match(general,/name="language" value="es-ES"/)
   assert.match(general,/Premier jour de la semaine<select name="weekStarts">/)
   assert.match(general,/<option value="1" selected>lundi<\/option>/)
+  assert.doesNotMatch(general,/name="notifyForms"/)
+  state.mailEnabled=true
+  assert.doesNotMatch(await render('general'),/name="notifyForms"/)
+  site.plugins=['PlinthForms']
+  site.settings.notifyForms=true
+  assert.match(await render('general'),/name="notifyForms" checked>[^<]*Plinth Forms/)
+  state.mailEnabled=false
+  assert.doesNotMatch(await render('general'),/name="notifyForms"/)
   const writing=await render('writing')
   assert.match(writing,/name="wpRestEditing"/)
   assert.match(writing,/modifier les articles et les pages via l’API REST de WordPress/)

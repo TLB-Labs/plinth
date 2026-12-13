@@ -113,7 +113,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   extensions.catalog=updates.catalog
   const transfer=createTransfer(store,accounts,extensions,db)
   const rest=createREST({db,store,accounts,extensions,media,discussion})
-  const forms=createForms(db,serverPlugins,()=>store.published()?.site)
+  const forms=createForms(db,serverPlugins,()=>store.published()?.site,accounts.notifyForms)
   const xmlrpc=createXMLRPC(db,store,accounts,media,discussion)
   const wpRest=createWPRest({db,store,discussion,accounts})
   const collaboration=createCollaboration(db,accounts,store,mail)

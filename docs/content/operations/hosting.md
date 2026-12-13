@@ -14,7 +14,10 @@ Plinth binds to `127.0.0.1`. Start one server per data directory. The default ed
 | `PLINTH_TRACKBACK_ORIGINS` | Optional comma-separated list of HTTPS recipients for [manual Trackbacks](../publishing/discussion.md#send-a-trackback) by administrators on the primary site. Leave unset to disable sending. |
 | `PLINTH_NETWORK_ORIGINS` | Optional list of approved child sites such as `studio=https://atelier.example,press=https://press.example`. Requires `PLINTH_ORIGIN`. See [site network](../admin/network.md). |
 | `PLINTH_SAFE_MODE=1` | Start without executing operator plugin modules. See [plugin recovery](../developers/extensions.md). |
-| `PLINTH_SENDMAIL_PATH` and `PLINTH_MAIL_FROM` | Optional hosted-site [transactional email](../admin/mail.md) through a local program. |
+| `PLINTH_MAIL_FROM` | Authorized sender for optional [transactional email](../admin/mail.md) on the hosted primary site. Choose one delivery method below. |
+| `PLINTH_SMTP_HOST`, `PLINTH_SMTP_USER`, `PLINTH_SMTP_PASSWORD` | [Authenticated SMTP](../admin/mail.md#authenticated-smtp). Keep the credentials in the service's protected environment. |
+| `PLINTH_SMTP_SECURITY`, `PLINTH_SMTP_PORT` | Optional SMTP mode and port. Defaults are `tls` on 465 or `starttls` on 587. |
+| `PLINTH_SENDMAIL_PATH` | Absolute path to a [local mail program](../admin/mail.md#local-sendmail) when using sendmail. |
 
 Use a dedicated, unprivileged service account. Point `PLINTH_DATA` at an absolute path on persistent local storage outside the deployment directory and any static file server. Restrict the directory to the service account, for example with mode `0700` on Linux. The service needs write access there. Keep application code, plugins and themes read-only for that account.
 

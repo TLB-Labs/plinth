@@ -131,6 +131,29 @@ Choose **Preview** on Desktop and select **Focaccia**. Check both tray times app
 
 Return to **Desktop**, exit Preview and choose **Publish → Publish site** to release the plugin and page together. On your local practice site, open **View live site** and send one sample response for **Focaccia → 11 am**. Back in **Plugins**, choose **Responses** beside **Plinth Forms**. Look for **Saturday collections**, **Visit us** and both answers in the [response inbox](../plugins/forms.md#review-and-remove-responses). The handbook preview lets you try the questions without adding an inbox entry.
 
+## Email the bakery owner
+
+[Email the bakery owner](../videos/morrow-mail.mp4)
+
+Finish [Take bakery enquiries](#take-bakery-enquiries) first. Leave **Save responses in the inbox** on for **Saturday collections**. Morrow’s owner wants a reminder to check the bake list. The choices stay in Plinth.
+
+### Set up delivery
+
+Mail is optional. The film shows example settings in a simulated terminal. The practice site captures the real notification on the same computer, without contacting a mail provider. You can keep using **Plugins → Responses** on your local project.
+
+For a hosted primary site, ask the operator to follow [Transactional mail](../admin/mail.md#operator-setup). Create the owner first and check the email address on that account. The operator sets the HTTPS origin, an approved sender and the provider’s SMTP host in the service environment. The example uses `tls` on port `465`. If your provider requires STARTTLS, choose `starttls` and its port, usually `587`.
+
+Keep `PLINTH_SMTP_USER` and `PLINTH_SMTP_PASSWORD` in the hosting service’s protected settings. Restart Plinth after changing the environment. If the site already uses the local sendmail option, keep that setup. Choose just one delivery method.
+
+### Send a practice choice
+
+1. Sign in as an administrator. Open **Settings → General** and scroll down to **Email notifications**. This section appears on a hosted primary site with mail configured. If the Forms option is missing, check that **Plinth Forms** is active in the draft.
+2. Tick **Email the owner when Plinth Forms receives a response**. Choose **Save changes**. Open **Dashboard → Publish site**, review the release and confirm **Publish site**.
+3. Choose **View site → Visit us**. Under **Saturday collections**, select **Focaccia → 8 am** and choose **Send my choice**. Use the published page for this test. Preview leaves the inbox untouched and sends no email.
+4. Look for **New Plinth Forms response** at the owner’s saved address. The message leaves out the bread and time. Follow the link and sign in if asked. Check the response shows **Focaccia** and **8 am**. Select just the practice response and choose **Delete selected** when you have finished.
+
+The bakery can receive several choices in five minutes, with just one attempt to email the owner. If a message goes missing, open **Plugins → Responses** beside **Plinth Forms**. Plinth saves each accepted response before trying to send a notice. Check the [inbox and its limits](../plugins/forms.md#review-and-remove-responses) regularly.
+
 ## Copy the layouts
 
 Start with **Home frame** for practice. **Home** contains the complete page for comparison. **Bake list** and **Visit us** leave room for a shared header and footer. Copy only one layout at a time.

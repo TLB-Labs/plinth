@@ -7,7 +7,7 @@ import plinthForms,{publishedAnswers} from '../../plugins/official/PlinthForms.s
 
 // Operator plugins may only store choices declared by their server companion.
 // The built-in form resolves its own field contract from the public release.
-export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>Site|undefined) {
+export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>Site|undefined,notifyForms?:()=>void) {
   const recent:Submission[]=[]
   const plugins=Object.keys(modules).filter(id=>modules[id].formChoices)
   for(const id of plugins) {
@@ -50,6 +50,7 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
     const added=db.prepare('INSERT INTO form_responses(plugin,created,answers) SELECT ?,?,? WHERE (SELECT count(*) FROM form_responses WHERE plugin=?) < 100')
       .run(id,new Date().toISOString(),encoded,id)
     check(added.changes,'This form is full. Please try again later.',409)
+    if(modules[id]===plinthForms) notifyForms?.()
     return {received:true}
   }
   function inbox(id:string,input?:Input) {

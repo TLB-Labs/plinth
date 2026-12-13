@@ -12,6 +12,7 @@ import {join} from 'node:path'
 import {createMail} from '../../server/admin/mail.ts'
 import {createAccounts,passwordHash} from '../../server/admin/accounts.ts'
 import {createCMS} from '../../server.ts'
+import {block} from '../../public/blocks/model.ts'
 
 const origin='https://cms.example.test'
 const password='disposable test passphrase'
@@ -89,7 +90,7 @@ async function start(t:TestContext,{hosted=true,enabled=true}={}) {
   const port=address.port
   const base=hosted?origin:'http://127.0.0.1:'+port
   type Reply<P extends string>={status:number|string,cookie:string,mailEnabled:boolean}&(
-    P extends '/api/site'?EditorState:P extends '/api/publish'?{version:number}:
+    P extends '/api/site'?EditorState:P extends '/api/draft'|'/api/publish'?{version:number}:
     P extends '/users'?{users:{id:string,recoveryRequested:number|null}[],links:unknown[]}:
     P extends '/login'|''?{user:User}:{sent?:boolean,link:string})
   const call=<P extends string>(route:P,data?:object|null,cookie?:string|null,headers:Record<string,string>={})=>new Promise<Reply<P>>((resolve,reject)=>{
@@ -237,4 +238,40 @@ test('only published notification settings send owner notices, with no guest det
     assert.match(message,/To: owner@example.test/)
     assert.doesNotMatch(message,/Visitor|guest@|second@|third@|Private moderation|#reset|#invite/i)
   }
+})
+
+test('published Forms alerts follow storage, omit answers and never block or retry a received response',async t=>{
+  const {fake,call,login,db}=await start(t)
+  const owner=await login('owner')
+  const {site,version}=await call('/api/site',null,owner)
+  const page=site.pages[0]
+  const questions=JSON.stringify([{label:'Comment',kind:'message',choices:'',required:'true',when:'',equals:''}])
+  const form=block('plugin-PlinthForms',{values:{title:'Private enquiry',questions,results:'[]'}})
+  site.plugins=['PlinthForms']
+  page.children=[form]
+  const submit=(extra={})=>call('/api/forms/PlinthForms',{entry:page.id,block:form.id,answers:{Comment:'Private answer'},...extra},
+    null,{'x-plinth':'form','x-forwarded-host':'other.example.test'})
+  const release=await call('/api/publish',{site,version},owner)
+  assert.equal(release.status,200)
+  assert.equal((await submit()).status,201)
+  site.settings={...site.settings,notifyForms:true}
+  const draft=await call('/api/draft',{site,version:release.version},owner)
+  assert.equal(draft.status,200)
+  assert.equal((await submit()).status,201)
+  assert.equal((await call('/api/publish',{site,version:draft.version},owner)).status,200)
+  assert.equal((await submit({to:'other@example.test'})).status,400)
+  assert.equal(fake.outbox.length,0)
+  fake.wait=true
+  assert.equal((await submit()).status,201)
+  const count=()=>db.prepare('SELECT count(*) AS n FROM form_responses').get()!.n
+  assert.equal(count(),3)
+  assert.equal(fake.outbox.length,1)
+  const {message,finish}=fake.outbox[0]
+  assert.match(message,/To: owner@example.test\r\nSubject: New Plinth Forms response/)
+  assert.ok(message.includes(origin+'/admin/plugins?responses=PlinthForms'))
+  assert.doesNotMatch(message,/Private|Comment|other.example.test/)
+  finish(1)
+  assert.equal((await submit()).status,201)
+  assert.equal(fake.outbox.length,1)
+  assert.equal(count(),4)
 })

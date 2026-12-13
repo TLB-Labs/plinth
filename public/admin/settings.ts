@@ -158,8 +158,9 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
         hint('Requires an owner account. Publish your site to update registration on the sign-in page.'))+
       (mailEnabled?card(tr('Email notifications'),flag('notifySignups',tr('Email the owner when a subscriber registers'),s.notifySignups)+
         flag('notifyModeration',tr('Email the owner when a comment needs review'),s.notifyModeration)+
+        (site.plugins.includes('PlinthForms')?flag('notifyForms',tr('Email the owner when Plinth Forms receives a response'),s.notifyForms):'')+
         flag('notifyNotes',tr('Email eligible authors about new notes and editors when mentioned'),s.notifyNotes)+
-        hint('Publish the site to apply these preferences. Signup and moderation messages are sent at most once every five minutes per type.')):'')
+        hint('Publish the site to apply these preferences. Owner notices omit personal details and are limited to one per type every five minutes.')):'')
   } else if(active==='Privacy') {
     content=privacySettings(site)
   } else if(active==='Writing') {
@@ -314,7 +315,10 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
       next.name=values.name.trim()
       next.settings.publisherType=values.publisherType==='Person'?'Person':'Organization'
       next.settings.publisherName=values.publisherName.trim()
-      if(mailEnabled) Object.assign(next.settings,{notifySignups:!!values.notifySignups,notifyModeration:!!values.notifyModeration,notifyNotes:!!values.notifyNotes})
+      if(mailEnabled) {
+        Object.assign(next.settings,{notifySignups:!!values.notifySignups,notifyModeration:!!values.notifyModeration,notifyNotes:!!values.notifyNotes})
+        if(site.plugins.includes('PlinthForms')) next.settings.notifyForms=!!values.notifyForms
+      }
       const url=values.url.trim().replace(/\/$/,'')
       Object.assign(next.settings,{tagline:values.tagline.trim(),url,language:values.language,timezone:values.timezone,dateStyle:values.dateStyle,clock:values.clock,weekStarts:+values.weekStarts,rtl:!!values.rtl,registration:!!values.registration,...pictures})
     } else if(active==='Privacy') {

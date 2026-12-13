@@ -82,7 +82,7 @@ function validateSettings(s?:SiteSettings) {
   check(record(s))
   check(validDiscussion(s.discussion),'Check discussion settings')
   if(s.weekStarts!==undefined) check(Number.isInteger(s.weekStarts) && s.weekStarts>=0 && s.weekStarts<=6,'Choose a day of the week.')
-  for(const field of ['notifySignups','notifyModeration','notifyNotes','registration','rtl','discourageSearch','fullFeed','xmlRpc','wpRestEditing','wpRestTerms','postByEmail'] as const) if(s[field]!=null) check(typeof s[field]==='boolean','Check the site preferences.')
+  for(const field of ['notifySignups','notifyModeration','notifyForms','notifyNotes','registration','rtl','discourageSearch','fullFeed','xmlRpc','wpRestEditing','wpRestTerms','postByEmail'] as const) if(s[field]!=null) check(typeof s[field]==='boolean','Check the site preferences.')
   if(s.publisherType!==undefined) check(s.publisherType==='Organization' || s.publisherType==='Person','Choose a publisher type.')
   if(s.publisherName!==undefined) check(text(s.publisherName,120),'Choose a publisher name of up to 120 characters.')
   if(s.homeMode!=null) check(['static','latest'].includes(s.homeMode),'Choose how to display the home page.')

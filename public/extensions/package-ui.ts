@@ -367,6 +367,9 @@ export async function pluginScreen(root:HTMLElement,current:EditorState,commit:C
       (pkg?controls(pkg,on):'')+(plugin.settings?.length?action('configure:'+key,t('Configure {title}',{title:plugin.title||key}),'settings-2','flat icon-only'):'')+
       action('plugin:'+key,t(on?'Deactivate':'Activate'),on?'toggle-right':'toggle-left',on?'':'primary')+'</div></div>'
   }).join('')+'</section><p class="m-caption">'+t('Activating or deactivating changes the draft. Publish the site to update live pages.')+'</p>'
+  if(new URLSearchParams(location.search).get('responses')==='PlinthForms' && current.formPlugins?.includes('PlinthForms')) {
+    void reviewResponses('PlinthForms',plugins.PlinthForms.title||'Plinth Forms')
+  }
   root.onclick=async e=>{
     if(!(e.target instanceof Element)) return
     const [command,key]=e.target.closest<HTMLElement>('[data-do]')?.dataset.do?.split(':') || []

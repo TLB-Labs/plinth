@@ -66,12 +66,17 @@ const css=`
 .site .plinth-calculator h2 {font-family:var(--display);font-size:clamp(1.35em,4cqw,2em);line-height:1.15;letter-spacing:-.025em;margin:0 0 .9em}
 .site .plinth-calculator fieldset {border:0;padding:0;margin:0;min-width:0}
 .site .plinth-calculator :is(label,legend) {display:grid;gap:.4em;font-weight:550;padding:0;margin-bottom:1em}
-.site .plinth-calculator :is(select,input[type=number]) {display:block;min-height:44px;width:100%;min-width:0;padding:.6em .7em;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:min(9px,var(--calc-radius));font:inherit;font-weight:400;color:inherit;background:var(--paper)}
-.site .plinth-calculator fieldset:disabled :is(input,select) {opacity:1}
+.site .plinth-calculator :is([data-selected],input[type=number]) {display:block;min-height:44px;width:100%;min-width:0;padding:.6em .7em;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:min(9px,var(--calc-radius));font:inherit;font-weight:400;color:inherit;background:var(--paper)}
+.site .plinth-calculator fieldset:disabled input {opacity:1}
+.site .plinth-calculator [data-picker] {display:grid;grid-template-columns:minmax(0,1fr)}
+.site .plinth-calculator [data-selected] {grid-area:1/1;position:relative;padding-inline-end:2em;overflow-wrap:anywhere;pointer-events:none}
+.site .plinth-calculator [data-selected]::after {content:"";position:absolute;inset-inline-end:.85em;top:calc(50% - .35em);width:.48em;height:.48em;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.site .plinth-calculator select {grid-area:1/1;position:relative;min-width:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
+.site .plinth-calculator select:focus-visible+[data-selected] {outline:3px solid currentColor;outline-offset:3px}
 .site .plinth-calculator label[data-extra] {grid-template-columns:auto 1fr auto;align-items:center;gap:.7em;margin:0;padding:.55em 0;min-height:44px;border-top:1px solid color-mix(in srgb,currentColor 20%,transparent);font-weight:400;cursor:pointer}
 .site .plinth-calculator input[type=checkbox] {width:1.2em;height:1.2em;margin:0;accent-color:var(--calc-panel)}
 .site .plinth-calculator button {display:inline-block;text-decoration:underline;text-underline-offset:.2em;min-height:44px}
-.site .plinth-calculator :is(button,input,select):focus-visible {outline:3px solid currentColor;outline-offset:3px}
+.site .plinth-calculator :is(button,input):focus-visible {outline:3px solid currentColor;outline-offset:3px}
 .site .plinth-calculator [data-result] {color:var(--calc-ink);background:var(--calc-panel);border-radius:var(--calc-radius);padding:clamp(16px,3.5cqw,32px);font-variant-numeric:tabular-nums}
 .site .plinth-calculator [data-total] {display:block;font-size:clamp(1.8em,5cqw,3em);line-height:1.2;letter-spacing:-.04em;margin-top:.12em}
 .site .plinth-calculator dl {margin:1.25em 0 0}
@@ -110,15 +115,19 @@ export default {
       'Use a whole quantity from 1 to 9,999. Check the total is within range.')
     const color=(key:string)=>/^#[\da-f]{6}$/i.test(v[key])?v[key]:defaults[key]
     const style='--calc-panel:'+color('panel')+';--calc-ink:'+color('ink')+';--calc-radius:'+(/^\d{1,2}$/.test(v.radius)?v.radius:defaults.radius)+'px'
+    // The native picker stays interactive. Its visible label can wrap onto another line.
+    const label=(choice:Option)=>escape(choice.name)+' · '+escape(money(choice.cost))+
+      (material?' per pack ('+choice.coverage/100+' '+unit+')':' per unit')
     const items=choices.map(choice=>'<option data-cost="'+choice.cost+'" data-coverage="'+choice.coverage+'" data-name="'+escape(choice.name)+'">'+
-      escape(choice.name)+' · '+escape(money(choice.cost))+(material?' per pack ('+choice.coverage/100+' '+unit+')':' per unit')+'</option>').join('')
+      label(choice)+'</option>').join('')
     const input=material?'<label>Area ('+unit+')<input type="number" min="0.01" max="999999.99" step="0.01" value="'+amount/100+'" required></label>'+
       '<label>Waste allowance (%)<input type="number" data-waste min="0" max="100" step="0.01" value="'+hundredths(v.waste)/100+'" required></label>':
       '<label>'+escape(v.quantityLabel.trim()||'Quantity')+'<input type="number" min="1" max="9999" step="1" value="'+amount+'" required></label>'
     const checks=extras.map(extra=>'<label data-extra><input type="checkbox" value="'+extra.cost+'"'+(extra.selected?' checked':'')+'><span>'+
       escape(extra.name)+'</span><span>+'+escape(money(extra.cost))+'</span></label>').join('')
     return '<div class="plinth-calculator" style="'+style+'" data-currency="'+currency+'" data-unit="'+unit+'" data-fee="'+fee+'" data-tax="'+tax+'">'+
-      '<div data-layout><div><h2>'+escape(title)+'</h2><fieldset disabled><label>'+(material?'Material':'Service')+'<select>'+items+'</select></label>'+
+      '<div data-layout><div><h2>'+escape(title)+'</h2><fieldset disabled><label>'+(material?'Material':'Service')+'<span data-picker><select>'+items+
+      '</select><span data-selected aria-hidden="true">'+label(first)+'</span></span></label>'+
       input+(checks?'<fieldset><legend>Optional extras</legend>'+checks+'</fieldset>':'')+
       '<button type="button" hidden>Reset estimate</button></fieldset><small data-example>Example using the starting values.</small></div>'+
       '<div data-result><div role="status" aria-atomic="true"><span>Estimated total</span><strong data-total>'+escape(result.total)+'</strong>'+
@@ -131,6 +140,7 @@ export default {
     const {currency,fee,tax,unit}=root.dataset
     const money=formatter(currency!)
     const select=root.querySelector('select')!
+    const label=root.querySelector('[data-selected]')!
     const quantity=root.querySelector<HTMLInputElement>('input[type=number]')!
     const waste=root.querySelector<HTMLInputElement>('[data-waste]')
     const extras=[...root.querySelectorAll<HTMLInputElement>('input[type=checkbox]')]
@@ -140,6 +150,7 @@ export default {
     const error=root.querySelector<HTMLElement>('[data-error]')!
     function update() {
       const {name,cost,coverage}=select.selectedOptions[0].dataset
+      label.textContent=select.selectedOptions[0].textContent
       const choice={name:name!,cost:Number(cost)}
       const selected=extras.filter(input=>input.checked).map(input=>({name:input.nextElementSibling!.textContent!,cost:Number(input.value)}))
       const result=estimate({choice,extras:selected,amount:waste?hundredths(quantity.value):quantity.valueAsNumber,fee:Number(fee),tax:Number(tax),

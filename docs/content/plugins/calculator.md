@@ -11,7 +11,7 @@ This [included plugin](../developers/extensions.md#included-plugins) requires a 
 3. Expand a row to edit it. Use the arrows to move the most popular service or material to the top. It becomes the starting choice. The other type’s settings stay saved when you switch.
 4. Set **Fixed fee** and **Tax rate (%)**. Use zero to omit either line. Add a note explaining what the estimate includes and how to request a confirmed price.
 5. Choose a **Result background** and **Result text** with strong contrast. Adjust **Corner radius** to match the page. The result sits beside the controls in wide blocks and below them in narrow columns.
-6. Open **Preview** to change visitor inputs. Check the totals on desktop and mobile, then publish the site when ready.
+6. Open **Preview** to change visitor inputs. Check the totals on desktop and mobile. The selected service or material wraps to show its full name, price and units. Publish the site when ready.
 
 The editing canvas and browsers without JavaScript show a worked example from the starting values. With JavaScript, the estimate updates as visitors type. **Reset estimate** restores the first choice, starting numbers and preselected extras. Each calculator runs in the visitor’s browser. It makes no network requests, stores no answers and sends no enquiry.
 

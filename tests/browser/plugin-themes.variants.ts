@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import test from 'node:test'
+import {chromium,type Locator} from 'playwright'
+import {createCMS} from '../../server.ts'
+import {themes} from '../../server/extensions/installed.ts'
+import {block,section} from '../../public/blocks/model.ts'
+import {officialPlugins} from '../../public/extensions/extensions.ts'
+import type {EditorState} from '../../types/admin.ts'
+import {port} from '../helpers/http.ts'
+
+const screens={desktop:{width:1440,height:900},mobile:{width:360,height:800}}
+
+async function checkLayout(widget:Locator,mobile:boolean) {
+  const fits=await widget.locator('[data-layout]').evaluate((el,stacked)=>{
+    const first=el.children[0].getBoundingClientRect(),second=el.children[1].getBoundingClientRect()
+    return stacked?second.top>=first.bottom:second.left>=first.right
+  },mobile)
+  assert.ok(fits,'The two panels should stack on phones and sit side by side on desktop.')
+}
+
+for(const theme of ['Forma','Tailwind']) test('all five official plugins under '+theme,async t=>{
+  if(theme==='Tailwind') assert.ok(themes.Tailwind,
+    'Build the Tailwind starter first with npm --prefix themes/tailwind ci && npm --prefix themes/tailwind run build')
+  const dir=mkdtempSync(join(tmpdir(),'plinth-theme-'))
+  const server=createCMS(dir,{starter:'blank',initialTheme:theme})
+  t.after(async()=>{
+    if(server.listening) await new Promise<void>(done=>server.close(()=>done()))
+    rmSync(dir,{recursive:true,force:true})
+  })
+  await new Promise<void>(done=>server.listen(0,'127.0.0.1',done))
+  const origin='http://127.0.0.1:'+port(server)
+  const {site,version}:EditorState=await (await fetch(origin+'/api/site')).json()
+  assert.equal(site.theme,theme)
+  site.plugins=[...officialPlugins]
+  const cssClass=theme==='Tailwind'?'tw:rounded-2xl tw:p-4 tw:@md:p-8':''
+  site.pages[0].children=[section('Try the tools',[
+    block('plugin-PlinthForms',{width:100,cssClass,values:{title:'Workshop guide',collect:'false',steps:'true'}}),
+    block('plugin-PlinthCalculator',{width:100,cssClass,values:{tax:'20',fee:'10'}}),
+    block('plugin-PlinthCharts',{width:100,cssClass,values:{title:'Visitor count',comparison:'Previous'}}),
+    block('plugin-PlinthMaps',{width:100,cssClass}),
+    block('plugin-PlinthMotion',{width:100,cssClass,values:{shape:'knot',description:'Blue knot',motion:'manual'}})
+  ])]
+  const release=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  assert.equal(release.status,200,await release.text())
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
+  t.after(()=>browser.close())
+
+  for(const [name,viewport] of Object.entries(screens)) await t.test(name,async t=>{
+    const mobile=name==='mobile'
+    const page=await browser.newPage({viewport,hasTouch:mobile,reducedMotion:'reduce'})
+    t.after(()=>page.close())
+    page.setDefaultTimeout(10000)
+    const errors:string[]=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    page.on('console',message=>{if(message.type()==='error') errors.push(message.text())})
+    await page.route('**/*',route=>{
+      if(route.request().url().startsWith(origin+'/')) return route.continue()
+      errors.push(route.request().url())
+      return route.abort()
+    })
+    await page.goto(origin+'/')
+    await page.evaluate(()=>document.fonts.ready)
+    const activate=(target:Locator)=>mobile?target.tap():target.click()
+    const form=page.getByRole('form',{name:'Workshop guide'})
+    await form.getByLabel('In person').check()
+    await activate(form.getByRole('button',{name:'Next'}))
+    await form.getByLabel('Morning').waitFor()
+    await activate(form.getByRole('button',{name:'Back'}))
+    await form.getByLabel('Online').check()
+    const submit=form.getByRole('button',{name:'Show result'})
+    assert.ok(await submit.evaluate(el=>{
+      const style=getComputedStyle(el)
+      return style.color!==style.backgroundColor && style.backgroundColor!=='rgba(0, 0, 0, 0)' && el.clientHeight>=32
+    }))
+    await activate(submit)
+    await form.getByText(/Choose a quiet spot/).waitFor()
+    await activate(form.getByRole('button',{name:'Start again'}))
+
+    const quote=page.locator('.plinth-calculator')
+    await checkLayout(quote,mobile)
+    await quote.getByRole('combobox',{name:'Service'}).selectOption({index:1})
+    assert.equal(await quote.locator('[data-selected]').innerText(),'On-site workshop · £120.00 per unit')
+    assert.ok(await quote.locator('[data-selected]').evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1))
+    await quote.getByRole('spinbutton',{name:'Hours'}).fill('3')
+    await quote.getByRole('checkbox',{name:/Written report/}).check()
+    assert.equal(await quote.locator('[data-total]').innerText(),'£486.00')
+
+    const chart=page.locator('.plinth-chart')
+    await activate(chart.getByRole('button',{name:/Feb · Visitors/}))
+    await chart.locator('output').getByText('Feb · Visitors 58 · Previous 37').waitFor()
+    assert.equal(await chart.locator('svg').evaluate(el=>getComputedStyle(el).display),'block')
+    const plot=chart.locator('.pc-scroll').first()
+    const wide=await plot.evaluate(el=>el.scrollWidth>el.clientWidth+1)
+    assert.equal(await chart.getByText('Scroll sideways to see all 5 categories').isVisible(),wide)
+    if(mobile) {
+      assert.ok(wide)
+      await activate(chart.getByRole('button',{name:/May · Visitors/}))
+      await chart.locator('output').getByText('May · Visitors 86 · Previous 68').waitFor()
+    }
+    await activate(chart.getByText('View data table'))
+    await chart.getByRole('table',{name:'Visitor count'}).getByRole('cell',{name:'73'}).waitFor()
+
+    const map=page.getByRole('region',{name:'Garden trail'})
+    await checkLayout(map,mobile)
+    await activate(map.getByRole('button',{name:'Stop 3, Sculpture court'}))
+    assert.match(await map.locator('ol [aria-current]').innerText(),/Sculpture court/)
+    await activate(map.getByRole('button',{name:'Zoom in'}))
+    assert.equal(await map.locator('[data-scale]').innerText(),'150%')
+    await activate(map.getByRole('button',{name:'Reset view'}))
+
+    const motion=page.locator('.plinth-motion')
+    await motion.scrollIntoViewIfNeeded()
+    const model=motion.getByRole('group',{name:'Blue knot'})
+    await motion.getByRole('button',{name:'Play motion'}).waitFor()
+    const before=await model.screenshot()
+    await activate(motion.getByRole('button',{name:'Zoom in'}))
+    assert.equal(await motion.locator('output').innerText(),'110%')
+    assert.ok(!before.equals(await model.screenshot()),'Zoom must change the rendered model')
+
+    const panels=page.locator('[data-plinth-mount] > :first-child')
+    assert.equal(await panels.count(),officialPlugins.length)
+    for(const panel of await panels.all()) {
+      const bounds=await panel.evaluate(el=>{
+        const rect=el.getBoundingClientRect()
+        const style=getComputedStyle(el.parentElement!)
+        return {left:rect.left,right:rect.right,width:rect.width,height:rect.height,overflow:el.scrollWidth-el.clientWidth,
+          padded:parseFloat(style.paddingInlineStart)>0 && parseFloat(style.borderRadius)>0}
+      })
+      const message=(await panel.getAttribute('class'))+' '+JSON.stringify(bounds)
+      assert.ok(bounds.width>180 && bounds.height>80 && bounds.left>=0 && bounds.right<=viewport.width+1,message)
+      assert.ok(bounds.overflow<=1,message)
+      assert.equal(bounds.padded,theme==='Tailwind',message)
+    }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width)
+    assert.deepEqual(errors,[])
+    const folder=process.env.PLINTH_THEME_SCREENSHOTS
+    if(folder) await page.screenshot({path:join(folder,theme+'-'+name+'.png'),fullPage:true})
+  })
+})

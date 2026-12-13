@@ -112,7 +112,7 @@ The strict type check covers the server, browser, shipped plugins, scripts, shar
 
 Tests and benchmarks use temporary sites. The [benchmark](docs/content/operations/performance.md) runs the client in a separate local process. It measures publishing up to 5,000 posts, reading a draft, publishing one change, home and mixed traffic, server memory and read latency during publication.
 
-GitHub Actions tests Node.js 24 and 26, checks the handbook and verifies both starter installations. Run `npm run package` then `npm run test:package` to [check the release archives locally](docs/content/developers/codebase.md#build-a-release).
+GitHub Actions tests Node.js 24 and 26, checks the handbook and verifies both starter installations. It [exercises all five included plugins on both themes](docs/content/developers/codebase.md#check-both-starter-themes) at desktop and mobile sizes. Run `npm run package` then `npm run test:package` to [check the release archives locally](docs/content/developers/codebase.md#build-a-release).
 
 The server builds HTML, gzip and ETags before making a release live. A replacement release compiles in short batches while readers can still request the old one. Ordinary public HTML requests use in-memory buffers. Search, comments, protected content, the REST API and media have separate request paths. Startup rebuilds the public cache from SQLite. Watch memory use on large sites, especially during publication when two releases can coexist.
 

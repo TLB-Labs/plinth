@@ -89,6 +89,12 @@ Strict TypeScript covers the CMS, browser modules, shipped plugins, scripts, sha
 
 The separate browser suite in `tests/browser/` starts a temporary site and drives the real editor in headless Chromium. Install the headless shell once and repeat the install after a Playwright upgrade. On a clean Linux runner, add `--with-deps` to install system libraries. The tests exercise page creation, desktop and phone layouts, both preview modes, and the boundary between saved drafts and published pages.
 
+### Check both starter themes
+
+Run `npm --prefix themes/tailwind ci` and `npm --prefix themes/tailwind run build`, then `npm run test:themes`. This separate Chromium check publishes all five included plugins together on both Forma and the compiled Tailwind starter. It exercises the controls at 1440 × 900 and 360 × 800, checks that the panels fit, and verifies that Tailwind utilities actually reach the published blocks. Set `PLINTH_THEME_SCREENSHOTS=output/playwright/plugin-themes` to keep a full-page image for each combination. GitHub Actions runs these tests after compiling the optional theme.
+
+### Workshop checks
+
 For workshop changes, run `npm run docs:videos` with FFmpeg (including libx264) and ffprobe available. It decodes each recording and checks the frame size, grey padding, audio and caption timing. Review visual composition and narration by playing the edited chapter as well.
 
 The CMS uses [`skipLibCheck`](https://www.typescriptlang.org/tsconfig/skipLibCheck.html) because `saxes` 6.0.0 has four unconstrained generic handlers in its declaration file. TypeScript still checks Plinth's calls to the parser. This setting skips consistency checks inside all declaration files. Keep Plinth types in ordinary `.ts` modules. When updating the parser, run `npm run typecheck -- --skipLibCheck false` and remove the setting once that passes.

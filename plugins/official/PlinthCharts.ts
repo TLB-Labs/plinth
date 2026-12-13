@@ -61,6 +61,18 @@ function mount(element:HTMLElement,signal:AbortSignal) {
   const targets=[...element.querySelectorAll<HTMLElement|SVGElement>('[data-point]')]
   const output=element.querySelector('output')
   if(!output || !targets.length) return
+  const plot=element.querySelector<HTMLElement>('.pc-scroll:has(>svg)')
+  if(plot) {
+    const hint=document.createElement('small')
+    hint.className='pc-hint'
+    hint.textContent='Scroll sideways to see all '+targets.length+' categories'
+    plot.after(hint)
+    const measure=()=>{hint.hidden=plot.scrollWidth<=plot.clientWidth+1}
+    measure()
+    const size=new ResizeObserver(measure)
+    size.observe(plot)
+    signal.addEventListener('abort',()=>{size.disconnect();hint.remove()},{once:true})
+  }
   function select(index:number) {
     for(const [i,item] of targets.entries()) item.setAttribute('aria-pressed',String(i===index))
     for(const slice of element.querySelectorAll<SVGElement>('[data-slice]')) slice.classList.toggle('pc-active',Number(slice.dataset.slice)===index)
@@ -119,6 +131,8 @@ export default {
 .site .plinth-chart .pc-legend span,.site .plinth-chart .pc-key button{display:flex;align-items:center;gap:.55em}
 .site .plinth-chart i{flex:none;width:.8em;height:.8em;border-radius:3px}
 .site .plinth-chart .pc-scroll{overflow-x:auto;overscroll-behavior-inline:contain}
+.site .plinth-chart .pc-hint:not([hidden]){display:block;margin:.4em 0 .8em;text-align:center;font-size:.85em}
+.site .plinth-chart .pc-hint::before{content:"↔";margin-inline-end:.45em}
 .site .plinth-chart svg{display:block;width:100%;height:auto;margin:auto;fill:currentColor;font-size:13px}
 .site .plinth-chart :is([data-point],[data-slice]),.site .plinth-chart summary{cursor:pointer}
 .site .plinth-chart .pc-target{fill:currentColor;fill-opacity:0}

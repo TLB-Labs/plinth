@@ -49,6 +49,8 @@ test('charts respond to pointer, touch and keyboard while previews and entry dat
   await chart.getByRole('button',{name:/Mar · Visitors/}).focus()
   await live.keyboard.press('ArrowRight')
   await output.getByText('Apr · Visitors 73 · Previous 61').waitFor()
+  await live.keyboard.press('End')
+  await output.getByText('May · Visitors 86 · Previous 68').waitFor()
   await live.keyboard.press('Home')
   await output.getByText('Jan · Visitors 42 · Previous 31').waitFor()
   await chart.getByText('View data table').click()

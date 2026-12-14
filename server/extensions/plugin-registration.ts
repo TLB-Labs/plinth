@@ -23,6 +23,8 @@ export function validateChoices(id:string,choices:NonNullable<ServerPlugin['form
 export function validateServerPlugin(id:string,plugin:ServerPlugin) {
   validateRoutes(id,plugin.routes)
   if(plugin.formChoices) validateChoices(id,plugin.formChoices)
-  const abilities=Object.entries(plugin.abilities||{}).filter(([,ability])=>ability?.showInRest===true)
-  if(abilities.length) abilityCatalog({abilities:abilities.map(([key,ability])=>({namespace:id,key,ability}))})
+  const abilities=Object.entries(plugin.abilities||{})
+  for(const [,ability] of abilities) check(['write','site','admin'].includes(ability?.permission),'Invalid ability permission for '+id)
+  const exposed=abilities.filter(([,ability])=>ability.showInRest===true)
+  if(exposed.length) abilityCatalog({abilities:exposed.map(([key,ability])=>({namespace:id,key,ability}))})
 }

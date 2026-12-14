@@ -22,7 +22,7 @@ import { nextSlug, permalink, relink, reserved, slugKey, slugs, publishable, ava
 import {canonicalURL} from '../../public/site/search-metadata.ts'
 import { can, requirePermission } from '../admin/accounts.ts'
 import {fontKey} from '../../public/design/fonts.ts'
-import { resolveExtensions, validatePluginBlock } from '../../public/extensions/extensions.ts'
+import { reservedPluginId, resolveExtensions, validatePluginBlock } from '../../public/extensions/extensions.ts'
 import { validateTemplates, isTemplate, layoutOnly, missingSlot } from '../../public/design/layouts.ts'
 import {check} from '../input.ts'
 import {validateConsent} from './consent.ts'
@@ -661,6 +661,12 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     } else {
       validate(next,extensions,unchanged)
       recovery?.requireActive(next)
+    }
+    // A release restore can bring back an exact package removed from the current draft.
+    for(const pkg of next.packages||[]) {
+      if(pkg.kind!=='plugin' || !reservedPluginId(pkg.id) || draft.packages?.some(p=>p.kind==='plugin' && p.id===pkg.id)) continue
+      check(db.prepare("SELECT 1 FROM releases, json_each(releases.content,'$.packages') AS package WHERE package.value=? LIMIT 1").get(JSON.stringify(pkg)),
+        pkg.id+' is reserved. Choose a plugin ID that does not start with Plinth.')
     }
     detachUnmatched(changedTrees(next,unchanged))
     for(const item of next.templates||[]) {

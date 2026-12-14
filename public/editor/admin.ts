@@ -1058,8 +1058,9 @@ function rowInput(input:Control) {
   const key=input.closest<HTMLElement>('[data-ext-rows]')?.dataset.extRows
   if(!key || !selected || !(details instanceof HTMLDetailsElement)) return
   const field=plugins[selected.type.slice(7)]?.fields?.find(f=>f.key===key)
-  const column=field?.columns?.find(c=>c.key===input.dataset.ext)
-  if(!field || !column) return
+  if(field?.type!=='rows') return
+  const column=field.columns.find(c=>c.key===input.dataset.ext)
+  if(!column) return
   const index=Number(details.dataset.extRow)
   const rows=pluginRows(field,pluginValue(selected,field,device))
   if(rows?.[index]) return {key,field,column,rows,index,details}
@@ -1406,8 +1407,8 @@ async function act(command:string) {
     }
     case 'plugin-add': case 'plugin-up': case 'plugin-down': case 'plugin-remove': {
       if(!selected?.type.startsWith('plugin-') || designOwner(selected)) return
-      const field=plugins[selected.type.slice(7)]?.fields?.find(f=>f.key===key && f.type==='rows')
-      if(!field) return
+      const field=plugins[selected.type.slice(7)]?.fields?.find(f=>f.key===key)
+      if(field?.type!=='rows') return
       const rows=pluginRows(field,pluginValue(selected,field,device))
       if(!rows) return
       const index=moveRow(field,rows,action,Number(value))

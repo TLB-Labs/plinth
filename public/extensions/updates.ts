@@ -31,7 +31,7 @@ export async function updateScreen(root:HTMLElement,current:EditorState,commit:C
     return '<small class="update-note">'+(detail?esc(detail)+' · ':'')+esc(current.safeMode?t('Paused'):t('Next check {date}',{date}))+'</small>'
   }
   const title=count?t('Updates available · {count}',{count}):installed.length?t('No updates available'):t('No packages installed')
-  const notice=catalog.warning?t('The site catalog could not be read. Automatic updates are paused.'):
+  const notice=catalog.warning?t('The site catalog could not be read. Automatic updates are paused.')+' '+(catalog.issue||''):
     current.safeMode?t('Automatic updates are paused in safe mode.'):''
   root.innerHTML=heading(t('Updates'),action('check-again',t('Check again'),'refresh-cw'))+
     '<div class="update-list"><section class="m-card update-summary"><span class="'+(count?'has-updates':'')+'">'+

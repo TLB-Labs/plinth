@@ -45,7 +45,7 @@ function checkReferences(site:Site,old?:Package,pkg?:Package) {
   }
 }
 export function withPackage(site:Site,pkg:Package,activate=false) {
-  validatePackage(pkg)
+  validatePackage(pkg,site)
   checkReferences(site,installed(site,pkg.kind,pkg.id),pkg)
   const next=structuredClone(site)
   next.packages??=[]
@@ -60,7 +60,7 @@ export function updatePackages(site:Site,candidates:Package[]) {
   const packages=(site.packages||[]).map(old=>{
     const pkg=galleryUpdate(old,candidates)
     if(!pkg) return old
-    validatePackage(pkg)
+    validatePackage(pkg,site)
     checkReferences(site,old,pkg)
     return pkg
   })
@@ -110,7 +110,7 @@ export async function installPackage(kind:Package['kind'],{site,plugins,themes,c
   const select=preset?'':'<label>'+t('Upload a Plinth package')+
     '<input name="file" type="file" accept=".json,application/json"></label>'+
     '<p>'+t(kind==='theme'?'Choose a Plinth theme JSON file up to 512 KiB.':'Choose a JSON file to add or update a plugin. Packages in the gallery work offline.')+'</p>'+
-    (catalog.warning?'<p role="alert">'+t('The site catalog could not be read. Showing the built-in gallery.')+'</p>':'')+
+    (catalog.warning?'<p role="alert">'+t('The site catalog could not be read. Showing the built-in gallery.')+' '+esc(catalog.issue||'')+'</p>':'')+
     (entries.length+names.length>4?input('find-package',t('Search packages'),'','type="search"'):'')+
     '<div class="package-choices">'+data+'<p hidden>'+t('No matching packages.')+'</p></div>'
   const title=restore?'Restore previous '+kind:preset && installed(site,kind,preset.id)?'Review '+kind+' update':'Install '+kind
@@ -143,7 +143,7 @@ export async function installPackage(kind:Package['kind'],{site,plugins,themes,c
   function choose(candidate:unknown) {
     reset()
     try {
-      const pkg=validatePackage(candidate)
+      const pkg=validatePackage(candidate,site)
       if(pkg.kind!==kind) throw Error('Choose a '+kind+' package.')
       if(kind==='theme'?Object.hasOwn(themes,pkg.id):plugins.includes(pkg.id)) throw Error('This ID is reserved by a built-in '+kind+'.')
       const old=installed(site,kind,pkg.id)

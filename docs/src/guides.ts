@@ -117,6 +117,8 @@ export const sections:Section[]=[
       ['codebase','Repository guide'],
       ['first-plugin','Your first plugin'],
       ['extensions','Themes and plugins'],
+      ['plugin-api','Plugin API and compatibility'],
+      ['theme-api','Theme CSS reference'],
       ['tailwind','Tailwind CSS'],
       ['api','REST API'],
       ['community-api','Users and comments API'],

@@ -15,7 +15,7 @@
 
 Commit these files and the generated README and `.gitignore`. Keep `data/`, local secrets, generated Tailwind output and `node_modules/` out of Git. [Back up the data](../operations/backup.md) independently. The `plinth` fields in the manifest initialize a new site. Change an existing site's name in **Settings** and its theme in **Appearance**.
 
-[Included plugins](extensions.md#included-plugins) live inside the runtime. Activate them in **Plugins**. Keep your own modules at the top level of `plugins/` and use a distinct ID. In v0.2.2 and later a duplicate ID disables both copies. Sites using that plugin can enter [maintenance](../operations/troubleshooting.md#a-plugin-prevents-startup).
+[Included plugins](extensions.md#included-plugins) live inside the runtime. Activate them in **Plugins**. Keep your own modules at the top level of `plugins/` and use a distinct ID. Since v0.4.0, the `Plinth` prefix is reserved in any letter case. Read the [API 1 upgrade notes](plugin-api.md#upgrade-and-recover) before changing an existing ID. In v0.2.2 and later a duplicate ID disables both copies. Sites using that plugin can enter [maintenance](../operations/troubleshooting.md#a-plugin-prevents-startup).
 
 ## Add a block and a theme
 
@@ -48,7 +48,7 @@ Open the **StudioNote.ts** file in `plugins/`. Change the default text or the HT
 
 `npm run dev` watches plugin files, their helper subdirectories and top-level theme stylesheets. Keep browser helpers in a folder under `plugins/` and [defer large imports](extensions.md#defer-a-large-dependency) until the block mounts. On [Tailwind projects](tailwind.md) the command also watches the theme source and plugin classes. Saving a file restarts the local server. An idle tab reloads automatically. After typing or when a dialog is open, wait for **Saved** or submit the form, then choose **Reload when ready**. A broken module can prevent saving until you fix the error shown in the terminal. Keep the tab open and save the corrected file.
 
-`npm run typecheck` checks plugins against Plinth's exported types. Use `import type {Plugin}` or `import type {ServerPlugin}` from `plinth-cms`. Browser modules run in Node and in the editor. Blocks with a [mount method](extensions.md#add-interaction-to-a-block) also load their module on visitor pages. Use type-only imports and escape every value in rendered HTML. Keep private logic in the matching server companion. See [operator extensions](extensions.md#operator-extensions) for hooks, settings and routes.
+`npm run typecheck` checks plugins against Plinth's exported types. Use `import type {Plugin}` or `import type {ServerPlugin}` from `plinth-cms`. Browser modules run in Node and in the editor. Blocks with a [mount method](extensions.md#add-interaction-to-a-block) also load their module on visitor pages. Use type-only imports for types and escape every value in rendered HTML. For working runtime imports, [install an external chart](plugin-api.md#install-the-chart) in either project style. Keep private logic in the matching server companion. See [operator extensions](extensions.md#operator-extensions) for hooks, settings and routes.
 
 ## Deploy an existing project
 

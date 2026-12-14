@@ -180,6 +180,7 @@ function mount(element:HTMLElement,signal:AbortSignal) {
 }
 
 export default {
+  apiVersion:1,
   title:'Plinth Forms',
   description:'Collect contact requests, ask follow-up questions or guide visitors to a result.',
   icon:'list-checks',

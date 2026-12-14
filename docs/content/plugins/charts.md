@@ -18,6 +18,8 @@ Use **Donut** or **Pie** for shares of a whole. These use the first series only.
 
 ## Plot public entries
 
+Building a project plugin? [Download the complete TypeScript example](../developers/plugin-api.md#install-the-chart) to use the same chart through API 1.
+
 For example, to compare visits across venues, create one post per venue. Under **Details → Custom fields**, add `visits` to each post and enter a number such as `1200`. Keep units, commas and other text out of the field. Use only [fields intended for visitors](../design/bindings.md).
 
 1. Switch **Data source** to **Public entries**. The manual points stay saved if you switch back.

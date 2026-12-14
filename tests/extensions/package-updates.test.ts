@@ -69,6 +69,32 @@ test('the site catalog can add packages and override only older gallery versions
   }
 })
 
+test('an unsupported catalog pauses updates with a private diagnostic and recovery never downgrades',async t=>{
+  const {catalog,install,state,configure,run,handle,admin,store}=fixture(t)
+  const current=pkg('Notice','1.5.0')
+  install([current])
+  await configure(['plugin/Notice'])
+  for(const [item,reason] of [
+    [{...pkg('Notice','2.0.0'),apiVersion:2},/Notice.*apiVersion.*1/],
+    [{...pkg('Tidal'),apiVersion:'1'},/Tidal.*apiVersion.*1/],
+    [{...pkg('Notice'),id:'PlinthFuture'},/PlinthFuture.*reserved/]
+  ] as const) {
+    catalog([item])
+    const source=await handle()
+    assert.ok('automatic' in source && source.warning)
+    assert.match(source.issue||'',reason)
+    assert.deepEqual(await run(),{updated:0,skipped:1})
+    assert.equal(state().version,1)
+  }
+  catalog([{...pkg('Notice','1.4.0'),apiVersion:1}])
+  assert.deepEqual(await run(),{updated:0,skipped:0})
+  assert.equal(state().version,1)
+  catalog([{...pkg('Notice','2.0.0'),apiVersion:1}])
+  assert.deepEqual(await run(),{updated:1,skipped:0})
+  assert.equal(state().site.packages?.[0].version,'2.0.0')
+  assert.deepEqual(store.packageHistory(admin,'plugin','Notice'),current)
+})
+
 test('automatic package updates are opt-in, keep live content unchanged and preserve a rollback',async t=>{
   const {admin,store,state,install,configure,handle,automatic,run}=fixture(t)
   const initial=pkg('Notice')

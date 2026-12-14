@@ -7,12 +7,12 @@ import {join} from 'node:path'
 import {can,requirePermission} from '../admin/accounts.ts'
 import {check} from '../content/content-store.ts'
 import {gallery} from '../../public/extensions/catalog.ts'
-import {comparePackageVersions,validatePackage} from '../../public/extensions/extensions.ts'
+import {comparePackageVersions,PackageCompatibilityError,validatePackage} from '../../public/extensions/extensions.ts'
 import {withPackage} from '../../public/extensions/package-ui.ts'
 
 const interval=12*60*60*1000
 type UpdateOptions={dir:string;db:DB;store:Pick<Store,'state'|'save'|'packageHistory'>;accounts:Accounts;extensions:Extensions;safeMode?:boolean}
-type Catalog={packages:Package[];local:string[];warning?:boolean}
+type Catalog={packages:Package[];local:string[];warning?:boolean;issue?:string}
 const key=(p:{kind:string;id:string})=>p.kind+'/'+p.id
 
 // Only operators can supply the extra catalog. It contains manifests, never
@@ -41,6 +41,7 @@ export async function readCatalog(dir:string,extensions:Extensions):Promise<Cata
     }
     return {packages:[...available.values()],local}
   } catch(error) {
+    if(error instanceof PackageCompatibilityError) return {packages:gallery,local:[],warning:true,issue:error.message}
     return {packages:gallery,local:[],warning:!isRecord(error) || error.code!=='ENOENT'}
   } finally {await file?.close()}
 }

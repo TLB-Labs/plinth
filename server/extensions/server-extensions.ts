@@ -24,11 +24,14 @@ type ClientContext=ExtensionContext & {
   setOption?:SetOption
 }
 type AbilityContext=ClientContext & {input:unknown}
+type Permission='write'|'site'|'admin'
+type Route=({method:'GET';permission:'public'|Permission}|{method:'POST';permission:Permission}) &
+  {handle:(c:ClientContext & {params:URLSearchParams;input?:unknown})=>unknown}
 export interface ServerAbility {
   label:string
   description:string
   category:string
-  permission:string
+  permission:Permission
   showInRest?:boolean
   readOnly:boolean
   inputSchema:Input
@@ -39,9 +42,10 @@ type Validation='validateDraft'|'validatePublication'
 type Notification='activated'|'deactivated'|'published'|'draftSaved'
 export type ServerPlugin=Partial<Record<Validation,(c:ExtensionContext & {site:Site;actorId:string})=>unknown>> &
   Partial<Record<Notification,(c:ChangeContext)=>unknown>> & {
+    apiVersion?:1
     formChoices?:Record<string,readonly string[]>
     abilities?:Record<string,ServerAbility>
-    routes?:Record<string,{method:string;permission:string;handle:(c:ClientContext & {params:URLSearchParams;input?:unknown})=>unknown}>
+    routes?:Record<string,Route>
     filterHTML?:(html:string,c:ExtensionContext & {path:string;entry:Partial<Entry>;text:()=>string})=>string
   }
 

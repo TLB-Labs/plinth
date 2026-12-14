@@ -129,6 +129,8 @@ jobs:
           npm run dev
           ```
 
+          [Try Plugin API 1](https://tlb-labs.github.io/plinth/plugin-api.html#install-the-chart) with a downloadable TypeScript chart for native CSS and Tailwind. Check project plugin IDs, API versions and field definitions before upgrading. New plugin IDs starting with `Plinth` are reserved. REST downgrades for JSON packages require explicit confirmation.
+
           Upgrading from 0.2.x? Version 0.3.0 retired WordPress file transfers, `/wp-json` and `/xmlrpc.php`. Check publishing clients and custom theme selectors before switching. Plinth REST, JSON transfers and backups remain available.
 
           Read the [change list and rollback notes](https://github.com/TLB-Labs/plinth/blob/'"$GITHUB_REF_NAME"'/CHANGELOG.md), [installation guide](https://tlb-labs.github.io/plinth/quickstart.html) and [upgrade instructions](https://tlb-labs.github.io/plinth/hosting.html#updates). The CMS runtime is pinned to this release.

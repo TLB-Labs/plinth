@@ -178,6 +178,29 @@ export function queryPosts(site:PageSet,options:Partial<Block>={}) {
   if (options.sort==='title') rows=[...rows].sort((a,b)=>a.title.localeCompare(b.title))
   return options.limit ? rows.slice(0,options.limit) : rows
 }
+export const publicFieldKey=(key:string)=>/^[a-zA-Z][\w-]*$/.test(key) && key!=='prototype' && !Object.hasOwn(Object.prototype,key)
+
+export interface PublicEntryQuery {
+  type?:string
+  category?:string
+  sort?:'newest'|'oldest'|'title'
+  fields?:readonly string[]
+}
+
+// Keep the projection independent of the mutable draft and the release index.
+// Callers can stop after enough usable rows, even when some values are missing.
+export function* publicEntries(site:PageSet,{type,category,sort,fields=[]}:PublicEntryQuery={}) {
+  const keys=fields.filter(publicFieldKey)
+  for(const page of queryPosts(site,{postType:type,category,sort})) {
+    if(!isPublic(page)) continue
+    const values:Partial<Record<string,string>>={}
+    for(const key of keys) {
+      if(page.fields && Object.hasOwn(page.fields,key)) values[key]=page.fields[key]
+    }
+    yield {id:page.id,title:page.title,fields:values}
+  }
+}
+
 export function relink(site:Site, previous:PageSet, includePage:(page:Entry)=>boolean=()=>true) {
   const targets=new Map(site.pages.map(p=>[p.id,permalink(site,p)]))
   const changes=new Map<string,string>()

@@ -10,7 +10,7 @@ const results=[{when:question,equals:'Online',message:'Choose a quiet spot and c
 const condition=[
   {key:'when',type:'text',label:'Question to match',default:''},
   {key:'equals',type:'text',label:'Selected choice',default:''}
-]
+] satisfies PluginField[]
 export const fields:PluginField[]=[
   {key:'title',type:'text',label:'Form title',default:'Plan your workshop'},
   {key:'intro',type:'multiline',label:'Introduction',default:''},

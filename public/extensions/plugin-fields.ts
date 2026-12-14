@@ -12,18 +12,19 @@ const properties:Record<string,string|string[]>={
   'font-weight':['300','400','500','600','700','800','900'],
   'font-style':['normal','italic'],'text-transform':['none','uppercase','lowercase','capitalize']
 }
-const numeric=(field:Partial<PluginField>)=>[field.min??0,field.max??2000,field.step??1]
+const numeric=(field:Partial<Extract<PluginField,{type:'number'}>>)=>[field.min??0,field.max??2000,field.step??1]
 
 // Repeating fields in trusted block modules share the same string storage,
 // revision history and validation path as a single inspector control.
 export function pluginRows(field:Partial<PluginField>,value:string):Record<string,string>[]|undefined {
+  if(field.type!=='rows') return
   const columns=field.columns
   if(!columns?.length || value.length>30000) return
   try {
     const rows:unknown=JSON.parse(value)
     if(!Array.isArray(rows) || rows.length<(field.min??0) || rows.length>(field.max??100)) return
     if(rows.every(row=>row && typeof row==='object' && !Array.isArray(row) &&
-      Object.keys(row).length===columns.length && columns.every(column=>column.type!=='rows' &&
+      Object.keys(row).length===columns.length && columns.every(column=>!('columns' in column) &&
         Object.hasOwn(row,column.key) && validFieldValue(column,row[column.key])))) return rows
   } catch {}
 }
@@ -44,17 +45,25 @@ export function validFieldValue(field:Partial<PluginField>,value:unknown):value 
     }
     case 'select': return !!field.options?.some(o=>value===o.value)
     case 'url': return value.length<=4096
-    default: return value.length<=30000
+    case 'text': case 'multiline': return value.length<=30000
+    default: return false
   }
 }
 
-export function validControl(field:Partial<PluginField>,block=false) {
+export function validControl(field:Partial<PluginField>,block=false,trusted=false) {
   if(typeof field.type!=='string') return false
   if(field.responsive!==undefined && (!block || typeof field.responsive!=='boolean' ||
     !['color','number','select'].includes(field.type))) return false
   if(field.type==='number') {
     const [min,max,step]=numeric(field)
-    if(![min,max,step].every(Number.isInteger) || min<0 || max>2000 || min>max || step<1 || step>2000) return false
+    const limit=trusted?9999:2000
+    if(![min,max,step].every(Number.isInteger) || min<0 || max>limit || min>max || step<1 || step>limit) return false
+  } else if(trusted && (field.type==='decimal' || field.type==='rows')) {
+    if(Object.hasOwn(field,'step')) return false
+    const rows=field.type==='rows'
+    const min=field.min??(rows?0:-Number.MAX_SAFE_INTEGER),max=field.max??(rows?100:Number.MAX_SAFE_INTEGER)
+    if(!Number.isFinite(min) || !Number.isFinite(max) || min>max ||
+      rows && (!block || min<0 || !Number.isSafeInteger(min) || !Number.isSafeInteger(max))) return false
   } else if(['min','max','step'].some(k=>Object.hasOwn(field,k))) return false
   if(field.type==='select') {
     const opts=field.options
@@ -62,7 +71,12 @@ export function validControl(field:Partial<PluginField>,block=false) {
       !opts.every(o=>o && typeof o.label==='string' && o.label.trim() && o.label.length<=80 &&
         typeof o.value==='string' && /^[\w-]{1,64}$/.test(o.value) && Object.keys(o).length===2) ||
       new Set(opts.map(o=>o.value)).size!==opts.length) return false
-  } else if(field.options!==undefined) return false
+  } else if(Object.hasOwn(field,'options')) return false
+  if(trusted) {
+    if(!['text','multiline','url','color','boolean','number','select','decimal'].includes(field.type) &&
+      !(block && ['image','model','rows'].includes(field.type))) return false
+    return field.default===undefined || validFieldValue(field,field.default)
+  }
   if(['text','multiline','url'].includes(field.type)) return field.default===undefined ||
     typeof field.default==='string' && field.default.length<=4000
   return ['color','boolean','number','select'].includes(field.type) && validFieldValue(field,field.default)
@@ -124,6 +138,7 @@ export function pluginControl(field:PluginField,value:string,escape:Escape,setti
     const [min,max,step]=numeric(field)
     control='<input type="number" required min="'+min+'" max="'+max+'" step="'+step+'"'+attrs+' value="'+body+'">'
   } else if(field.type==='color') control='<input type="color"'+attrs+' value="'+body+'">'
-  else control='<input maxlength="'+(field.type==='url'?4096:30000)+'"'+attrs+' value="'+body+'">'
+  else if(field.type==='text' || field.type==='url') control='<input maxlength="'+(field.type==='url'?4096:30000)+'"'+attrs+' value="'+body+'">'
+  else throw Error('Unsupported plugin control.')
   return '<label class="ext-control ext-'+field.type+'">'+escape(field.label)+control+'</label>'
 }

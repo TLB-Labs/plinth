@@ -13,7 +13,10 @@ type Options={store:Store;hooks?:Extensions['hooks'];paginate:(rows:object[],par
 type Query={req:Request;parts:string[];params:URLSearchParams;body:Body;send:Send;user:User;authenticate:()=>User}
 type Draft={site:Site;version:number;hasRelease:boolean}
 type Context={user:User;input:Input;draft:()=>Draft;updateEntry:UpdateEntry;stage:(data:SaveInput)=>void}
-type CoreAbility=Omit<ServerAbility,'handle'> & {handle:(context:Context)=>unknown}
+type CoreAbility=Omit<ServerAbility,'handle'|'permission'> & {
+  permission:ServerAbility['permission']|'account'
+  handle:(context:Context)=>unknown
+}
 type Registered=ReturnType<typeof prepare> & ({core:true;handle:CoreAbility['handle']}|{core:false;handle:ServerAbility['handle']})
 
 const categories=[

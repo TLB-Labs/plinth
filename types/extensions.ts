@@ -1,24 +1,30 @@
 import type {BlockOptions} from './blocks.ts'
 import type {Entry,Pattern,Site,Template} from './content.ts'
 import type {Design} from './design.ts'
+import type {viewTags} from '../public/extensions/extensions.ts'
 
-export interface PluginField {
+interface Field {
   key:string
-  type:string
   label:string
   default?:string
-  min?:number
-  max?:number
-  step?:number
-  options?:{label:string,value:string}[]
-  columns?:PluginField[]
-  rowLabel?:string
-  visibleWhen?:{key:string,value:string}
-  pointPicker?:{image:string,x:string,y:string,fallback:string}
-  responsive?:boolean
 }
+type TextControl={type:'text'|'multiline'|'url';responsive?:never}
+type Control=TextControl
+  | {type:'boolean';responsive?:never}
+  | {type:'color';responsive?:boolean}
+  | {type:'number';min?:number;max?:number;step?:number;responsive?:boolean}
+  | {type:'select';options:{label:string,value:string}[];responsive?:boolean}
+type Decimal={type:'decimal';min?:number;max?:number;responsive?:never}
+type ScalarField=Field & (Control | Decimal) & {responsive?:never}
+type PortableField=Field & (TextControl | Control & {default:string})
+export type PluginField=Field & {
+  visibleWhen?:{key:string,value:string}
+} & (Control | Decimal
+  | {type:'image'|'model';responsive?:never}
+  | {type:'rows';columns:ScalarField[];min?:number;max?:number;rowLabel?:string;responsive?:never
+    pointPicker?:{image:string,x:string,y:string,fallback:string}})
 export interface PluginView {
-  tag:string
+  tag:typeof viewTags[number]
   variant?:string
   showIf?:string
   href?:string
@@ -32,6 +38,7 @@ export interface Placement {
   view:PluginView
 }
 interface Manifest {
+  apiVersion?:1
   id:string
   title:string
   description?:string
@@ -46,8 +53,8 @@ export interface ThemePackage extends Manifest {
 export interface PluginPackage extends Manifest {
   kind:'plugin'
   icon?:string
-  settings?:PluginField[]
-  block?:{fields?:PluginField[],view:PluginView}
+  settings?:(PortableField & {responsive?:never})[]
+  block?:{fields?:PortableField[],view:PluginView}
   placement?:Placement
 }
 export type Package=ThemePackage | PluginPackage
@@ -63,13 +70,14 @@ export interface PluginContext {
   settings:Record<string,string>
 }
 export interface Plugin {
+  apiVersion?:1
   /** Trusted, scoped styles included once on pages rendering this block. */
   css?:string
   title?:string
   description?:string
   version?:string
   icon?:string
-  settings?:PluginField[]
+  settings?:ScalarField[]
   fields?:PluginField[]
   defaults?:BlockOptions
   beforeContent?:(context:PluginContext)=>string
@@ -96,6 +104,7 @@ export interface PackageCatalog {
   packages:Package[]
   local:string[]
   warning?:boolean
+  issue?:string
   automatic:PackageUpdate[]
   history:Pick<Package,'kind'|'id'|'version'>[]
 }

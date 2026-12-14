@@ -8,7 +8,7 @@ import {walkBlocks} from '../../public/site/content.ts'
 import {gallery} from '../../public/extensions/catalog.ts'
 import {isSingle,newLayout,scopes} from '../../public/design/layouts.ts'
 import {removePattern,savePattern,updatePatternDesign} from '../../public/design/patterns.ts'
-import {resolveExtensions,validatePackage} from '../../public/extensions/extensions.ts'
+import {comparePackageVersions,resolveExtensions,validatePackage} from '../../public/extensions/extensions.ts'
 import {withPackage,withoutPackage} from '../../public/extensions/package-ui.ts'
 import {renderPage} from '../../public/site/render.ts'
 
@@ -61,10 +61,14 @@ function changePackage(site:Site,resource:PackageSection,key:string,data:Input,r
     catch(err) {check(false,message(err),409)}
     return
   }
+  if(data.allowDowngrade!==undefined) check(typeof data.allowDowngrade==='boolean' && data.package!==undefined,'Use a boolean allowDowngrade with a replacement package.')
   if(data.package!==undefined || !key) {
-    const pkg=validatePackage(data.package)
+    const pkg=validatePackage(data.package,site)
     check(pkg.kind===kind && (!key || key===pkg.id),'Use a matching '+kind+' package.')
-    check(key || !site.packages?.some(p=>p.kind===kind && p.id===pkg.id),'Use PATCH to update an installed package.',409)
+    const current=site.packages?.find(p=>p.kind===kind && p.id===pkg.id)
+    check(key || !current,'Use PATCH to update an installed package.',409)
+    check(!current || comparePackageVersions(pkg.version,current.version)>=0 || data.allowDowngrade===true,
+      'Review the older package and set allowDowngrade to true to install it.',409)
     Object.assign(site,withPackage(site,pkg,false))
     key=pkg.id
   }
@@ -248,7 +252,7 @@ export async function designResource({resource,parts,params,editing,user,action,
     if(read) return collection(rows)
     if(key) found(rows.find(t=>t.id===key))
     method(key?action==='PATCH'||remove:action==='POST')
-    const data=await input(remove?[]:['package','active',...(resource==='plugins'?['settings']:[])])
+    const data=await input(remove?[]:['package','active',...(key?['allowDowngrade']:[]),...(resource==='plugins'?['settings']:[])])
     const updated=changePackage(site,resource,key,data,remove)
     return save(remove?{id:key,deleted:true}:found(installed(site,extensions,resource).find(t=>t.id===updated)),!key)
   }

@@ -4,11 +4,12 @@ Add a **Visiting hours** block to the editor. The designer can change the label 
 
 ## Create the package
 
-Copy the following into a plain text file named `VisitingHours.plinth.json`. The `id` is the permanent identity of this package. The `title` is what an editor will search for.
+Copy the following into a plain text file named `VisitingHours.plinth.json`. Use [API 1](plugin-api.md#upgrade-and-recover) and a distinct `id` as the permanent identity of this package. The `Plinth` prefix is reserved for included plugins. The `title` is what an editor will search for.
 
 ```json
 {
   "kind": "plugin",
+  "apiVersion": 1,
   "id": "VisitingHours",
   "title": "Visiting hours",
   "version": "1.0.0",

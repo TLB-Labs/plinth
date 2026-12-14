@@ -3,7 +3,7 @@ import test from 'node:test'
 import {block,starter} from '../../public/blocks/model.ts'
 import {renderPage} from '../../public/site/render.ts'
 import {officialPlugins,validatePackage,validatePluginBlock} from '../../public/extensions/extensions.ts'
-import {pluginRows,validFieldValue} from '../../public/extensions/plugin-fields.ts'
+import {pluginControl,pluginRows,validFieldValue} from '../../public/extensions/plugin-fields.ts'
 import {plugins} from '../../server/extensions/installed.ts'
 import type {PluginField} from '../../types/extensions.ts'
 
@@ -37,6 +37,18 @@ test('repeating controls validate every cell, cap rows and stay out of portable 
   }
   assert.throws(()=>validatePackage({kind:'plugin',id:'Rates',title:'Rates',version:'1.0.0',
     block:{fields:[field],view:{tag:'p',text:'Rates'}}}))
+})
+
+test('unknown controls never accept text and portable packages exclude module-only controls',()=>{
+  // @ts-expect-error Simulate a misspelled field from untyped JavaScript.
+  assert.equal(validFieldValue({type:'nmber'},'12'),false)
+  // @ts-expect-error Unknown types cannot fall through to the text input renderer.
+  assert.throws(()=>pluginControl({key:'size',label:'Size',type:'nmber'},'12',String))
+  for(const type of ['nmber','rows','image','model','decimal']) {
+    const fields=[{key:'rate',label:'Rate',type,default:'12'}]
+    assert.throws(()=>validatePackage({kind:'plugin',id:'Rates',title:'Rates',version:'1.0.0',
+      block:{fields,view:{tag:'p',text:'{{rate}}'}}}),{status:400})
+  }
 })
 
 test('image controls point only to local library images',()=>{

@@ -6,6 +6,7 @@ export function readingMinutes(text:string,setting?:string) {
 }
 
 export default {
+  apiVersion:1,
   title:'Reading time',
   icon:'clock',
   version:'1.0.0',

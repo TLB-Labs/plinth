@@ -36,14 +36,18 @@ for(const theme of ['Forma','Tailwind']) test('all five official plugins under '
   const {site,version}:EditorState=await (await fetch(origin+'/api/site')).json()
   assert.equal(site.theme,theme)
   site.plugins=[...officialPlugins]
+  site.styles={...site.styles,paper:'#fffaf0',ink:'#152f32',accent:'#006a61',body:'Arial',heading:'Georgia'}
   const cssClass=theme==='Tailwind'?'tw:rounded-2xl tw:p-4 tw:@md:p-8':''
   site.pages[0].children=[section('Try the tools',[
+    block('heading',{text:'Field notes'}),
+    block('paragraph',{text:'Observations from the coast'}),
+    block('button',{text:'Read the log',href:'/'}),
     block('plugin-PlinthForms',{width:100,cssClass,values:{title:'Workshop guide',collect:'false',steps:'true'}}),
     block('plugin-PlinthCalculator',{width:100,cssClass,values:{tax:'20',fee:'10'}}),
     block('plugin-PlinthCharts',{width:100,cssClass,values:{title:'Visitor count',comparison:'Previous'}}),
     block('plugin-PlinthMaps',{width:100,cssClass}),
     block('plugin-PlinthMotion',{width:100,cssClass,values:{shape:'knot',description:'Blue knot',motion:'manual'}})
-  ])]
+  ],{cssClass:'field-note'})]
   const release=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
   assert.equal(release.status,200,await release.text())
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
@@ -64,6 +68,13 @@ for(const theme of ['Forma','Tailwind']) test('all five official plugins under '
     })
     await page.goto(origin+'/')
     await page.evaluate(()=>document.fonts.ready)
+    const sectionRoot=page.locator('.site .node.section.field-note')
+    for(const name of ['heading','paragraph','button','plugin-PlinthCharts']) {
+      assert.equal(await sectionRoot.locator('.node.'+name).count(),1,name)
+    }
+    const tokens=await sectionRoot.evaluate(el=>['paper','ink','accent','body','display'].map(key=>
+      getComputedStyle(el).getPropertyValue('--'+key).trim()))
+    assert.deepEqual(tokens,['#fffaf0','#152f32','#006a61','Arial','Georgia'])
     const activate=(target:Locator)=>mobile?target.tap():target.click()
     const form=page.getByRole('form',{name:'Workshop guide'})
     await form.getByLabel('In person').check()

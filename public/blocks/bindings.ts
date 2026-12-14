@@ -1,7 +1,7 @@
 import type {Block,BlockOptions,RenderOptions,InspectorOptions} from '../../types/blocks.ts'
 import type {Site,Entry} from '../../types/content.ts'
 import {bt} from '../editor/builder-i18n.ts'
-import {permalink} from '../site/content.ts'
+import {permalink,publicFieldKey} from '../site/content.ts'
 import {isTemplate,sampleContext} from '../design/layouts.ts'
 
 type BindingKey='text'|'url'|'src'|'alt'
@@ -11,8 +11,7 @@ const targets:Record<string,BindingKey[]>={
   brand:['text','url'],image:['src','alt']
 }
 const sources:Record<BindingKey,string[]>={text:['title','excerpt'],url:['permalink'],src:['featuredImage'],alt:['imageAlt','title']}
-const fieldKey=(key:string)=>/^[a-zA-Z][\w-]*$/.test(key) && key!=='prototype' && !Object.hasOwn(Object.prototype,key)
-const custom=(source:string)=>source.startsWith('field:') && fieldKey(source.slice(6))
+const custom=(source:string)=>source.startsWith('field:') && publicFieldKey(source.slice(6))
 
 export function validBindings(b:Pick<Block,'type'|'bindings'>) {
   const map=b.bindings
@@ -60,7 +59,7 @@ export function bindingInspector(site:Site,page:Entry,b:Block,example:string|und
   const {escape:esc,group,icon}=ui
   const entry=isTemplate(page)?sampleContext(site,page,example).page:page
   const declared=site.types?.find(t=>t.slug===entry.type)?.fields || []
-  const keys=new Set([...declared,...Object.keys(entry.fields || {})].filter(fieldKey))
+  const keys=new Set([...declared,...Object.keys(entry.fields || {})].filter(publicFieldKey))
   const rows=targets[b.type].map(key=>{
     const source=b.bindings?.[key] || ''
     const label=labels[key]
@@ -122,6 +121,6 @@ export function installBindings({right,selected,remember,changed,openDialog}:{
       '<span class="sub">'+bt('Use the exact name from entry settings. Only choose values meant for visitors.')+'</span>',
       ({bindingKey})=>{apply(b,key,'field:'+bindingKey)})
     const input=document.querySelector<HTMLInputElement>('#dialog [name="bindingKey"]')!
-    input.oninput=()=>input.setCustomValidity(fieldKey(input.value)?'':'Use a public field key beginning with a letter. Only letters, numbers, underscores and hyphens are allowed.')
+    input.oninput=()=>input.setCustomValidity(publicFieldKey(input.value)?'':'Use a public field key beginning with a letter. Only letters, numbers, underscores and hyphens are allowed.')
   })
 }

@@ -17,6 +17,7 @@ function* forms(blocks:Block[]):Generator<Block> {
 }
 
 export default {
+  apiVersion:1,
   validatePublication({site}) {
     for(const page of [...site.pages,...site.templates||[]]) {
       if(!publishable(page) || ('enabled' in page && !page.enabled)) continue

@@ -1,4 +1,4 @@
-import type {Escape} from '../../../types/blocks.ts'
+import type {Escape} from 'plinth-cms'
 
 export interface Point {label:string;values:number[]}
 export interface Series {name:string;color:string}

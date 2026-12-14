@@ -37,13 +37,13 @@ export const gallery:Package[]=[
     styles:{paper:'#f7f3e9',ink:'#2f362d',accent:'#9d3d28',heading:'Georgia',body:'Georgia',buttonRadius:2,headingWeight:400}},
   {kind:'theme',id:'Afterglow',title:'Afterglow',description:'Dark aubergine and high-contrast serif headings.',version:'1.0.0',
     styles:{paper:'#291c2d',ink:'#ffedf2',accent:'#ec8bae',heading:'Georgia',body:'Inter',buttonRadius:16,headingStyle:'italic'}},
-  {kind:'plugin',id:'Notice',title:'Announcement bar',icon:'megaphone',description:'Put an announcement and a link above every page and post.',version:'1.0.0',
+  {kind:'plugin',apiVersion:1,id:'Notice',title:'Announcement bar',icon:'megaphone',description:'Put an announcement and a link above every page and post.',version:'1.0.0',
     settings:[{key:'message',label:'Announcement',type:'text',default:'Have a project in mind?'},
       {key:'label',label:'Link label',type:'text',default:'Get in touch ↗'},{key:'link',label:'Destination',type:'url',default:'/#contact'}],
     placement:{slot:'beforeContent',types:['page','post'],view:{tag:'aside',variant:'row',children:[
       {tag:'strong',text:'{{setting.message}}'},{tag:'a',variant:'accent',href:'{{setting.link}}',text:'{{setting.label}}'}
     ]}}},
-  {kind:'plugin',id:'Testimonial',title:'Testimonial',icon:'quote',description:'An editable pull quote with client details and a project link.',version:'1.0.0',
+  {kind:'plugin',apiVersion:1,id:'Testimonial',title:'Testimonial',icon:'quote',description:'An editable pull quote with client details and a project link.',version:'1.0.0',
     block:{
       fields:[{key:'quote',label:'Quotation',type:'multiline',default:'It feels like the home we always wanted.'},
         {key:'name',label:'Client',type:'text',default:'Maya Chen'},
@@ -54,7 +54,7 @@ export const gallery:Package[]=[
         {tag:'figcaption',variant:'row',children:[{tag:'strong',text:'{{name}}'},{tag:'a',variant:'accent',href:'{{link}}',text:'{{project}} ↗'}]}
       ]}
     }},
-  {kind:'plugin',id:'KeyFigure',title:'Key figure',icon:'sparkles',description:'Highlight one statistic, with supporting text and a source.',version:'1.0.0',
+  {kind:'plugin',apiVersion:1,id:'KeyFigure',title:'Key figure',icon:'sparkles',description:'Highlight one statistic, with supporting text and a source.',version:'1.0.0',
     block:{
       fields:[{key:'metric',label:'Value',type:'text',default:'24'},{key:'detail',label:'Label',type:'text',default:'Projects completed'},
         {key:'note',label:'Caption',type:'multiline',default:'Since 2019'}],
@@ -62,7 +62,7 @@ export const gallery:Package[]=[
         {tag:'strong',variant:'display',text:'{{metric}}'},{tag:'span',text:'{{detail}}'},{tag:'small',variant:'subtle',text:'{{note}}'}
       ]}]}
     }},
-  {kind:'plugin',id:'Spotlight',title:'Project spotlight',icon:'star',version:'1.0.0',
+  {kind:'plugin',apiVersion:1,id:'Spotlight',title:'Project spotlight',icon:'star',version:'1.0.0',
     description:'Feature a project with responsive typography, color and spacing.',
     settings:[{key:'linkText',label:'Link label',type:'text',default:'Explore project ↗'},
       {key:'linkColor',label:'Link color',type:'color',default:'#f4cfa1'}],

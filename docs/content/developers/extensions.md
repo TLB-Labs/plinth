@@ -4,6 +4,8 @@ Administrators can activate included plugins and install portable packages for e
 
 ![The Plugins screen with installed modules and their activation controls](../images/plugins.jpg)
 
+For a full project example, [download a working chart and read the API 1 guide](plugin-api.md). The [CSS reference](theme-api.md) covers stable theme variables and block selectors.
+
 ## Included plugins
 
 In Plinth v0.2.0 or later, open **Plugins** and look for **Included with Plinth**. Choose **Activate** beside a plugin or select it under **Install plugin** and choose **Activate in this draft**. Each plugin starts off. No account, download or uploaded code is required.
@@ -47,7 +49,7 @@ These checks never publish the site. They use the permissions of the administrat
 
 The built-in gallery (`public/extensions/catalog.ts`) works offline. An operator can also put a UTF-8 `catalog.json` in the site's data directory, beside `plinth.sqlite`. For example, wrap two exported **Download JSON** objects in an array to offer them together. Use a separate file per network site. Write the complete file to a temporary path and rename it into place.
 
-- Supply up to 200 validated JSON theme or plugin objects, 512 KiB each and 4 MiB in total. Give each kind and ID pair a single entry. IDs belonging to operator modules and CSS themes are reserved.
+- Supply up to 200 validated JSON theme or plugin objects, 512 KiB each and 4 MiB in total. Give each kind and ID pair a single entry. IDs belonging to operator modules and CSS themes are reserved. Plugin IDs beginning with `Plinth` are reserved in any letter case. Leave those entries out of a site catalog. For an existing JSON plugin with that prefix, review an update by uploading the matching package on its original site.
 - A site catalog package supersedes a built-in gallery item with the same kind and ID only when its version is newer. Use a new version for changed contents.
 - On an invalid catalog, the gallery remains available, the dashboard displays a warning and unattended updates skip the cycle. Installation still checks the destination site's fonts, fields and designs.
 - Keep write access with trusted operators. Review included content and link targets. Plinth reads local JSON files and never downloads a registry or executes package scripts. Keep an operator copy of the file with your deployment configuration.
@@ -59,6 +61,7 @@ Save this object as `Rustic.plinth.json` and install it in Appearance.
 ```json
 {
   "kind": "theme",
+  "apiVersion": 1,
   "id": "Rustic",
   "title": "Rustic",
   "description": "Serif headings on warm paper",
@@ -94,6 +97,7 @@ Try the **Tidal** package in the offline gallery. It includes a query card, an a
 ```json
 {
   "kind": "plugin",
+  "apiVersion": 1,
   "id": "ProjectNote",
   "title": "Project note",
   "version": "1.0.0",
@@ -118,23 +122,23 @@ Try the **Tidal** package in the offline gallery. It includes a query card, an a
 
 A plugin may define a block, a placement or both. A placement has a `slot` of `beforeContent` or `afterContent`, a `types` array of content type slugs and a `view`. Global fields belong in the plugin’s `settings` array. Refer to them with `{{setting.key}}`. Views also accept `{{site.name}}` and `{{page.title}}`. Anchors use the `href` property and are checked by the same link renderer as built-in blocks.
 
-The schema and renderer (`public/extensions/extensions.ts`) define allowed tags, icons, style variants, sizes and nesting. A package cannot contain JavaScript, arbitrary attributes or raw CSS. Use the package ID as a shortcode to supply fields directly, such as `[ProjectNote label="New" note="Open daily"]`.
+Each view node takes a `tag` and either `text` or `children`. Use `div`, `aside`, `section`, `article`, `header`, `footer`, `figure`, `figcaption`, `blockquote`, `cite`, `p`, `h2` through `h6`, `strong`, `em`, `span`, `small`, `code`, `ul`, `ol`, `li`, `a`, `time`, `mark`, `details` or `summary`. The `PluginView` type and the package validator use the same list. A package cannot contain JavaScript, arbitrary attributes or raw CSS. Use the package ID as a shortcode to supply fields directly, such as `[ProjectNote label="New" note="Open daily"]`.
 
 ### Controls and responsive styles
 
 Install **Project spotlight** from the offline gallery (`public/extensions/catalog.ts`). Change **Content** to edit the project and toggle the link. Use **Style → Block styles** for colors, spacing, type size and alignment. Switch to Tablet or Mobile and change a field to override just that value. **Reset** next to the control reveals its inherited value. Desktop resets to the plugin default. Copying styles between instances of the same plugin includes these controls and preserves each project's text.
 
-A plugin can specify up to 24 settings and 24 block fields. Field values and defaults are strings, including numbers and booleans. Only text fields can omit the default.
+A portable JSON plugin can specify up to 24 settings and 24 block fields. Give each field a unique `key` within its group, a `label` and a `type`. Start the key with a letter and use up to 56 ASCII letters, digits, underscores or hyphens. Avoid `constructor`, `prototype` and `toString`. Field values and defaults are strings, including numbers and booleans. Only `text`, `multiline` and `url` can omit the default in a portable package.
 
 | Field type | Values and options |
 | --- | --- |
-| `text`, `multiline`, `url` | A single line, multiple lines or a destination. The default accepts up to 4,000 characters. |
+| `text`, `multiline`, `url` | A single line, multiple lines or a destination. The default accepts up to 4,000 characters. Saved text can contain up to 30,000 characters and a URL up to 4,096. |
 | `color` | A six-digit hex color such as `"#102850"`. |
 | `number` | An integer such as `"24"`. Optional numeric `min`, `max` and `step` default to 0, 2,000 and 1. Values must fall on a step starting at the minimum. |
-| `select` | Set `options` to a list of one to 32 choices such as `[{"value":"center","label":"Center"}]`. Values use letters, numbers, underscores and hyphens. |
+| `select` | Set `options` to a list of one to 32 choices such as `[{"value":"center","label":"Center"}]`. Use unique values of one to 64 ASCII letters, digits, underscores or hyphens. The default must match a choice. |
 | `boolean` | A checkbox with `"true"` or `"false"`. Set `"showIf":"showLink"` on a view node to include it only when that field is checked. |
 
-Add a field such as `{"key":"inset","label":"Padding (px)","type":"number","min":0,"max":96,"step":2,"default":"24","responsive":true}` to the example block. Bind it on the `aside` with `"style":{"padding":"inset"}`. Each property takes a field key. Use a `setting.` prefix for a global setting. Only block fields bound to a style can set `responsive` to true.
+Add a field such as `{"key":"inset","label":"Padding (px)","type":"number","min":0,"max":96,"step":2,"default":"24","responsive":true}` to the example block. Bind it on the `aside` with `"style":{"padding":"inset"}`. Each property takes a field key. Use a `setting.` prefix for a global setting. Only `color`, `number` and `select` block fields bound to a style can set `responsive` to true.
 
 - `color`, `background-color` and `border-color` take color controls.
 - `gap`, `padding`, `border-radius`, `font-size` and `max-width` take numbers in pixels.
@@ -144,9 +148,9 @@ The desktop value lives in `block.values`. Tablet and mobile overrides use `bloc
 
 ## Rich block controls
 
-Trusted modules can present a group of fields as a reorderable list. Declare a block field with `type: 'rows'`, a singular `rowLabel` and a `columns` array of ordinary field definitions. Give each column a string default for new rows. The group's `default` is `JSON.stringify` of an array of records, one string per column key. The inspector handles the JSON while editors add, reorder and remove rows. Set `min` and `max` to bound the count. The defaults are zero and 100. The whole field must fit in 30,000 characters.
+Trusted modules can present a group of fields as a reorderable list. Declare a block field with `type: 'rows'`, an optional singular `rowLabel` and a nonempty `columns` array. Columns can use the standard controls or `decimal`. Keep nested groups, media pickers, device overrides and visibility conditions out of columns. Give each column a string default for new rows. The group's `default` is `JSON.stringify` of an array of records, one string per column key. The inspector handles the JSON while editors add, reorder and remove rows. Set `min` and `max` to bound the count. The defaults are zero and 100. The whole field must fit in 30,000 characters.
 
-For signed numeric inputs use `type: 'decimal'` and optional `min` and `max`. To show a block field only for one selected option, set `visibleWhen: {key: 'mode', value: 'custom'}` on that field. Switching options preserves hidden values. Check the mode when rendering. These trusted controls apply to block fields. Portable JSON packages keep the [standard controls](#controls-and-responsive-styles).
+For signed numeric inputs use `type: 'decimal'` and optional `min` and `max`. Only `number` accepts `step`. A trusted module can raise the integer maximum to 9,999. To show a block field only for one selected option, set `visibleWhen: {key: 'mode', value: 'custom'}` on that field. Switching options preserves hidden values. Check the mode when rendering. Portable JSON packages keep the [standard controls](#controls-and-responsive-styles).
 
 Use a top-level `image` field to choose a file from the local media library. Its value is a site-relative image path or an empty string. For a visual position control on each row, set `pointPicker` to an object with `image` (the image field key), `x` and `y` (decimal column keys with a range of 0–100), and `fallback` (a trusted static SVG plan). The inspector measures percentages from the left and top. The [Maps guide](../plugins/maps.md) shows how this works. URL columns can search published pages and posts.
 
@@ -168,6 +172,14 @@ For a working build pipeline, try [Tailwind CSS with a theme and TypeScript plug
 ```
 
 Keep the exact versions of operator-managed code with backups. Rolling back a site release restores package data and active module names. The executable files remain under operator control.
+
+### Choose where to store block data
+
+Use `defaults` to initialise a new block. The generated plugin uses `defaults: {text: 'Write your note here.'}` and reads `block.text`. Existing blocks keep their saved properties.
+
+Use `fields` to add named inspector controls. The inspector displays the field’s `default` when the value is missing and saves edits in `block.values`. A trusted renderer receives the saved block. The Counter below reads `block.values?.label || 'Add one'` so its button still has a label if the field is missing or empty. To save initial values on insertion, also supply `defaults: {values: {label: 'Add one'}}`. For site-wide values, declare `settings` and read the resolved defaults and overrides from `context.settings`.
+
+Use `satisfies Plugin` on the module and `satisfies PluginField[]` on separately declared field lists. TypeScript checks the options for each control. Plinth also checks JavaScript declarations at startup and JSON declarations on installation. A misspelling such as `nmber` fails registration.
 
 ### Add interaction to a block
 
@@ -280,7 +292,9 @@ All hooks receive `id`, `siteName`, resolved `settings`, `escape` and `getOption
 
 Discover routes with `GET /api/v1`. Activate Reading time and publish the site with at least one public post. On Forma Studio, try `/api/v1/extensions/ReadingTime/estimate?slug=designing-for-light`. On your own site, replace `designing-for-light` with a published post’s slug. The result is wrapped in `{item}`. Missing items return 404. Deactivating a plugin removes its routes on publication.
 
-Declare a route as an object under `routes` with `method`, `permission` and `handle(context)`. Use simple route names made of letters, digits, hyphens and underscores. Public routes accept GET and HEAD. Authenticated GET or POST routes use the [REST authentication rules](api.md). The `write` permission covers writers, `site` requires an editor or administrator, and `admin` requires an administrator.
+Declare a route as an object under `routes` with `method`, `permission` and `handle(context)`. Start each route name with a letter or digit and use letters, digits, hyphens and underscores. Declare `GET` or `POST`. A `GET` route also handles HEAD requests. Only `GET` can use `permission: 'public'`.
+
+Authenticated routes and plugin [abilities](abilities.md#register-an-operator-action) accept `write` for contributors and above, `site` for editors and administrators, or `admin` for administrators. The `account` permission is reserved for built-in actions. See the [REST authentication rules](api.md).
 
 Handlers receive `params` as URLSearchParams, the authenticated `actor` ID and role when required, and `entries(type)` for summaries of public entries of the chosen type, defaulting to posts. Each summary includes `text()`. POST handlers additionally receive a JSON `input` object up to 1 MiB and `setOption`. Each site and plugin has its own SQLite key space. Keep each JSON value within 256 KiB. Pass `undefined` to delete a key. Options are independent of draft revisions and included in database backups. Avoid putting personal data or secrets in these options.
 

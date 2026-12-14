@@ -23,7 +23,7 @@ Open [the documentation preview](http://127.0.0.1:4092/). The local preview serv
 A normal build displays **Development** beside the logo. The online handbook follows `main` and can include work ahead of a release. In a checkout of a tagged release, use that tag for a matching static build.
 
 ```sh
-PLINTH_DOCS_VERSION=v0.3.0 npm test
+PLINTH_DOCS_VERSION=v0.4.0 npm test
 ```
 
 The version appears on every guide and the home page. The release build pins the installer commands in the guides and workshops to that release. Check the upgrade example in `content/operations/hosting.md` and the repeatable install in `content/start/quickstart.md` when preparing a new version. The tests check the built download paths. GitHub Actions supplies the tag for the release ZIP. The build never reads the parent project. Unset the variable for development builds.
@@ -41,6 +41,7 @@ A rebuild removes obsolete generated guide pages from `site/`. Upload a complete
 | Location | Purpose |
 | --- | --- |
 | `content/` | Markdown grouped by learning task. |
+| `content/examples/studio-chart/` | Reviewed source snapshots for the standalone API 1 download. Regenerate with `npm run docs:previews` in the CMS root after changing Charts or its plotting helper. |
 | `content/images/` | Screenshots from disposable sites. |
 | `content/tutorials/` | Practice setup, one fully visual build and three builds with editable layouts. |
 | `content/projects/` | Finished drafts, images and the festival’s Tailwind source. |
@@ -74,6 +75,7 @@ The linked WebVTT files contain the complete scripts and timings. The cues liste
 
 | Workshop chapter | Script and timings | Track to replace |
 | --- | --- | --- |
+| [Tide Table · Chart a public field with a project plugin](content/tutorials/tide-table.md#chart-a-public-field-with-a-project-plugin) | [29 cues](content/videos/tide-table-plugin.vtt) | [tide-table-plugin.mp4](content/videos/tide-table-plugin.mp4) |
 | [Romy Park · Practice a keyboard edit](content/tutorials/romy-park.md#practice-a-keyboard-edit) | [18 cues](content/videos/romy-keyboard.vtt) | [romy-keyboard.mp4](content/videos/romy-keyboard.mp4) |
 | [Low Signal · Give festival visitors a choice](content/tutorials/low-signal.md#give-festival-visitors-a-choice) | [20 cues](content/videos/low-signal-privacy.vtt) | [low-signal-privacy.mp4](content/videos/low-signal-privacy.mp4) |
 | [Morrow · Take bakery enquiries](content/tutorials/morrow.md#take-bakery-enquiries) | [Cues 3, 18 and 19 only](content/videos/morrow-forms.vtt) | [morrow-forms.mp4](content/videos/morrow-forms.mp4) |

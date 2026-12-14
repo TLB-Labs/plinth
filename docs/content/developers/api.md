@@ -120,6 +120,10 @@ Use authenticated `?context=edit` on these GET routes. Each mutation requires th
 | `/publish` | Administrators can POST the current version to publish the entire site, including designs, settings and enabled plugins. |
 | `/releases` | Administrators can list recent releases or fetch one by ID. POST to `/{id}/restore` to replace the working draft with the saved release. Review it before publishing. |
 
+JSON plugins and themes may declare `"apiVersion": 1`. Omitting it also selects API 1. Other values return 400. New plugin IDs cannot begin with `Plinth` in any letter case. Existing JSON plugins keep their IDs.
+
+When you PATCH a plugin or theme, the top-level `version` identifies the draft. The package’s own `version` identifies the software release. For example, replacing 1.10.0 with 1.9.0 returns 409 and leaves the draft unchanged. After reviewing the older file, send the current draft version, the full replacement `package` and `"allowDowngrade": true` together in the PATCH body. This confirms only that request. Publish the site separately when ready.
+
 Template, menu and pattern collections also accept GET and DELETE by ID. Omitted IDs on new children and menu items are generated automatically. Include existing IDs for stable identity across edits. Delete a pattern to detach its placed copies. Delete a menu to fall back to local links. Deleting a template removes its assignments.
 
 Errors use `{error}`. Common statuses include 400 for invalid data, 401 for missing authentication, 403 for disallowed access, 404 for missing or inaccessible entries, 405 for unsupported methods, 409 for conflicting changes and 413 for oversized requests.

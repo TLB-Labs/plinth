@@ -52,6 +52,8 @@ The last directory is private. Never deploy the repository root or the data dire
 | Roles and sessions | `server/admin/accounts.ts` and `public/admin/accounts.ts` | `tests/admin/accounts.test.ts` |
 | Media and image variants | `server/media/media.ts` and `public/media/media.ts` | `tests/media/media.test.ts` |
 | Plugins, interactive blocks and packages | `types/extensions.ts`, `public/extensions/extensions.ts`, `public/site/site.ts` and `server/extensions/server-extensions.ts` | `tests/extensions/extensions.test.ts` and `tests/extensions/browser-plugin.test.ts` |
+| [Plugin API 1](plugin-api.md), field types and public entry queries | `types/index.ts`, `types/extensions.ts`, `public/site/content.ts` and `public/extensions/plugin-fields.ts` | `tests/extensions/public-plugin.test.ts`, `tests/extensions/plugin-contract.types.ts` and `scripts/test-release.ts` |
+| [Theme CSS hooks](theme-api.md) | `public/site/render.ts` and `public/site/site.css` | `tests/browser/plugin-themes.variants.ts` |
 | Included plugins and repeating fields | `server/extensions/installed.ts`, `public/extensions/plugin-fields.ts` and `public/editor/plugin-rows.ts` | `tests/extensions/official.test.ts` and `tests/browser/official.browser.ts` |
 | [Plinth Forms](../plugins/forms.md) | `plugins/official/PlinthForms.ts` and `plugins/official/PlinthForms.server.ts` | `tests/extensions/official-forms.test.ts` and `tests/browser/forms.browser.ts` |
 | [Plinth Calculator](../plugins/calculator.md) | `plugins/official/PlinthCalculator.ts` and `plugins/official/calculator/estimate.ts` | `tests/extensions/official-calculator.test.ts` and `tests/browser/calculator.browser.ts` |
@@ -96,9 +98,15 @@ Strict TypeScript covers the CMS, browser modules, shipped plugins, scripts, sha
 
 The separate browser suite in `tests/browser/` starts a temporary site and drives the real editor in headless Chromium. Install the headless shell once and repeat the install after a Playwright upgrade. On a clean Linux runner, add `--with-deps` to install system libraries. The tests exercise page creation, desktop and phone layouts, both preview modes, and the boundary between saved drafts and published pages.
 
+### Verify keyboard editing with VoiceOver
+
+**Live VoiceOver listening is outstanding for the Layers changes introduced in v0.3.0.** The automated tests in `tests/browser/layers.browser.ts` exercise [Romy Park](../tutorials/romy-park.md#practice-a-keyboard-edit) at its original size and with 450 additional layers. They check the accessibility tree, focus and status text. Speech and timing still need a listener.
+
+On a Mac available for testing, enable VoiceOver and repeat the lesson in Safari. Navigate into the second column and listen for the layer name, nesting level and selected state. Edit the paragraph, return focus to the tree, move it, then undo. Confirm the new position is announced once after each action. Save, reload and publish from the keyboard. Repeat on the larger page. Record the macOS and Safari versions, any missed or duplicate announcements and where focus lands.
+
 ### Check both starter themes
 
-Run `npm --prefix themes/tailwind ci` and `npm --prefix themes/tailwind run build`, then `npm run test:themes`. This separate Chromium check publishes all five included plugins together on both Forma and the compiled Tailwind starter. It exercises the controls at 1440 × 900 and 360 × 800, checks that the panels fit, and verifies that Tailwind utilities actually reach the published blocks. It also exercises the Forms honeypot and all three optional provider flows on both themes with local stand-ins for browser widgets and server verification. Set `PLINTH_THEME_SCREENSHOTS=output/playwright/plugin-themes` to keep a full-page image for each combination. GitHub Actions runs these tests after compiling the optional theme.
+Run `npm --prefix themes/tailwind ci` and `npm --prefix themes/tailwind run build`, then `npm run test:themes`. This separate Chromium check publishes all five included plugins together on both Forma and the compiled Tailwind starter. It exercises the controls at 1440 × 900 and 360 × 800, checks that the panels fit, verifies the [CSS hooks](theme-api.md) and confirms that Tailwind utilities reach the published blocks. It also exercises the Forms honeypot and all three optional provider flows on both themes with local stand-ins for browser widgets and server verification. Set `PLINTH_THEME_SCREENSHOTS=output/playwright/plugin-themes` to keep a full-page image for each combination. GitHub Actions runs these tests after compiling the optional theme.
 
 ### Workshop checks
 
@@ -112,6 +120,8 @@ The [performance guide](../operations/performance.md) explains how to compare fu
 
 Run `npm run package` to produce the installer and runtime archives in `output/release/`. Run `npm run test:package` to install both starters in temporary folders using those archives. The check needs npm registry access for dependencies. It exercises strict plugin types, browser assets, publishing, backup, restore, an owner with two-step sign-in and an original upload. The restored project must retain an unpublished draft, settings, a rendered block and a server hook. A disposable project also exercises missing files with and without settings, a broken import or browser build, a duplicate ID, a missing companion, safe mode and a throwing publication validator. Verify that an administrator can inspect the problem and that a successful repair brings back the original release.
 
+The test also installs the [StudioChart example](plugin-api.md#install-the-chart) as project source on both starters. It checks public values, the browser module, excluded entries and recovery after a missing file or unsupported API declaration. To rehearse an upgrade between two builds that support these helpers, save the first pair of archives elsewhere, build the second pair, and use the first directory as the argument below. The test compares the installed archive hashes, plugin source bytes, chart settings and rendered values. Versions before v0.4.0 support the general upgrade rehearsal only.
+
 To rehearse an upgrade, download the prior version’s `create-plinth-cms.tgz` and `plinth-cms.tgz` from the same trusted GitHub release. Verify both against that release’s `SHA256SUMS`. Pass their directory after building the candidate.
 
 ```sh
@@ -120,7 +130,7 @@ npm run test:package -- /path/to/verified-prior-release
 
 The test creates sites with the prior installer and runtime. It upgrades separate project copies from the local candidate archive, runs clean installs and checks the restored sites. For v0.2.0 and v0.2.1 it checks the transition from schema 0 to 1, compares saved drafts and releases, reopens the candidate and verifies the previous installation against fresh restores of the original snapshots. For a v0.2.2 source it enables the former publishing adapters, then verifies that upgrading retires the routes while native REST, the draft export and numeric links work. A fresh restore on v0.2.2 checks that the earlier routes still work there. Use the [operator checklist](../operations/troubleshooting.md#a-plugin-prevents-startup) for your own files and data.
 
-GitHub Actions tests pull requests and pushes to main on Node.js 24 and 26. Successful main builds publish the standalone handbook labelled **Development**. For a release ZIP, the workflow sets `PLINTH_DOCS_VERSION` to the verified tag so the handbook labels every page and pins installer commands to the release. A pushed version tag matching the root manifest, such as `v0.3.0`, runs the same checks and publishes the two archives, static docs ZIP and SHA-256 checksums as a [GitHub release](https://github.com/TLB-Labs/plinth/releases). The installer and runtime are distributed through GitHub only.
+GitHub Actions tests pull requests and pushes to main on Node.js 24 and 26. Successful main builds publish the standalone handbook labelled **Development**. For a release ZIP, the workflow sets `PLINTH_DOCS_VERSION` to the verified tag so the handbook labels every page and pins installer commands to the release. A pushed version tag matching the root manifest, such as `v0.4.0`, runs the same checks and publishes the two archives, static docs ZIP and SHA-256 checksums as a [GitHub release](https://github.com/TLB-Labs/plinth/releases). The installer and runtime are distributed through GitHub only.
 
 ## Build the documentation separately
 

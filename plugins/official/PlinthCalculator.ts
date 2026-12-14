@@ -87,6 +87,7 @@ const css=`
 `
 
 export default {
+  apiVersion:1,
   title:'Plinth Calculator',
   description:'Build a service quote or work out the packs and budget needed for a project.',
   version:'1.0.0',icon:'calculator',fields,defaults:{values:defaults,width:100},css,

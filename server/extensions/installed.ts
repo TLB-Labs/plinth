@@ -3,7 +3,7 @@ import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {coreRoot,projectRoot as root,scriptExtension} from '../paths.ts'
 import {check,record} from '../input.ts'
-import {officialPlugins} from '../../public/extensions/extensions.ts'
+import {officialPlugins,reservedPluginId,validateFields} from '../../public/extensions/extensions.ts'
 import type {Plugin,Plugins,Themes} from '../../types/extensions.ts'
 import type {ServerPlugin} from './server-extensions.ts'
 import {validateServerPlugin} from './plugin-registration.ts'
@@ -31,13 +31,17 @@ for(const name of new Set([...operators,...officialPlugins])) {
     plugins[name]={title:name,description:'Operator plugin disabled in safe mode.',icon:'blocks',render:()=>''}
     continue
   }
+  if(operators.has(name) && reservedPluginId(name)) {
+    pluginFailures.set(name,'reserved Plinth plugin ID')
+    continue
+  }
   const builtin=officialPlugins.includes(name)
   const directory=builtin?official:project
   const listed=builtin?included:files
   const extensions=builtin?[scriptExtension]:['.ts','.js']
   const browser=extensions.filter(ext=>listed.includes(name+ext))
   const companion=extensions.filter(ext=>listed.includes(name+'.server'+ext))
-  if(builtin && operators.has(name) || browser.length>1 || companion.length>1) {
+  if(browser.length>1 || companion.length>1) {
     pluginFailures.set(name,'duplicate ID')
     continue
   }
@@ -53,17 +57,21 @@ for(const name of new Set([...operators,...officialPlugins])) {
   let phase='browser import'
   try {
     const plugin:Plugin=(await import(pathToFileURL(path).href)).default
+    phase='unsupported browser apiVersion (expected 1)'
+    check(plugin?.apiVersion===undefined || plugin.apiVersion===1)
     phase='browser registration'
     check(record(plugin) &&
       [plugin.render,plugin.mount,plugin.beforeContent,plugin.afterContent,plugin.shortcode].every(optionalHook) &&
       [plugin.css,plugin.title,plugin.description,plugin.icon,plugin.version].every(value=>value===undefined || typeof value==='string') &&
-      (plugin.defaults===undefined || record(plugin.defaults)) &&
-      [plugin.fields,plugin.settings].every(fields=>fields===undefined || Array.isArray(fields) &&
-        fields.every(field=>record(field) && typeof field.key==='string' && typeof field.type==='string' && typeof field.label==='string')))
+      (plugin.defaults===undefined || record(plugin.defaults)))
+    validateFields(plugin.fields,{block:true,trusted:true})
+    validateFields(plugin.settings,{trusted:true})
     if(companion.length) {
       phase='server import'
       const imported=await import(pathToFileURL(join(directory,name+'.server'+companion[0])).href)
       const server:ServerPlugin=imported.default
+      phase='unsupported server apiVersion (expected 1)'
+      check(server?.apiVersion===undefined || server.apiVersion===1)
       phase='server registration'
       check(record(server) &&
         [server.validateDraft,server.validatePublication,server.activated,server.deactivated,server.published,server.draftSaved,server.filterHTML].every(optionalHook) &&

@@ -1,7 +1,4 @@
-import type {Plugin,PluginField} from '../../types/extensions.ts'
-import type {Site} from '../../types/content.ts'
-import {pluginRows,validFieldValue} from '../../public/extensions/plugin-fields.ts'
-import {isPublic,queryPosts} from '../../public/site/content.ts'
+import {publicEntries,pluginRows,validFieldValue,type Site,type Plugin,type PluginField} from 'plinth-cms'
 import {cartesian,circular,amount,description,type Chart,type Point} from './charts/plot.ts'
 
 const manual={key:'source',value:'manual'},entries={key:'source',value:'entries'}
@@ -37,7 +34,6 @@ const fields:PluginField[]=[
   {key:'secondColor',label:'Second color',type:'color',default:'#c25c2a'}
 ]
 const defaults=Object.fromEntries(fields.map(field=>[field.key,field.default??'']))
-const publicField=(key:string)=>/^[a-zA-Z][\w-]*$/.test(key) && key!=='prototype' && !Object.hasOwn(Object.prototype,key)
 
 function chartData(site:Site,config:Record<string,string>,compare:boolean) {
   if(config.source==='manual') return (pluginRows(points,config.points)||[]).filter(row=>row.label.trim()).map(row=>({
@@ -45,12 +41,12 @@ function chartData(site:Site,config:Record<string,string>,compare:boolean) {
   }))
   const keys=compare?[config.field.trim(),config.secondField.trim()]:[config.field.trim()]
   const data:Point[]=[]
-  if(config.source!=='entries' || !keys.every(publicField) ||
-    !validFieldValue({type:'number',min:1,max:24},config.limit)) return data
-  const rows=queryPosts(site,{postType:config.collection.trim(),category:config.category.trim(),sort:config.sort})
+  if(config.source!=='entries' || !validFieldValue({type:'number',min:1,max:24},config.limit)) return data
+  const sort=config.sort==='oldest'||config.sort==='title'?config.sort:'newest'
+  const rows=publicEntries(site,{type:config.collection.trim(),category:config.category.trim(),sort,fields:keys})
   for(const row of rows) {
     const values=row.fields
-    if(!isPublic(row) || !values || !keys.every(key=>Object.hasOwn(values,key) && validFieldValue({type:'decimal'},values[key].trim()))) continue
+    if(!keys.every(key=>Object.hasOwn(values,key) && validFieldValue({type:'decimal'},values[key]?.trim()))) continue
     data.push({label:row.title,values:keys.map(key=>Number(values[key]))})
     if(data.length===+config.limit) break
   }
@@ -100,7 +96,7 @@ function mount(element:HTMLElement,signal:AbortSignal) {
 }
 
 export default {
-  title:'Plinth Charts',
+  apiVersion:1,title:'Plinth Charts',
   description:'Plot manual data or public entry fields as interactive bar, line, donut and pie charts.',
   version:'1.0.0',icon:'chart-column',defaults:{width:100},fields,
   render(block,esc,{site,edit}) {

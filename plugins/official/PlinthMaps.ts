@@ -78,6 +78,7 @@ const css=`
 `
 
 export default {
+  apiVersion:1,
   title:'Plinth Maps',version:'1.0.0',icon:'map-pinned',
   description:'Place numbered stops on a local plan and connect them into a walkable guide.',
   fields,defaults:{values:defaults,width:100},css,

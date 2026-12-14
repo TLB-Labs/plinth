@@ -10,9 +10,16 @@ const read=(file:string)=>readFileSync(file,'utf8')
 export function copyProjects(assets:string) {
   cpSync(join(content,'videos'),join(assets,'videos'),{recursive:true})
   cpSync(join(content,'previews'),join(assets,'previews'),{recursive:true})
+  const license=readFileSync(join(content,'../LICENSE'))
+  const example=join(content,'examples','studio-chart')
+  writeFileSync(join(assets,'studio-chart.zip'),zipSync({
+    'LICENSE.txt':license,
+    'plugins/StudioChart.ts':readFileSync(join(example,'StudioChart.ts')),
+    'plugins/charts/plot.ts':readFileSync(join(example,'charts/plot.ts'))
+  },{mtime:new Date(2026,0,1)}))
   for(const {id} of projects) {
     const dir=join(content,'projects',id)
-    const files:Record<string,Uint8Array>={'LICENSE.txt':readFileSync(join(content,'../LICENSE'))}
+    const files:Record<string,Uint8Array>={'LICENSE.txt':license}
     if(id!=='romy-park') for(const name of ['site.json','with-plugins.json']) files[name]=readFileSync(join(dir,name))
     if(id==='low-signal') files['themes/tailwind/theme.css']=readFileSync(join(dir,'themes/tailwind/theme.css'))
     for(const name of readdirSync(join(dir,'uploads')).sort()) {

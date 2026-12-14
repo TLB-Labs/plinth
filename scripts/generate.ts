@@ -1,5 +1,6 @@
 import {readdirSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {reservedPluginId} from '../public/extensions/extensions.ts'
 import {projectRoot} from '../server/paths.ts'
 
 function generate() {
@@ -11,6 +12,7 @@ function generate() {
     throw Error('Start with a letter and use up to 64 letters, digits, underscores or hyphens. Avoid reserved filenames.')
   }
   const plugin=kind==='plugin'
+  if(plugin && reservedPluginId(id)) throw Error('The Plinth prefix is reserved for included plugins. Choose another name.')
   const directory=join(projectRoot,kind+'s')
   const existing=readdirSync(directory).some(file=>
     file.replace(plugin?/(?:\.server)?\.[jt]s$/i:/\.css$/i,'').toLowerCase()===id.toLowerCase())
@@ -20,6 +22,7 @@ function generate() {
   const contents=plugin?`import type {Plugin} from 'plinth-cms'
 
 export default {
+  apiVersion: 1,
   title: '${title}',
   description: 'Adds a short note to the page.',
   icon: 'info',

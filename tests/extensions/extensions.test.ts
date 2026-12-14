@@ -43,6 +43,46 @@ function example(id:string):Package {
   assert.equal(item.kind,id==='Tidal'?'theme':'plugin')
   return structuredClone(item)
 }
+test('portable manifests default to API 1 and reject other declarations for themes and plugins',()=>{
+  for(const pkg of [example('Tidal'),example('Notice')]) {
+    const legacy={...pkg}
+    delete legacy.apiVersion
+    assert.deepEqual(validatePackage(legacy),legacy)
+    assert.equal(validatePackage({...pkg,apiVersion:1}).apiVersion,1)
+    for(const apiVersion of [0,1.1,2,'1',true,null]) {
+      assert.throws(()=>validatePackage({...pkg,apiVersion}),/apiVersion.*1/)
+    }
+  }
+  assert.doesNotThrow(()=>withPackage(starter(),{...example('Tidal'),id:'PlinthBeach'}))
+})
+
+test('new reserved plugin IDs are blocked, while existing packages can be edited, upgraded and restored',t=>{
+  const db=new DatabaseSync(':memory:')
+  const accounts=createAccounts(db)
+  const admin=accounts.byId('local')!
+  const open=()=>createContentStore(db,accounts,builtins,site=>compilePublication(site,{...builtins,accounts}))
+  let store=open()
+  t.after(()=>{store.close();db.close()})
+  const {site,version}=store.state(admin)
+  const pkg={...example('Notice'),id:'pLiNtHNotice'}
+  assert.throws(()=>withPackage(site,pkg),/reserved/)
+  site.packages=[pkg]
+  site.plugins.push(pkg.id)
+  assert.throws(()=>store.save(admin,{site,version}),/reserved/)
+  store.close()
+  db.prepare('UPDATE site SET draft=?').run(JSON.stringify(site))
+  store=open()
+  site.name='Keep existing content'
+  store.save(admin,{site,version},true)
+  const updated=withPackage(site,{...pkg,version:'2.0.0'})
+  store.save(admin,{site:updated,version:1})
+  assert.equal(store.state(admin).site.packages?.[0].version,'2.0.0')
+  const removed=withoutPackage({...site,plugins:['Quote']},'plugin',pkg.id)
+  store.save(admin,{site:removed,version:2},true)
+  store.save(admin,{site:store.release(admin,1),version:3})
+  assert.deepEqual(store.state(admin).site.packages,[pkg])
+})
+
 test('the offline gallery offers only newer versions of the same kind and ID',()=>{
   assert.equal(comparePackageVersions('1.10.1','1.9.13'),1)
   assert.equal(comparePackageVersions('2.0.1','2.0.2'),-1)
@@ -216,9 +256,9 @@ test('the gallery and portable updates preserve block data and separate the draf
 })
 test('packages reject executable markup, style injection, reserved fields, name collisions and unknown types',()=>{
   const changes:((p:PluginPackage)=>void)[]=[
-    p=>p.block!.view.tag='script',p=>p.icon='../directory',p=>Object.assign(p.block!.view,{style:'color:red'}),
+    p=>Object.assign(p.block!.view,{tag:'script'}),p=>p.icon='../directory',p=>Object.assign(p.block!.view,{style:'color:red'}),
     p=>p.block!.fields![1].key='constructor',p=>p.block!.fields![1].key=p.block!.fields![0].key,
-    p=>p.block!.fields![0].type='html',p=>Object.assign(p.block!.view.children![0],{onclick:'alert(1)'}),p=>p.version='unbounded'
+    p=>Object.assign(p.block!.fields![0],{type:'html'}),p=>Object.assign(p.block!.view.children![0],{onclick:'alert(1)'}),p=>p.version='unbounded'
   ]
   for(const change of changes) {
     const pkg=example('Testimonial')
@@ -330,6 +370,7 @@ test('server routes isolate options, restrict permissions and verify the actor a
   assert.deepEqual(await call('Quote'),{value:'My note',writable:false})
   site.plugins=[]
   await assert.rejects(call('Quote'),{status:404})
+  // @ts-expect-error JavaScript companions must also reject public writes at runtime.
   assert.throws(()=>createServerExtensions(db,{Quote:{routes:{save:{method:'POST',permission:'public',handle(){}}}}},builtins.plugins),/Invalid server route/)
 })
 
@@ -350,7 +391,9 @@ test('portable responsive controls inherit by device without duplicating content
   sample.values.showLink='false'
   assert.doesNotMatch(render(),/View &lt;project&gt;/)
   const pkg=example('Spotlight')
-  pkg.block!.fields!.find(f=>f.key==='size')!.min=32
+  const size=pkg.block!.fields!.find(f=>f.key==='size')
+  assert.ok(size?.type==='number')
+  size.min=32
   assert.throws(()=>withPackage(site,pkg,true),/Home.*Title size/)
   assert.match(packageChanges(example('Spotlight'),pkg).find(row=>row.name==='Block field · size')!.note!,/limits/)
 })
@@ -358,15 +401,15 @@ test('portable responsive controls inherit by device without duplicating content
 test('portable controls require typed bindings, valid choices and bounded device-specific values',()=>{
   const edits:((p:PluginPackage)=>void)[]=[
     p=>p.block!.fields!.find(f=>f.key==='inset')!.default='3',
-    p=>p.block!.fields!.find(f=>f.key==='size')!.min=-1,
-    p=>p.block!.fields!.find(f=>f.key==='size')!.step=0,
-    p=>p.block!.fields!.find(f=>f.key==='size')!.max=2001,
+    p=>Object.assign(p.block!.fields!.find(f=>f.key==='size')!,{min:-1}),
+    p=>Object.assign(p.block!.fields!.find(f=>f.key==='size')!,{step:0}),
+    p=>Object.assign(p.block!.fields!.find(f=>f.key==='size')!,{max:2001}),
     p=>p.block!.fields!.find(f=>f.key==='paper')!.default='red',
     p=>Object.assign(p.block!.fields!.find(f=>f.key==='showLink')!,{default:true}),
-    p=>p.block!.fields!.at(-1)!.options!.push({value:'start',label:'Again'}),
-    p=>p.block!.fields!.at(-1)!.options!.push({value:'url',label:'Unsafe'}),
+    p=>p.block!.fields!.find(f=>f.type==='select')!.options.push({value:'start',label:'Again'}),
+    p=>p.block!.fields!.find(f=>f.type==='select')!.options.push({value:'url',label:'Unsafe'}),
     p=>p.block!.fields![0].responsive=true,
-    p=>p.settings![1].responsive=true,
+    p=>Object.assign(p.settings![1],{responsive:true}),
     p=>p.placement={slot:'afterContent',types:['page'],view:{tag:'p',style:{color:'paper'},text:'hi'}},
     p=>p.block!.view.showIf='setting.linkColor',
     p=>p.block!.view.style!.color='project',

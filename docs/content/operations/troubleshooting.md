@@ -42,7 +42,9 @@ Check the [supported media types and sizes](../publishing/media.md). In a networ
 | What you see | What to do |
 | --- | --- |
 | Missing module, block renderer, companion or validator | Restore the browser file, matching server companion and any helpers from the working project. Keep names and case identical. |
-| Duplicate ID | Check for both `.ts` and `.js` copies or a collision with an included plugin. Keep the intended file pair. |
+| Duplicate ID | Check for both `.ts` and `.js` copies. Keep the intended file pair. |
+| Reserved Plinth plugin ID | Project plugin filenames cannot start with `Plinth` in any letter case. Move the conflicting files out of `plugins/` if you intended to use the included plugin. For an existing custom plugin, return to the working release and migrate its blocks and settings to a new ID before upgrading. Renaming files alone leaves references behind. |
+| Unsupported browser or server apiVersion | Restore a compatible file pair. Check the default export of each file separately. Both accept the number `1` or an omitted `apiVersion`. Changing the declaration alone cannot make newer code compatible. |
 | Import or registration failure | Review the module exports, installed dependencies, routes, form choices and abilities. Reinstall from the matching lockfile. |
 | Browser build failure | Keep Node.js imports and server-only helpers in the server companion. Run the browser build again by restarting the restored project. |
 | Incompatible settings or a render failure | Restore the version that understands the saved values. Test the page that uses the block or filter before changing settings. |
@@ -51,6 +53,8 @@ Check the [supported media types and sizes](../publishing/media.md). In a networ
 If the site cannot rebuild its committed pages at startup, it has no stored HTML to fall back on. Visitors receive a non-cacheable HTTP 503 with a one-minute retry suggestion. A running site may continue using previously rendered pages after a failed feed refresh until the next scheduled change. If a profile or permissions change invalidates those pages, Plinth withdraws them on a failed rebuild. Check [readiness](health.md#traffic-checks) for the affected hostname.
 
 Search results and password prompts are rendered on demand. If a plugin fails while rendering one of these views, that view returns HTTP 503 until Plinth rebuilds the release. Other prepared pages stay available. Check the failing view again after repair, even when the readiness check passes.
+
+If **Updates** reports an incompatible site catalog, check the named entry in `catalog.json`. Replace it with a package for API 1 or correct a reserved plugin ID, then choose **Check again**. The built-in gallery stays available while automatic updates pause. To return to an earlier JSON package, review both versions and confirm **Restore** or **Downgrade**. This changes the draft and turns off automatic updates for that package.
 
 ### Restore the plugin
 

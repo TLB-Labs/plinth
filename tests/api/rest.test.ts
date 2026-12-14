@@ -324,6 +324,33 @@ test('writing preferences feed new posts, format filtering and archive publicati
   assert.doesNotMatch(required(live.files.get('/archive/format/standard')).content.toString(),/Margins/)
 })
 
+test('design REST requires explicit confirmation before downgrading a plugin or theme',async t=>{
+  const {edit,write}=await setup(t)
+  let version=0
+  for(const [resource,id] of [['plugins','Testimonial'],['themes','Tidal']]) {
+    const pkg=detail(await edit('/catalog/'+id))
+    const path='/'+resource+'/'+id
+    const patch=(data:object)=>write(path,{version,...data},'administrator','PATCH')
+    const unsupported=await write('/'+resource,{version,package:{...pkg,apiVersion:2}})
+    assert.equal(unsupported.status,400)
+    assert.match(unsupported.error||'',/apiVersion.*1/)
+    assert.equal((await write('/'+resource,{version,package:{...pkg,apiVersion:1}})).status,201)
+    version++
+    assert.equal((await patch({package:{...pkg,version:'1.10.0'}})).status,200)
+    version++
+    const older={...pkg,version:'1.9.0'}
+    const blocked=await patch({package:older})
+    assert.equal(blocked.status,409)
+    assert.match(blocked.error||'',/allowDowngrade/)
+    assert.equal((await patch({package:older,allowDowngrade:false})).status,409)
+    assert.equal((await patch({package:older,allowDowngrade:'true'})).status,400)
+    assert.equal(detail(await edit(path)).version,'1.10.0')
+    const accepted=await patch({package:older,allowDowngrade:true})
+    assert.equal(detail(accepted).version,'1.9.0')
+    assert.equal(accepted.version,++version)
+  }
+})
+
 test('the authenticated design REST API installs, previews, publishes and restores a release without leaking a draft',async t=>{
   const {call,edit,write,store}=await setup(t)
   for(const name of ['plugins','catalog','themes','templates','patterns','menus','styles','releases']) {

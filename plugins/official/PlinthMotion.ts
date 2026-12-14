@@ -38,6 +38,7 @@ function illustration(shape:string) {
 }
 
 export default {
+  apiVersion:1,
   title:'Plinth Motion',
   description:'Turn a 3D model or sculptural shape with a scroll, a drag or an automatic turntable.',
   version:'1.0.0',

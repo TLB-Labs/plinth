@@ -7,9 +7,13 @@ import {validDesign,designCSS} from '../design/design.ts'
 import {validControl,validFieldValue,viewField,supportsStyle,viewStyle} from './plugin-fields.ts'
 // JSON packages are portable data. Only operator-installed ES modules can execute code.
 export const officialPlugins=['PlinthForms','PlinthCalculator','PlinthCharts','PlinthMaps','PlinthMotion']
+export const reservedPluginId=(id:string)=>/^plinth/i.test(id)
+export class PackageCompatibilityError extends Error {
+  readonly status=400
+}
 export const fonts=['Inter','Georgia','Arial','Verdana','monospace']
 const icons=['blocks','type','align-left','quote','message-square','badge-info','sparkles','circle-alert','heart','clock','heading','link','flag','star','megaphone']
-const tags=['div','aside','section','article','header','footer','figure','figcaption','blockquote','cite','p','h2','h3','h4','h5','h6','strong','em','span','small','code','ul','ol','li','a','time','mark','details','summary']
+export const viewTags=['div','aside','section','article','header','footer','figure','figcaption','blockquote','cite','p','h2','h3','h4','h5','h6','strong','em','span','small','code','ul','ol','li','a','time','mark','details','summary'] as const
 const variants=['card','accent','subtle','button','row','stack','kicker','display']
 const name=(value:unknown):value is string=>typeof value==='string' && /^[A-Za-z][A-Za-z0-9_-]{0,55}$/.test(value) && !['prototype','constructor','toString'].includes(value)
 const text=(v:unknown,max=250):v is string=>typeof v==='string' && v.length<=max
@@ -20,21 +24,39 @@ function expect(ok:unknown,message:string):asserts ok {
 function shape(item:unknown,keys:string[]):asserts item is Record<string,unknown> {
   expect(record(item) && Object.keys(item).every(key=>keys.includes(key)),'This package has an unsupported property or structure.')
 }
-function validateFields(fields:unknown,block=false):asserts fields is PluginField[]|undefined {
-  if(fields==null) return
-  expect(Array.isArray(fields) && fields.length<=24,'Use up to 24 fields.')
+export function validateFields(fields:unknown,{block=false,trusted=false}={}):asserts fields is PluginField[]|undefined {
+  if(fields===undefined) return
+  expect(Array.isArray(fields) && (trusted || fields.length<=24),'Use up to 24 fields.')
+  const keys=['key','label','type','default','min','max','step','options','responsive']
+  if(trusted && block) keys.push('visibleWhen')
   const used=new Set<string>()
   for(const field of fields) {
-    shape(field,['key','label','type','default','min','max','step','options','responsive'])
-    expect(name(field.key) && !used.has(field.key) && text(field.label,80) && field.label.trim(),'Choose unique field keys and labels.')
+    const rows=trusted && block && field?.type==='rows'
+    shape(field,rows?[...keys,'columns','rowLabel','pointPicker']:keys)
+    expect(name(field.key) && !used.has(field.key) && typeof field.label==='string' && field.label.trim() &&
+      (trusted || field.label.length<=80),'Choose unique field keys and labels.')
     used.add(field.key)
-    expect(validControl(field,block),'Check the type, options, limits and default for '+field.label+'.')
+    if(field.visibleWhen!==undefined) {
+      shape(field.visibleWhen,['key','value'])
+      expect(name(field.visibleWhen.key) && typeof field.visibleWhen.value==='string','Check the visibility condition.')
+    }
+    if(rows) {
+      expect(Array.isArray(field.columns) && field.columns.length && (field.rowLabel===undefined || typeof field.rowLabel==='string'),'Give each group its columns.')
+      validateFields(field.columns,{trusted:true})
+      if(field.pointPicker!==undefined) {
+        const picker=field.pointPicker
+        shape(picker,['image','x','y','fallback'])
+        expect(name(picker.image) && name(picker.x) && name(picker.y) && typeof picker.fallback==='string','Check the point picker.')
+      }
+    }
+    expect(validControl(field,block,trusted),'Check the type, options, limits and default for '+field.label+'.')
   }
 }
 function assertPackage(pkg:unknown):asserts pkg is Package {
   expect(record(pkg) && (pkg.kind==='theme'||pkg.kind==='plugin'),'Choose a Plinth theme or plugin JSON file.')
-  const common=['kind','id','title','description','version']
+  const common=['kind','id','title','description','version','apiVersion']
   expect(name(pkg.id) && text(pkg.title,75) && pkg.title.trim() && text(pkg.description||'',500),'Choose a package ID, title and short description.')
+  if(pkg.apiVersion!==undefined && pkg.apiVersion!==1) throw new PackageCompatibilityError(pkg.id+' requires an unsupported apiVersion. Choose a package for API 1.')
   expect(text(pkg.version,30) && /^\d+\.\d+\.\d+$/.test(pkg.version),'Specify a version such as 1.0.0.')
   if(pkg.kind==='theme') {
     shape(pkg,[...common,'styles','templates','patterns'])
@@ -63,7 +85,7 @@ function assertPackage(pkg:unknown):asserts pkg is Package {
     const settings=pkg.settings
     function view(item:unknown,fields?:PluginField[],depth=0) {
       shape(item,['tag','variant','text','href','children','style','showIf'])
-      expect(++count<=100 && depth<10 && typeof item.tag==='string' && tags.includes(item.tag),'Use supported tags and keep views under 100 elements and 10 levels.')
+      expect(++count<=100 && depth<10 && viewTags.some(tag=>tag===item.tag),'Use supported tags and keep views under 100 elements and 10 levels.')
       if(item.showIf!==undefined) expect(viewField(item.showIf,fields,settings)?.type==='boolean','Choose a boolean field for showIf.')
       if(item.style!==undefined) {
         expect(record(item.style),'Bind style properties to named controls.')
@@ -83,7 +105,7 @@ function assertPackage(pkg:unknown):asserts pkg is Package {
     }
     if(pkg.block) {
       shape(pkg.block,['fields','view'])
-      validateFields(pkg.block.fields,true)
+      validateFields(pkg.block.fields,{block:true})
       view(pkg.block.view,pkg.block.fields)
       for(const f of pkg.block.fields||[]) if(f.responsive) expect(responsive.has(f.key),'Bind the responsive field '+f.label+' to a style.')
     }
@@ -98,9 +120,12 @@ function assertPackage(pkg:unknown):asserts pkg is Package {
 
 export function validatePackage<T extends {kind:'theme'}>(pkg:T):ThemePackage
 export function validatePackage<T extends {kind:'plugin'}>(pkg:T):PluginPackage
-export function validatePackage(pkg:unknown):Package
-export function validatePackage(pkg:unknown):Package {
+export function validatePackage(pkg:unknown,site?:Pick<Site,'packages'>):Package
+export function validatePackage(pkg:unknown,site?:Pick<Site,'packages'>):Package {
   assertPackage(pkg)
+  if(pkg.kind==='plugin' && reservedPluginId(pkg.id) && !site?.packages?.some(p=>p.kind==='plugin' && p.id===pkg.id)) {
+    throw new PackageCompatibilityError(pkg.id+' is reserved. Choose a plugin ID that does not start with Plinth.')
+  }
   return pkg
 }
 
@@ -140,10 +165,11 @@ export function packageChanges(previous:Package|null|undefined,pkg:Package) {
     row('Placement',placement(previous?.placement),placement(pkg.placement),view(previous?.placement,pkg.placement))
     row('Editor block',previous?.block?'Available':undefined,pkg.block?'Available':undefined,view(previous?.block,pkg.block))
     const describe=(f?:PluginField)=>f && f.label+' · '+f.type+(f.responsive?' · responsive':'')
+    const controls=(f:PluginField)=>f.type==='select'?f.options:f.type==='number'?[f.min,f.max,f.step]:undefined
     function fields(group:string,a?:PluginField[],b?:PluginField[]) {
       keyed(a,b,'key',(from,to)=>row(group+' · '+(to||from)!.key,describe(from),describe(to),
         from && to && [((from.default??'')!==(to.default??'')) && 'Default changed',
-          (['min','max','step','options'] as const).some(k=>changed(from[k],to[k])) && 'Options or limits changed'].filter(Boolean).join(', ') || ''))
+          changed(controls(from),controls(to)) && 'Options or limits changed'].filter(Boolean).join(', ') || ''))
     }
     fields('Setting',previous?.settings,pkg.settings)
     fields('Block field',previous?.block?.fields,pkg.block?.fields)
@@ -231,7 +257,8 @@ export function resolveExtensions(site:Pick<Site,'packages'|'pluginSettings'>,bu
   const plugins:Plugins=Object.assign(Object.create(null),builtins.plugins)
   expect(site.packages===undefined || Array.isArray(site.packages),'Invalid package list.')
   for(const pkg of site.packages||[]) {
-    validatePackage(pkg)
+    // Existing packages can predate the reservation of first-party plugin IDs.
+    assertPackage(pkg)
     const catalog=pkg.kind==='plugin'?plugins:themes
     expect(!Object.hasOwn(catalog,pkg.id),'A '+pkg.kind+' with this ID is already installed.')
     if(pkg.kind==='theme') themes[pkg.id]=packageCSS(pkg)

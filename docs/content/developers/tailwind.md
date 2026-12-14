@@ -2,6 +2,8 @@
 
 Build a theme, style a block in the visual editor and add a typed plugin. The starter uses Tailwind CSS v4 at build time. Visitors receive regular CSS with the selected theme. The CMS, the editor and this documentation site work without installing Tailwind.
 
+The [theme CSS reference](theme-api.md) and [downloadable chart](plugin-api.md#install-the-chart) work with both starters.
+
 ## Build the starter
 
 Work on a local development copy. Starting Plinth reloads installed operator themes and plugins for every site using that process.

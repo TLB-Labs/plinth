@@ -266,6 +266,41 @@ A reader looking for oystercatchers might pass over a title like *A whistle on t
 7. Choose **Save**, then **Preview → Mobile**. The original heading and excerpt still appear beneath the print. Return to **Desktop**, exit Preview and choose **Publish → Publish site** to release the publisher details alongside the post.
 8. Open **View live site**. Check the new title in your browser tab and the original title on the page. See [Search previews and structured data](../publishing/seo.md#check-the-published-result) to verify the canonical address and publisher in the published source.
 
+## Chart a public field with a project plugin
+
+[Chart a public field with a project plugin](../videos/tide-table-plugin.mp4)
+
+How long did Mara and Kit spend sketching? Give two stories a sample time and compare them on **About**. This time the chart reads numbers from the posts. Use a disposable copy of the [first edition](#check-the-first-edition) on Plinth v0.4.0 or later. Start with `site.json` from the journal download so the included chart is inactive.
+
+### Install the project copy
+
+In the handbook, open [Install the chart](../developers/plugin-api.md#install-the-chart) and choose **Download StudioChart for API 1**. Save `studio-chart.zip` beside the `tide-table` folder. Keep the licence with the download. Project plugins run code on your server. Read both TypeScript files and install only code you trust.
+
+Stop the server with **Ctrl + C**. In the `tide-table` directory, list the files in the ZIP. The commands below use the same macOS terminal as the first lesson.
+
+```sh
+unzip -Z1 ../studio-chart.zip
+```
+
+In the project’s `plugins/` directory, check that neither `StudioChart.ts` nor `charts/plot.ts` already exists. Extract the files together. The first two lines of `StudioChart.ts` should import from the public package `plinth-cms` and the local helper `./charts/plot.ts`.
+
+```sh
+unzip -n ../studio-chart.zip 'plugins/*'
+head -n 2 plugins/StudioChart.ts
+npm run typecheck
+```
+
+When the prompt returns without errors, run `PORT=4097 npm start`. Open [Plugins](http://127.0.0.1:4097/admin/plugins). Two rows say **Plinth Charts**. Choose **Activate** on the row marked **Project file**. Leave **Included with Plinth** inactive.
+
+### Add the times and check the live chart
+
+1. In **Posts**, choose **Quick edit** beside **A whistle on the rocks**. Open **Details → Custom fields → Add a field**. Enter `minutes` on the left and `12` on the right. Choose **Save**.
+2. Repeat for **The floating forest** with `minutes` and `20`. Enter only the number. Leave **A fan in the sand** unchanged.
+3. Open **Pages → About**. In **Layers**, select **Field journal**. Choose **Insert**, check **Block placement** says **Inside Field journal**, then find and add **Plinth Charts**.
+4. Open **Content**. Enter `Sketch time` as **Chart title** and `Minutes` as **Series name**. Keep **Chart type** at **Bar**.
+5. Change **Data source** to **Public entries**. Leave **Content type slug** at `post` and enter `minutes` in **Numeric field key**. Look for two bars. The shell story has no time to plot.
+6. Choose **Publish → Publish site** to release the plugin, both post edits and the About page together. Open **View live site** and scroll to **Sketch time**. Select the second bar for **The floating forest**. Press **Left arrow** to move to the bird story. Open **View data table** and check that the two rows show 12 and 20 minutes.
+
 ## Copy the layouts
 
 Expand a layout and copy its entire contents. Use each layout only on its matching new entry. Home includes the shared header and footer.

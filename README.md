@@ -20,7 +20,11 @@ Open the [visual builder](http://127.0.0.1:4090/admin) or [dashboard](http://127
 
 **Anyone who can reach the initial loopback editor has administrator access.** Create an owner in [People](http://127.0.0.1:4090/admin/people) before sharing the site. Uploads, including those used on private pages, have publicly accessible file URLs. Read [hosting and storage](docs/content/operations/hosting.md) before configuring another origin.
 
-## What's new in v0.3.0
+## What's new in v0.4.0
+
+Try [Plugin API 1](docs/content/developers/plugin-api.md). [Install the chart example](https://tlb-labs.github.io/plinth/plugin-api.html#install-the-chart) in a native CSS or Tailwind project. Read public entry fields through the package, check your block controls and style the result using the [theme CSS reference](docs/content/developers/theme-api.md). Check local plugin IDs and field definitions [before upgrading](docs/content/operations/hosting.md#updates).
+
+## Changes in v0.3.0
 
 Build [nested pages with matching slugs](docs/content/publishing/publishing.md#create-two-team-pages), [edit a layout with the keyboard](docs/content/tutorials/romy-park.md#practice-a-keyboard-edit) and [review storage before trimming history](docs/content/operations/limits.md). Published pages have clearer navigation landmarks and [choose images sized for their layout](docs/content/operations/performance.md#workshop-images).
 

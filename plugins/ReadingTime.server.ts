@@ -2,6 +2,7 @@ import {record,type ServerPlugin} from 'plinth-cms'
 import {readingMinutes} from './ReadingTime.ts'
 
 export default {
+  apiVersion:1,
   abilities:{
     'estimate-time':{
       label:'Estimate reading time',description:'Estimate minutes for supplied plain text using the published reading speed.',

@@ -1,5 +1,18 @@
 # Plinth changes
 
+## v0.4.0
+
+### Plugin compatibility
+
+- **Before upgrading**, check local plugin IDs and their saved references. The `Plinth` prefix is reserved for included plugins regardless of letter case. Previously installed JSON plugins using the prefix can be updated and restored. New installs require a different ID. [Rehearse on a restored copy](docs/content/operations/hosting.md#updates).
+- The browser module, server companion and JSON manifests accept `apiVersion: 1`. Omitted declarations default to API 1. Unsupported versions are diagnosed, and publishing with a required broken module is blocked. Check [recovery instructions](docs/content/operations/troubleshooting.md#restore-the-plugin).
+- TypeScript and runtime checks now cover field controls, view tags, route methods and permissions. [REST downgrades](docs/content/developers/api.md) of JSON plugins and themes require `allowDowngrade: true`. The dashboard keeps its explicit confirmation.
+
+### Build a project plugin
+
+- [Use the public package](docs/content/developers/plugin-api.md) to read eligible entries and named fields, validate controls and parse repeating rows. The standalone handbook includes the complete StudioChart project example with no private framework imports. [Build a chart from two Tide Table stories](docs/content/tutorials/tide-table.md#chart-a-public-field-with-a-project-plugin) in the new video chapter. [Theme variables and selectors](docs/content/developers/theme-api.md) work with native CSS and Tailwind.
+- The archive tests install the chart in both starters and verify preserved settings, published values and recovery from missing or incompatible files. For rollback keep the old runtime, matching project files, lockfile, backup and keys. The database remains on schema 1. [Rollback guide](docs/content/operations/hosting.md#rollback).
+
 ## v0.3.0
 
 ### Before upgrading

@@ -13,12 +13,18 @@ const root=resolve(import.meta.dirname,'..')
 const content=join(root,'docs/content')
 const output=join(content,'previews')
 const read=(path:string)=>readFileSync(path,'utf8')
-function save(name:string,value:string) {
-  const path=join(output,name)
+function save(name:string,value:string,directory=output) {
+  const path=join(directory,name)
   if(process.argv.includes('--check')) {
     if(read(path)!==value) throw Error('Outdated preview '+name+'. Run npm run docs:previews.')
   } else writeFileSync(path,value)
 }
+
+// Keep the standalone download identical to the files exercised by the installer test.
+const example=join(content,'examples','studio-chart')
+mkdirSync(join(example,'charts'),{recursive:true})
+save('StudioChart.ts',read(join(root,'plugins/official/PlinthCharts.ts')),example)
+save('charts/plot.ts',read(join(root,'plugins/official/charts/plot.ts')),example)
 
 mkdirSync(output,{recursive:true})
 const styles=publicStyles.map(name=>read(globSync(join(root,'public/*/'+name+'.css'))[0])).join('\n')

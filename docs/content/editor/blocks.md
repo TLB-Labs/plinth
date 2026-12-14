@@ -51,7 +51,7 @@ Double-click a passage, select the words to cite, then choose **Footnote** in th
 - Removing the Footnotes block keeps the annotations and leaves the numbers unlinked. Choose **Insert → Text → Footnotes** to restore the list and its links.
 - In Preview or on the published page, follow a number to its note and use **↩** to return. Each part of a split entry, template and repeated query card has its own numbering and link targets. A synced pattern’s text overrides include its notes.
 
-The native [draft JSON export](../wordpress/transfer.md) retains editable annotations. WordPress XML exports include readable notes and links. Importing HTML does not turn arbitrary superscripts into editable annotations.
+The native [draft JSON export](../operations/transfer.md) retains editable annotations. Importing HTML does not turn arbitrary superscripts into editable annotations.
 
 ## Writing shortcuts
 

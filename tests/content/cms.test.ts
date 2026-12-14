@@ -7,6 +7,7 @@ import {required} from '../helpers/values.ts'
 import {port} from '../helpers/http.ts'
 import test from 'node:test'
 import {spawn} from 'node:child_process'
+import {DatabaseSync} from 'node:sqlite'
 import {once} from 'node:events'
 import {Agent,createServer,request} from 'node:http'
 import assert from 'node:assert/strict'
@@ -33,6 +34,25 @@ async function start(t:TestContext, dir = mkdtempSync(join(tmpdir(),'plinth-test
   })
   return {dir,get,post,close,origin,auth}
 }
+
+test('transfers accept Plinth drafts only and retired theme and pattern converters cannot change the site',async t=>{
+  const {get,post}=await start(t,undefined,{starter:'blank'})
+  const draft=await (await get('/api/transfer/json')).text()
+  const preview=await post('transfer/preview',Buffer.from(draft))
+  assert.equal(preview.status,200)
+  const {token}=await preview.json()
+  assert.ok(token)
+  for(const route of ['theme-preview','transfer/pattern-preview']) {
+    assert.equal((await post(route,{__file:'wp_block',title:'Sample',content:'<p>Text</p>'})).status,404,route)
+  }
+  const xml='<rss><channel><wp:wxr_version>1.2</wp:wxr_version><item><title>Unexpected</title><wp:post_type>post</wp:post_type></item></channel></rss>'
+  for(const route of ['transfer/preview','transfer/import']) {
+    const result=await post(route,Buffer.from(xml))
+    assert.equal(result.status,400)
+    assert.match((await result.json()).error,/Plinth|JSON/)
+  }
+  assert.equal(await (await get('/api/transfer/json')).text(),draft)
+})
 
 test('choice forms accept only published options and keep responses in the administrator inbox',async t=>{
   const {serverPlugins}=await import('../../server/extensions/installed.ts')
@@ -495,7 +515,9 @@ test('same-name child pages keep distinct layouts, links and redirects when one 
   hiring.layoutId=layout.id
   site.pages[0].children=[block('link',{text:'People',url:'/about/team'}),block('link',{text:'Jobs',url:'/careers/team/openings#roles'})]
   site.menus=[{id:'nav',name:'Links',items:[{id:'roles',text:'Roles',entryId:roles.id,url:'/careers/team/openings?q=1'}]}]
-  assert.equal((await post('publish',{site,version:0})).status,200)
+  site.pages[0].children.push(block('nav',{menuId:'nav',children:[]}))
+  const published=await post('publish',{site,version:0})
+  assert.equal(published.status,200,await published.text())
   assert.doesNotMatch(await (await get('/about/team')).text(),/Join us/)
   assert.match(await (await get('/careers/team')).text(),/Join us/)
   hiring.parentId=jobs.id
@@ -505,7 +527,9 @@ test('same-name child pages keep distinct layouts, links and redirects when one 
   assert.equal((await get('/careers/team/openings?old=1')).headers.get('location'),'/jobs/people/openings?old=1')
   assert.match(await (await get('/jobs/people')).text(),/Join us/)
   assert.match(await (await get('/jobs/people/openings')).text(),/Open roles/)
-  assert.match(await (await get('/')).text(),/href="\/about\/team".*href="\/jobs\/people\/openings#roles"/s)
+  const home=await (await get('/')).text()
+  assert.match(home,/href="\/about\/team".*href="\/jobs\/people\/openings#roles"/s)
+  assert.match(home,/href="\/jobs\/people\/openings\?q=1"/)
   assert.equal((await (await get('/api/v1/pages/'+people.id)).json()).item.url,'/about/team')
   add('team','New recruiting team',careers.id)
   assert.equal((await post('publish',{site,version:2})).status,200)
@@ -966,29 +990,52 @@ test('posts index draft preview uses its own page links while a different public
   assert.equal((await get('/fresh')).status,404)
 })
 
-test('WordPress discovery points to this server on public pages, never a separate canonical origin',async t=>{
-  const {get,post,origin}=await start(t)
-  const {site,version}:EditorState=await (await get('/api/site')).json()
-  site.settings={...site.settings,url:'https://publication.example'}
-  Object.assign(site.settings,{wpRestEditing:'yes'})
-  assert.equal((await post('draft',{site,version})).status,400)
-  site.settings.wpRestEditing=false
-  assert.equal((await post('publish',{site,version})).status,200)
-  const link='<'+origin+'/wp-json/>; rel="https://api.w.org/"'
+test('old publishing settings cannot restore retired routes or discovery, and native app passwords survive restart',async t=>{
+  const first=await start(t)
+  const {site,version}:EditorState=await (await first.get('/api/site')).json()
+  site.settings=Object.assign({url:'https://publication.example'},{wpRestEditing:true,wpRestTerms:true,xmlRpc:true})
+  assert.equal((await first.post('publish',{site,version})).status,200)
+  const password='a long password for the existing site'
+  const setup=await first.post('account/setup',{name:'Owner',email:'owner@example.test',password})
+  const cookie=required(setup.headers.get('set-cookie')).split(';')[0]
+  const app=await fetch(first.origin+'/api/account/apps',{method:'POST',headers:{cookie,origin:first.origin,'x-plinth':'editor'},
+    body:JSON.stringify({name:'Native client',currentPassword:password})})
+  assert.equal(app.status,201)
+  const authorization='Bearer '+(await app.json()).password
+  await first.close()
+  const db=new DatabaseSync(join(first.dir,'plinth.sqlite'))
+  try {
+    db.exec(`CREATE TABLE IF NOT EXISTS wordpress_ids (external INTEGER PRIMARY KEY,kind TEXT,local TEXT);
+      INSERT INTO wordpress_ids(kind,local) VALUES ('post','previous');
+      CREATE TRIGGER IF NOT EXISTS wordpress_comment_approved AFTER UPDATE OF status ON comments
+      BEGIN INSERT INTO wordpress_ids(kind,local) VALUES ('comment',NEW.id); END;`)
+  } finally {db.close()}
+  const {get,origin}=await start(t,first.dir)
   for(const path of ['/','/projects','/search?q=Forma']) {
     const response=await get(path)
-    assert.equal(response.headers.get('Link'),link)
+    assert.equal(response.status,200)
+    assert.equal(response.headers.get('Link'),null)
     const html=await response.text()
-    assert.ok(html.includes('<link rel="https://api.w.org/" href="'+origin+'/wp-json/">'))
+    assert.doesNotMatch(html,/api\.w\.org|wp-json|xmlrpc\.php/)
     assert.ok(html.includes('rel="canonical" href="https://publication.example/'))
   }
-  assert.equal((await fetch(origin,{method:'HEAD'})).headers.get('Link'),link)
-  assert.equal((await get('/feed.xml')).headers.get('Link'),null)
-  assert.equal((await get('/admin')).headers.get('Link'),null)
-  assert.doesNotMatch(await (await get('/admin/preview?entry='+site.pages[0].id)).text(),/api\.w\.org/)
-  assert.ok((await (await get('/wp-json/')).json()).namespaces.includes('wp/v2'))
+  assert.equal((await fetch(origin,{method:'HEAD'})).headers.get('Link'),null)
+  for(const path of ['/wp-json','/wp-json/','/wp-json/wp/v2/posts','/xmlrpc.php']) {
+    assert.equal((await get(path)).status,404,path)
+    assert.equal((await fetch(origin+path,{method:'POST',headers:{authorization}})).status,404,path)
+  }
+  const existing=await fetch(origin+'/api/v1/pages?context=edit',{headers:{authorization}})
+  assert.equal(existing.status,200)
+  const created=await fetch(origin+'/api/v1/pages',{method:'POST',headers:{authorization},
+    body:JSON.stringify({version:(await existing.json()).version,title:'Former route',slug:'wp-json',publish:true})})
+  assert.equal(created.status,201,await created.text())
+  assert.match(await (await get('/wp-json')).text(),/Former route/)
+  const check=new DatabaseSync(join(first.dir,'plinth.sqlite'),{readOnly:true})
+  try {
+    assert.equal(check.prepare("SELECT count(*) AS n FROM wordpress_ids").get()?.n,1)
+    assert.equal(check.prepare("SELECT name FROM sqlite_schema WHERE type='trigger' AND name LIKE 'wordpress_comment_%'").get(),undefined)
+  } finally {check.close()}
 })
-
 
 test('the code editor validates a page without changing its draft, release or revision history',async t=>{
   const {get,post}=await start(t)

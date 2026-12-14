@@ -57,7 +57,7 @@ Like [WordPress network upload settings](https://wordpress.org/documentation/art
 2. Enter a whole number of MiB (1 MiB is 1,048,576 bytes). Zero removes the storage limit.
 3. Select at least one allowed category. The choices are images, audio, video, PDF documents, WebVTT text tracks and GLB models. Select all six to restore the default. Choose **Save limits**.
 
-The media library, builder, REST and XML-RPC use the same checks, including for child administrators. The detected file content determines its category. Normal [file size and format limits](../publishing/media.md) still apply. Changes take effect without restarting the site. Lowering a limit leaves existing files and their URLs intact.
+The media library, builder and Plinth REST API use the same checks, including for child administrators. The detected file content determines its category. Normal [file size and format limits](../publishing/media.md) still apply. Changes take effect without restarting the site. Lowering a limit leaves existing files and their URLs intact.
 
 Usage includes files in Trash. Only permanent deletion frees their space. Starter files, generated image sizes, temporary files, fonts, the database and backups are outside this quota. Allow additional disk space for those files. The network stores these limits in the primary database, separate from child accounts and content.
 

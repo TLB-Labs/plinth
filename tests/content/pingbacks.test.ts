@@ -19,7 +19,7 @@ import {createCMS} from '../../server.ts'
 import {createPingbacks} from '../../server/connections/pingbacks.ts'
 import {referencePeers} from '../../server/connections/public-request.ts'
 import {createDiscussion} from '../../server/content/discussion.ts'
-import {encodeValue,parseCall,parseResponse,rpcResponse} from '../../server/wordpress/xmlrpc/xmlrpc-codec.ts'
+import {encodeValue,parseCall,parseResponse,rpcResponse} from '../../server/connections/pingback-xml.ts'
 import {block} from '../../public/blocks/model.ts'
 
 const origin='https://journal.example.test',peer='https://peer.example.test'

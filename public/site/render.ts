@@ -355,7 +355,6 @@ interface DocumentOptions {
   origin?:string
   path?:string
   noIndex?:boolean
-  apiRoot?:string
   css?:string
 }
 export function documentHTML(site:Site,input:PageInput,plugins:Plugins,theme:string,options:DocumentOptions={}) {
@@ -377,7 +376,7 @@ export function documentHTML(site:Site,input:PageInput,plugins:Plugins,theme:str
     publicStyles.map(name=>'<link rel="stylesheet" href="/'+name+'.css">').join('')
   return `<!doctype html><html lang="${escape(locale(site))}" dir="${settings.rtl?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><meta name="description" content="${description}">
-<link rel="canonical" href="${url}">${options.apiRoot?'<link rel="https://api.w.org/" href="'+escape(options.apiRoot)+'">':''}
+<link rel="canonical" href="${url}">
 <link rel="alternate" type="application/rss+xml" title="${escape(site.name)}" href="/feed.xml">
 <link rel="alternate" type="application/atom+xml" title="${escape(site.name)}" href="/feed/atom">
 <link rel="alternate" type="application/rss+xml" title="${escape(translate(site,'Comments'))}" href="/feed/comments">

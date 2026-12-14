@@ -7,7 +7,6 @@ import {localMedia} from '../../public/blocks/blocks.ts'
 import {validLoop} from '../../public/blocks/loop.ts'
 import {validBindings} from '../../public/blocks/bindings.ts'
 import {validateTaxonomies,termsFor,renameTerm} from '../../public/content/taxonomies.ts'
-import {readerIDs} from '../wordpress/rest/wp-rest-ids.ts'
 import {validDesign,validEffects,validClasses} from '../../public/design/design.ts'
 import {validateCSS} from '../extensions/additional-css.ts'
 import {validNavigation,validCollapse} from '../../public/content/menu-model.ts'
@@ -87,7 +86,7 @@ function validateSettings(s?:SiteSettings) {
   if(s.consent!==undefined) validateConsent(s.consent)
   if(s.pageCounts!==undefined) check(typeof s.pageCounts==='boolean','Check the site preferences.')
   if(s.weekStarts!==undefined) check(Number.isInteger(s.weekStarts) && s.weekStarts>=0 && s.weekStarts<=6,'Choose a day of the week.')
-  for(const field of ['notifySignups','notifyModeration','notifyForms','notifyNotes','registration','rtl','discourageSearch','fullFeed','xmlRpc','wpRestEditing','wpRestTerms','postByEmail'] as const) if(s[field]!=null) check(typeof s[field]==='boolean','Check the site preferences.')
+  for(const field of ['notifySignups','notifyModeration','notifyForms','notifyNotes','registration','rtl','discourageSearch','fullFeed','postByEmail'] as const) if(s[field]!=null) check(typeof s[field]==='boolean','Check the site preferences.')
   if(s.publisherType!==undefined) check(s.publisherType==='Organization' || s.publisherType==='Person','Choose a publisher type.')
   if(s.publisherName!==undefined) check(text(s.publisherName,120),'Choose a publisher name of up to 120 characters.')
   if(s.homeMode!=null) check(['static','latest'].includes(s.homeMode),'Choose how to display the home page.')
@@ -395,12 +394,10 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     CREATE TABLE IF NOT EXISTS revisions (id INTEGER PRIMARY KEY, pageId TEXT, created TEXT, actor TEXT, content TEXT);
     CREATE INDEX IF NOT EXISTS page_history ON revisions(pageId,id);
     CREATE TABLE IF NOT EXISTS moved_paths (path TEXT PRIMARY KEY, pageId TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS wordpress_ids (external INTEGER PRIMARY KEY, kind TEXT NOT NULL, local TEXT NOT NULL, UNIQUE(kind,local));
     CREATE TABLE IF NOT EXISTS protections (id TEXT PRIMARY KEY, hash TEXT NOT NULL);`)
   const moved=new Map(select(db,'SELECT path,pageId FROM moved_paths',{path:'text',pageId:'text'}).all().map(r=>[r.path,r.pageId]))
   const rememberMove=db.prepare('INSERT OR REPLACE INTO moved_paths(path,pageId) VALUES(?,?)')
   const forgetMove=db.prepare('DELETE FROM moved_paths WHERE path=?')
-  const retireTerm=db.prepare("UPDATE wordpress_ids SET local='#'||external WHERE kind=? AND local=?")
   const current=select(db,'SELECT version,draft FROM site WHERE id=1',{version:'number',draft:'text'})
   const latest=select(db,'SELECT content,created FROM releases ORDER BY id DESC LIMIT 1',{content:'text',created:'text'}).get()
   const history=select(db,'SELECT id,created FROM releases ORDER BY id DESC LIMIT 30',{id:'number',created:'text'})
@@ -429,7 +426,6 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       p.updatedAt ||= p.createdAt
     }
   }
-  const prepareReaderIDs=readerIDs(db,live,draft)
   const recovery=extensions.recovery
   recovery?.record(draft,live)
   let issues=recovery?.inspect(draft,live)||[]
@@ -711,16 +707,6 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
         if(release) db.prepare('INSERT INTO releases (created,content) VALUES (?,?)').run(time,release===next?content:JSON.stringify(release))
         for(const [path,id] of moves) id?rememberMove.run(path,id):forgetMove.run(path)
         beforeCommit?.()
-        if(release) prepareReaderIDs(release,input.pageId,!input.pageId || can(user,'site'),live)
-        // A deleted term's numeric ID must not attach to a future use of the same
-        // slug. Explicit XML-RPC renames already moved their IDs in beforeCommit.
-        if(!unchanged) for(const key of ['categories','tags',...(draft.taxonomies||[]).map(t=>t.slug)]) {
-          const old=termsFor(draft,key),current=termsFor(next,key)
-          if(!old.length || old===current) continue
-          const slugs=new Set(current.map(t=>t.slug))
-          const name=key==='categories'?'category':key==='tags'?'post_tag':key
-          for(const term of old) if(!slugs.has(term.slug)) retireTerm.run('term:'+name,term.slug)
-        }
         if(recovery && (!equal(draft.plugins,next.plugins) || release && !equal(live?.plugins,release.plugins))) {
           recovery.record(next,release||live)
         }

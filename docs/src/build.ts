@@ -1,4 +1,4 @@
-import {cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
+import {cpSync, copyFileSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync} from 'node:fs'
 import {basename, dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {Marked} from 'marked'
@@ -106,4 +106,11 @@ function article(path:string,guide:Guide):Article {
 for(const [path,guide] of paths) writeFileSync(join(output,guide.id+'.html'),page(guide,article(path,guide)))
 writeFileSync(join(output,'index.html'),home())
 writeFileSync(join(assets,'search.js'),'window.plinthTopics='+JSON.stringify(search))
+// A rebuild must also retire guides removed from the directory.
+const pages=new Set(['index.html',...guides.map(g=>g.id+'.html')])
+for(const file of readdirSync(output,{withFileTypes:true})) {
+  if(!file.isFile() || !file.name.endsWith('.html') || pages.has(file.name)) continue
+  const path=join(output,file.name)
+  if(readFileSync(path,'utf8').includes(' · Plinth Docs</title>')) unlinkSync(path)
+}
 console.log('Built '+guides.length+' guides and the documentation home page in docs/site.')

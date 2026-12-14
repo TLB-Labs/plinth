@@ -27,8 +27,6 @@ import { createTransfer } from './server/transfer/transfer.ts'
 import { htmlBlocks } from './server/transfer/html-blocks.ts'
 import { createREST } from './server/api/rest.ts'
 import { createPackageUpdates } from './server/extensions/package-updates.ts'
-import { createXMLRPC } from './server/wordpress/xmlrpc/xmlrpc.ts'
-import { createWPRest } from './server/wordpress/rest/wp-rest.ts'
 import { files, asset, editorRoot, assetRoot, management } from './server/assets/browser.ts'
 import { plugins, serverPlugins, themes, safeMode, pluginFailures } from './server/extensions/installed.ts'
 import {createPluginRecovery,PluginFailure} from './server/extensions/plugin-recovery.ts'
@@ -121,11 +119,9 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   const trackbacks=destinations?createTrackbacks(db,origin,destinations,store.published):undefined
   const updates=createPackageUpdates({dir,db,store,accounts,extensions,safeMode})
   extensions.catalog=updates.catalog
-  const transfer=createTransfer(store,accounts,extensions,db)
+  const transfer=createTransfer(store,accounts,extensions)
   const rest=createREST({db,store,accounts,extensions,media,discussion})
   const forms=createForms(db,serverPlugins,()=>store.published()?.site,accounts.notifyForms)
-  const xmlrpc=createXMLRPC(db,store,accounts,media,discussion)
-  const wpRest=createWPRest({db,store,discussion,accounts})
   const collaboration=createCollaboration(db,accounts,store,mail)
   const pageCounts=createPageCounts(db)
   const privacy=createPrivacy(db,accounts,store,mail)
@@ -189,7 +185,6 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         path.startsWith('/api/') && !/^\/api\/(v1|forms|pingback|unlock)(\/|$)/.test(path))) {
         return unavailable()
       }
-      if(path==='/wp-json' || path.startsWith('/wp-json/')) return await wpRest(req,res,send,body)
       if(read && live) {
         const file=live.files.get(path)
         if(req.url.length!==rawPath.length || !file && !path.includes('.')) {
@@ -203,11 +198,8 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
           if(result?.status===404) return serve(req,res,send,live.notFound,404)
         }
         if(file) {
-          if(file.type.startsWith('text/html')) {
-            res.setHeader('Link',live.apiLink)
-            if(req.method==='GET' && live.site.settings?.pageCounts===true) {
-              res.once('finish',()=>{if(res.statusCode===200) pageCounts.add(path)})
-            }
+          if(file.type.startsWith('text/html') && req.method==='GET' && live.site.settings?.pageCounts===true) {
+            res.once('finish',()=>{if(res.statusCode===200) pageCounts.add(path)})
           }
           if(pingbacks?.target(live.site,path)) res.setHeader('X-Pingback',origin+'/api/pingback')
           return serve(req,res,send,file)
@@ -220,10 +212,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
           return send(404,live.notFound.content,live.notFound.type)
         }
         if(path==='/feed/comments') return serve(req,res,send,prepare(discussion.feed(live.site,origin,new URL(req.url,origin).searchParams),'application/rss+xml; charset=utf-8'))
-        if(path==='/search') {
-          res.setHeader('Link',live.apiLink)
-          return send(200,live.search(new URL(req.url,origin).searchParams),'text/html; charset=utf-8')
-        }
+        if(path==='/search') return send(200,live.search(new URL(req.url,origin).searchParams),'text/html; charset=utf-8')
         const canonical=path.endsWith('/') && path.length>1?path.slice(0,-1):path
         const destination=live.files.has(canonical)?canonical:store.movedPath(canonical)
         if(destination && destination!==path) {
@@ -242,7 +231,6 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
       const file=files.get(path)
       if(read && file && path!=='/admin') return serve(req,res,send,file)
       if(path==='/api/pingback') return pingbacks?await pingbacks.receive(req,send,body):send(404,{error:'Not found'})
-      if(path==='/xmlrpc.php') return await xmlrpc(req,send,body)
       if(path==='/api/unlock' && req.method==='POST') {
         check(req.headers.origin===req.plinthOrigin,'Open the password form on this site',403)
         return await access.unlock(new URLSearchParams((await body(req,4096)).toString()),requestAddress(req),res,send)
@@ -314,18 +302,6 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         requirePermission(user,'admin')
         check(req.method==='POST','Use POST to manage feeds.',405)
         return send(200,await feeds.handle(await json(req,2*1024*1024),()=>accounts.current(req)))
-      }
-      if(path==='/api/theme-preview') {
-        requirePermission(user,'admin')
-        check(req.method==='POST','Use POST to preview a theme.',405)
-        const {maxThemeZip,previewThemeZip}=await import('./server/transfer/theme-archive.ts')
-        const zip=await body(req,maxThemeZip)
-        const active=accounts.current(req)
-        requirePermission(active,'admin')
-        check(active.id===user.id,'Sign in again to preview.',401)
-        const preview=await previewThemeZip(zip,store.state(user,{readOnly:true}).site,fonts.list())
-        requirePermission(accounts.current(req),'admin')
-        return send(200,preview)
       }
       if(path==='/api/package-catalog') {
         requirePermission(user,'admin')

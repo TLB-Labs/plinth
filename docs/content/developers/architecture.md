@@ -80,9 +80,9 @@ Private pages and password prompts check access separately. Search, comments, AP
 
 ## Import and export
 
-The dashboard sends files to `server/transfer/transfer.ts`. This module handles native draft JSON and coordinates preview, confirmation and saving. `server/transfer/wordpress-import.ts` reads WordPress XML and pattern JSON. The reverse conversion lives in `server/transfer/wordpress-export.ts`. They share the field rules in `server/transfer/fields.ts` and menu link handling in `server/transfer/wordpress-navigation.ts`.
+The dashboard sends Plinth JSON to `server/transfer/transfer.ts`. The server validates the proposed draft, previews the changes and signs a confirmation token for that account, file, draft version and mode. Applying verifies the preview again and saves a draft. See [content transfer](../operations/transfer.md).
 
-The HTML converter in `server/transfer/html-blocks.ts` also handles pasted HTML, parts of block themes and remote publishing clients. A change to paragraph, list or link conversion can affect all of these paths. See [content transfer](../wordpress/transfer.md) for the user workflow.
+The editor converts pasted HTML in `server/transfer/html-blocks.ts`. It keeps supported text, lists, tables, links and player URLs. Uploaded binaries stay in the media library.
 
 ## Storage and process boundaries
 

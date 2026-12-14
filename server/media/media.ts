@@ -25,14 +25,11 @@ const quotaError='This file exceeds the site’s remaining media space.'
 const kindError='The network owner has disabled this upload category.'
 
 const sizeColumns={src:'text',width:'number?',height:'number?',size:'number',animated:'number'} as const
-export const mediaColumns={...sizeColumns,id:'number',name:'text',kind:'mediaKind',mime:'text',created:'text',starter:'number',trashed:'number',
+const mediaColumns={...sizeColumns,id:'number',name:'text',kind:'mediaKind',mime:'text',created:'text',starter:'number',trashed:'number',
   title:'text',alt:'text',caption:'text',description:'text'} as const
 type UploadInfo=Pick<MediaItem,'width'|'height'|'kind'|'mime'|'size'|'animated'> & {ext:string}
-type UploadOptions={type?:string;fields:string[];verify:()=>void}
-type BufferUpload={bits:Buffer;name:string;type?:string;title?:unknown;alt?:unknown;caption?:unknown;description?:unknown}
-type Insert=(src:string,name:string,info:UploadInfo,created:Date,starter:boolean,fields?:string[],uploading?:boolean)=>MediaItem
+type Insert=(src:string,name:string,info:UploadInfo,created:Date,starter:boolean,uploading?:boolean)=>MediaItem
 type Allowance=()=>MediaPolicy & {remaining:number|null}|undefined
-type UploadSource=AsyncIterable<Buffer> & {headers?:Request['headers']} | Iterable<Buffer> & {headers?:undefined}
 type UsageSource=Partial<Entry> & Pick<SiteSettings,'logo'|'icon'> & {name?:string;kind?:string}
 type Reference={id:string;title:string;trashed:string|null;template:boolean;kind:string;roles:string[];releaseRoles?:string[];scope:'draft'|'release'|'both';href:string}
 type ImageSources=Pick<Site,'settings'|'templates'> & {pages:Partial<Pick<Entry,'featuredImage'|'trashedAt'|'children'>>[]}
@@ -155,12 +152,12 @@ function describe(data:Buffer,size:number,legacyExt?:string):UploadInfo|undefine
   return {ext,mime,kind,width,height,size,animated:Number(animated)}
 }
 
-async function upload(req:UploadSource, uploads:string, name:string, insert:Insert, sizes:ReturnType<typeof createImageSizes>, allowance:Allowance, options?:UploadOptions) {
+async function upload(req:Request, uploads:string, name:string, insert:Insert, sizes:ReturnType<typeof createImageSizes>, allowance:Allowance) {
   const max = limits.video * 1024 * 1024
-  check(!(Number(req.headers?.['content-length']) > max), 'Maximum upload size is 128 MB.', 413)
+  check(!(Number(req.headers['content-length']) > max), 'Maximum upload size is 128 MB.', 413)
   const start=allowance()
   const remaining=start?.remaining ?? Infinity
-  check(remaining>0 && !(Number(req.headers?.['content-length'])>remaining),quotaError,413)
+  check(remaining>0 && !(Number(req.headers['content-length'])>remaining),quotaError,413)
   const id = randomUUID()
   let path = join(uploads, '.' + id)
   const file = await open(path, 'wx')
@@ -183,17 +180,11 @@ async function upload(req:UploadSource, uploads:string, name:string, insert:Inse
     check(detected,'Unsupported media type.')
     info={...detected,src:'/uploads/'+id+'.'+detected.ext}
     check(!start?.allowed || start.allowed.includes(info.kind),kindError,403)
-    if (options) {
-      const ext = name.split('.').pop()?.toLowerCase()
-      check((ext === info.ext || ext === 'jpeg' && info.ext === 'jpg') && (!options.type || options.type === info.mime),
-        'The filename or MIME type does not match the file contents.')
-    }
     const filename = id + '.' + info.ext
     await sizes.prepare(path,info)
     await rename(path, join(uploads, filename))
     path = join(uploads, filename)
-    options?.verify()
-    return insert('/uploads/' + filename, name || filename, info, new Date(), false, options?.fields,true)
+    return insert('/uploads/' + filename, name || filename, info, new Date(), false, true)
   } catch (error) {
     await unlink(path).catch(() => {})
     if(info) sizes.remove(info)
@@ -324,12 +315,12 @@ export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,
   // that finished while this file was streaming or generating image sizes.
   const add = select(db,`INSERT INTO media(src,name,kind,mime,size,width,height,created,starter,title,alt,caption,description,animated)
     SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR (${usedSQL})+?<=? RETURNING *`,mediaColumns)
-  function insert(src:string,name:string,info:UploadInfo,created:Date,starter:boolean,fields=[fileTitle(name),'','',''],uploading=false) {
+  function insert(src:string,name:string,info:UploadInfo,created:Date,starter:boolean,uploading=false) {
     const policy=uploading?mediaPolicy?.():undefined
     check(!policy?.allowed || policy.allowed.includes(info.kind),kindError,403)
     const quota=(policy?.quotaMiB || 0)*1048576
     const item=add.get(src,name,info.kind,info.mime,info.size,info.width,info.height,created.toISOString(),Number(starter),
-      ...fields,info.animated || 0,quota,info.size,quota)
+      fileTitle(name),'','','',info.animated || 0,quota,info.size,quota)
     check(item,quotaError,413)
     return item
   }
@@ -581,10 +572,6 @@ export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,
       } else check(false,'Not found.',404)
     }
     send(200,details(byId.one(id)))
-  }
-  media.uploadBuffer=({bits,name,type,title=fileTitle(name),alt='',caption='',description=''}:BufferUpload,verify:()=>void)=>{
-    const fields=metadata({title,alt,caption,description})
-    return upload([bits],uploads,name,insert,sizes,allowance,{type,fields,verify})
   }
   media.image=(src:unknown)=>{
     const item=typeof src==='string' && image.get(src)

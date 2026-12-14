@@ -1,13 +1,8 @@
 import {SaxesParser} from 'saxes'
 
 type Node={name:string;text:string;children:Node[]}
-export type XMLValue=string|number|boolean|Date|Buffer|XMLValue[]|{[key:string]:XMLValue}
-export type ExternalID=(kind:string,key?:string|null)=>number
-export type LocalID=(kind:string,id:number)=>string|undefined
-export function integer(value:unknown) {
-  if(typeof value==='number') return value
-  return typeof value==='string' && /^\d{1,10}$/.test(value)?Number(value):NaN
-}
+// Pingbacks use two URL strings and either a text response or a fault.
+type XMLValue=string|number|{[key:string]:XMLValue}
 function expect(ok:unknown):asserts ok {
   if(!ok) throw Object.assign(Error('Invalid XML-RPC message.'),{status:-32602})
 }
@@ -50,10 +45,6 @@ function value(node:Node):XMLValue {
   expect(node?.name==='value')
   if(!node.children.length) return node.text
   const [type]=children(node,'value',1)
-  if(type.name==='array') {
-    const [data]=children(type,'array',1)
-    return children(data,'data').map(value)
-  }
   if(type.name==='struct') {
     const object:Record<string,XMLValue>=Object.create(null)
     for(const member of children(type,'struct')) {
@@ -66,28 +57,9 @@ function value(node:Node):XMLValue {
   }
   const text=scalar(type,type.name)
   if(type.name==='string') return text
-  if(type.name==='base64') {
-    const bits=text.replace(/[ \t\n\r]/g,'')
-    expect(bits.length%4===0 && /^[a-zA-Z0-9+/]*={0,2}$/.test(bits))
-    const bytes=Buffer.from(bits,'base64')
-    expect(bytes.length<=8*1024*1024 && bytes.toString('base64')===bits)
-    return bytes
-  }
-  if(type.name==='boolean') {
-    expect(text==='1' || text==='0')
-    return text==='1'
-  }
   if(type.name==='int' || type.name==='i4') {
     expect(/^-?\d+$/.test(text) && Number(text)>=-2147483648 && Number(text)<=2147483647)
     return Number(text)
-  }
-  if(type.name==='dateTime.iso8601') {
-    const match=/^(\d{4})(\d{2})(\d{2})T(\d{2}:\d{2}:\d{2})Z?$/.exec(text)
-    expect(match)
-    const iso=match[1]+'-'+match[2]+'-'+match[3]+'T'+match[4]+'.000Z'
-    const date=new Date(iso)
-    expect(!Number.isNaN(date.getTime()) && date.toISOString()===iso)
-    return date
   }
   expect(false)
 }
@@ -117,21 +89,17 @@ function escape(text:string) {
   return text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff\p{Cs}]/gu,'�')
     .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 }
-function typed(item:unknown):string {
-  if(Buffer.isBuffer(item)) return '<base64>'+item.toString('base64')+'</base64>'
-  if(item instanceof Date) return '<dateTime.iso8601>'+item.toISOString().slice(0,19).replaceAll('-','')+'</dateTime.iso8601>'
-  if(Array.isArray(item)) return '<array><data>'+item.map(encodeValue).join('')+'</data></array>'
+function typed(item:XMLValue):string {
   if(typeof item==='number') {
     expect(Number.isInteger(item) && item>=-2147483648 && item<=2147483647)
     return '<int>'+item+'</int>'
   }
-  if(typeof item==='boolean') return '<boolean>'+Number(item)+'</boolean>'
   if(typeof item==='string') return '<string>'+escape(item)+'</string>'
   expect(item && typeof item==='object')
   return '<struct>'+Object.entries(item).map(([key,v])=>'<member><name>'+escape(key)+'</name>'+encodeValue(v)+'</member>').join('')+'</struct>'
 }
-export const encodeValue=(item:unknown):string=>'<value>'+typed(item)+'</value>'
-export function rpcResponse(item:unknown,fault=false) {
+export const encodeValue=(item:XMLValue):string=>'<value>'+typed(item)+'</value>'
+export function rpcResponse(item:XMLValue,fault=false) {
   const result=encodeValue(item)
   return '<?xml version="1.0" encoding="UTF-8"?>\n<methodResponse>'+
     (fault?'<fault>'+result+'</fault>':'<params><param>'+result+'</param></params>')+'</methodResponse>'

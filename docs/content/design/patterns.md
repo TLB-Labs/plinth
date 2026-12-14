@@ -56,20 +56,10 @@ Administrators can open **Site templates → Patterns and parts** on the dashboa
 - Counts include linked blocks in entries outside the trash, site templates and saved page templates. They count stored copies, so a single header in a site template counts once even when many pages use that template. Independent copies have no link to track.
 - Use the actions below a preview to rename, duplicate, export or delete it. A duplicated synced pattern starts a separate group. Duplicating a saved page template keeps its existing links to shared parts.
 
-**Export** offers Plinth JSON and WordPress JSON. **Import pattern** adds a new item to the draft and gives it a numbered name if necessary. Plinth JSON preserves block content, layout and enabled override fields for a synced design. Imported items receive fresh IDs. Linked sections in exported page templates become independent copies. Menu and query-card references are cleared to avoid linking to unrelated designs on another site. Media files, fonts and plugins are separate. Make sure the destination has the assets and blocks the design needs.
+## Exchange a Plinth pattern
+
+Choose **Export** to download one design as Plinth pattern JSON. On the destination site, choose **Import pattern**, select the file (up to 32 MiB), check the name and type, then confirm. **Import pattern** adds a new item to the draft and gives it a numbered name if necessary. Plinth JSON preserves block content, layout and enabled override fields for a synced design. Imported items receive fresh IDs. Linked sections in exported page templates become independent copies. Menu and query-card references are cleared to avoid linking to unrelated designs on another site. Media files, fonts and plugins are separate. Make sure the destination has the assets and blocks the design needs.
 
 Open a saved item to rename or delete it. **Make synced** affects future linked insertions. **Stop syncing** leaves existing content in place as independent copies. Deleting a library item preserves the blocks already in use.
 
 Edits are saved in the draft. Publish the site to release shared changes together. Publishing a single page updates only that page. Restoring an older revision keeps any conflicting version of a synced section as local content, so it cannot overwrite newer edits elsewhere.
-
-## Move a pattern to or from WordPress
-
-1. In [WordPress Site Editor → Patterns](https://wordpress.org/documentation/article/site-editor-patterns/), choose **Export as JSON** on a single pattern. For a bulk ZIP export, extract the individual JSON files first.
-2. In Plinth, choose **Import pattern** and select one [WordPress pattern JSON file](https://github.com/WordPress/gutenberg/issues/63217) marked `__file: "wp_block"`. Check the proposed name, sync mode, preview and conversion counts. Cancel to discard the preview. Confirm to add the design to the draft.
-3. To go back, choose **Export → WordPress JSON**. Check the omissions and choose whether to include URLs for active library images. Download the file and choose **Import pattern from JSON** in WordPress. Check the design in the destination editor.
-
-Synced patterns start a new sync group. Unsynced and partially synced designs become independent. A pattern JSON file carries no definitions for referenced patterns, so those references are skipped. Use a [WordPress WXR export](../wordpress/transfer.md) containing the definitions to migrate linked patterns together.
-
-The converter recovers common groups, columns, buttons, headings, rich text, lists, tables, images and simple styling. Multiple top-level blocks are grouped together. Export turns headers and footers into ordinary groups and omits hidden, bound, dynamic and unsupported blocks. Theme styles, overrides, menus, scripts and custom HTML do not travel intact. WordPress files are limited to 8 MiB, with up to 1 MiB of block markup.
-
-Plinth matches exact active local media paths, never downloads external files and may keep unmatched media as links. Exported links can reveal the source address and the destination may load images from that address. Review them before sharing the file.

@@ -176,13 +176,6 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
       link('/admin/terms',tr('Manage categories'),'tags'))+
       card(tr('Post layouts'),hint('Assign a design to a post format in Site templates. Choose a format under Details when editing a post.')+
         link('/admin/templates',tr('Site templates'),'layout-template'))+
-      card(tr('Remote publishing'),flag('xmlRpc',tr('Allow publishing clients to use XML-RPC'),s.xmlRpc)+
-        '<code>'+esc(location.origin+'/xmlrpc.php')+'</code>'+
-        flag('wpRestEditing',tr('Allow clients to edit posts and pages with the WordPress REST API'),s.wpRestEditing)+
-        flag('wpRestTerms',tr('Allow clients to edit categories and tags with the WordPress REST API'),s.wpRestTerms)+
-        '<code>'+esc(location.origin+'/wp-json/wp/v2/')+'</code>'+
-        hint('Publish the site to apply this change. Use an account email and a separate application password for each client.')+
-        link('/admin/people#profile',tr('Application passwords'),'key-round'))+
       card(tr('Post by email'),flag('postByEmail',tr('Accept email drafts from a trusted mail system'),s.postByEmail)+
         hint('Publish the site to apply this change. Configure the mail delivery command with an application password. Messages become posts in review. Attachments are skipped.')+
         '<code>'+esc(location.origin+'/api/v1/mail')+'</code>'+
@@ -339,9 +332,6 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
     } else if(active==='Writing') {
       next.settings.defaultCategory=values.defaultCategory
       next.settings.defaultFormat=values.defaultFormat
-      next.settings.xmlRpc=!!values.xmlRpc
-      next.settings.wpRestEditing=!!values.wpRestEditing
-      next.settings.wpRestTerms=!!values.wpRestTerms
       next.settings.postByEmail=!!values.postByEmail
     } else if(active==='Reading') {
       Object.assign(next.settings,{homeMode:values.homeMode,postsPageId:values.homeMode==='latest'?'':values.postsPageId,

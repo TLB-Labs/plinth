@@ -10,7 +10,7 @@ For submissions from your mail system, configure [Post by email](post-by-email.m
 
 In **Settings → Writing**, choose the initial category and format for new posts. The category also takes effect when the last category is removed. Choose a different default or clear it before deleting the current default category. Selecting a new default format leaves existing posts unchanged.
 
-Change **Post format** under **Details**. Choose Standard, Aside, Gallery, Link, Image, Quote, Status, Video, Audio or Chat. Add a **Post format** block to show the label and link to its archive. A **Post list** can filter by format. An archive such as `/archive/format/quote` is created when the format has a public post. WordPress XML transfers supported formats as `post_format` terms.
+Change **Post format** under **Details**. Choose Standard, Aside, Gallery, Link, Image, Quote, Status, Video, Audio or Chat. Add a **Post format** block to show the label and link to its archive. A **Post list** can filter by format. An archive such as `/archive/format/quote` is created when the format has a public post.
 
 The default post URL uses the slug. **Settings → Permalinks** supports literal segments and the tokens `:year`, `:month`, `:day`, `:slug`, `:id`, `:category` and `:author`. A structure must include the slug or ID. Top-level pages, posts and custom entries share one set of slugs. Child pages can reuse a slug under different parents. Every complete URL must remain unique. Latin accents are simplified when generating a slug. Other scripts such as Arabic and Japanese are supported.
 
@@ -82,4 +82,4 @@ A **Shortcode** block takes one expression. Built-ins include `[site-title]`, `[
 
 Use **Settings → Permalinks** to change the random URL base or disable this feature. Search, feeds and individual pages retain their own behavior. An empty random selection returns 404. You can also filter with `?random&tag=ideas`, `?random&category_name=studio`, `?random&author=local` or `?random&post_type=project`.
 
-Legacy `/?s=term` searches redirect to Plinth search. `/?p=42` and `/?page_id=42` resolve a unique imported WordPress ID when the entry is public. If imports from multiple sites share a numeric ID, Plinth skips the ambiguous redirect.
+Legacy `/?s=term` searches redirect to Plinth search. Older sites may have numeric IDs on existing entries. Links such as `/?p=42` and `/?page_id=42` still resolve when exactly one public entry matches and the ID is unambiguous.

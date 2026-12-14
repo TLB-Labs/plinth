@@ -143,7 +143,7 @@ test('a missing project plugin puts only the dependent network site into mainten
   assert.equal((await second.child('/api/live')).status,200)
   assert.equal((await second.child('/api/ready')).status,503)
   assert.equal((await second.child('/')).status,503)
-  assert.equal((await second.child('/wp-json/')).status,503)
+  assert.equal((await second.child('/api/v1/pages')).status,503)
   assert.equal((await second.child('/api/site')).status,401)
   const {cookie:session}=await second.child('/api/account/login',null,owner)
   const {recovery}=await second.child('/api/site',session)

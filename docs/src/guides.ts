@@ -29,7 +29,8 @@ export const sections:Section[]=[
       ['tour','Tour the builder'],
       ['first-page','Your first page'],
       ['dashboard','Dashboard'],
-      ['glossary','Glossary']
+      ['glossary','Glossary'],
+      ['parity','Feature comparison']
     ]
   },
   {
@@ -123,25 +124,12 @@ export const sections:Section[]=[
     ]
   },
   {
-    id:'wordpress',name:'WordPress migration',icon:'arrow-right-left',
-    intro:'Move your content and designs, compare features and connect clients.',
-    pages:[
-      ['migration','Migration checklist'],
-      ['transfer','Content transfer'],
-      ['theme-import','Import a block theme'],
-      ['wp-rest','WordPress REST API'],
-      ['xmlrpc','XML-RPC publishing'],
-      ['xmlrpc-media','XML-RPC media'],
-      ['xmlrpc-comments','XML-RPC comments'],
-      ['parity','Feature comparison']
-    ]
-  },
-  {
     id:'operations',name:'Hosting and maintenance',icon:'server',
     intro:'Prepare an HTTPS host, monitor the site and rehearse a recovery.',
     pages:[
       ['hosting','Hosting and storage'],
       ['health','Site health'],
+      ['transfer','Content transfer'],
       ['performance','Measuring performance'],
       ['backup','Back up and restore'],
       ['troubleshooting','Troubleshooting']

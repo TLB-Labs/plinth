@@ -95,6 +95,8 @@ export function createDiscussion(db:DB,accounts:Partial<Pick<Accounts,'current'|
       name TEXT NOT NULL, email TEXT NOT NULL, text TEXT NOT NULL, created TEXT NOT NULL,
       status TEXT NOT NULL, erased INTEGER NOT NULL DEFAULT 0, guestHash TEXT, trackback TEXT, pingback INTEGER NOT NULL DEFAULT 0
     );
+    DROP TRIGGER IF EXISTS wordpress_comment_created;
+    DROP TRIGGER IF EXISTS wordpress_comment_approved;
     CREATE INDEX IF NOT EXISTS comment_threads ON comments(pageId,status,created);
     CREATE INDEX IF NOT EXISTS comment_queue ON comments(status,created);
     CREATE INDEX IF NOT EXISTS comment_emails ON comments(email);
@@ -138,10 +140,10 @@ export function createDiscussion(db:DB,accounts:Partial<Pick<Accounts,'current'|
     {id:'text',pageId:'text',name:'text',text:'text',created:'text'})
   const approvedBefore = db.prepare("SELECT 1 FROM comments WHERE userId=? AND status='approved' AND erased=0 LIMIT 1")
   const approvedGuest = db.prepare("SELECT 1 FROM comments WHERE guestHash=? AND userId IS NULL AND erased=0 AND status='approved' AND created>=? LIMIT 1")
-  function counts(pageId?:string) {
+  function counts() {
     const result = {all:0,pending:0,approved:0,spam:0,trash:0}
-    const totals=select(db,'SELECT status,count(*) AS total FROM comments'+(pageId?' WHERE pageId=?':'')+' GROUP BY status',{status:'text',total:'number'})
-    for (const row of totals.all(...(pageId?[pageId]:[]))) {
+    const totals=select(db,'SELECT status,count(*) AS total FROM comments GROUP BY status',{status:'text',total:'number'})
+    for (const row of totals.all()) {
       check(validState(row.status),'Invalid comment state.',500)
       result[row.status] = row.total
       result.all += row.total
@@ -386,5 +388,5 @@ export function createDiscussion(db:DB,accounts:Partial<Pick<Accounts,'current'|
     }
     return reply({error:'Comment route not found.'},404)
   }
-  return {render,handle,counts,publicThread,feed,reviewRows,moderate,trackback,hasReference,saveReference,visible}
+  return {render,handle,counts,publicThread,feed,reviewRows,moderate,trackback,hasReference,saveReference}
 }

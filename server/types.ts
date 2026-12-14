@@ -57,5 +57,4 @@ export interface Publication {
   notFound:PreparedFile
   prompt:(page:Entry,failed:boolean,returnPath?:string)=>string
   resolve:(path:string,query:string,occupied?:boolean)=>{file?:PreparedFile;location?:string;status?:number}|undefined
-  apiLink:string
 }

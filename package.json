@@ -47,14 +47,12 @@
     "qr": "0.7.2",
     "saxes": "^6.0.0",
     "sharp": "^0.35.6",
-    "three": "0.176.0",
-    "yauzl": "^3.4.0"
+    "three": "0.176.0"
   },
   "devDependencies": {
     "@types/css-tree": "3.2.0",
     "@types/node": "24.19.5",
     "@types/three": "0.176.0",
-    "@types/yauzl": "3.4.0",
     "playwright": "1.62.1",
     "typescript": "7.0.2"
   }

@@ -88,7 +88,7 @@ Replace `owner@example.com` with the account’s email. Recovery only updates an
 
 ## Application passwords
 
-Under **My profile → New application password**, name the client and enter your current sign-in password. Save the generated value when it appears. Send it to the REST API in the `Authorization` header as `Bearer <application password>`. The client inherits the account’s API permissions. An administrator’s application password can [invite, change access for or remove non-administrators](../developers/community-api.md#manage-accounts). Use an account with only the permissions the client needs. Manage passwords and sessions in People. An administrator can also enable [XML-RPC publishing](../wordpress/xmlrpc.md) for desktop clients. Choose **Revoke** to disconnect one client from both interfaces.
+Under **My profile → New application password**, name the client and enter your current sign-in password. Save the generated value when it appears. Send it to the REST API in the `Authorization` header as `Bearer <application password>`. The client inherits the account’s API permissions. An administrator’s application password can [invite, change access for or remove non-administrators](../developers/community-api.md#manage-accounts). Use an account with only the permissions the client needs. Manage passwords and sessions in People. Choose **Revoke** to disconnect a client.
 
 ## Enforcement
 

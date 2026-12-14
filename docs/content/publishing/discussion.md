@@ -30,7 +30,7 @@ Enter one term per line, up to 4,000 characters per list. Matches ignore case an
 
 Only currently published, public posts and pages qualify. Draft, scheduled, trashed, pending, private and password-protected content has no public discussion. Disabling discussion on an entry hides existing comments and prevents new ones. Reopening it restores approved comments. Automatic closure after a set number of days keeps the thread readable. The age is measured from the scheduled publication date, actual publication date or, for older records, the creation date.
 
-Choose **Reply** beneath a visible comment to respond. **In reply to** jumps to the parent, even on another page. A reply needs an approved parent on the same entry and an approved chain of ancestors. Unapproving or hiding a parent hides the entire branch from public threads, counts, REST, recent comments and feeds. Restoring the parent reveals eligible replies. Reducing the thread limit leaves older conversations intact. WordPress [imports and exports](../wordpress/transfer.md#wordpress-wxr) preserve up to ten levels.
+Choose **Reply** beneath a visible comment to respond. **In reply to** jumps to the parent, even on another page. A reply needs an approved parent on the same entry and an approved chain of ancestors. Unapproving or hiding a parent hides the entire branch from public threads, counts, REST, recent comments and feeds. Restoring the parent reveals eligible replies. Reducing the thread limit leaves older conversations intact.
 
 ## Incoming Trackbacks
 

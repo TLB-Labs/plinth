@@ -57,11 +57,8 @@ The last directory is private. Never deploy the repository root or the data dire
 | [Forms spam protection](../plugins/forms.md#protect-the-inbox) | `plugins/official/forms/schema.ts`, `plugins/official/forms/challenge.ts`, `plugins/official/forms/verify.ts` and `server/extensions/forms.ts` | `tests/extensions/form-verification.test.ts` and `tests/browser/forms-protection.browser.ts` |
 | Choice forms and the response inbox | `server/extensions/forms.ts`, `public/extensions/package-ui.ts` and `server.ts` | `tests/extensions/forms.test.ts` and `tests/content/cms.test.ts` |
 | Public and editor APIs | `server/api/rest.ts` and `server.ts` | `tests/api/rest.test.ts` |
-| WordPress clients | `server/wordpress/rest/wp-rest.ts` and `server/wordpress/xmlrpc/xmlrpc.ts` | `tests/wordpress/wp-rest.test.ts`, `tests/wordpress/wp-rest-edit.test.ts` and `tests/wordpress/xmlrpc.test.ts` |
-| Content transfer and native draft JSON | `server/transfer/transfer.ts`, `public/admin/transfer.ts` and `types/transfer.ts` | `tests/transfer/transfer.test.ts` |
-| HTML paste and block conversion | `server/transfer/html-blocks.ts` and `server/transfer/wordpress-blocks.ts` | `tests/editor/writing.test.ts` and `tests/blocks/embeds.test.ts` |
-| Import galleries, audio, video and files | `server/transfer/wordpress-media.ts` | `tests/transfer/wordpress-media.test.ts` |
-| WordPress files and field rules | `server/transfer/wordpress-import.ts`, `server/transfer/wordpress-export.ts` and `server/transfer/fields.ts` | `tests/transfer/transfer.test.ts` |
+| Content transfer and native draft JSON | `server/transfer/transfer.ts`, `public/admin/transfer.ts` and `types/transfer.ts` | `tests/transfer/transfer.test.ts` and `tests/browser/transfer.browser.ts` |
+| HTML paste and block conversion | `server/transfer/html-blocks.ts` | `tests/editor/writing.test.ts` and `tests/blocks/embeds.test.ts` |
 | Browser bundles | `server/assets/browser.ts` and `server/assets/editor-assets.ts` | `tests/content/cms.test.ts` |
 
 ## Develop locally

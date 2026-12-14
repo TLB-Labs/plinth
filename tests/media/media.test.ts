@@ -128,7 +128,7 @@ test('Trash preserves URLs and only unreferenced uploads can be permanently dele
   assert.equal((await list()).items[0].id,id)
   await post(route + '/trash')
   for (const table of ['site','releases','revisions']) {
-    db.prepare('INSERT INTO ' + table + ' VALUES (?)').run(JSON.stringify({children:[{src}]}))
+    db.prepare('INSERT INTO '+table+(table==='site'?'(draft)':'(content)')+' VALUES (?)').run(JSON.stringify({children:[{src}]}))
     assert.equal((await purge()).status,409)
     db.exec('DELETE FROM ' + table)
   }
@@ -146,7 +146,7 @@ test('missing originals retain deletion protections and other filesystem failure
   assert.equal((await purge()).status,409)
   await post('media/'+id+'/trash')
   for (const table of ['site','releases','revisions']) {
-    db.prepare('INSERT INTO '+table+' VALUES (?)').run(JSON.stringify({src}))
+    db.prepare('INSERT INTO '+table+(table==='site'?'(draft)':'(content)')+' VALUES (?)').run(JSON.stringify({src}))
     assert.equal((await purge()).status,409)
     db.exec('DELETE FROM '+table)
   }

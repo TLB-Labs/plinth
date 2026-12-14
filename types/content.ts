@@ -110,9 +110,6 @@ export interface SiteSettings {
   notifyNotes?:boolean
   defaultCategory?:string
   defaultFormat?:string
-  xmlRpc?:boolean
-  wpRestEditing?:boolean
-  wpRestTerms?:boolean
   postByEmail?:boolean
   homeMode?:'static'|'latest'
   postsPageId?:string
@@ -177,7 +174,6 @@ export interface Pattern {
   name:string
   kind:'template'|'pattern'|'synced'
   children:Block[]
-  wordpressId?:string
 }
 
 export interface FeedEntry {

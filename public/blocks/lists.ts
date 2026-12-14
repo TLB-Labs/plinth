@@ -56,7 +56,7 @@ export function listPaste(rows:ListRow[],item:number,pasted:{text:string,marks?:
   return {rows:[...rows.slice(0,item),...inserted,...rows.slice(item+1)],caret}
 }
 
-// Both native HTML and Gutenberg delimiters nest a sublist inside its parent li.
+// HTML nests each sublist inside its parent li.
 export function listHTML(b:TextRun,item:(row:ListRow,index:number,child:string)=>string,group:(items:string[],depth:number)=>string) {
   const rows=listRows(b)
   let i=0

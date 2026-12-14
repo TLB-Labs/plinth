@@ -76,7 +76,7 @@ Rehearse on a disposable copy. Use two different source networks, confirm that a
 
 Plinth v0.2.2 [upgrades each v0.2.0 or v0.2.1 database](backup.md#upgrade-and-roll-back) to schema 1. Back up every site and preserve the matching authenticator keys separately. Before first startup, check each project plugin and companion against the working installation. Earlier releases did not record required companions or validators. Plinth can only detect their later disappearance once it has seen them.
 
-[Proxy trust](#visitor-addresses-behind-a-proxy) stays off until enabled. Review [storage permissions](health.md#data-permissions), [import conflicts](../wordpress/transfer.md#wordpress-import-conflicts) and [missing originals](backup.md#repair-missing-originals) before switching traffic.
+[Proxy trust](#visitor-addresses-behind-a-proxy) stays off until enabled. Review [storage permissions](health.md#data-permissions), [draft transfer warnings](transfer.md#plinth-json) and [missing originals](backup.md#repair-missing-originals) before switching traffic.
 
 Startup can change SQLite tables and rebuilds the published cache. Keep the previous application, lockfile, runtime version, environment and operator extensions together until the new installation is verified.
 

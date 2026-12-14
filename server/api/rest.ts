@@ -149,7 +149,7 @@ function changeTerm(site:Site,key:'categories'|'tags'|'types',slug:string,verb:s
   return entry
 }
 
-export function publicMediaSources(site:Site) {
+function publicMediaSources(site:Site) {
   const sources = new Set<string>()
   function add(value:unknown) { const path=mediaURL(value);if(path) sources.add(path) }
   function visit(node:EntryList,page:Entry) {

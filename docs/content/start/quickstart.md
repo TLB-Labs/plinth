@@ -10,7 +10,7 @@ The **Development** handbook follows the `main` branch and can describe changes 
 
 Version 0.2.2 adds [database version checks](../operations/backup.md#upgrade-and-roll-back), [plugin recovery](../operations/troubleshooting.md#a-plugin-prevents-startup) and [Forms inbox warnings and export](../plugins/forms.md#review-and-remove-responses). Try the updated [Morrow workshop](../tutorials/morrow.md#take-bakery-enquiries).
 
-Version 0.2.1 adds [trusted proxy support](../operations/hosting.md#visitor-addresses-behind-a-proxy), [WordPress import conflict checks](../wordpress/transfer.md#wordpress-import-conflicts) and [missing upload recovery](../operations/backup.md#repair-missing-originals). Version 0.2.0 includes the [five optional plugins](../developers/extensions.md#included-plugins), [two-step sign-in](../admin/accounts.md#two-step-sign-in), [search previews](../publishing/seo.md), [cookie consent](../admin/consent.md) and the extra [workshop chapters](../tutorials/practice-site.md). If you already have a site, follow the [upgrade guide](../operations/hosting.md#updates).
+Version 0.2.1 adds [trusted proxy support](../operations/hosting.md#visitor-addresses-behind-a-proxy) and [missing upload recovery](../operations/backup.md#repair-missing-originals). Version 0.2.0 includes the [five optional plugins](../developers/extensions.md#included-plugins), [two-step sign-in](../admin/accounts.md#two-step-sign-in), [search previews](../publishing/seo.md), [cookie consent](../admin/consent.md) and the extra [workshop chapters](../tutorials/practice-site.md). If you already have a site, follow the [upgrade guide](../operations/hosting.md#updates).
 
 ## Create a site
 

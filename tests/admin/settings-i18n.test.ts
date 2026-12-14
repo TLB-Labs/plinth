@@ -55,9 +55,9 @@ test('settings localize controls while preserving weekday numbers, site language
   state.mailEnabled=false
   assert.doesNotMatch(await render('general'),/name="notifyForms"/)
   const writing=await render('writing')
-  assert.match(writing,/name="wpRestEditing"/)
-  assert.match(writing,/modifier les articles et les pages via l’API REST de WordPress/)
-  assert.match(writing,/https:\/\/example\.test\/wp-json\/wp\/v2\//)
+  assert.doesNotMatch(writing,/wpRest|xmlRpc|wp-json|xmlrpc\.php|WordPress/)
+  assert.match(writing,/name="postByEmail"/)
+  assert.match(writing,/https:\/\/example\.test\/api\/v1\/mail/)
   assert.match(writing,/<option value="general" selected>Settings<\/option>/)
   assert.match(writing,/<option value="video" selected>Vidéo<\/option>/)
   assert.match(privacySettings(site),/General &amp; Draft · Brouillon/)

@@ -9,7 +9,7 @@ import {cleanHTML} from './html.ts'
 import {locale} from './i18n.ts'
 
 // Shared between the editor, dashboard, publisher and content API.
-export const reserved = new Set(['admin','api','uploads','plugins','images','icons','fonts','feed','search','category','tag','author','archive','page','sitemap','login','network','type','template','taxonomy','preview','wp-json'])
+export const reserved = new Set(['admin','api','uploads','plugins','images','icons','fonts','feed','search','category','tag','author','archive','page','sitemap','login','network','type','template','taxonomy','preview'])
 export const postFormats=['standard','aside','gallery','link','image','quote','status','video','audio','chat'].map(key=>[key,key[0].toUpperCase()+key.slice(1)])
 export const validPostFormat=(key:unknown)=>postFormats.some(([value])=>key===value)
 export const slugs = /^(?:[\p{Ll}\p{Lo}\p{Lm}\p{N}][\p{Ll}\p{Lo}\p{Lm}\p{N}\p{M}]*)(?:-[\p{Ll}\p{Lo}\p{Lm}\p{N}][\p{Ll}\p{Lo}\p{Lm}\p{N}\p{M}]*)*$/u

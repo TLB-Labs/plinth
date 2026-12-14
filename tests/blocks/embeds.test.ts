@@ -91,7 +91,7 @@ test('publication and editor use escaped inert cards with responsive shapes and 
   assert.match(embedStatus('https://vimeo.com/123'),/Vimeo/)
 })
 
-test('additional WordPress embeds import without external markup or untrusted player flags',()=>{
+test('pasted provider embeds convert without external markup or untrusted player flags',()=>{
   const sources=['https://www.tiktok.com/@author/video/6718335390845095173','https://www.ted.com/talks/a_talk',
     'https://videopress.com/v/1vQSNgvT','https://geo.dailymotion.com/player/x8lr5.html?video=x84qh53',
     'https://www.mixcloud.com/artist/show/']
@@ -135,26 +135,23 @@ test('local embeds use stable public entry IDs and hide all content if the entry
   assert.doesNotMatch(inspector,/Confidential|<Books>|entry:target/)
 })
 
-test('WordPress figures, URL paragraphs, shortcodes and trusted iframe sources become editable blocks',()=>{
-  const html=`<!-- wp:embed {"providerNameSlug":"youtube"} -->
-    <figure class="wp-block-embed"><div class="wp-block-embed__wrapper">
+test('HTML figures, URL paragraphs and trusted iframe sources become editable blocks',()=>{
+  const html=`<figure><div>
       https://youtu.be/${id}?si=private
     </div><figcaption>Song &amp; <b>story</b></figcaption></figure>
-    <!-- /wp:embed --><p>[embed width="500"]https://vimeo.com/123[/embed]</p>
+    <p>https://vimeo.com/123</p>
     <p><iframe src="https://open.spotify.com/embed/track/${spotify}?si=private" title="My song" onload="danger"></iframe></p>
     <p>https://soundcloud.com/artist/track</p>
     <p>A normal <a href="https://vimeo.com/123" target="_blank">link</a>.</p>
     <iframe srcdoc="unsafe" src="https://vimeo.com/123"></iframe><iframe src="https://bad.test/"></iframe>
     <p>https://old.test/entry</p>`
-  const report={removed:0,unsupportedBlocks:0,malformedBlocks:0,layouts:0}
-  const blocks=htmlBlocks(html,{report,resolve:(url,embed)=>embed && url==='https://old.test/entry'?'entry:target':url})
-  assert.deepEqual(blocks.map(b=>b.type),['embed','embed','embed','embed','paragraph','embed'])
+  const blocks=htmlBlocks(html)
+  assert.deepEqual(blocks.map(b=>b.type),['embed','embed','embed','embed','paragraph','paragraph'])
   assert.equal(blocks[0].caption,'Song & story')
   assert.equal(blocks[1].source,'https://vimeo.com/123')
   assert.equal(blocks[2].title,'My song')
   assert.equal(blocks[4].marks![0].href,'https://vimeo.com/123')
   assert.equal(blocks[4].marks![0].external,true)
-  assert.equal(blocks[5].source,'entry:target')
-  assert.equal(report.removed,2)
+  assert.equal(blocks[5].text,'https://old.test/entry')
   assert.doesNotMatch(JSON.stringify(blocks),/iframe|unsafe|private|onload|danger|bad.test/)
 })

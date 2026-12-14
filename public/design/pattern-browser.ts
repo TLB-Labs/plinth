@@ -5,8 +5,7 @@ import {escape as esc} from '../site/render.ts'
 import {copy} from '../blocks/model.ts'
 import {slugify,walkBlocks} from '../site/content.ts'
 import {patternBrowserTitle,patternPart,savePattern,removePattern,validatePatterns} from './patterns.ts'
-import {action,empty,flag,heading,icon,include,input,link,modal,option,select,required,errorMessage} from '../admin/manage-ui.ts'
-import {api} from '../content/entry.ts'
+import {action,empty,heading,icon,include,input,link,modal,option,required,errorMessage} from '../admin/manage-ui.ts'
 import {observePreviews} from './template-preview.ts'
 import {tr} from './pattern-browser-i18n.ts'
 
@@ -23,7 +22,6 @@ interface PortableBlock extends Omit<Block,'id'|'children'> {
   children?:PortableBlock[]
 }
 type PatternContent=Pick<Pattern,'name'|'kind'|'children'>
-type TransferReport={matched:number,unmatched:number,removed?:number,malformedBlocks?:number,unsupportedBlocks:number}
 const fold=(value:string)=>value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
 const open=(id:string)=>'/admin?pattern='+encodeURIComponent(id)
 const usesLabel=(count:number)=>tr(count===1?'{count} linked copy':'{count} linked copies',{count})
@@ -127,32 +125,24 @@ function addPattern(site:Site,data:PatternContent) {
   return next
 }
 
-function download(pattern:Pattern,wordpress?:object) {
+function download(pattern:Pattern) {
   const a=document.createElement('a')
-  a.download=(slugify(pattern.name).slice(0,60) || pattern.id)+(wordpress?'.wp.json':'.pattern.json')
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(wordpress || portablePattern(pattern),null,wordpress?2:0)],{type:'application/json'}))
+  a.download=(slugify(pattern.name).slice(0,60) || pattern.id)+'.pattern.json'
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(portablePattern(pattern))],{type:'application/json'}))
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 
-function reportText(report:TransferReport) {
-  const omitted=report.unsupportedBlocks+(report.malformedBlocks || 0)+(report.removed || 0)
-  return tr('Media links included · {matched} · Unmatched or excluded · {unmatched}',{matched:report.matched,unmatched:report.unmatched})+
-    (omitted?' · '+tr('Unsupported or removed elements and settings · {count}',{count:omitted}):'')
-}
-
 function importDialog(current:EditorState,save:(site:Site)=>Promise<void>) {
-  let next:Site,stop:(()=>void)|undefined
-  const el=modal(tr('Import pattern'),'<label>'+esc(tr('Plinth or WordPress pattern JSON file'))+
+  let next:Site
+  const el=modal(tr('Import pattern'),'<label>'+esc(tr('Plinth pattern JSON file'))+
     '<input type="file" name="file" accept=".json,application/json" required></label>'+
     '<p>'+esc(tr('Adds a new library item. Existing designs stay unchanged. Media files stay on the original site.'))+'</p>'+
     '<div class="pattern-review" role="status"></div>',tr('Import pattern'),()=>save(next))
   const file=required<HTMLInputElement>(el,'[name=file]'),review=required(el,'.pattern-review')
   const confirm=required<HTMLButtonElement>(el,'footer .primary'),alert=required(el,'[role=alert]')
   confirm.disabled=true
-  el.addEventListener('close',()=>stop?.())
   file.onchange=async()=>{
-    stop?.()
     confirm.disabled=true
     alert.textContent=''
     review.replaceChildren()
@@ -164,56 +154,13 @@ function importDialog(current:EditorState,save:(site:Site)=>Promise<void>) {
       review.textContent=tr('Checking pattern…')
       const text=await selected.text()
       if(!active()) return
-      let data:unknown
-      try {data=JSON.parse(text)} catch {throw Error(tr('Choose a valid pattern JSON file.'))}
-      const wordpress=!!data && typeof data==='object' && '__file' in data && data.__file==='wp_block'?data:null
-      if(wordpress && selected.size>8*1024*1024) throw Error(tr('Choose a WordPress pattern file up to 8 MiB.'))
-      const result=wordpress?await api<{pattern:PatternContent,report:TransferReport}>('transfer/pattern-preview',wordpress):null
-      if(!active()) return
-      next=result?addPattern(current.site,result.pattern):importPattern(current.site,text)
+      next=importPattern(current.site,text)
       const pattern=next.patterns!.at(-1)!
       review.innerHTML='<strong>'+esc(pattern.name)+'</strong><p>'+esc(tr(pattern.kind==='synced'?'Synced':pattern.kind==='template'?'Page template':'Independent'))+'</p>'
-      if(result) {
-        review.innerHTML+='<div class="layout-thumb" inert aria-hidden="true" data-preview="0"></div><p>'+esc(reportText(result.report))+
-          '</p><p>'+esc(tr('External media can become links. References to other WordPress patterns are omitted. Review the layout before publishing.'))+'</p>'
-        stop=observePreviews(review,current,[{pattern,title:pattern.name}])
-      }
       confirm.disabled=false
     } catch(error) {
       if(!active()) return
       review.replaceChildren()
-      alert.textContent=tr(errorMessage(error))
-    }
-  }
-}
-
-function exportDialog(pattern:Pattern,version:number) {
-  let wordpress:object|undefined,revision=0
-  const el=modal(tr('Export {title}',{title:pattern.name}),select('format',tr('Format'),'plinth',
-    [['plinth','Plinth JSON'],['wordpress','WordPress JSON']])+
-    '<div class="pattern-review" hidden>'+flag('media',tr('Include links to local media'),false)+
-    '<p>'+esc(tr('Exports a single pattern. Shared parts become groups. Dynamic blocks, HTML, field overrides and theme styles may be lost. Links can reveal your site address.'))+'</p>'+
-    '<p role="status"></p></div>',tr('Download'),()=>download(pattern,wordpress))
-  const review=required(el,'.pattern-review'),status=required(review,'[role=status]')
-  const confirm=required<HTMLButtonElement>(el,'footer .primary'),alert=required(el,'[role=alert]')
-  el.onchange=async()=>{
-    const run=++revision
-    alert.textContent=''
-    wordpress=undefined
-    review.hidden=required<HTMLSelectElement>(el,'[name=format]').value!=='wordpress'
-    confirm.disabled=!review.hidden
-    if(review.hidden) return
-    status.textContent=tr('Checking pattern…')
-    const media=required<HTMLInputElement>(el,'[name=media]').checked?'1':'0'
-    try {
-      const result=await api<{pattern:object,report:TransferReport}>('transfer/pattern?id='+encodeURIComponent(pattern.id)+'&version='+version+'&media='+media)
-      if(run!==revision) return
-      wordpress=result.pattern
-      status.textContent=reportText(result.report)
-      confirm.disabled=false
-    } catch(error) {
-      if(run!==revision) return
-      status.textContent=''
       alert.textContent=tr(errorMessage(error))
     }
   }
@@ -311,7 +258,7 @@ export function patternBrowser(root:HTMLElement,current:EditorState,commit:Commi
     if(!row) return
     const {pattern,title,uses}=row
     if(command==='uses') return usageDialog(row)
-    if(command==='export-pattern') return exportDialog(pattern,current.version)
+    if(command==='export-pattern') return download(pattern)
     if(command==='delete-pattern') {
       return modal(tr('Delete {title}?',{title}),'<p>'+esc(tr('This removes the library item. Existing blocks keep their content and become independent.'))+'</p>'+
         (uses.length?'<p>'+esc(usesLabel(uses.length))+'</p>':''),tr('Delete'),async()=>{

@@ -20,4 +20,4 @@ The editor and its preview remain inert. On the published site, the reader can a
 
 Local cards use the public entry's title, excerpt, optional featured image and permalink. The builder stores a reference to the selected entry so the card follows URL changes. A target that is private, password protected, scheduled for the future, pending, in draft or in Trash produces no public card.
 
-[WordPress transfers](../wordpress/transfer.md) recognize supported standalone URLs, embed figures, classic embed shortcodes and player iframe sources. Imported frames lose custom attributes and scripts. The importer can link an embedded source URL to an entry matched in the same migration. Exports write public URLs and captions into WordPress embed figures. Review player titles and aspect ratios after moving sites.
+When converting HTML to blocks, Plinth recognizes supported standalone URLs, figure captions and player iframe sources. It discards custom player attributes and scripts. Check titles and aspect ratios after conversion.

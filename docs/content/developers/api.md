@@ -8,7 +8,7 @@ For availability checks use [`/api/live` and `/api/ready`](../operations/health.
 
 Visitor submissions to [Plinth Forms](../plugins/forms.md) and [fixed-choice forms](extensions.md#collect-a-fixed-set-of-choices) use a separate same-origin endpoint at `/api/forms/{plugin}`. This route is outside the versioned REST API. Review and delete responses in **Plugins → Responses** as an administrator.
 
-For existing WordPress clients, see [WordPress REST routes](../wordpress/wp-rest.md) and the [optional XML-RPC publishing endpoint](../wordpress/xmlrpc.md).
+From v0.3.0 the WordPress `/wp-json` and `/xmlrpc.php` publishing routes are retired. Update clients to use `/api/v1` and a Plinth application password. Existing application passwords retain their permissions.
 
 ## Read published content
 

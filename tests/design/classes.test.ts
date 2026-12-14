@@ -4,20 +4,16 @@ import {starter,block} from '../../public/blocks/model.ts'
 import {validClasses} from '../../public/design/design.ts'
 import {renderPage} from '../../public/site/render.ts'
 import {validate} from '../../server/content/content-store.ts'
-import {wpBlock,wpStyle} from '../../server/transfer/wordpress-blocks.ts'
 
 const extensions={themes:{Forma:''},plugins:{Quote:{}}}
 const classes='feature-card _custom2 tw:font-bold hover:text-teal-500 tw:md:px-6 focus-visible:ring-2 sm:hover:w-1/2 -mt-2 '+
   'tracking-[0.125em] bg-[#254dcc] md:grid-cols-2 @md:gap-6 w-1/2 text-sm/6 opacity-50!'
 
-test('simple names and bounded utility classes survive editor, reader and block markup',()=>{
+test('simple names and bounded utility classes survive editor, reader markup',()=>{
   const site=starter(),page=site.pages[0],item=block('paragraph',{text:'Test',cssClass:classes})
   page.children=[item]
   validate(site,extensions)
   for(const edit of [false,true]) assert.ok(renderPage(site,page,{},edit).includes('class="node paragraph '+classes+'"'))
-  const wp=wpBlock('paragraph','<p>Test</p>',{},item)
-  assert.ok(wp.includes('<p class="'+classes+'">Test</p>'))
-  assert.equal(wpStyle({attribs:{class:classes}}).cssClass,classes)
 })
 
 test('the existing class length limits include variants, brackets and suffixes',()=>{
@@ -44,7 +40,4 @@ test('partial variants, markup, CSS functions, URLs and arbitrary selectors do n
     assert.throws(()=>validate(site,extensions),{status:400},token)
     assert.doesNotMatch(renderPage(site,page,{}),/start/,token)
   }
-  const exported=wpBlock('paragraph','<p>Test</p>',{},{cssClass:'ok bg-[url(/admin)] "broken"'})
-  assert.ok(exported.includes('<p class="ok">Test</p>'))
-  assert.doesNotMatch(exported,/admin|broken/)
 })

@@ -183,7 +183,6 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   }
   const settings=release.settings || {}
   const t:Translate=(key,values)=>translate(release,key,values)
-  const apiRoot=(origin || '')+'/wp-json/'
   origin=settings.url || origin || ''
   const now=Date.now()
   const published=release.pages.filter(p=>available(p,now)).map(p=>visibleEntry(release,p))
@@ -210,7 +209,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
     !site.plugins.some(key=>plugins[key]?.beforeContent || plugins[key]?.afterContent) &&
     !site.templates?.some(t=>t.enabled) && equal(site.fonts,previous.site.fonts) && equal(authors,previous.site.authors)
   function document(page:PageTitle,options:{path:string;origin?:string;content:string;noIndex?:boolean}) {
-    const html=documentHTML(site,page,plugins,theme,{css,apiRoot,consent:options.noIndex?'':consent,...options})
+    const html=documentHTML(site,page,plugins,theme,{css,consent:options.noIndex?'':consent,...options})
     return filterHTML?filterHTML(html,page,options.path):html
   }
   const posts=queryPosts(site)
@@ -388,7 +387,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   }
   previous=null
   return {files,guarded,paths,next,search:dynamic(search),matches,notFound,prompt:dynamic(prompt),site,resolve:routes.resolve,
-    get renderFailure(){return renderFailure},apiLink:'<'+apiRoot+'>; rel="https://api.w.org/"'}
+    get renderFailure(){return renderFailure}}
 }
 
 export function pageAccess(store:Store,accounts:Pick<Accounts,'current'>,secure=false) {

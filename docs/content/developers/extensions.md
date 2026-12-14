@@ -1,6 +1,6 @@
 # Themes and plugins
 
-Administrators can activate included plugins and install portable packages for editors. Operators can extend the renderer itself with trusted code. Plinth uses its own block and rendering contracts. PHP extensions require porting. The theme installer can convert supported designs in WordPress block theme ZIPs.
+Administrators can activate included plugins and install portable packages for editors. Operators can extend the renderer itself with trusted code. Plinth uses its own block and rendering contracts. PHP extensions require porting.
 
 ![The Plugins screen with installed modules and their activation controls](../images/plugins.jpg)
 
@@ -23,8 +23,6 @@ Open **Insert**, add the block and edit it under **Content**. Test the page in *
 3. Use **Configure** on a plugin row for global fields. A block plugin appears in **Insert** while active. Select a block and use **Content** to edit its fields. Deactivation hides the block on the next publication and keeps its values.
 4. Preview the draft. Publish the **site** to release plugin and theme changes across all pages.
 5. **Download JSON** exports a portable copy of the package. Check its default values, links and included designs before sharing.
-
-The same theme installer can [convert a WordPress theme.json or block theme ZIP](../wordpress/theme-import.md). Review the palette, variations, available layouts and skipped values before installing the native package.
 
 ## Review updates and roll back
 

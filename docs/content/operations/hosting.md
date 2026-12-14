@@ -14,7 +14,7 @@ Plinth binds to `127.0.0.1`. Start one server per data directory. The default ed
 | `PLINTH_PINGBACK_ORIGINS` | Optional comma-separated list of approved HTTPS peers on the primary site. [Pingbacks](../publishing/discussion.md#pingbacks-between-approved-blogs) also require publication of the relevant Discussion options. |
 | `PLINTH_TRACKBACK_ORIGINS` | Optional comma-separated list of HTTPS recipients for [manual Trackbacks](../publishing/discussion.md#send-a-trackback) by administrators on the primary site. Leave unset to disable sending. |
 | `PLINTH_NETWORK_ORIGINS` | Optional list of approved child sites such as `studio=https://atelier.example,press=https://press.example`. Requires `PLINTH_ORIGIN`. See [site network](../admin/network.md). |
-| `PLINTH_SAFE_MODE=1` | Start without executing operator plugin modules. See [plugin recovery](../developers/extensions.md). |
+| `PLINTH_SAFE_MODE=1` | Skip plugin module execution for [diagnosis on a restored copy](troubleshooting.md#when-safe-mode-helps). Missing files or settings can still prevent startup. |
 | `PLINTH_MAIL_FROM` | Authorized sender for optional [transactional email](../admin/mail.md) on the hosted primary site. Choose one delivery method below. |
 | `PLINTH_SMTP_HOST`, `PLINTH_SMTP_USER`, `PLINTH_SMTP_PASSWORD` | [Authenticated SMTP](../admin/mail.md#authenticated-smtp). Keep the credentials in the service's protected environment. |
 | `PLINTH_SMTP_SECURITY`, `PLINTH_SMTP_PORT` | Optional SMTP mode and port. Defaults are `tls` on 465 or `starttls` on 587. |
@@ -88,7 +88,7 @@ When upgrading from v0.1.1, check for custom plugins named `PlinthForms`, `Plint
 Review the manifest and lockfile changes together. Build any Tailwind output again with `npm run build:css`. Keep both project versions until you have completed the rehearsal. For a CMS source checkout, prepare a separate checkout of the release with its own lockfile and the matching operator files.
 
 1. **Rehearse on a copy.** [Back up and restore](backup.md) to a fresh data directory. Prepare the proposed application version in a separate project directory. Use `npm ci` with its matching lockfile. Start it on a different local port with `PLINTH_DATA` pointing at the restored copy. Leave hosted settings and production integrations disconnected.
-2. **Check the result.** Verify owner sign-in, public pages while signed out, an unpublished draft, original uploads, active extensions and [Site health](health.md). Save a draft on the rehearsal copy and restart to confirm it persists. Check each child site as well. Stop the rehearsal process.
+2. **Check the result.** [Compare plugin files, settings and rendered content](troubleshooting.md#a-plugin-prevents-startup) with the prior version. Stop if a required block disappears, even on a page that returns HTTP 200. Verify owner sign-in, a newer unpublished draft, original uploads and [Site health](health.md). Save a draft on the rehearsal copy and restart to confirm it persists. Check each child site as well. Stop the rehearsal process. Verify rollback with the old project, a separate restore of the original backup and its matching keys.
 3. **Switch over.** Pause public traffic, writes and inbound delivery. Stop the old server and take a final backup of each site. Verify the backups by restoring to new directories. Keep those copies separate from the rehearsal. Start the tested application with the original data and production configuration. Repeat the checks before reopening traffic.
 
 ## Rollback

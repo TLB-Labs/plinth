@@ -107,7 +107,15 @@ The [performance guide](../operations/performance.md) explains how to compare fu
 
 ## Build a release
 
-Run `npm run package` to produce the installer and runtime archives in `output/release/`. Run `npm run test:package` to install both starters in temporary folders using those archives. The check needs npm registry access for dependencies. It exercises strict plugin types, browser assets, publishing, backup and restore.
+Run `npm run package` to produce the installer and runtime archives in `output/release/`. Run `npm run test:package` to install both starters in temporary folders using those archives. The check needs npm registry access for dependencies. It exercises strict plugin types, browser assets, publishing, backup, restore, an owner with two-step sign-in and an original upload. The restored project must retain an unpublished draft, settings, a rendered block and a server hook. A disposable project also exercises a missing module, a broken import and a missing settings dependency.
+
+To rehearse an upgrade, download the prior version’s `create-plinth-cms.tgz` and `plinth-cms.tgz` from the same trusted GitHub release. Verify both against that release’s `SHA256SUMS`. Pass their directory after building the candidate.
+
+```sh
+npm run test:package -- /path/to/verified-prior-release
+```
+
+The test creates sites with the prior installer and runtime. It upgrades separate project copies from the local candidate archive, runs clean installs and checks the restored sites. It also verifies the previous installation against fresh restores of the original snapshots. Use the [operator checklist](../operations/troubleshooting.md#a-plugin-prevents-startup) for your own files and data.
 
 GitHub Actions tests pull requests and pushes to main on Node.js 24 and 26. Successful main builds publish the standalone handbook. A pushed version tag matching the root manifest, such as `v0.2.0`, runs the same checks and publishes the two archives, static docs ZIP and SHA-256 checksums as a [GitHub release](https://github.com/TLB-Labs/plinth/releases). The installer and runtime are distributed through GitHub only.
 

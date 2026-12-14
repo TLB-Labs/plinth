@@ -37,13 +37,28 @@ Check the [supported media types and sizes](../publishing/media.md). In a networ
 
 ## A plugin prevents startup
 
-Stop the affected process. Start the same installation with the same data directory and `PLINTH_SAFE_MODE=1`. In a macOS or Linux shell, use the following command.
+**Keep the working deployment available.** A missing plugin can remove a block from an otherwise successful page. A missing plugin with saved settings can prevent startup. A broken import in an installed file can affect the whole process, including other sites on the network. Stop a proposed switch at the first unexplained difference.
+
+1. On the working site, record which plugins are active, their saved settings and a representative public URL for each. Choose something you can recognise, such as a studio note with its exact copy or the reading-time label on an article. Record an unpublished edit separately.
+2. Prepare a separate project with the intended lockfile, themes, browser modules and any `.server.ts` or `.server.js` companions. Compare them with the working project and the inert files under `extensions/` in a [fresh restore](backup.md#restore-to-a-new-location). Include helper files and dependencies from the project. Plinth never installs code from the backup automatically.
+3. Keep the restored data private. Restore its matching authenticator key if needed. Disconnect production integrations, including live tags, and use a separate browser profile. Run `npm ci` and `npm run typecheck`. On a Tailwind site also run `npm run build:css`. Start normally on loopback using the restored copy.
 
 ```sh
-PLINTH_SAFE_MODE=1 npm start
+PLINTH_DATA=/path/to/studio-restored PORT=4091 npm start
 ```
 
-Review the [operator recovery steps](../developers/extensions.md#recover-from-a-broken-operator-plugin). Restore the working code and restart normally before publishing. Keep the previous module versions available.
+4. Check the public page while signed out. A 200 response alone can hide missing content. Compare the actual block text, appearance and behaviour, then sign in and check the plugin list, settings, draft, media and [Site health](health.md). Restart and repeat for each site before opening traffic.
+5. If the check fails, stop the candidate. Restore the trusted files under their original names and retry with a fresh copy. Stay on the prior installation until the checks pass. If you have already switched, follow [rollback](hosting.md#rollback). Run only one writer per data directory.
+
+### When safe mode helps
+
+If a module is present but its code fails, stop the rehearsal server and try the same restored copy with module execution disabled.
+
+```sh
+PLINTH_DATA=/path/to/studio-restored PORT=4091 PLINTH_SAFE_MODE=1 npm start
+```
+
+Safe mode substitutes placeholders for the modules it discovers. It cannot supply a missing filename, restore dependencies or guarantee that saved settings will validate. Keep the copy away from visitors. Do not publish the reduced output. Stop the process, restore the correct files and repeat the normal startup and page checks with safe mode unset.
 
 ## Gather details for a report
 

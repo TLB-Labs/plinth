@@ -320,4 +320,6 @@ Administrators can open **Plugins → Responses** beside the plugin name. The in
 
 ### Recover from a broken operator plugin
 
-Stop the process and run `PLINTH_SAFE_MODE=1 npm start` with the same data directory. This skips all operator plugin modules and serves inactive placeholders. Existing plugin blocks and their settings stay in storage. Browser-visible JSON packages and themes remain available. Disable the affected plugin in the draft, fix the faulty code or restore a compatible file, then restart normally. Review the site before publishing. Keep the browser module filename in place until references have been removed.
+Rehearse each change against a [restored copy](../operations/troubleshooting.md#a-plugin-prevents-startup) before restarting the live installation. Test a page that renders your block, its saved settings, any server hooks and the editor. A missing module can silently remove its output, even if the page returns HTTP 200. A settings dependency can prevent startup. Deactivation alone cannot fix a broken import because discovery runs before Plinth reads the active list.
+
+Keep the browser module filename in place until you have removed its references. [Safe mode](../operations/troubleshooting.md#when-safe-mode-helps) skips module execution and substitutes placeholders for files still present. It may also fail when settings require the absent definitions. Restore the trusted module and its dependencies and verify normal startup before publishing.

@@ -4,7 +4,7 @@
 
 Open the **Command palette** in the editor toolbar or press **⌘/Ctrl + K** outside a text field. Type a page title, URL slug, block name, text from a layer, or a command such as “insert gallery”. Use the arrow keys and Enter to choose a result. Escape closes the palette.
 
-**Pages and posts** opens the entry in this editor. **Layers on this page** jumps to an existing block. **Insert blocks** adds a new block. The palette shows the navigation and creation commands available to your account.
+**Pages and posts** opens the entry in this editor. **Layers on this page** selects an existing block, opens its parents and puts keyboard focus on its row in Layers. **Insert blocks** adds a new block. The palette shows the navigation and creation commands available to your account.
 
 For the full block tree, open the [code editor](code-editor.md) with **⌘/Ctrl + Shift + Option/Alt + M**. Apply a change there to return to the canvas.
 
@@ -31,6 +31,27 @@ Use **Blocks** to [choose which blocks appear in Insert](inserter.md). Preferenc
 Select a block on the canvas. The path below the canvas shows the page, each containing layer and the current block. For example, choose **Hero section** in **Home → Hero section → Paragraph** to edit the whole section. Scroll the path sideways on a narrow screen.
 
 Select the page name in the path to open **Layers** at the current block. Press **Shift + Alt + O** or **Control + Option + O** on Mac to do the same from the keyboard. This clears any Layers search and expands the containing sections. The path is hidden during multiple selection, Preview and distraction-free writing.
+
+## Navigate Layers with the keyboard
+
+Tab enters the tree once, even on a long page. If [Safari on Mac](https://support.apple.com/guide/safari/cpsh003/mac) skips controls, try **Option + Tab**. The focus ring shows where you are. The blue background shows which layers are selected. Moving the ring lets you explore the layout without changing the selection.
+
+| Key | Action |
+| --- | --- |
+| ↑ or ↓ | Move to the previous or next visible layer. |
+| → | Expand a closed layer or move to its first child. |
+| ← | Collapse an open layer or move to its parent. |
+| Home or End | Go to the first or last visible layer. |
+| First letters of a name | Find a visible layer, such as **Columns**. |
+| Enter | Select the focused layer and show it on the canvas. |
+| Space | Add or remove a sibling from the selection. |
+| F2 | Edit the focused layer’s text at the end of the passage. On a Mac you may need **Fn + F2**. |
+| Escape while writing | Finish the edit and return to Layers. |
+| Shift + F10 | Open layer actions, including **Hide** or **Show** for that layer. |
+
+For a collapsed or deeply nested block, use **⌘/Ctrl + K** and search for a few words from its text. To explore with a pointer, click the chevron beside a section to expand or collapse it. Click the eye to hide or show that layer across devices. Hidden layers remain in the tree.
+
+Try [editing Romy Park’s biography](../tutorials/romy-park.md#practice-a-keyboard-edit) using just the keyboard.
 
 ## Inspect the page
 

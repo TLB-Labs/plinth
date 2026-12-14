@@ -14,7 +14,9 @@ Ask an administrator to [activate a plugin](../developers/extensions.md#included
 
 ## Text and links
 
-Double-click a heading, paragraph, pullquote, verse, details body or the text in **Media & text**. This selects the whole passage. Drag across a smaller range to format individual words. The toolbar offers bold, italic, underline, strikethrough, highlight, inline code, subscript, superscript, links and clear formatting. Use subscript for a formula such as H₂O and superscript for an exponent such as x². Choosing one replaces the other on the selected characters.
+Double-click a heading, paragraph, pullquote, verse, details body or the text in **Media & text** to place the caret where you clicked. From [Layers](builder-tools.md#navigate-layers-with-the-keyboard), press **F2** to start at the end of the text. Press **⌘/Ctrl + A** to select the whole passage, or drag across a few words to format them.
+
+The toolbar offers bold, italic, underline, strikethrough, highlight, inline code, subscript, superscript, links and clear formatting. Use subscript for a formula such as H₂O and superscript for an exponent such as x². Choosing one replaces the other on the selected characters.
 
 - Press **⌘/Ctrl + B**, **I**, **U** or **K** for bold, italic, underline or a link. Tab moves from the text selection into the toolbar. Move between buttons with the arrow keys and press Enter to apply.
 - Type `[[` while writing to link to an existing page or post. Start typing its title, then pick a suggestion with the arrow keys and Enter. Plinth replaces the brackets with the linked title. Escape keeps the brackets as plain text. You can also press **⌘/Ctrl + K** with no text selected to insert a link at the caret.

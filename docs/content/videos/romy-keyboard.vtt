@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.105
+Let’s edit Romy’s biography using only the keyboard.
+
+00:00:04.105 --> 00:00:09.642
+On About, open the command palette with Command K on Mac, or Control K elsewhere.
+
+00:00:09.642 --> 00:00:13.712
+Type “bright little room” and press Enter.
+
+00:00:13.712 --> 00:00:19.042
+Look in Layers. The selected paragraph sits inside Column two, three levels deep.
+
+00:00:19.042 --> 00:00:23.493
+Press Left to focus Column two. Press Left again to collapse it.
+
+00:00:23.493 --> 00:00:27.793
+Press Right to open the column, then Right again to reach the heading.
+
+00:00:27.793 --> 00:00:31.393
+Press Down and Enter to select the paragraph again.
+
+00:00:31.393 --> 00:00:36.562
+Press F2 to write at the end. On some Macs, hold the function key as well.
+
+00:00:36.562 --> 00:00:40.292
+Add a space, then type “Ask about availability.”
+
+00:00:40.292 --> 00:00:44.958
+Press Escape to finish writing. Focus returns to the same layer.
+
+00:00:44.958 --> 00:00:49.960
+Hold Option or Alt and press Up. The paragraph moves above the greeting.
+
+00:00:49.960 --> 00:00:56.303
+Undo once with Command Z or Control Z. The greeting comes first and the new sentence stays.
+
+00:00:56.303 --> 00:01:01.112
+Press Command S or Control S. Wait for Saved in the top bar.
+
+00:01:01.112 --> 00:01:05.862
+Reload the page and check that the biography still includes the new sentence.
+
+00:01:05.862 --> 00:01:10.872
+Tab through the toolbar. When Publish has focus, press Enter.
+
+00:01:10.872 --> 00:01:15.485
+Check both pages are ready. We want to release the whole practice site.
+
+00:01:15.485 --> 00:01:19.862
+Tab to Publish site and press Enter. Look for Site published.
+
+00:01:19.862 --> 00:01:25.583
+Here’s the live About page. The invitation sits just above the email button.

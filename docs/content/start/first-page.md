@@ -23,7 +23,7 @@ You can stop here. To add a second page, follow the steps below. A blank starter
 
 ## Write on the canvas
 
-The default layout copies the header and footer from Home if they exist. The large title comes from the page settings. Double-click **Add your text here.** and type the following sentence.
+The default layout copies the header and footer from Home if they exist. The large title comes from the page settings. Double-click **Add your text here.**, press **⌘/Ctrl + A** to select the placeholder and type the following sentence.
 
 > Our studio opens on Saturdays from 10 am to 4 pm.
 

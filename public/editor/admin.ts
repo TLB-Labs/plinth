@@ -33,7 +33,7 @@ import { escape as esc, renderPage, renderPostsIndex, coverImage, mediaURL, safe
 import {selectTableCell} from '../blocks/table.ts'
 import { applyBlockMedia, blockInspector, installBlocks } from '../blocks/blocks.ts'
 import { focalEditor, photoControls } from '../blocks/photo-block.ts'
-import { editListRow, editRichText, listContentFields, updateListContent, updateText, writingSelection } from './format.ts'
+import { clickCaret, editListRow, editRichText, listContentFields, restoreTextSelection, updateListContent, updateText, writingSelection } from './format.ts'
 import { isList, listCaret } from '../blocks/lists.ts'
 import { linkSearch } from './writing.ts'
 import { pickMedia } from '../media/media.ts'
@@ -194,6 +194,7 @@ function historyStep(from:Snapshot[],to:Snapshot[]) {
   }
   lastField = null
   changed()
+  if (!preview) announceLayer(from===undo?'Undo':'Redo')
   if(state.writing && !preview && selected) {
     const span=selectedElement()?.querySelector<HTMLElement>(state.writing.item===undefined?'.copy':'[data-block-text="item:'+state.writing.item+'"]')
     if(span) beginWriting(span,selected,state.writing)
@@ -277,17 +278,44 @@ function renderRail() {
 }
 function tree(item:Block, depth=0, protectedParent=false):string {
   const children = !currentMenu(site,item) && item.children?.length
-  const open = !collapsed.has(item.id) || filter
+  const open = !collapsed.has(item.id) || !!filter
   const nested = children && open && item.children ? item.children.map(child => tree(child,depth+1,protectedParent || item.contentOnly)).join('') : ''
-  if (filter && !nested && !(label(item)+' '+(item.text||'')).toLowerCase().includes(filter)) return ''
+  const title=label(item)
+  if (filter && !nested && !(title+' '+(item.text||'')).toLowerCase().includes(filter)) return ''
   const active=item===selected || picked.has(item)
-  return `<div class="layer ${active?'active':''} ${item.hidden?'dim':''}" style="--depth:${depth}" ${depth?'data-nested':''} aria-pressed="${active}"
-    draggable="${!protectedParent && !isLocked(item)}" data-layer="${item.id}" data-action="select:${item.id}" tabindex="0" role="button">
-    ${children ? btn('toggle:'+item.id, open?'chevron-down':'chevron-right', open?'Collapse':'Expand','toggle',13) : '<span class="toggle"></span>'}
-    ${icon(symbol(item),15)}<span class="truncate">${esc(label(item))}</span>
-    ${item.contentOnly?'<span title="'+bt('Content only')+'" role="img" aria-label="'+bt('Content only')+'">'+icon('lock-keyhole',13)+'</span>':''}
-    ${item.locked?icon('lock',13):''}${choosing?icon(active?'square-check-big':'square',16):protectedParent?'':btn('visibility:'+item.id,item.hidden?'eye-off':'eye',item.hidden?'Show layer':'Hide layer','visibility',14)}
-    </div>${nested}`
+  const name=[title,item.text?.trim().slice(0,72),item.hidden && bt('Hidden globally'),item.locked && bt('Locked'),item.contentOnly && bt('Content only')].filter(Boolean).join(', ')
+  const branch=children && (!filter || nested)
+  const toggle=bt(open?'Collapse {name}':'Expand {name}',{name:title})
+  const visibility=bt(item.hidden?'Show {name}':'Hide {name}',{name:title})
+  return `<div role="treeitem" data-node="${item.id}" data-action="select:${item.id}" aria-label="${esc(name)}" aria-level="${depth+1}" aria-selected="${active}" tabindex="-1" ${branch?'aria-expanded="'+open+'"':''}>
+    <div class="layer ${active?'active':''} ${item.hidden?'dim':''}" style="--depth:${depth}" ${depth?'data-nested':''} aria-hidden="true"
+      draggable="${!protectedParent && !isLocked(item)}" data-layer="${item.id}">
+      ${branch && !filter ? '<span class="toggle" data-action="toggle:'+item.id+'" title="'+esc(toggle)+'">'+icon(open?'chevron-down':'chevron-right',13)+'</span>' : '<span class="toggle"></span>'}
+      ${icon(symbol(item),15)}<span class="truncate">${esc(title)}</span>
+      ${item.contentOnly?'<span title="'+bt('Content only')+'">'+icon('lock-keyhole',13)+'</span>':''}
+      ${item.locked?icon('lock',13):''}${choosing?icon(active?'square-check-big':'square',16):protectedParent?'':'<span class="visibility" data-action="visibility:'+item.id+'" title="'+esc(visibility)+'">'+icon(item.hidden?'eye-off':'eye',14)+'</span>'}
+    </div>${nested?'<div role="group">'+nested+'</div>':''}</div>`
+}
+function layerNode(id?:string) {
+  return left.querySelector<HTMLElement>('[data-node="'+id+'"]')
+}
+function setTreeFocus(node?:HTMLElement|null,focus=true) {
+  node??=left.querySelector<HTMLElement>('[role=treeitem][aria-selected=true]') || left.querySelector<HTMLElement>('[role=treeitem]')
+  if (!node) return
+  const previous=left.querySelector<HTMLElement>('[role=treeitem][tabindex="0"]')
+  if (previous) previous.tabIndex=-1
+  node.tabIndex=0
+  if (focus) {
+    node.focus({preventScroll:true})
+    node.firstElementChild?.scrollIntoView({block:'nearest'})
+  }
+}
+function announceLayer(action:string) {
+  const location=find(selected?.id)
+  const title=picked.size>1?bt('{count} layers selected',{count:picked.size}):selected && label(selected)
+  $('#layer-status').textContent=location && title?bt('{action}. {name}, {position} of {total}.',{
+    action:bt(action),name:title,position:location.index+1,total:location.parent.children.length
+  }):bt(action)
 }
 let lastPath=''
 function renderPath() {
@@ -299,7 +327,8 @@ function renderPath() {
   layerPath.innerHTML=html
   layerPath.scrollLeft=layerPath.scrollWidth
 }
-function renderLeft() {
+function renderLeft(focusId?:string) {
+  const refocus=document.activeElement?.matches('[role=treeitem]')
   renderPath()
   const oldScroll = left.scrollTop
   renderRail()
@@ -315,7 +344,8 @@ function renderLeft() {
   if (layers) {
     html += search ? '<div class="stack"><input id="search" placeholder="'+bt('Search layers')+'" aria-label="'+bt('Search layers')+'" value="'+esc(filter)+'"></div>' :
       '<button class="page-picker" data-action="panel:Pages">'+icon(page.slug?'file':'house',15)+'<span class="truncate">'+esc(page.title)+'</span>'+icon('chevron-down',14)+'</button>'
-    html += templateNote()+tray+'<div class="tree">'+page.children.map(b=>tree(b)).join('')+'</div>'
+    html += templateNote()+tray+'<div class="tree" role="tree" aria-label="'+bt('Layers')+'" aria-multiselectable="true" aria-description="'+
+      bt('Use arrows to browse, Enter to select, F2 to edit text and Shift + F10 for layer actions.')+'">'+page.children.map(b=>tree(b)).join('')+'</div>'
   } else if (panel === 'Outline') {
     html += tools.outline()
   } else if (panel === 'Pages') {
@@ -352,6 +382,11 @@ function renderLeft() {
   left.innerHTML = html
   left.setAttribute('aria-label',bt(panel))
   left.scrollTop = oldScroll
+  if (layers) {
+    $('#layer-status').textContent=''
+    setTreeFocus(layerNode(focusId || selected?.id),refocus)
+    if (refocus && !left.querySelector('[data-node]')) left.querySelector<HTMLElement>('#search,.page-picker')?.focus()
+  }
 }
 function showPanel(name:string) {
   if (name!=='Layers' && (choosing || picked.size>1)) {
@@ -367,16 +402,80 @@ function showPanel(name:string) {
   renderLeft()
   left.scrollTop = 0
   left.querySelector<HTMLElement>('#block-filter,[data-pattern-search],.page-row [aria-current]')?.focus()
+  if (name==='Layers') setTreeFocus(layerNode(selected?.id))
 }
 function focusLayers() {
+  preferences.reveal()
   search=false
   filter=''
   parents(selected).forEach(b=>collapsed.delete(b.id))
   document.body.classList.remove('show-left')
   showPanel('Layers')
-  const row=left.querySelector<HTMLElement>('.layer.active') || left.querySelector<HTMLElement>('.layer') || left.querySelector<HTMLElement>('.page-picker')
-  row?.focus()
+  if (!left.querySelector('[data-node]')) left.querySelector<HTMLElement>('.page-picker')?.focus()
 }
+let typedLayer='',lastLayerKey=0
+left.addEventListener('keydown',e=>{
+  const node=e.target
+  if (!(node instanceof HTMLElement) || !node.dataset.node || e.defaultPrevented || e.isComposing) return
+  const location=find(node.dataset.node)
+  if (!location) return
+  const {item,parent,index}=location
+  const arrow=e.key==='ArrowUp' || e.key==='ArrowDown'
+  const cmd=e.metaKey || e.ctrlKey
+  if (item!==selected && !picked.has(item) && (['Delete','Backspace'].includes(e.key) ||
+    e.altKey && (arrow || /^Digit[0-6]$/.test(e.code)) || cmd && ['d','g','c','v'].includes(e.key.toLowerCase()))) {
+    e.preventDefault()
+    return toast(bt('Press Enter to select this layer first.'))
+  }
+  if (e.key==='Enter' || e.key===' ') {
+    e.preventDefault()
+    if (e.key===' ' || extendPick(e)) pickLayer(item,e.shiftKey,true)
+    else select(item,true,true)
+    return
+  }
+  if (cmd || e.altKey) return
+  if (e.key==='F2') {
+    e.preventDefault()
+    select(item,true,true)
+    const span=selectedElement()?.querySelector<HTMLElement>('.copy,[data-block-text^="item:"]')
+    if (!span || span.closest('[data-id]')!==selectedElement() || !span.getClientRects().length ||
+      item.bindings?.text || ['post-content','posts','query-results'].includes(item.type)) {
+      return toast(bt('Use the inspector to edit this layer.'))
+    }
+    document.body.classList.remove('show-left')
+    return beginWriting(span,item,item.text?.length ?? 0)
+  }
+  if (arrow && e.shiftKey) {
+    e.preventDefault()
+    const next=parent.children[index+(e.key==='ArrowUp'?-1:1)]
+    if (!next || !layerNode(next.id)) return
+    if (!selected || !parent.children.includes(selected)) select(item,false,true)
+    return pickLayer(next,true,true)
+  }
+  const right=e.key==='ArrowRight'
+  if (right || e.key==='ArrowLeft') {
+    e.preventDefault()
+    const expanded=node.getAttribute('aria-expanded')
+    if (!filter && expanded===String(!right)) return void act('toggle:'+item.id)
+    const next=right?node.querySelector<HTMLElement>('[role=treeitem]'):node.parentElement?.closest<HTMLElement>('[role=treeitem]')
+    if (next) setTreeFocus(next)
+    return
+  }
+  if (!arrow && e.key!=='Home' && e.key!=='End' && e.key.length!==1) return
+  e.preventDefault()
+  const rows=[...left.querySelectorAll<HTMLElement>('[role=treeitem]')]
+  const at=rows.indexOf(node)
+  if (e.key.length===1) {
+    typedLayer=(e.timeStamp-lastLayerKey<600?typedLayer:'')+e.key.toLowerCase()
+    lastLayerKey=e.timeStamp
+    const start=at+Number(typedLayer.length===1)
+    const next=[...rows.slice(start),...rows.slice(0,start)].find(row=>row.getAttribute('aria-label')?.toLowerCase().startsWith(typedLayer))
+    if (next) setTreeFocus(next)
+  } else {
+    const next=e.key==='Home'?0:e.key==='End'?rows.length-1:at+(e.key==='ArrowDown'?1:-1)
+    if (rows[next]) setTreeFocus(rows[next])
+  }
+})
 const selectedElement=()=>selected && canvas.querySelector<HTMLElement>('[data-id="'+selected.id+'"]')
 function markSelection() {
   preferences.focus(selectedElement())
@@ -481,13 +580,13 @@ function renderCanvas() {
   mountCovers(canvas)
   resize()
 }
-function select(item?:Block, scroll=false) {
+function select(item?:Block, scroll=false,keepLayers=false) {
   clearPicks()
   selected = item
   parents(item).forEach(b=>collapsed.delete(b.id))
   panel = 'Layers'
   afterSelection=false
-  document.body.classList.remove('show-left')
+  if (!keepLayers) document.body.classList.remove('show-left')
   if (scroll) canvas.querySelector('[data-id="'+item?.id+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'})
   renderLeft()
   renderRight()
@@ -1086,6 +1185,7 @@ left.addEventListener('input',e=>{
   if (e.target.id==='search') {
     filter=e.target.value.toLowerCase()
     $('.tree').innerHTML=page.children.map(b=>tree(b)).join('')
+    setTreeFocus(layerNode(selected?.id),false)
   }
   if (e.target instanceof HTMLInputElement && e.target.dataset.plugin) {
     const key=e.target.dataset.plugin
@@ -1225,10 +1325,13 @@ function pickLayer(item?:Block,range=false,fromTree=false) {
   parents(item).forEach(b=>collapsed.delete(b.id))
   if (fromTree) canvas.querySelector('[data-id="'+item.id+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'})
   else document.body.classList.remove('show-left','show-right')
-  renderLeft()
+  renderLeft(fromTree?item.id:undefined)
   renderRight()
   markSelection()
-  if (fromTree) left.querySelector<HTMLElement>('[data-layer="'+item.id+'"]')?.focus({preventScroll:true})
+  if (fromTree) {
+    setTreeFocus(layerNode(item.id))
+    $('#layer-status').textContent=bt('{count} layers selected',{count:picked.size})
+  }
 }
 function mutateLayer(action:string,state?:LayerState,destination?:Destination,confirmed=false) {
   if (!selected && !state) return
@@ -1256,6 +1359,7 @@ function mutateLayer(action:string,state?:LayerState,destination?:Destination,co
   panel='Layers'
   afterSelection=false
   changed()
+  if (['up','down','move'].includes(action)) announceLayer('Moved')
   selectedElement()?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function transformSelection(type:string,level?:number) {
@@ -1513,7 +1617,7 @@ async function act(command:string) {
     case 'toggle':
       if(collapsed.has(key)) collapsed.delete(key)
       else collapsed.add(key)
-      renderLeft()
+      renderLeft(key)
       break
     case 'select': {
       const fromPath=layerPath.contains(document.activeElement)
@@ -1786,8 +1890,8 @@ canvas.addEventListener('dblclick',e=>{
 document.addEventListener('click',e=>{
   if(!(e.target instanceof Element)) return
   const control=e.target.closest<HTMLElement>('[data-action]')
-  if (control?.matches('[data-layer]') && extendPick(e)) {
-    pickLayer(find(control.dataset.layer)?.item,e.shiftKey,true)
+  if (control?.dataset.node && extendPick(e)) {
+    pickLayer(find(control.dataset.node)?.item,e.shiftKey,true)
     return
   }
   if (control?.matches('[data-action="options"]') && control.closest('.pick-tray')) {
@@ -1890,7 +1994,7 @@ canvas.addEventListener('dblclick',e=>{
   const b=find(span.closest<HTMLElement>('[data-id]')?.dataset.id)?.item
   if(!b || ['post-content','posts','query-results'].includes(b.type)) return
   if(b.bindings?.text) return act('bindings')
-  beginWriting(span,b)
+  beginWriting(span,b,clickCaret(span,e))
 })
 function replaceWriting(b:Block,parts:Block[],caret?:Caret,remove=1) {
   const target=find(b.id)
@@ -1916,9 +2020,10 @@ function beginWriting(span:HTMLElement,b:Block,caret?:Caret) {
   if (span.dataset.blockText?.startsWith('item:')) return editListRow(span,b,writing,caret)
   if (editRichText(span,b,writing,caret)) return
   span.contentEditable='plaintext-only'
-  span.focus()
-  window.getSelection()?.selectAllChildren(span)
-  if (caret!==undefined) window.getSelection()?.collapseToEnd()
+  span.setAttribute('role','textbox')
+  span.setAttribute('aria-label',label(b))
+  const offset=caret ?? span.textContent.length
+  restoreTextSelection(span,typeof offset==='number'?{start:offset,end:offset}:offset)
   span.oninput=()=>{
     remember(b.id+'text')
     b.text=span.innerText
@@ -1926,7 +2031,12 @@ function beginWriting(span:HTMLElement,b:Block,caret?:Caret) {
     markSelection()
     if (tab==='Content') renderRight(true)
   }
-  span.onblur=()=>{span.removeAttribute('contenteditable');span.oninput=null}
+  span.onblur=()=>{
+    span.removeAttribute('contenteditable')
+    span.removeAttribute('role')
+    span.removeAttribute('aria-label')
+    span.oninput=span.onblur=null
+  }
 }
 document.addEventListener('keydown',e=>{
   if(!(e.target instanceof HTMLElement) || e.defaultPrevented || e.isComposing || document.querySelector('dialog[open]')) return
@@ -1944,6 +2054,10 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Escape') {
     if(preview) act('preview')
+    else if(canvas.contains(e.target) && e.target.matches('.copy,[data-block-text]')) {
+      e.target.blur()
+      if (!preferences.distractionFree) focusLayers()
+    }
     else if(e.target.isContentEditable) e.target.blur()
     else if(choosing || picked.size>1) act('end-selection')
     else if(preferences.distractionFree && !e.target.closest('.copy,[data-block-text]')) preferences.toggle('distraction-free')
@@ -1973,25 +2087,6 @@ document.addEventListener('keydown',e=>{
     act(e.key.toLowerCase()==='d'?'duplicate':e.shiftKey?'redo':'undo')
   }
   if (e.key==='Backspace'||e.key==='Delete') {e.preventDefault();act('remove')}
-  if (e.target.matches('.layer')) {
-    const location=find(e.target.dataset.layer)
-    if(!location) return
-    const {item}=location
-    if (e.shiftKey && ['ArrowUp','ArrowDown'].includes(e.key)) {
-      e.preventDefault()
-      const {parent,index}=location
-      if (!selected || !parent.children.includes(selected)) select(item)
-      const next=parent.children[index+(e.key==='ArrowUp'?-1:1)]
-      if (next) pickLayer(next,true,true)
-    } else if (e.key==='Enter' || e.key===' ') {
-      e.preventDefault()
-      if (extendPick(e)) pickLayer(item,e.shiftKey,true)
-      else {
-        select(item,true)
-        left.querySelector<HTMLElement>('[data-layer="'+item.id+'"]')?.focus({preventScroll:true})
-      }
-    }
-  }
 })
 
 type Drag={id:string;state:LayerState;type?:never}|{id?:never;state?:never;type:string}

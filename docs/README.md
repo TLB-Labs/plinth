@@ -74,6 +74,7 @@ The linked WebVTT files contain the complete scripts and timings. The cues liste
 
 | Workshop chapter | Script and timings | Track to replace |
 | --- | --- | --- |
+| [Romy Park · Practice a keyboard edit](content/tutorials/romy-park.md#practice-a-keyboard-edit) | [18 cues](content/videos/romy-keyboard.vtt) | [romy-keyboard.mp4](content/videos/romy-keyboard.mp4) |
 | [Low Signal · Give festival visitors a choice](content/tutorials/low-signal.md#give-festival-visitors-a-choice) | [20 cues](content/videos/low-signal-privacy.vtt) | [low-signal-privacy.mp4](content/videos/low-signal-privacy.mp4) |
 | [Morrow · Take bakery enquiries](content/tutorials/morrow.md#take-bakery-enquiries) | [Cues 3, 18 and 19 only](content/videos/morrow-forms.vtt) | [morrow-forms.mp4](content/videos/morrow-forms.mp4) |
 | [Morrow · Protect the bakery form](content/tutorials/morrow.md#protect-the-bakery-form) | [20 cues](content/videos/morrow-protection.vtt) | [morrow-protection.mp4](content/videos/morrow-protection.mp4) |

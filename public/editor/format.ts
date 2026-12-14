@@ -178,7 +178,21 @@ export function writingSelection(block?:Block) {
   return range
 }
 
-function restore(span:HTMLElement,{start,end}:TextRange) {
+export function clickCaret(span:HTMLElement,event:MouseEvent) {
+  const {clientX:x,clientY:y}=event
+  const point=document.caretPositionFromPoint?.(x,y)
+  const range=point?undefined:document.caretRangeFromPoint?.(x,y)
+  const node=point?.offsetNode ?? range?.startContainer
+  if (!node || !span.contains(node)) return span.textContent.length
+  const before=document.createRange()
+  before.selectNodeContents(span)
+  before.setEnd(node,point?.offset ?? range!.startOffset)
+  const content=before.cloneContents()
+  for (const reference of content.querySelectorAll('.note-ref')) reference.remove()
+  return content.textContent.length
+}
+
+export function restoreTextSelection(span:HTMLElement,{start,end}:TextRange) {
   function point(offset:number):[Node,number] {
     const walker = document.createTreeWalker(span,NodeFilter.SHOW_TEXT)
     let node
@@ -325,7 +339,7 @@ function editRun(span:HTMLElement,block:TextBlock,options:WritingOptions,caret?:
     span.innerHTML = renderInline(b,escape,safeURL)
     // The trailing line needs a caret position even when it has no text yet.
     if (!b.text || b.text.endsWith('\n')) span.append(document.createElement('br'))
-    restore(span,selection)
+    restoreTextSelection(span,selection)
     sync()
   }
   function commit() {

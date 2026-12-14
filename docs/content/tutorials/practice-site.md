@@ -8,12 +8,12 @@ Use a fresh copy of Plinth to follow a complete build or open a finished project
 
 | Project | What you will make | What you will learn |
 | --- | --- | --- |
-| [Romy Park](romy-park.md) | An illustrator’s portfolio | Build every section in the visual editor, arrange a gallery and link pages without code. |
+| [Romy Park](romy-park.md) | An illustrator’s portfolio | Build every section in the visual editor, arrange a gallery and link pages without code. Make an edit using only the keyboard. |
 | [Morrow Bakehouse](morrow.md) | A bakery with a menu and a visitor guide | Style a two-column opening, work with photos and share a header and footer. |
 | [Low Signal](low-signal.md) | A festival with a programme and six artist profiles | Compile a Tailwind theme, change utility classes and link times to performers. |
 | [Tide Table](tide-table.md) | An illustrated journal with three stories | Turn an entry into a reusable design and make the latest story lead automatically. |
 
-Each tutorial includes a working site preview, a download and short narrated chapters. Watch full screen to see the inspector. In **Transcript**, choose a timestamp to replay a step. The captions are also visible when the sound is off. The recordings use synthetic narration. The [festival privacy](low-signal.md#give-festival-visitors-a-choice) and [bakery spam protection](morrow.md#protect-the-bakery-form) chapters use temporary voices, as do three new steps in [bakery enquiries](morrow.md#take-bakery-enquiries).
+Each tutorial includes a working site preview, a download and short narrated chapters. Watch full screen to see the inspector. In **Transcript**, choose a timestamp to replay a step. The captions are also visible when the sound is off. The recordings use synthetic narration. The [keyboard editing](romy-park.md#practice-a-keyboard-edit), [festival privacy](low-signal.md#give-festival-visitors-a-choice) and [bakery spam protection](morrow.md#protect-the-bakery-form) chapters use temporary voices, as do three new steps in [bakery enquiries](morrow.md#take-bakery-enquiries).
 
 The rest of this guide covers the three projects that use prepared layouts. You can build along with the recordings or import a complete draft in a separate practice site.
 

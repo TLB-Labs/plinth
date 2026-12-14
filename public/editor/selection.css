@@ -1,7 +1,9 @@
 #left .panel-head:has([data-action="choose-many"]) {padding-inline:15px 9px;gap:2px}
 #left .panel-head [aria-pressed=true] {background:var(--soft);color:var(--blue)}
 #left .layer {user-select:none}
-#left .layer:focus-visible {outline:2px solid var(--blue);outline-offset:-2px}
+#left [role=treeitem] {outline:none}
+#left [role=treeitem]:focus-visible>.layer {outline:2px solid var(--blue);outline-offset:-2px}
+#layer-status {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 body:not(.preview) #canvas .node[data-picked] {outline:calc(2px / var(--canvas-scale,1)) solid var(--blue);outline-offset:0}
 #canvas[data-picking] .node {user-select:none}
 .pick-tray {position:sticky;top:0;display:flex;align-items:center;gap:2px;z-index:1;color:#1553cd;background:var(--soft);font-size:12px;font-weight:550;padding:5px 8px 5px 15px}

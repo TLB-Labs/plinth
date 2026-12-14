@@ -193,6 +193,8 @@ export function shortcutHTML(mac:boolean,query='') {
       ['Editorial notes',cmd+' '+alt+' M'],['Code editor',cmd+' Shift '+alt+' M'],['Distraction-free mode',cmd+' Shift \\']
     ]],
     ['Layers','Select a block to style it. Shift-click to select a range, or choose Select multiple layers on a touch screen.',[
+      ['Browse layers','↑ ↓'],['Collapse or expand','← →'],['Select layer','Enter'],['Toggle selection','Space'],
+      ['Edit text on canvas','F2'],['Extend selection','Shift ↑ ↓'],
       ['Layer actions','Shift F10'],['Move up',alt+' ↑'],['Move down',alt+' ↓'],
       ['Group layers',cmd+' G'],['Ungroup',cmd+' Shift G'],['Duplicate',cmd+' D'],
       ['Copy block',cmd+' C'],['Paste block',cmd+' V'],['Copy styles',cmd+' '+alt+' C'],
@@ -404,7 +406,9 @@ export function installBuilderTools({context,act,remember,changed,find,insert,se
       const item=visible[index]
       if (!item) return
       el.close()
-      act(item.action).catch(error=>toast(esc(error.message)))
+      act(item.action).then(()=>{
+        if (item.action.startsWith('select:')) return act('focus-layers')
+      }).catch(error=>toast(esc(error.message)))
     }
     input.oninput=render
     input.onkeydown=e=>{
@@ -431,7 +435,7 @@ export function installBuilderTools({context,act,remember,changed,find,insert,se
     if (transforming && !choices.length) return
     const owner=designOwner(selected), nested=owner && owner!==selected
     const row=(action:string,title:string,ic:string,disabled:boolean|string=false)=>'<button type="button" role="menuitem" data-tool="'+action+'" '+
-      (disabled?'disabled ':'')+'class="'+(action==='remove'?'danger':'')+'">'+icon(ic,15)+bt(title)+'</button>'
+      (disabled?'disabled ':'')+'class="'+(action==='remove'?'danger':'')+'">'+icon(ic,15)+'<span class="truncate">'+esc(bt(title,{name:label(selected)}))+'</span></button>'
     const actions=multiple?row('wrap','Group layers','group',issue('wrap')):
       row('copy','Copy block','copy')+(nested?'':row('paste','Paste block','clipboard-paste',!clipboard))+
       (owner?'':row('copy-style','Copy styles','paintbrush')+row('paste-style','Paste styles','clipboard',!styles))+
@@ -447,7 +451,8 @@ export function installBuilderTools({context,act,remember,changed,find,insert,se
       (nested && !multiple?row('design-root','View section','lock-keyhole'):
       '<hr>'+row('duplicate','Duplicate','copy-plus',issue('duplicate'))+(multiple?'':row('add-after','Insert after','plus'))+
       row('up','Move up','arrow-up',issue('up'))+row('down','Move down','arrow-down',issue('down'))+
-      '<hr>'+(multiple?row('end-selection','Clear multi-selection','x'):(owner?'':row('rename','Layer settings','sliders-horizontal'))+
+      '<hr>'+(multiple?row('end-selection','Clear multi-selection','x'):row('visibility:'+selected.id,selected.hidden?'Show {name}':'Hide {name}',selected.hidden?'eye-off':'eye')+
+      (owner?'':row('rename','Layer settings','sliders-horizontal'))+
       (selected.type==='section'?row('design',owner?'Edit design':'Protect design',owner?'lock-open':'lock-keyhole'):'')+
       row('lock',selected.locked?'Unlock block':'Lock block',selected.locked?'lock-open':'lock'))+
       row('remove',multiple?'Delete layers':'Delete block','trash-2',issue('remove')))
@@ -512,7 +517,7 @@ export function installBuilderTools({context,act,remember,changed,find,insert,se
       return help()
     }
     if (e.key==='ContextMenu' || (e.shiftKey && e.key==='F10')) {
-      const row=e.target instanceof Element && e.target.closest<HTMLElement>('[data-layer]')
+      const row=e.target instanceof Element && e.target.querySelector<HTMLElement>(':scope > [data-layer]')
       const block=row ? find(row.dataset.layer)?.item : context().selected
       if (!block) return
       e.preventDefault()

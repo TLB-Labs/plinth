@@ -14,13 +14,13 @@ Use **⌘/Ctrl + K** outside a text field to search by title, layer name or comm
 
 ## Select, insert and arrange
 
-Choose **Layers** to see how sections and blocks fit together. Select a layer to outline it in blue on the canvas. Open a section to see its children. Choose a parent in the [path below the canvas](../editor/builder-tools.md#move-between-a-block-and-its-parents) to select it. Drag a row to move a block or use its [keyboard commands](../editor/builder-tools.md).
+Choose **Layers** to see how sections and blocks fit together. Select a layer to outline it in blue on the canvas. Click the chevron beside a section to see its children. Choose a parent in the [path below the canvas](../editor/builder-tools.md#move-between-a-block-and-its-parents) to select it. Drag a row to move a block or [navigate Layers with the keyboard](../editor/builder-tools.md#navigate-layers-with-the-keyboard).
 
 Use the blue **Insert** button on the rail to add a block. The placement menu controls where it lands. You can also type `/` in an empty paragraph. See [adding blocks](../editor/inserter.md) for keyboard shortcuts and favorites.
 
 ## Change content or style
 
-Double-click a paragraph or heading to write directly. Press Escape to finish. Select a layer and look to the right for the inspector. Click the block name to [change its type](../editor/blocks.md#transform-a-block). To examine the block tree, choose [Code editor](../editor/code-editor.md) from the site menu.
+Double-click a paragraph or heading to place the caret, or press **F2** in Layers to write at the end of its text. Press **Escape** to finish. Select a layer and look to the right for the inspector. Click the block name to [change its type](../editor/blocks.md#transform-a-block). To examine the block tree, choose [Code editor](../editor/code-editor.md) from the site menu.
 
 | Tab | Try this |
 | --- | --- |

@@ -27,7 +27,7 @@ Start in a fresh [Plinth installation](../start/quickstart.md). Choose **Blank**
 
 [Insert and customise the header](../videos/romy-header.mp4)
 
-1. Choose **Insert a block**, search for **Header** and click the result. In **Layers**, expand **Header** if needed. You should see **Brand**, **Navigation** and **Button**. The navigation already shows Work and About.
+1. Choose **Insert a block**, search for **Header** and click the result. In **Layers**, click the chevron beside **Header** if it’s collapsed. You should see **Brand**, **Navigation** and **Button**. The navigation already shows Work and About.
 2. Select the **Button** layer and press **Delete**. We’ll put the contact link on About instead.
 3. Select **Brand**. In the inspector on the right, open **Content** and change the text from Forma to **Romy Park**. Leave **Destination** at `/` so the name links home.
 4. In Layers, select **Header** itself. Under **Style**, choose **Share header site-wide**. Confirm that only one other page will change and choose **Share header**. Edits to this header will now appear on both pages.
@@ -91,6 +91,21 @@ Choose **Preview**, then **Mobile**. You should see the title and introduction a
 4. Click the hare and use **Next photo** to see the tulips. Press **Escape**. Follow **About** and check the destination of **Email Romy**. Clicking **Romy Park** or **Work** should bring you back to the two prints.
 
 Try swapping the pictures using **Move image up** in the gallery. Check the titles and alternative text travelled with them. You can [preview changes](../publishing/publishing.md) before publishing a new version.
+
+## Practice a keyboard edit
+
+[Practice a keyboard edit](../videos/romy-keyboard.mp4)
+
+Try this on the practice site in Plinth v0.3.0 or later. Open **About** in the editor and start outside a text field. Use **⌘** and **Option** on Mac, **Ctrl** and **Alt** elsewhere.
+
+1. Press **⌘/Ctrl + K**, type `bright little room` and press **Enter**. In **Layers**, find the selected **Paragraph** three levels deep under **Columns → Column two**.
+2. Press **←** to focus **Column two**, then **←** again to collapse it. Press **→** twice to open it and reach **Heading**. Press **↓** and **Enter** to select the paragraph again.
+3. Press **F2** (or **Fn + F2** on some Macs). The caret starts at the end of the biography. Type a space followed by “Ask about availability.” Press **Escape** to return to the paragraph in Layers.
+4. Press **Option/Alt + ↑**. The paragraph moves above the greeting, into the first of three positions. Press **⌘/Ctrl + Z** once. **Heading**, **Paragraph** and **Button** should be back in order, with the new sentence still in place.
+5. Press **⌘/Ctrl + S** and wait for **Saved**. Reload with **⌘/Ctrl + R**. Check that the new sentence still follows the greeting.
+6. Press **Tab** until **Publish** has focus, then press **Enter**. If Safari skips buttons, use **Option + Tab**. Review the ready entries and check that you want to release the whole practice site. Tab to **Publish site** and press **Enter**. Check for **Site published** and read the updated biography on the live About page.
+
+On a longer page, the [Layers shortcuts](../editor/builder-tools.md#navigate-layers-with-the-keyboard) let you move between sections without tabbing through every block.
 
 ## Estimate a commission
 

@@ -18,6 +18,16 @@ Open [the documentation preview](http://127.0.0.1:4092/). The local preview serv
 
 `npm test` runs strict TypeScript checks, builds the site and checks the output. After a Markdown edit, run `npm run build` to regenerate the static pages. Refresh the page in your browser. Restart the preview server if you changed the guide directory or the server itself.
 
+## Build the right edition
+
+A normal build displays **Development** beside the logo. The online handbook follows `main` and can include work ahead of a release. In a checkout of a tagged release, use that tag for a matching static build.
+
+```sh
+PLINTH_DOCS_VERSION=v0.2.1 npm test
+```
+
+The version appears on every guide and the home page. The release build pins the installer commands in the guides and workshops to that release. Check the upgrade example in `content/operations/hosting.md` and the repeatable install in `content/start/quickstart.md` when preparing a new version. The tests check the built download paths. GitHub Actions supplies the tag for the release ZIP. The build never reads the parent project. Unset the variable for development builds.
+
 ## Host independently
 
 Copy **only the contents of `site/`** to the public folder on a static host. Keep `assets/` beside `index.html`. Choose `index.html` as the directory index and serve HTML, JavaScript, CSS, SVG, JPEG, WebP and WOFF2 files with their normal content types. Serve MP4 as `video/mp4`, WebVTT as `text/vtt` and project ZIPs as `application/zip`. Enable HTTP byte ranges on MP4 files so viewers can jump to a transcript timestamp before downloading the whole lesson. Relative URLs support both a domain root and a subdirectory such as `/help/plinth/`.

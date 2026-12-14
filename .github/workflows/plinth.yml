@@ -42,6 +42,9 @@ jobs:
         if: matrix.node == 24
         run: |
           npm --prefix docs ci
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            export PLINTH_DOCS_VERSION="$GITHUB_REF_NAME"
+          fi
           npm run docs:test
       - name: Decode and check every workshop recording
         if: matrix.node == 24
@@ -126,7 +129,7 @@ jobs:
           npm run dev
           ```
 
-          Read the [installation guide](https://tlb-labs.github.io/plinth/quickstart.html) and [upgrade instructions](https://tlb-labs.github.io/plinth/hosting.html#updates). The CMS runtime is pinned to this release.
+          Read the [change list and rollback notes](https://github.com/TLB-Labs/plinth/blob/'"$GITHUB_REF_NAME"'/CHANGELOG.md), [installation guide](https://tlb-labs.github.io/plinth/quickstart.html) and [upgrade instructions](https://tlb-labs.github.io/plinth/hosting.html#updates). The CMS runtime is pinned to this release.
 
           [Build four sites with the video workshops](https://tlb-labs.github.io/plinth/practice-site.html) or unzip plinth-docs.zip to host the complete handbook separately.' \
             create-plinth-cms.tgz plinth-cms.tgz plinth-docs.zip SHA256SUMS

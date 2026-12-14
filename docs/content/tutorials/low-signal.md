@@ -229,7 +229,7 @@ Continue from [Make a moving sculpture](#make-a-moving-sculpture). Can someone a
 | Retention period | One day |
 | Privacy URL | `https://cue-trace.example/privacy` |
 
-Before using this on a real site, replace the practice text with your own policy and verify each service’s purpose, data, storage and retention. Listing a service describes it. You still need to configure every tag to respect the relevant permission. For example, a replay tag would check that `plinth_consent.session_replay` is `granted` on `plinth_consent_update`. See [Cookie consent](../admin/consent.md) before connecting a container.
+Before using this on a real site, replace the practice text with your own policy and verify each service’s purpose, data, storage and retention. Listing a service describes it. You still need to configure every tag to respect the relevant permission. For example, a replay tag would check that `plinth_consent.session_replay` is `granted` on `plinth_consent_update`. Before connecting a container, [review who can publish tags](../admin/consent.md#connect-google-tag-manager). Keep that permission with someone trusted to administer the festival site.
 
 ### Check the visitor’s choices
 

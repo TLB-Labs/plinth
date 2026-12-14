@@ -47,6 +47,9 @@ img{max-width:100%;display:block;height:auto}
   display:flex;align-items:center
 }
 .bar{height:var(--bar);gap:48px}
+.identity{display:flex;align-items:center;gap:12px}
+.edition{font-size:12px;line-height:1.4;font-weight:580;color:var(--link);background:var(--wash);padding:3px 8px;border-radius:5px}
+.edition:hover{text-decoration:underline}
 .brand{font-size:21px;font-weight:720;letter-spacing:-.045em;line-height:1.2}
 .brand:hover{color:var(--text)}
 .brand img{margin-right:8px}
@@ -255,6 +258,8 @@ dialog::backdrop{background:#0e183a60;backdrop-filter:blur(3px)}
   .sidebar summary{font-size:13px;gap:8px}
 }
 @media(max-width:1120px){
+  .identity{flex-direction:column;gap:2px;align-items:start}
+  .edition{padding:0;margin-left:37px;background:transparent;font-size:11px}
   .wrap{width:calc(100% - 72px)}
   .layout{grid-template-columns:224px minmax(0,760px);gap:clamp(29px,5vw,60px)}
   .outline{display:none}
@@ -306,6 +311,7 @@ dialog::backdrop{background:#0e183a60;backdrop-filter:blur(3px)}
   td,th{padding:10px}
   .brand{font-size:19px}
   .brand img{width:26px}
+  .edition{margin-left:34px}
   .brand span{font-size:15px;margin-left:11px;gap:11px}
   .turn b{font-size:14px}
 }

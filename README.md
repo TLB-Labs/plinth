@@ -20,14 +20,18 @@ Open the [visual builder](http://127.0.0.1:4090/admin) or [dashboard](http://127
 
 **Anyone who can reach the initial loopback editor has administrator access.** Create an owner in [People](http://127.0.0.1:4090/admin/people) before sharing the site. Uploads, including those used on private pages, have publicly accessible file URLs. Read [hosting and storage](docs/content/operations/hosting.md) before configuring another origin.
 
-## What's new in v0.2.0
+## What's new in v0.2.1
+
+Read the [change list and upgrade notes](CHANGELOG.md) for sign-in limits, optional trusted proxy support, safer WordPress imports, missing upload recovery and keyboard fixes. [Report a security issue privately](SECURITY.md).
+
+## Features added in v0.2.0
 
 - Activate [Forms, Calculator, Charts, Maps or Motion](docs/content/developers/extensions.md#included-plugins) on native CSS or Tailwind sites. All five are optional.
 - Add [reader controls](docs/content/editor/reading.md), [progress checklists](docs/content/editor/checklists.md) and [filterable lists, tabs and carousels](docs/content/design/templates.md#filter-a-post-list). Preview [search results and social cards](docs/content/publishing/seo.md) before publishing.
 - Protect accounts with [two-step sign-in](docs/content/admin/accounts.md#two-step-sign-in). Use [local spam checks or optional verification](docs/content/plugins/forms.md#protect-the-inbox) for Forms and [SMTP or sendmail](docs/content/admin/mail.md) for owner alerts.
 - Describe services in one [editable cookie list](docs/content/admin/consent.md) for both the banner and policy page. Google Tag Manager with Consent Mode v2 and [local page counts](docs/content/admin/page-counts.md) are separate options.
 
-For an existing site, [rehearse the upgrade](docs/content/operations/hosting.md#updates) on a backup before switching over. The four [video workshops](https://tlb-labs.github.io/plinth/practice-site.html) include 11 new chapters.
+For an existing site, [rehearse the upgrade](docs/content/operations/hosting.md#updates) on a backup before switching over. The four [video workshops](https://tlb-labs.github.io/plinth/practice-site.html) include 11 chapters covering the v0.2.0 additions.
 
 ## Work on the CMS
 

@@ -28,7 +28,11 @@ For a UK site, review the [ICO's guidance on explaining third parties, giving ch
 
 ## Connect Google Tag Manager
 
-Use a container you control and restrict who can publish to it. Container scripts run on your site. Enter only the public web container ID beginning with `GTM-`. Do not paste a script, an Analytics measurement ID or a credential. Avoid installing a second container or a competing consent manager through a theme or plugin.
+**Give container publishing rights only to people you trust to administer the site.** [Third-party scripts](https://cheatsheetseries.owasp.org/cheatsheets/Third_Party_Javascript_Management_Cheat_Sheet.html) run with the page’s privileges. A signed-in administrator can visit a public page in the same browser. A tag running there can make requests to Plinth using that session, even though the editor itself never loads the container. Consent settings govern when tags should run. They do not isolate code from the site.
+
+Have clients propose changes for a trusted publisher to review. If a client or agency needs independent publishing rights without administrative trust, leave the container disconnected on this installation. Use a separate browser profile for administration and keep live tags off restored copies.
+
+Enter only the public web container ID beginning with `GTM-`. Do not paste a script, an Analytics measurement ID or a credential. Avoid installing a second container or a competing consent manager through a theme or plugin.
 
 | Mode | What the visitor's browser does |
 | --- | --- |
@@ -64,7 +68,7 @@ The [data layer](https://developers.google.com/tag-platform/tag-manager/datalaye
 ## Check a publication
 
 - Open a new browser profile. In Basic mode, check the Network panel before choosing and again after **Reject all**. No request to the configured GTM container should appear.
-- Grant Analytics alone. Confirm the analytics signal is granted and the replay tag stays blocked. Try the reverse, then grant both. Inspect requests to third parties as well as stored cookies. In Advanced mode, also inspect pre-choice traffic. A tag with a broad trigger can run once any other category allows the container to load.
+- On a staging site with approved test tags, grant Analytics alone. Confirm the analytics signal is granted and the replay tag stays blocked. Test advertising alone and each custom category alone, then try combined grants. Check each tag’s trigger and requests. Loading the container alone proves nothing about an individual vendor’s behaviour. Inspect requests to third parties as well as stored cookies. In Advanced mode, also inspect pre-choice traffic. A tag with a broad trigger can run once any other category allows the container to load.
 - Open another page and check **Cookie settings**. Withdraw permission. Plinth updates the signals and reloads a page with a running container when a grant is removed. Confirm the tag stays stopped. Check each vendor's requirements for removing storage or deleting data already sent. Plinth cannot undo an earlier transfer or control unrelated scripts.
 - Check the popup and policy page on a phone and using a keyboard. The public policy text and service list remain readable without JavaScript. Sign-in, the editor, draft previews, search results, error pages and protected pages never start this integration.
 

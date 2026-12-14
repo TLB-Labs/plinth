@@ -62,4 +62,6 @@ Safe mode substitutes placeholders for the modules it discovers. It cannot suppl
 
 ## Gather details for a report
 
-Run [Site health](health.md) again. Include the step that failed, what you expected, the browser and the result from **Copy system info**. Remove personal information from screenshots. Keep database files, private drafts, cookies and application passwords out of reports.
+For a suspected vulnerability, [report it privately to the maintainers](https://github.com/TLB-Labs/plinth/security/advisories/new). Keep sensitive details out of public issues.
+
+For other problems, run [Site health](health.md) again. Include the step that failed, what you expected, the browser and the result from **Copy system info**. Remove personal information from screenshots. Keep database files, private drafts, cookies and application passwords out of reports.

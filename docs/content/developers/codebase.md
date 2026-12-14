@@ -117,7 +117,7 @@ npm run test:package -- /path/to/verified-prior-release
 
 The test creates sites with the prior installer and runtime. It upgrades separate project copies from the local candidate archive, runs clean installs and checks the restored sites. It also verifies the previous installation against fresh restores of the original snapshots. Use the [operator checklist](../operations/troubleshooting.md#a-plugin-prevents-startup) for your own files and data.
 
-GitHub Actions tests pull requests and pushes to main on Node.js 24 and 26. Successful main builds publish the standalone handbook. A pushed version tag matching the root manifest, such as `v0.2.0`, runs the same checks and publishes the two archives, static docs ZIP and SHA-256 checksums as a [GitHub release](https://github.com/TLB-Labs/plinth/releases). The installer and runtime are distributed through GitHub only.
+GitHub Actions tests pull requests and pushes to main on Node.js 24 and 26. Successful main builds publish the standalone handbook labelled **Development**. For a release ZIP, the workflow sets `PLINTH_DOCS_VERSION` to the verified tag so the handbook labels every page and pins installer commands to the release. A pushed version tag matching the root manifest, such as `v0.2.1`, runs the same checks and publishes the two archives, static docs ZIP and SHA-256 checksums as a [GitHub release](https://github.com/TLB-Labs/plinth/releases). The installer and runtime are distributed through GitHub only.
 
 ## Build the documentation separately
 

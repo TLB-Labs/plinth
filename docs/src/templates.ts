@@ -1,6 +1,9 @@
 import {readFileSync} from 'node:fs'
 import {guides,projects,sections,type Guide,type Section,type Article} from './guides.ts'
 
+export const release=process.env.PLINTH_DOCS_VERSION || ''
+if(release && !/^v\d+\.\d+\.\d+$/.test(release)) throw Error('PLINTH_DOCS_VERSION must be a release tag such as v0.2.1.')
+
 export const escape=(value:unknown)=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icons=new Map<string,string>()
 export function icon(name:string) {
@@ -31,7 +34,9 @@ function frame(title:string,description:string,content:string,guide?:Guide) {
 <body ${guide?'class="reading"':'class="home"'}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="mast"><div class="wrap bar">
-  ${brand}
+  <div class="identity">${brand}
+    <a class="edition" href="quickstart.html#choose-the-matching-handbook">${release || 'Development'}</a>
+  </div>
   <nav aria-label="Main">${nav('guides','index.html#guides','Guides')}${nav('tutorials','index.html#workshops','Tutorials')}${nav('developers','architecture.html','Developers')}${nav('operations','hosting.html','Hosting')}</nav>
   <div class="actions">
     <button class="search-toggle" aria-label="Search documentation" aria-keyshortcuts="Meta+k Control+k" data-dialog="search" hidden>${icon('search')}<span>Search docs</span><kbd>⌘ K</kbd></button>

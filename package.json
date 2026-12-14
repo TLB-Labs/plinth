@@ -1,6 +1,6 @@
 {
   "name": "plinth-cms",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "license": "MIT",
   "description": "Self-hosted TypeScript CMS with a visual page builder, extensible themes and pre-rendered publishing.",

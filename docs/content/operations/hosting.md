@@ -44,7 +44,7 @@ Do not cache the editor, API, sign-in, private pages or password responses at th
 
 For [Forms spam protection](../plugins/forms.md#protect-the-inbox), local checks require no keys. Keep any provider secret in protected service settings. Each provider has one key pair per running process. For a [network](../admin/network.md), register every participating hostname or run separate processes for independent credentials. Restart Plinth and test the published form. Check the provider’s script and frame requirements at the proxy and allow outgoing verification requests over HTTPS.
 
-If you use [Google Tag Manager](../admin/consent.md), limit who can publish the container. Review third-party requests and any Content Security Policy at your proxy. Keep live containers out of rehearsals and staging copies, including copies restored from a database backup. Review your proxy logs separately from Plinth's [page counts](../admin/page-counts.md).
+Treat [Google Tag Manager publishing rights](../admin/consent.md#connect-google-tag-manager) as administrative trust. A tag on a public page can make requests using an administrator’s signed-in session. Leave the container off if independent publishers lack that trust. Review third-party requests and any Content Security Policy at your proxy. Keep live containers out of rehearsals and staging copies, including copies restored from a database backup. Review your proxy logs separately from Plinth's [page counts](../admin/page-counts.md).
 
 ## Visitor addresses behind a proxy
 
@@ -74,12 +74,14 @@ Rehearse on a disposable copy. Use two different source networks, confirm that a
 
 ## Updates
 
+Upgrading from v0.2.0 to v0.2.1 leaves the database schema unchanged. [Proxy trust](#visitor-addresses-behind-a-proxy) stays off until enabled. Review [storage permissions](health.md#data-permissions), the [new import checks](../wordpress/transfer.md#wordpress-import-conflicts) and [any missing originals](backup.md#repair-missing-originals) before switching traffic. The patch leaves earlier imports and existing file permissions in place.
+
 Startup can change SQLite tables and rebuilds the published cache. Keep the previous application, lockfile, runtime version, environment and operator extensions together until the new installation is verified.
 
-For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In that copy, update the runtime URL and lockfile with the following command, replacing `v0.2.0` with the target tag.
+For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In that copy, update the runtime URL and lockfile with the following command, replacing `v0.2.1` with the target tag once its downloads are available.
 
 ```sh
-npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/plinth-cms.tgz
+npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.2.1/plinth-cms.tgz
 npm run typecheck
 ```
 

@@ -6,9 +6,9 @@ If a teammate has already set up Plinth, ask them for the site address and your 
 
 ## Choose the matching handbook
 
-The online handbook follows the `main` branch. Each [GitHub release](https://github.com/TLB-Labs/plinth/releases) includes its own `plinth-docs.zip`. Download the [v0.2.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/plinth-docs.zip) or the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) to match an existing installation.
+The **Development** handbook follows the `main` branch and can describe changes before they ship. A version number beside **Plinth Docs** identifies a release build. Choose a handbook that matches your installed version. Each [GitHub release](https://github.com/TLB-Labs/plinth/releases) includes its own `plinth-docs.zip`. Download the [v0.2.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/plinth-docs.zip) or the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) to match an existing installation.
 
-Version 0.2.0 includes the [five optional plugins](../developers/extensions.md#included-plugins), [two-step sign-in](../admin/accounts.md#two-step-sign-in), [search previews](../publishing/seo.md), [cookie consent](../admin/consent.md) and the extra [workshop chapters](../tutorials/practice-site.md). If you already have a site, follow the [upgrade guide](../operations/hosting.md#updates).
+Version 0.2.1 adds [trusted proxy support](../operations/hosting.md#visitor-addresses-behind-a-proxy), [WordPress import conflict checks](../wordpress/transfer.md#wordpress-import-conflicts) and [missing upload recovery](../operations/backup.md#repair-missing-originals). Version 0.2.0 includes the [five optional plugins](../developers/extensions.md#included-plugins), [two-step sign-in](../admin/accounts.md#two-step-sign-in), [search previews](../publishing/seo.md), [cookie consent](../admin/consent.md) and the extra [workshop chapters](../tutorials/practice-site.md). If you already have a site, follow the [upgrade guide](../operations/hosting.md#updates).
 
 ## Create a site
 
@@ -22,10 +22,10 @@ npm run dev
 
 Choose **blank** or **studio**, then **native** or **tailwind**. Press Enter twice for a blank site with native CSS. The installer creates the project and downloads the matching CMS version. Leave optional dependencies enabled for Sharp and esbuild. If you chose Tailwind, the installer also builds your stylesheet.
 
-For a repeatable setup, use the installer for a specific release and pass the choices after the project name. The first `--yes` belongs to npx. The second accepts defaults for any remaining installer questions.
+For a repeatable setup, choose a published tag from GitHub Releases and pass the choices after the project name. This example uses v0.2.1. Check that both installer and runtime downloads are available for your chosen tag first. The first `--yes` belongs to npx. The second accepts defaults for any remaining installer questions.
 
 ```sh
-npx --yes https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/create-plinth-cms.tgz studio --starter studio --css tailwind --name "Studio North" --yes
+npx --yes https://github.com/TLB-Labs/plinth/releases/download/v0.2.1/create-plinth-cms.tgz studio --starter studio --css tailwind --name "Studio North" --yes
 ```
 
 The `--name` option sets the site title. The studio sample’s **Brand** blocks still say Forma. Edit those separately on the canvas.

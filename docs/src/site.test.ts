@@ -11,6 +11,19 @@ const read=(name:string)=>readFileSync(new URL(name,output),'utf8')
 const html=new Map(pages.map(page=>[page,read(page)]))
 const search:Topic[]=JSON.parse(read('assets/search.js').slice('window.plinthTopics='.length))
 
+test('every page identifies the handbook edition and release kits pin the installer',()=>{
+  const tag=process.env.PLINTH_DOCS_VERSION
+  const download=tag?'download/'+tag:'latest/download'
+  for(const [page,text] of html) {
+    assert.ok(text.includes('class="edition" href="quickstart.html#choose-the-matching-handbook">'+(tag || 'Development')+'</a>'),page)
+    if(tag) assert.ok(!text.includes('/plinth/releases/latest/download/'),page)
+  }
+  for(const id of ['quickstart','practice-site','tide-table','morrow','low-signal']) {
+    assert.ok(read(id+'.html').includes('/plinth/releases/'+download+'/create-plinth-cms.tgz'),id)
+  }
+  if(tag) assert.ok(read('hosting.html').includes('/plinth/releases/download/'+tag+'/plinth-cms.tgz'))
+})
+
 test('every Markdown guide has one entry, one page and a directory link',()=>{
   const sources=readdirSync(content,{recursive:true,encoding:'utf8'}).filter(name=>name.endsWith('.md'))
   assert.deepEqual(sources.sort(),guides.map(guide=>guide.section.id+'/'+guide.id+'.md').sort())

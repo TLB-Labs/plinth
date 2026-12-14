@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url'
 import {Marked} from 'marked'
 import {build,stop} from 'esbuild'
 import {guides,projects,type Guide,type Article,type Topic,type Heading} from './guides.ts'
-import {escape, icon, page, home} from './templates.ts'
+import {escape, icon, page, home, release} from './templates.ts'
 import {copyProjects,lesson,projectLayouts} from './projects.ts'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
@@ -34,7 +34,12 @@ const plain=(str:string)=>str.replace(/<[^>]*>/g,' ').replace(/&(?:quot|amp|gt|l
 
 // All Markdown is maintained with the documentation. No CMS data is read.
 function article(path:string,guide:Guide):Article {
-  const source=readFileSync(path,'utf8')
+  let source=readFileSync(path,'utf8')
+  if(release) {
+    const releases='https://github.com/TLB-Labs/plinth/releases/'
+    source=source.replaceAll(releases+'latest/download/',releases+'download/'+release+'/')
+      .replaceAll(releases+'latest)',releases+'tag/'+release+')')
+  }
   const heading=source.match(/^# (.+)\n/)
   if(!heading) throw Error('Expected a title in '+path)
   const title=heading[1]

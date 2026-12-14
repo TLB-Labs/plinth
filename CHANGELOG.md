@@ -1,5 +1,23 @@
 # Plinth changes
 
+## v0.3.0
+
+### Before upgrading
+
+- **Publishing clients and file formats.** WordPress XML, block themes and pattern converters, WordPress exports, `/wp-json` and `/xmlrpc.php` have been removed. Connect clients through [Plinth REST](docs/content/developers/api.md) with application passwords. Existing content and unambiguous numeric links remain usable. [Plinth draft JSON](docs/content/operations/transfer.md), theme and pattern JSON, HTML paste, feeds, link notifications and backups remain available.
+- **Custom CSS.** The public `.site` wrapper now contains a main landmark, with headers and footers outside the main content. Review [direct-child selectors and `main.site`](docs/content/design/navigation.md#placement-and-interaction). Test keyboard focus with the cookie banner open.
+- **Page addresses.** Pages in different branches can share a slug. Use full paths or IDs in integrations. Try [two Team pages](docs/content/publishing/publishing.md#create-two-team-pages), including a move, a rename and a redirect.
+
+### Editing, performance and operations
+
+- **Layers.** Search for a nested block, edit with F2, reorder it, undo, save and publish from the keyboard. Follow the [Romy Park walkthrough](docs/content/tutorials/romy-park.md#practice-a-keyboard-edit).
+- **Visitors.** A skip link and landmarks support keyboard navigation. Image candidates reflect the layout. [Eight workshop measurements](docs/content/operations/performance.md#workshop-images) cover two sites, two viewport sizes and two display densities.
+- **Storage.** Administrators can [preview and approve a one-time cleanup](docs/content/operations/limits.md#storage-and-retention) of older releases, revisions and form responses. The current release and draft stay intact. [Try the cleanup on Morrow Bakehouse](docs/content/tutorials/morrow.md#review-storage-and-keep-recent-responses). Media shows the records preventing permanent deletion. Verified privacy requests flag possible inbox matches for manual review without including answers or deleting them.
+
+### Upgrade and rollback
+
+Schema 1 remains current. [Rehearse on a restored copy](docs/content/operations/hosting.md#updates) with the previous project, uploads and authenticator key available. Check published pages and all integrations. [Roll back](docs/content/operations/hosting.md#rollback) with the matching previous application and pre-upgrade snapshots. Reconcile changes since the backup before reopening traffic. Cleanup is opt-in and cannot be undone in the editor.
+
 ## v0.2.2
 
 - **Database upgrades.** Plinth upgrades unversioned v0.2.0 and v0.2.1 databases to schema 1 in a transaction. Each network site has its own version. Startup, password resets and backup tools check for unsupported versions. [Back up each site and its separate authenticator key](docs/content/operations/backup.md#upgrade-and-roll-back) before switching.

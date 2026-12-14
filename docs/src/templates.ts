@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {guides,projects,sections,type Guide,type Section,type Article} from './guides.ts'
 
 export const release=process.env.PLINTH_DOCS_VERSION || ''
-if(release && !/^v\d+\.\d+\.\d+$/.test(release)) throw Error('PLINTH_DOCS_VERSION must be a release tag such as v0.2.2.')
+if(release && !/^v\d+\.\d+\.\d+$/.test(release)) throw Error('PLINTH_DOCS_VERSION must be a release tag such as v0.3.0.')
 
 export const escape=(value:unknown)=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icons=new Map<string,string>()

@@ -77,6 +77,11 @@ function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean) {
     assert.equal((await get('/icons/plus.svg')).status,200)
     assert.equal((await get('/plugins/ReadingTime.server.js')).status,404)
     const site=state.site
+    const legacy=!!previous && installedVersion(cwd)==='0.2.2' && version!=='0.2.2'
+    if(legacy) {
+      site.settings=Object.assign({...site.settings},{wpRestEditing:true,wpRestTerms:true,xmlRpc:true})
+      site.pages[0].wordpressId='import:36'
+    }
     site.plugins.push('StudioNote','ReadingTime','PlinthForms')
     site.pluginSettings={ReadingTime:settings}
     const form=block('plugin-PlinthForms')
@@ -99,7 +104,7 @@ function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean) {
       assert.equal((await post('account/two-factor/enable',{code:authenticator(secret)},cookie)).status,200)
     }
     npm(cwd,'run','backup','--','create','../backup')
-    return {secret,upload:upload.src,entry:site.pages[0].id,form:form.id}
+    return {secret,upload:upload.src,entry:site.pages[0].id,form:form.id,legacy}
   })
 }
 
@@ -144,7 +149,24 @@ async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typ
       assert.doesNotMatch(await page.text(),/StudioNote|ReadingTime|MissingDependency|\.ts/)
     } else {
       assert.equal(page.status,200)
-      assert.ok((await page.text()).includes(note),'Missing published StudioNote output.')
+      const html=await page.text()
+      assert.ok(html.includes(note),'Missing published StudioNote output.')
+      if(fixture.legacy) {
+        const link=await fetch(origin+'/?page_id=36',{redirect:'manual'})
+        assert.equal(link.status,301)
+        assert.equal(link.headers.get('location'),'/')
+      }
+      if(project===cwd || fixture.legacy) {
+        const rollback=project!==cwd
+        const discovery=/api\.w\.org|wp-json|xmlrpc\.php/
+        assert.equal(discovery.test(page.headers.get('link') || ''),rollback)
+        assert.equal(discovery.test(html),rollback)
+        assert.equal((await fetch(origin+'/wp-json/')).status,rollback?200:404)
+        const xml=await fetch(origin+'/xmlrpc.php',{method:'POST',headers:{'content-type':'text/xml'},
+          body:'<methodCall><methodName>system.listMethods</methodName><params/></methodCall>'})
+        assert.equal(xml.status,rollback?200:404)
+        if(rollback) assert.match(await xml.text(),/wp\.getPosts/)
+      }
     }
     assert.ok(Buffer.from(await (await fetch(origin+fixture.upload)).arrayBuffer()).equals(image))
     const account=(path:string,data:object)=>fetch(origin+'/api/account/'+path,{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify(data)})
@@ -171,6 +193,14 @@ async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typ
       const report:HealthReport=await (await fetch(origin+'/api/health',{headers:{cookie}})).json()
       assert.ok(report.checks.some(row=>row.id==='plugins' && row.level==='issue'))
       return
+    }
+    if(project===cwd) {
+      const entry=await fetch(origin+'/api/v1/pages/'+fixture.entry)
+      assert.equal(entry.status,200)
+      assert.equal((await entry.json()).item.id,fixture.entry)
+      const draft=await fetch(origin+'/api/transfer/json',{headers:{cookie}})
+      assert.equal(draft.status,200)
+      assert.deepEqual(await draft.json(),{format:'plinth-draft',version:1,site:state.site})
     }
     if(studio) {
       const post=await (await fetch(origin+'/designing-for-light')).text()

@@ -6,7 +6,9 @@ If a teammate has already set up Plinth, ask them for the site address and your 
 
 ## Choose the matching handbook
 
-The **Development** handbook follows the `main` branch and can describe changes before they ship. A version number beside **Plinth Docs** identifies a release build. Choose a handbook that matches your installed version. Each [GitHub release](https://github.com/TLB-Labs/plinth/releases) includes its own `plinth-docs.zip`. Download the [v0.2.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.1/plinth-docs.zip), [v0.2.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/plinth-docs.zip) or the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) to match an existing installation.
+The **Development** handbook follows the `main` branch and can describe changes before they ship. A version number beside **Plinth Docs** identifies a release build. Choose a handbook that matches your installed version. Each [GitHub release](https://github.com/TLB-Labs/plinth/releases) includes its own `plinth-docs.zip`. Download the [v0.2.2 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.2/plinth-docs.zip), [v0.2.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.1/plinth-docs.zip), [v0.2.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/plinth-docs.zip) or the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) to match an existing installation.
+
+Version 0.3.0 adds [keyboard editing in Layers](../tutorials/romy-park.md#practice-a-keyboard-edit), [matching page names under different parents](../publishing/publishing.md#create-two-team-pages), [storage and retention](../operations/limits.md) and [responsive image improvements](../operations/performance.md#workshop-images). It retires the WordPress publishing routes and transfer tools. Review the [upgrade notes](../operations/hosting.md#updates) before switching.
 
 Version 0.2.2 adds [database version checks](../operations/backup.md#upgrade-and-roll-back), [plugin recovery](../operations/troubleshooting.md#a-plugin-prevents-startup) and [Forms inbox warnings and export](../plugins/forms.md#review-and-remove-responses). Try the updated [Morrow workshop](../tutorials/morrow.md#take-bakery-enquiries).
 
@@ -24,10 +26,10 @@ npm run dev
 
 Choose **blank** or **studio**, then **native** or **tailwind**. Press Enter twice for a blank site with native CSS. The installer creates the project and downloads the matching CMS version. Leave optional dependencies enabled for Sharp and esbuild. If you chose Tailwind, the installer also builds your stylesheet.
 
-For a repeatable setup, choose a published tag from GitHub Releases and pass the choices after the project name. This example uses v0.2.2. Check that both installer and runtime downloads are available for your chosen tag first. The first `--yes` belongs to npx. The second accepts defaults for any remaining installer questions.
+For a repeatable setup, choose a published tag from GitHub Releases and pass the choices after the project name. This example uses v0.3.0. Check that both installer and runtime downloads are available for your chosen tag first. The first `--yes` belongs to npx. The second accepts defaults for any remaining installer questions.
 
 ```sh
-npx --yes https://github.com/TLB-Labs/plinth/releases/download/v0.2.2/create-plinth-cms.tgz studio --starter studio --css tailwind --name "Studio North" --yes
+npx --yes https://github.com/TLB-Labs/plinth/releases/download/v0.3.0/create-plinth-cms.tgz studio --starter studio --css tailwind --name "Studio North" --yes
 ```
 
 The `--name` option sets the site title. The studio sample’s **Brand** blocks still say Forma. Edit those separately on the canvas.

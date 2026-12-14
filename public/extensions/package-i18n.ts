@@ -5,6 +5,8 @@ const messages={
   "Included with Plinth":["Inclus avec Plinth","Incluido con Plinth","In Plinth enthalten"],
   "Plugin":["Extension","Plugin","Plugin"],
   "Responses · {title}":["Réponses · {title}","Respuestas · {title}","Antworten · {title}"],
+  "Shared inbox · {count} of 100 responses":["Boîte partagée · {count} réponses sur 100","Bandeja compartida · {count} de 100 respuestas","Gemeinsamer Posteingang · {count} von 100 Antworten"],
+  "Export responses (JSON)":["Exporter les réponses (JSON)","Exportar respuestas (JSON)","Antworten exportieren (JSON)"],
   "No responses yet.":["Aucune réponse pour le moment.","Aún no hay respuestas.","Noch keine Antworten."],
   "Select only the responses you want to delete permanently.":["Cochez uniquement les réponses à supprimer définitivement.","Marca solo las respuestas que quieres eliminar permanentemente.","Wähle nur Antworten aus, die du dauerhaft löschen möchtest."],
   "Delete selected":["Supprimer la sélection","Eliminar selección","Auswahl löschen"],

@@ -9,7 +9,7 @@ import {createFormVerifier} from '../../plugins/official/forms/verify.ts'
 
 // Operator plugins may only store choices declared by their server companion.
 // The built-in form resolves its own field contract from the public release.
-export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>Site|undefined,notifyForms?:()=>void) {
+export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>Site|undefined,notifyForms?:(nearCapacity:boolean)=>void) {
   const recent:Submission[]=[]
   const verify=createFormVerifier()
   const plugins=Object.keys(modules).filter(id=>modules[id].formChoices)
@@ -17,6 +17,10 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
   if(modules.PlinthForms?.validatePublication) plugins.push('PlinthForms')
   function table() {
     db.exec('CREATE TABLE IF NOT EXISTS form_responses (id INTEGER PRIMARY KEY AUTOINCREMENT, plugin TEXT NOT NULL, created TEXT NOT NULL, answers TEXT NOT NULL)')
+  }
+  function formCount() {
+    if(!db.prepare("SELECT 1 FROM sqlite_schema WHERE name='form_responses'").get()) return 0
+    return select(db,"SELECT count(*) AS total FROM form_responses WHERE plugin='PlinthForms'",{total:'number'}).one().total
   }
   function active(id:string) {
     const site=live()
@@ -56,8 +60,11 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
     table()
     const added=db.prepare('INSERT INTO form_responses(plugin,created,answers) SELECT ?,?,? WHERE (SELECT count(*) FROM form_responses WHERE plugin=?) < 100')
       .run(id,new Date().toISOString(),encoded,id)
-    check(added.changes,'This form is full. Please try again later.',409)
-    if(forms) notifyForms?.()
+    if(!added.changes) {
+      const contact=forms && site.pluginSettings?.PlinthForms?.fullContact?.trim()
+      check(false,'The inbox is full. Your response was not saved. '+(contact || 'Please try again later.'),409)
+    }
+    if(forms) notifyForms?.(formCount()>=90)
     return {received:true}
   }
   function inbox(id:string,input?:Input) {
@@ -71,5 +78,5 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
     const rows=select(db,'SELECT id,created,answers FROM form_responses WHERE plugin=? ORDER BY id DESC',{id:'number',created:'text',answers:'text'}).all(id)
     return rows.map(row=>({...row,answers:JSON.parse(row.answers) as [string,string][]}))
   }
-  return {plugins,submit,inbox}
+  return {plugins,submit,inbox,formCount}
 }

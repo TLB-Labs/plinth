@@ -368,6 +368,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
           const state=store.state(user,{readOnly:true,view})
           const common={...state,user,canNetwork:!!network?.allowed(user),canPrivacy:can(user,'admin') && (!user.local || !!process.env.PLINTH_PASSWORD),
             canTrackback:trackbacks && can(user,'admin')?true:undefined,
+            formCount:view==='entries' && can(user,'admin') && forms.plugins.includes('PlinthForms')?forms.formCount():undefined,
             comments:can(user,'review')?discussion.counts():undefined}
           if(state.view==='navigation') return send(200,common)
           const authors=accounts.listAuthors().map(person=>state.view?{id:person.id,name:person.name}:{...person,...accounts.publicProfile(person.id)})

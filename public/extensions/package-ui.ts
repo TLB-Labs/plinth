@@ -338,8 +338,11 @@ async function reviewResponses(key:string,title:string) {
   const path='form-inbox/'+key
   try {
     const rows=await api<{id:number,created:string,answers:[string,string][]}[]>(path)
-    if(!rows.length)return notify(t('No responses yet.'))
-    const body='<p>'+t('Select only the responses you want to delete permanently.')+'</p>'+
+    const count=key==='PlinthForms'?t('Shared inbox · {count} of 100 responses',{count:rows.length}):''
+    if(!rows.length)return notify(count || t('No responses yet.'))
+    const body=(count?'<strong>'+esc(count)+'</strong>':'')+
+      '<a class="mb" href="/api/'+esc(path)+'" download="'+esc(key)+'-responses.json">'+icon('download')+esc(t('Export responses (JSON)'))+'</a>'+
+      '<p>'+t('Select only the responses you want to delete permanently.')+'</p>'+
       rows.map(row=>'<section>'+flag(String(row.id),new Date(row.created).toLocaleString())+
         row.answers.map(([label,value])=>'<p><strong>'+esc(label)+'</strong> · '+esc(value)+'</p>').join('')+'</section>').join('')
     modal(t('Responses · {title}',{title}),body,t('Delete selected'),async values=>{

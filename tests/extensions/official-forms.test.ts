@@ -55,6 +55,29 @@ test('the inbox stores only visible fields and the first matching published resu
   assert.deepEqual(forms.inbox(id,{remove:[music.id]}),[order])
 })
 
+test('two blocks share the last slot without mail and resume after an administrator deletes a response',async t=>{
+  const {site,page,forms,values,submit}=setup(t)
+  site.pluginSettings={PlinthForms:{fullContact:'Email hello@morrow.example instead.'}}
+  const other=block('plugin-PlinthForms',{values:{...values,title:'Other enquiry'}})
+  page.children.push(other)
+  for(let i=0;i<99;i++) await submit({...valid,Details:String(i)},i%2?{block:other.id}:{})
+  const earlier=forms.inbox(id)
+  assert.deepEqual(earlier.slice(0,2).map(row=>row.answers[0][1]),['Enquiry','Other enquiry'])
+  const results=await Promise.allSettled([submit(valid),submit(valid,{block:other.id})])
+  assert.equal(results.filter(result=>result.status==='fulfilled').length,1)
+  const failure=results.find(result=>result.status==='rejected')
+  assert.equal(failure?.reason.status,409)
+  assert.match(failure?.reason.message,/not saved.*Email hello@morrow\.example instead\./)
+  const full=forms.inbox(id)
+  assert.equal(full.length,100)
+  assert.deepEqual(full.slice(1),earlier)
+  delete site.pluginSettings.PlinthForms
+  await assert.rejects(submit(valid),{status:409,message:'The inbox is full. Your response was not saved. Please try again later.'})
+  assert.deepEqual(forms.inbox(id,{remove:[full[0].id]}),earlier)
+  assert.deepEqual(await submit(valid,{block:other.id}),{received:true})
+  assert.deepEqual(forms.inbox(id).slice(1),earlier)
+})
+
 test('published questions control visibility, permitted choices, types and answer limits',async t=>{
   const {forms,submit}=setup(t)
   const classes={...valid,Topic:'Classes',Subjects:['Music'],Name:'Avery'}

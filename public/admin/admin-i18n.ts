@@ -92,6 +92,8 @@ const messages:Record<string,string[]>={
   "Details selected. Use your device’s Copy command.":["Détails sélectionnés. Utilisez la commande Copier de votre appareil.","Detalles seleccionados. Usa la opción Copiar del dispositivo.","Details ausgewählt. Nutze den Kopierbefehl deines Geräts."],
 
   // Dashboard and publishing
+  "Plinth Forms inbox almost full · {count} of 100 responses":["Boîte Plinth Forms presque pleine · {count} réponses sur 100","Bandeja de Plinth Forms casi llena · {count} de 100 respuestas","Plinth Forms-Posteingang fast voll · {count} von 100 Antworten"],
+  "Plinth Forms inbox full · 100 of 100 responses":["Boîte Plinth Forms pleine · 100 réponses sur 100","Bandeja de Plinth Forms llena · 100 de 100 respuestas","Plinth Forms-Posteingang voll · 100 von 100 Antworten"],
   "Published":["Publié","Publicado","Veröffentlicht"],
   "Working draft":["Brouillon en cours","Borrador en curso","Arbeitsentwurf"],
   "Last published {date}":["Dernière publication le {date}","Última publicación el {date}","Zuletzt veröffentlicht am {date}"],

@@ -27,7 +27,7 @@ const review=admin || user.role==='editor'
 const upload=review || user.role==='author'
 const write=user.role!=='subscriber'
 type Draft=EditorState & {view?:undefined,cover?:undefined}
-type Summary=Pick<EditorState,'user'|'version'|'hasRelease'|'canNetwork'|'canPrivacy'|'canTrackback'|'comments'> & {
+type Summary=Pick<EditorState,'user'|'version'|'hasRelease'|'canNetwork'|'canPrivacy'|'canTrackback'|'comments'|'formCount'> & {
   view:'entries'|'navigation'
   cover?:string
   site:Pick<Site,'name'|'types'|'tags'|'categories'|'taxonomies'|'settings'> & {pages:Omit<Entry,'children'>[]}
@@ -158,7 +158,10 @@ function overview() {
       <h2>${esc(site.name)}</h2><p>${esc(release?t('Last published {date}',{date:displayDate(release.created,true)}):t('Preview the home page before your first release.'))}</p>
       <div class="m-row">${link(editorLink(home),t('Edit home page'),'pencil','primary')}${action('publish',t('Publish site'),'globe')}</div>
     </div></section>`:''
+  const count=current.formCount
   root.innerHTML=heading(t('Dashboard'),action('dashboard-options',t('Screen options'),'columns-3')+action('new:post',t('New post'),'plus','primary'))+
+    (count && count>=90?'<a class="m-card m-queue" href="/admin/plugins?responses=PlinthForms">'+icon('inbox')+
+      esc(t(count>=100?'Plinth Forms inbox full · 100 of 100 responses':'Plinth Forms inbox almost full · {count} of 100 responses',{count}))+icon('chevron-right',14)+'</a>':'')+
     '<div class="dashboard-panels m-stack">'+sitePanel+
     '<section class="m-stats m-card" data-panel="counts">'+stat('Posts',pages.filter(p=>p.type==='post').length,'/admin/posts','newspaper')+
     (review?stat('Pages',pages.filter(p=>p.type==='page').length,'/admin/pages','files'):'')+

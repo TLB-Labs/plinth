@@ -147,9 +147,15 @@ function mount(element:HTMLElement,signal:AbortSignal) {
           body:JSON.stringify({entry:form.dataset.entry,block:form.dataset.block,answers,website:website?.value??'',challenge:widget?.token})})
         if(!response.ok) {
           widget?.reset()
+          if(response.status===409) {
+            const result=await response.json()
+            status.textContent=result.error
+            status.focus()
+            return
+          }
           const messages:Record<number,string>={400:'Check your answers or reload the form.',403:'Verification failed. Please try again.',
             404:'This form is no longer available.',503:'Verification is unavailable. Please try again later.',
-            409:'The inbox is full. Please try again later.',413:'Shorten your answers and try again.',429:'Please wait a minute and try again.'}
+            413:'Shorten your answers and try again.',429:'Please wait a minute and try again.'}
           status.textContent=messages[response.status] || 'Could not send your response. Please try again.'
           return
         }
@@ -179,6 +185,7 @@ export default {
   icon:'list-checks',
   version:'1.0.0',
   defaults:{width:100},
+  settings:[{key:'fullContact',type:'text',label:'Contact instructions when the inbox is full',default:''}],
   fields,
   render(block,escape,{site,page,edit}) {
     const form=formDefinition(block.values)

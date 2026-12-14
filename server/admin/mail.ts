@@ -51,6 +51,7 @@ export function createMail(origin:string,options:MailOptions|null=operatorMail()
     note:['New Plinth editorial note','Sign in to review a note in the editor.'],
     signup:['New Plinth registration','A new subscriber joined the site. Review accounts in People.','/admin/people'],
     forms:['New Plinth Forms response','Sign in to review the response in the Plinth Forms inbox.','/admin/plugins?responses=PlinthForms'],
+    formsCapacity:['Plinth Forms inbox capacity warning','A new response brought the shared inbox to at least 90 of 100 responses. Export the responses and delete those you no longer need. At 100, new responses cannot be saved.','/admin/plugins?responses=PlinthForms'],
     moderation:['Comment awaiting review','A new comment is waiting for moderation. Open Comments to review it.','/admin/comments']
   }
   const send=async(kind:string,to:string,link?:string)=>{

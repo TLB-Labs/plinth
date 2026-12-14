@@ -72,6 +72,7 @@ export interface EditorState {
   themes:Themes
   plugins:string[]
   formPlugins?:string[]
+  formCount?:number
   fonts:Font[]
   releases:{id:number,created:string}[]
   publishedPages:PublishedPage[]

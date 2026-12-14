@@ -6,7 +6,7 @@ This [included plugin](../developers/extensions.md#included-plugins) ships with 
 
 ## Set up a form
 
-1. As an administrator, open **Plugins** and activate **Plinth Forms** for the draft.
+1. As an administrator, open **Plugins** and activate **Plinth Forms** for the draft. In v0.2.2 and later, choose **Configure Plinth Forms**. Under **Contact instructions when the inbox is full**, enter a public alternative such as “Call the shop on 01632 960123.” Choose **Save settings**. These instructions apply to all forms on the site.
 2. In the visual editor, open a public page, choose **Insert**, search for **Plinth Forms** and add it to a section. Select the block and open **Content**.
 3. Give the form a distinct title. In **Introduction**, explain who will read the answers and what happens next. Set **Save responses in the inbox** to match that promise. Saving is on by default.
 4. Expand each question to edit its label, answer type and required setting. Add, move or remove rows as needed. Keep question labels unique. For **Choose one** or **Choose several**, put each choice on a separate line.
@@ -61,9 +61,15 @@ If a check expires or fails, try a fresh check. The answers stay in the open for
 
 ## Review and remove responses
 
-Open **Plugins → Responses** beside **Plinth Forms** as an administrator. Each response includes the time, form title, page title, visible answers and result. Select individual responses and choose **Delete selected** to remove them permanently from the inbox.
+Open **Plugins → Responses** beside **Plinth Forms** as an administrator. All Plinth Forms blocks on the site share **100 response slots**. Each response includes the time, form title, page title, visible answers and result.
 
-All Plinth Forms blocks on the site share **100 response slots**. When full, the inbox rejects new submissions and retains the existing ones. Review it regularly and delete responses you no longer need. Deactivate the plugin and publish the site to stop collection across the site. Existing responses remain available for review.
+In v0.2.2 and later, check the shared count when you open the inbox. From 90 responses, the administrator **Dashboard** links to the inbox with a warning. At 100, visitors see that their response was not saved, followed by your published contact instructions or a suggestion to try later. Their answers stay in the open form.
+
+1. Choose **Export responses (JSON)** to download all responses currently in the inbox, including any received since you opened it. Only administrators can download the file. Store it privately and check it before deleting anything.
+2. Open the file in a text editor. Each record contains its ID, the submission time in UTC and the saved answers as ordered pairs of labels and values. Multiple selections appear together as one comma-separated value.
+3. Select only the responses you no longer need and choose **Delete selected** to remove them permanently. Each deletion frees one slot immediately. Exporting alone leaves the inbox unchanged.
+
+Deactivate the plugin and publish the site to stop collection across the site. Existing responses remain available for review.
 
 Request only information you need. Put a link to the site's [privacy policy](../admin/privacy.md) beside the form and explain your retention period. Review form responses separately for privacy requests. The privacy tool does not search the inbox, and database [backups](../operations/backup.md) can retain earlier responses.
 
@@ -73,7 +79,7 @@ On a hosted primary site with [transactional mail](../admin/mail.md#operator-set
 
 The notice goes to the owner's saved account address and links to the inbox behind sign-in. It omits the form title, questions and answers. Visitors cannot choose the recipient. Preview, browser-only guides and rejected submissions trigger no email.
 
-Plinth saves a response before attempting delivery. All forms share one notification attempt per five minutes per running process. Further responses still appear in the inbox, even when delivery fails. Check the inbox regularly to keep space available.
+Plinth saves a response before attempting delivery. All blocks share one ordinary notice per five minutes per running process. In v0.2.2 and later, a response that brings the count to 90 or more triggers **Plinth Forms inbox capacity warning** instead. This warning has its own five-minute limit, so a recent ordinary notice cannot suppress it. Check the inbox regularly, even when delivery fails.
 
 ## Limits
 

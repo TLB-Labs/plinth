@@ -59,6 +59,8 @@ Under **Settings → General → Email notifications**, choose which events shou
 
 Each kind of notice is limited to one attempt per five minutes per running process. A notice links to the relevant management page and omits subscriber details, comment content and form answers. Failed notices leave registrations, pending comments and stored responses intact. Review those screens regularly even when no email arrives.
 
+In v0.2.2 and later, the Forms switch also covers **Plinth Forms inbox capacity warning**. When an accepted response brings the shared count to 90 or more out of 100, this warning replaces the ordinary response notice. It has a separate five-minute limit. Follow the link to [export and review responses](../plugins/forms.md#review-and-remove-responses). At 100, further submissions are rejected and trigger no mail.
+
 ## Editorial notes
 
 Enable [editorial note notifications](../publishing/collaboration.md#mentions-search-and-unread-notes) under **Settings → General** and publish to notify eligible authors and mentioned teammates. This option starts off. The email links to the note behind sign-in. It leaves out the entry title, name of the writer and note text.

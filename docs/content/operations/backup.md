@@ -16,7 +16,11 @@ PLINTH_DATA=/path/to/studio npm run backup -- create /path/to/backups/studio-cop
 
 The site can stay online. SQLite's online backup captures the committed database, including the current draft, saved draft recovery copies, releases, revisions, settings, accounts, password hashes, discussion, media metadata and any extensions stored in SQLite. The command copies original uploads listed in that snapshot, including Trash. Avoid permanently deleting uploads or changing installed extensions during the copy. If an original is missing or has the wrong size, the command fails.
 
-On a busy site, sustained writes can repeatedly restart the SQLite copy while the write-ahead log (`plinth.sqlite-wal`) grows. Monitor elapsed time and free space on both volumes. If the copy stalls, stop the backup job before space runs out. Keep the last verified backup, pause writers or stop Plinth and retry with a fresh destination. Leave SQLite’s live files together.
+Before a backup, run [Site health](health.md#what-the-checks-cover). Check **Backup originals** even when every public image loads. Restore missing files at their original paths. For an unused file, check its references in **Media** before deleting it permanently from Trash. Allow space for the database, all originals and temporary files on the destination, plus room for new writes on the live volume.
+
+The database copy reads one committed snapshot. Later writes can grow the live write-ahead log (`plinth.sqlite-wal`) while that snapshot is open. Plinth stops the copy if it takes 60 seconds or the log grows by 128 MiB. These are checks between batches of 256 SQLite pages and at completion. A write or slow disk operation can take the copy past a threshold before the next check. The limits apply to the database copy only. Allow additional time for integrity checks, copying uploads and computing checksums.
+
+If either limit is reached, the command exits with an error and removes the incomplete destination. Keep the last verified backup. Check free space on both volumes, pause writers or stop Plinth and retry with a fresh destination. Leave SQLite’s live files together. Never remove the log to make room.
 
 For a [network](../admin/network.md#storage-and-recovery), the primary snapshot includes the child site registry. Take a separate snapshot of each child's data, including suspended sites. Preserve the site keys and origin mapping. Pause writes across all sites when you need a matching set for an upgrade.
 

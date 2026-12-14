@@ -147,11 +147,13 @@ function mount(element:HTMLElement,signal:AbortSignal) {
           body:JSON.stringify({entry:form.dataset.entry,block:form.dataset.block,answers,website:website?.value??'',challenge:widget?.token})})
         if(!response.ok) {
           widget?.reset()
-          if(response.status===409) {
-            const result=await response.json()
-            status.textContent=result.error
-            status.focus()
-            return
+          if(response.status===409 || response.status===429) {
+            const result=await response.json().catch(()=>null)
+            if(typeof result?.error==='string') {
+              status.textContent=result.error
+              status.focus()
+              return
+            }
           }
           const messages:Record<number,string>={400:'Check your answers or reload the form.',403:'Verification failed. Please try again.',
             404:'This form is no longer available.',503:'Verification is unavailable. Please try again later.',

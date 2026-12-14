@@ -12,7 +12,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { createDiscussion } from '../../server/content/discussion.ts'
+import { allowSubmission, createDiscussion, type Submission } from '../../server/content/discussion.ts'
 import { createCMS } from '../../server.ts'
 import { block, elements } from '../../public/blocks/model.ts'
 import { commentContent, validCommentBlock, validDiscussion } from '../../public/blocks/comment-blocks.ts'
@@ -173,6 +173,22 @@ test('only an authenticated administrator can export all comments, erasure requi
   const exported = await call('/export',undefined,admin)
   assert.equal(required(rows(exported.comments).find(r=>r.id===item.id)).email,request.email)
   assert.equal(rows((await thread()).comments)[1].text,'Welcome')
+})
+
+test('guest services reserve the last 24 requests for new networks and keep their own hard limits',t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.now()})
+  const comments:Submission[]=[],forms:Submission[]=[]
+  for(let i=0;i<10;i++) assert.ok(allowSubmission(comments,'2001:db8::'+i))
+  assert.equal(allowSubmission(comments,'2001:db8::a'),false)
+  for(let i=10;i<96;i++) assert.ok(allowSubmission(comments,'network-'+i))
+  assert.equal(allowSubmission(comments,'network-20'),false)
+  for(let i=96;i<120;i++) assert.ok(allowSubmission(comments,'network-'+i))
+  assert.equal(allowSubmission(comments,'another'),false)
+  assert.ok(allowSubmission(forms,'another'))
+  assert.ok(allowSubmission(forms,'2001:db8::a'))
+  t.mock.timers.setTime(Date.now()+60000)
+  assert.ok(allowSubmission(comments,'network-20'))
+  assert.equal(comments.length,1)
 })
 
 test('rate limits, public page boundaries and moderator status filters',async t=>{

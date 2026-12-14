@@ -69,12 +69,13 @@ export async function mountHealth(root:HTMLElement) {
     </section>
     <section class="m-card sh-tool" id="backup-guide" aria-labelledby="sh-backup">
       <h2 id="sh-backup">${icon('database-backup',19)}Back up and restore</h2>
-      <p>Backups include the database, private accounts, history and original uploads. Keep the entire directory secure. It is unencrypted.</p>
+      <p>Backups include the database, private accounts, history and original uploads, including Trash. Check Backup originals in Site health first. Keep the entire directory secure. It is unencrypted.</p>
       <details><summary>Show terminal commands</summary>
         <div class="sh-guide">
           <p>Run from the Plinth project folder. Use a new private directory for each command. Set <code>PLINTH_DATA</code> to the site's data folder if it differs from <code>data/</code>. Back up each network site separately.</p>
           <strong>Create a snapshot while the site is online</strong>
           <pre><code>npm run backup -- create ../plinth-backup</code></pre>
+          <p>If the database copy reaches 60 seconds or the SQLite log grows by 128 MiB, check free space, pause writes and retry in a new directory.</p>
           <strong>Restore a trusted snapshot into a new data folder</strong>
           <pre><code>npm run backup -- restore ../plinth-backup ../restored-site</code></pre>
           <p>Review saved plugin and theme source before installing it separately. Check for personal data erased since the snapshot.</p>

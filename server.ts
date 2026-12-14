@@ -37,6 +37,8 @@ import { formSiteKey } from './plugins/official/forms/verify.ts'
 import { createCollaboration } from './server/content/collaboration.ts'
 import { createContentStore, check } from './server/content/content-store.ts'
 import { validBlock } from './public/blocks/blocks.ts'
+import {escape} from './public/site/render.ts'
+import {locale,translate} from './public/site/i18n.ts'
 import {validateCSS} from './server/extensions/additional-css.ts'
 import { compilePublication, previewPage, pageAccess, prepare, serve as serveFile, acceptedEncoding } from './server/content/publication.ts'
 import {lucideRoot} from './server/assets/editor-assets.ts'
@@ -46,18 +48,24 @@ const compress=promisify(gzip)
 const sections:Record<string,string|null>={dashboard:'write',posts:'write',pages:'site',library:'write',entries:'site',media:'upload',
   comments:'review',terms:'site',people:null,design:'admin',templates:'admin',network:'admin',plugins:'admin',updates:'admin',navigation:'admin',tools:'admin',settings:'admin'}
 
+const requestLimit=32*1024*1024
 async function body(req:Request,max:number) {
+  function checkSize(size:number) {
+    if(size>max) check(false,max===requestLimit?'The request exceeds 32 MiB (33,554,432 bytes). Send fewer changes at once.':
+      'The request exceeds the limit of '+max.toLocaleString('en-US')+' bytes.',413)
+  }
+  checkSize(Number(req.headers['content-length']))
   const chunks:Buffer[]=[]
   let size=0
   for await(const chunk of req) {
     check(Buffer.isBuffer(chunk),'Expected binary request data')
     size+=chunk.length
-    check(size<=max,'File too large',413)
+    checkSize(size)
     chunks.push(chunk)
   }
   return Buffer.concat(chunks)
 }
-async function json(req:Request,max=32*1024*1024) {
+async function json(req:Request,max=requestLimit) {
   const raw=await body(req,max)
   let input:unknown
   try {input=JSON.parse(raw.toString('utf8'))} catch {check(false,'Invalid JSON')}
@@ -136,7 +144,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
     send(status,file.content,file.type):serveFile(req,res,send,file,status):serveFile
   const server=createServer(async(incoming,res)=>{
     const send:Send=(status,data,mime='application/json',cache='no-store')=>{
-      if(devBuild && mime.startsWith('text/html') && (Buffer.isBuffer(data) || typeof data==='string')) {
+      if(devBuild && status!==503 && mime.startsWith('text/html') && (Buffer.isBuffer(data) || typeof data==='string')) {
         data=data.toString().replace('</body>','<script type="module" src="/dev-reload.js" data-plinth-dev="'+devBuild+'"></script></body>')
         cache='no-store'
       }
@@ -150,7 +158,16 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
     }
     const unavailable=()=>{
       res.setHeader('Retry-After','60')
-      return send(503,'This page is temporarily unavailable. Please try again in a minute.','text/plain; charset=utf-8')
+      const {name,language}=store.liveIdentity()
+      const code=locale(language).split('-')[0]
+      const lang=['fr','es','de'].includes(code)?code:'en'
+      const title=escape(translate(lang,'This page is temporarily unavailable'))
+      const hint=escape(translate(lang,'Please try again in a minute.'))
+      return send(503,`<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>
+        <style>body{margin:12vh auto;max-width:36rem;padding:0 1.5rem;font:1.125rem/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+        h1{font-size:1.8rem;line-height:1.2}</style></head><body><main>
+        <p><bdi>${escape(name)}</bdi></p><h1>${title}</h1><p>${hint}</p></main></body></html>`,'text/html; charset=utf-8')
     }
     try {
       check(incoming.url && incoming.method,'Invalid HTTP request')
@@ -262,6 +279,10 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         check(sameOrigin || (user.application && !req.headers.origin && path.startsWith('/api/v1/')),'Only same-origin editor requests are allowed',403)
       }
       if(network && (path==='/api/network'||path.startsWith('/api/network/'))) return await network.handle(req,res,send,body,user)
+      if(path==='/api/retry-release') {
+        check(req.method==='POST','Use POST.',405)
+        return send(200,store.retryRelease(user))
+      }
       if(path==='/api/retention') {
         requirePermission(user,'admin')
         check(req.method==='POST','Use POST.',405)
@@ -271,13 +292,15 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         check(active.id===user.id,'Sign in again to review retention.',401)
         return send(200,retention(active,input))
       }
-      if(path==='/api/plugin-recovery') {
+      if(path==='/api/plugin-recovery' || path==='/api/plugin-retirement' || path==='/api/plugin-retirement/review') {
         requirePermission(user,'admin')
         check(req.method==='POST','Use POST.',405)
         const input=await json(req,1024)
         const active=accounts.current(req)
         requirePermission(active,'admin')
         check(active.id===user.id,'Sign in again to continue.',401)
+        if(path==='/api/plugin-retirement/review') return send(200,store.reviewPlugin(active,input))
+        if(path==='/api/plugin-retirement') return send(200,store.retirePlugin(active,input))
         return send(200,await store.removePlugin(active,input))
       }
       if(path==='/api/page-counts') {

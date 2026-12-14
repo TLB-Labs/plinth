@@ -59,7 +59,9 @@ Treat [Google Tag Manager publishing rights](../admin/consent.md#connect-google-
 
 ## Visitor addresses behind a proxy
 
-By default Plinth uses the address of the direct connection. On a hosted site that is usually the proxy, so all visitors share each per-address limit. The editor, guest comments, [Forms](../plugins/forms.md#protect-the-inbox) and incoming references have separate limits. Two people using the same public IP can share an allowance even with the setting below.
+By default Plinth uses the address of the direct connection. On a hosted site that is usually the proxy, so all visitors share each per-address limit. The editor, guest comments, [Forms](../plugins/forms.md#protect-the-inbox) and incoming references have separate limits. From v0.6.0, limits count a public IPv4 address or the first 64 bits of an IPv6 address as one source network. IPv4 addresses presented in IPv6 form share the IPv4 allowance. People on one office network may share an allowance even with the setting below.
+
+Comments, form submissions, incoming trackbacks and incoming pingbacks each allow at most 120 attempts per site in a rolling minute. After the first 96, that service accepts attempts only from sources it has yet to see in the window. Each source gets at most ten. Comments from signed-in visitors count by account. A separate network can still hit a site or account limit. See [Forms limits](../plugins/forms.md#limits) for the additional local collection rules.
 
 In v0.2.1 and later, enable `PLINTH_TRUSTED_PROXY=loopback` only when a proxy you control is the sole way clients can reach Plinth. Keep the listener private. Any other process that can reach it over loopback could supply an address too. The proxy must **replace** any incoming `X-Real-IP` with exactly one verified IPv4 or IPv6 address on every route and hostname.
 
@@ -81,7 +83,7 @@ PLINTH_DATA=/srv/plinth/studio PLINTH_ORIGIN=https://studio.example PLINTH_TRUST
 
 Plinth accepts that header only from a loopback peer on the hosted listener. A missing, repeated or invalid value falls back to the connection address. Plinth ignores `Forwarded` and `X-Forwarded-For` for these limits. Host and Origin checks stay in force. With another upstream service such as a CDN, this example sees that service’s address. Leave the setting off until your proxy independently verifies the visitor address. See [MDN’s guidance on forwarded addresses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For#security_and_privacy_concerns).
 
-Rehearse on a disposable copy. Use two source networks and confirm that the proxy overwrites a client-supplied header. Test a per-address limit with separate accounts while staying below shared limits. A different address can still be blocked by a limit on the same account or a site-wide submission limit. Apply traffic limits at the proxy as well. Plinth keeps its request counters in memory and resets them on restart.
+Rehearse on a disposable copy. Use two source networks and confirm that the proxy overwrites a client-supplied header. Test a per-network limit with separate accounts while staying below shared limits. A different address can still be blocked by a limit on the same account or a site-wide submission limit. Apply traffic limits at the proxy as well. Plinth keeps its request counters in memory and resets them on restart.
 
 ## Updates
 

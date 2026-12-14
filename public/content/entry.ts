@@ -25,7 +25,7 @@ export async function api(path:string,data?:object,method=data?'POST':'GET') {
     if(!response.ok) {
       const {issue,publication,reason}=path==='draft' || path==='publish'?result||{}:{}
       let detail=result?.error || 'Request failed'
-      if(path==='publish/review' || path==='publish' && response.status===409) detail=tr(detail)
+      if(response.status===413 || path==='publish/review' || path==='publish' && response.status===409) detail=tr(detail)
       if(issue) detail=tr('{plugin} failed during {phase}. Ask the operator to check the plugin and restart after file changes.',
         {plugin:issue.id,phase:tr(issue.phase)})
       else if(reason || path==='plugin-recovery') detail=tr(reason || detail)

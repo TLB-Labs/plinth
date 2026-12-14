@@ -1,4 +1,5 @@
 import type {Site,User,Store,Menu,Pattern,Template,Block,Input,Extensions} from '../types.ts'
+import type {PluginIssue} from '../../types/admin.ts'
 import type {PluginField} from '../../types/extensions.ts'
 import {record,message} from '../input.ts'
 import {can,requirePermission} from '../admin/accounts.ts'
@@ -8,7 +9,7 @@ import {walkBlocks} from '../../public/site/content.ts'
 import {gallery} from '../../public/extensions/catalog.ts'
 import {isSingle,newLayout,scopes} from '../../public/design/layouts.ts'
 import {removePattern,savePattern,updatePatternDesign} from '../../public/design/patterns.ts'
-import {comparePackageVersions,resolveExtensions,validatePackage} from '../../public/extensions/extensions.ts'
+import {comparePackageVersions,officialPlugins,resolveExtensions,validatePackage} from '../../public/extensions/extensions.ts'
 import {withPackage,withoutPackage} from '../../public/extensions/package-ui.ts'
 import {renderPage} from '../../public/site/render.ts'
 import {logOperation} from '../operations.ts'
@@ -42,16 +43,23 @@ function blocks(items:unknown,depth=0):Block[] {
   })
 }
 
-function installed(site:Site,extensions:Extensions,resource:PackageSection) {
+function installed(site:Site,extensions:Extensions,resource:PackageSection,issues?:PluginIssue[]) {
   const kind=resource==='themes'?'theme':'plugin'
-  const entries=resolveExtensions(site,extensions)[resource]
-  return Object.entries(entries).map(([id,entry])=>{
-    const extension=typeof entry==='string'?{}:entry
+  // An unavailable plugin can leave settings that cannot be validated until it is repaired.
+  const entries=resolveExtensions(issues?{packages:site.packages}:site,extensions)[resource]
+  const ids=new Set(Object.keys(entries))
+  for(const issue of issues||[]) if(issue.id) ids.add(issue.id)
+  return [...ids].map(id=>{
     const pkg=site.packages?.find(p=>p.kind===kind && p.id===id)
     const plugin=kind==='plugin'
-    return {id,kind,title:pkg?.title || extension.title || id,description:pkg?.description || extension.description || '',
-      source:pkg?'package':'operator',version:pkg?.version || extension.version,
-      active:plugin?site.plugins.includes(id):site.theme===id,
+    const phase=issues?.find(issue=>issue.id===id)?.phase
+    const source=pkg?'package':plugin && officialPlugins.includes(id) && phase!=='reserved Plinth plugin ID'?'included':'operator'
+    const active=plugin?site.plugins.includes(id):site.theme===id
+    if(phase) return {id,kind,source,active,status:'failed',phase}
+    const entry=entries[id]
+    const extension=typeof entry==='string'?{}:entry
+    return {id,kind,source,active,title:pkg?.title || extension.title || id,description:pkg?.description || extension.description || '',
+      version:pkg?.version || extension.version,
       ...(plugin ? {block:typeof extension.render==='function',settings:site.pluginSettings?.[id] || {},fields:extension.settings||[]} : {}),
       ...(pkg?{package:pkg}:{})}
   })
@@ -266,7 +274,7 @@ export async function designResource({resource,parts,params,editing,user,origin,
   }
   const remove=action==='DELETE'
   if(resource==='plugins' || resource==='themes') {
-    const rows=installed(site,extensions,resource)
+    const rows=installed(site,extensions,resource,read && resource==='plugins'?store.diagnostics()?.issues:undefined)
     if(read) return collection(rows)
     if(key) found(rows.find(t=>t.id===key))
     method(key?action==='PATCH'||remove:action==='POST')

@@ -140,4 +140,4 @@ Use Plinth v0.2.0 or later and an authenticator app. The film uses a temporary t
 5. **Sign out**, then sign in with your email and password. Wait for a fresh code in the app, enter it and choose **Verify and sign in**. You should see the dashboard.
 6. Open **Tools** and scroll to **Sign-in security**. The training site shows one protected administrator out of one. On a shared site, ask every administrator to do the same.
 
-Read [People and sign-in](../admin/accounts.md#two-step-sign-in) before replacing a device. The site operator should [back up the authenticator key](../operations/backup.md#authenticator-key) separately.
+If sign-in is temporarily limited while you still have a session, stay signed in. From v0.6.0, **My profile** checks your password and code separately from public sign-in. Read [People and sign-in](../admin/accounts.md#two-step-sign-in) before replacing a device. The site operator should [back up the authenticator key](../operations/backup.md#authenticator-key) separately.

@@ -54,7 +54,7 @@ Check the [supported media types and sizes](../publishing/media.md). In a networ
 
 ## A plugin prevents startup
 
-In v0.2.2 and later, an affected site can return a temporary maintenance response while its editor services and other sites stay online. Start at `/admin/plugins` on the affected site. Sign in as an administrator. Check the plugin ID, failed step and whether the draft or published release uses it. **Tools → Site health** links to the same recovery screen.
+In v0.2.2 and later, an affected site can return a temporary maintenance response while its editor services and other sites stay online. Start at `/admin/plugins` on the affected site. Sign in as an administrator. Check the plugin ID, whether it is a project file, included plugin or installed package, the failed step and whether the draft or published release uses it. **Tools → Site health** links to the same recovery screen.
 
 Plinth writes a line to the operator log when a refresh fails, the site enters maintenance or the running site recovers. Look for the site host (or `primary` for the local site), plugin ID where known, phase, outcome and next step. Plinth omits the underlying exception. For a failed import or registration, check the matching source locally. **Restart Plinth after changing module files**, then check the affected site.
 
@@ -69,9 +69,16 @@ Plinth writes a line to the operator log when a refresh fails, the site enters m
 | Incompatible settings or a render failure | Restore the version that understands the saved values. Test the page that uses the block or filter before changing settings. |
 | Publication refused | The old release and latest saved draft remain. Keep a copy of unsaved edits. Resolve the reported check, review the draft and publish again when ready. Plinth never retries the publication for you. |
 
-If the site cannot rebuild its committed pages at startup, it has no stored HTML to fall back on. Visitors receive a non-cacheable HTTP 503 with a one-minute retry suggestion. A running site may continue using previously rendered pages after a failed feed refresh until the next scheduled change. If a profile or permissions change invalidates those pages, Plinth withdraws them on a failed rebuild. Check [readiness](health.md#traffic-checks) for the affected hostname.
+If the site cannot rebuild its committed pages at startup, it has no stored HTML to fall back on. Visitors receive a non-cacheable HTTP 503 with the published site’s name and a one-minute retry suggestion. Plinth uses the published language when supported and falls back to English. This page needs no theme or plugin. A running site may continue using previously rendered pages after a failed feed refresh until the next scheduled change. If a profile or permissions change invalidates those pages, Plinth withdraws them on a failed rebuild. Check [readiness](health.md#traffic-checks) for the affected hostname.
 
-During maintenance, all `/api/v1` requests receive HTTP 503, including signed-in requests. Use the separate admin recovery screen. Uploads and some assets may remain accessible. The retry hint is for clients. A later scheduled change can trigger another rebuild, but after the last one there may be no further timed attempt. Repair the project and restart to rebuild the committed release without publishing the draft.
+During maintenance, all `/api/v1` requests receive HTTP 503, including signed-in requests. Use the separate admin recovery screen. Uploads and some assets may remain accessible. The one-minute hint tells visitors when to try again. A later scheduled change can trigger a rebuild. If the final scheduled change fails, use **Retry live release** after repair. Plinth schedules no further timed attempt for that release.
+
+### Retry a failed live release
+
+1. Open **Plugins** as an administrator on the affected site. Check the hostname. If you need to [contain an urgent withdrawal](hosting.md#contain-a-failed-withdrawal), keep traffic blocked. Rebuilding the current release can make previously published material available again.
+2. If a temporary fault has cleared, choose **Retry live release**. This rebuilds the last committed release, including any scheduled entries now due. Your draft, release history and publishing notifications stay unchanged. A rejected publication or withdrawal needs a separate review and publish.
+3. If the rebuild fails again, check the reported plugin and step. A retry cannot reload files. After restoring matching project files or dependencies, restart Plinth in normal mode. The retry is unavailable in safe mode.
+4. Check [readiness](health.md#traffic-checks) and visit the affected URLs while signed out. If the confirmation was lost, check the site and reload **Plugins** before retrying. In a network, verify each affected hostname separately.
 
 Search results and password prompts are rendered on demand. If a plugin fails while rendering one of these views, that view returns HTTP 503 until Plinth rebuilds the release. Other prepared pages stay available. Check the failing view again after repair, even when the readiness check passes.
 
@@ -102,9 +109,11 @@ Open `/admin/plugins`. Use **Download draft** for a JSON copy of the current con
 
 ### Retire a plugin from a broken draft
 
+For a working project plugin, use [normal retirement](../developers/extensions.md#retire-a-project-plugin) to migrate authored content first. Safe-mode removal deletes the listed draft content and creates no recovery copy.
+
 1. Back up the site and sign in to **Plugins** in safe mode. Choose **Review removal** beside the exact plugin ID.
 2. Review the activation, settings, blocks, shortcodes and reusable designs listed for removal. Built-in shortcodes such as `[search]` stay in place even if a project plugin has the same name. If a pattern would become empty it is removed too. Cancel to keep everything.
-3. To proceed, type the plugin ID exactly and choose **Remove from draft**. If another administrator changed the draft, reload and review the new list. The action changes only the current draft. It leaves previous releases, project files and stored form responses in place.
+3. To proceed, type the plugin ID exactly and choose **Remove from draft**. If another administrator changed the draft, reload and review the new list. The action changes only the current draft. It leaves previous releases, existing recovery copies, project files, plugin options and stored form responses in place.
 4. Restart normally and inspect the changed entries, templates, menus and links. Restore any other required plugins. If the previous release still depends on a missing plugin, visitors continue to see maintenance until you repair it or explicitly publish the reviewed site. Publish the **whole site** to change the active plugin list. Check readiness and the affected pages before reopening traffic.
 
 Keep the server account and project files under trusted operator control. A plugin can run code with the server’s privileges. Safe mode does not undo changes a module made while it was running.

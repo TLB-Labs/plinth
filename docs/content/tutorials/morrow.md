@@ -168,7 +168,7 @@ Start with [Take bakery enquiries](#take-bakery-enquiries). You can skip the ema
 2. Open **Content**. Keep **Save responses in the inbox** on. Under **Spam protection**, choose **Local checks and honeypot**. This is the default. Visitors see the bread question as usual. Plinth rejects submissions that fill an extra hidden field and limits repeated attempts.
 3. Try **Preview → Rye tin → Send my choice**. Check you see the preview message and no tray question. Exit preview. Keep this setting if the bakery wants no external checks. Publish and send a sample from the live page to test the inbox.
 
-When you send the sample in step 3, try the keyboard. Tab to **Send my choice**, look for a clear outline around the button and press Enter to send. If you host the bakery behind a reverse proxy, review [visitor addresses](../operations/hosting.md#visitor-addresses-behind-a-proxy) before opening the form to customers. By default, all visitors through one proxy share its ten attempts per minute.
+When you send the sample in step 3, try the keyboard. Tab to **Send my choice**, look for a clear outline around the button and press Enter to send. If you host the bakery behind a reverse proxy, review [visitor addresses](../operations/hosting.md#visitor-addresses-behind-a-proxy) before opening the form to customers. By default, visitors through one proxy share its allowance. From v0.6.0, the local check also limits repeated accepted answers over ten minutes, especially once 90 spaces are occupied. [Check the limits](../plugins/forms.md#limits) and give customers another way to reach the bakery. A refused response stays in the form.
 
 ### Choose an extra check
 
@@ -193,14 +193,29 @@ If the widget won’t load, see [Test the form](../plugins/forms.md#test-the-for
 
 Can you remove the bakery’s first release and keep the new Saturday collection choice? Use a disposable local copy after [Take bakery enquiries](#take-bakery-enquiries). The video starts with two releases, one before the form and one after. If you removed the sample, send **Focaccia → 11 am** once from the published **Visit us** page.
 
-1. As an administrator, open **Tools → Storage and retention**. Leave every field blank and choose **Preview cleanup**. Check **Releases** and **Form responses**. The message **No records selected for deletion** means you’re just checking storage.
+1. As an administrator, open **Tools → Site health → Run checks**. Find **Release history** and follow **Storage and retention** to the panel shown in the video. Leave every field blank and choose **Preview cleanup**. Check **Releases** and **Form responses**. The message **No records selected for deletion** means you’re just checking storage.
 2. [Back up the site and test a restore in a separate directory](../operations/backup.md). Check what you need to keep and [export any responses you still need](../plugins/forms.md#review-and-remove-responses). Stop at the preview if you haven’t verified the backup.
 3. Set **Releases to keep** to `1` for the latest edition. Leave **Revisions to keep per entry** blank to keep every revision. From v0.5.0, leave the extra **Recovery copies to keep** field blank too. This keeps the [saved drafts](practice-site.md#recover-a-saved-draft) from any replacements. Enter `7` in **Days of responses to keep** and choose **Preview cleanup** again.
-4. Check the cutoff for all form inboxes. Plinth keeps today and the previous seven complete UTC days. Only responses received before the displayed cutoff can appear on the list. Check each ID, time and size. In the video, only **Release #1** appears. If you see anything unexpected, stop and review your choices.
+4. Check the cutoff for all form inboxes. Plinth keeps today and the previous seven complete UTC days. Only responses received before the displayed cutoff can appear on the list. Check each ID, time and size. In the video, only **Release #1** appears. If a revision appears, check its saved title and entry ID. Clear **Revisions to keep per entry** and preview again to keep it. Stop if anything else looks unexpected.
 5. On the disposable copy, tick **I have reviewed these records and approve their permanent deletion** and choose **Delete listed records**. If the data changes, preview again. Check that one release remains and the response count is unchanged.
 6. Open **Plugins → Responses** beside **Plinth Forms**. Check for **Focaccia** and **11 am**. Look at the live **Visit us** page, the draft and its [revision history](../publishing/revisions.md).
 
 [Cleanup](../operations/limits.md#storage-and-retention) runs once. It leaves the draft, live site and photographs in place. Review [trashed media](../publishing/media.md) separately. Protect the backup because it still contains the old release.
+
+## Check the bakery’s storage
+
+[Check the bakery’s storage](../videos/morrow-health.mp4)
+
+Can you find an earlier page title without deleting a revision? Use a fresh local copy of the [finished bakery](practice-site.md#open-the-finished-version) with `site.json`, all three photographs and one published release. Leave the previous cleanup exercise on its own copy.
+
+In **Pages → Quick edit**, change **Bake list** to **Saturday bakes**. Keep the slug `bake-list` and save. Open the renamed page and choose **Publish → Publish page**. Rename it again to **Weekend bakes** and save this time without publishing. Start the video from the dashboard.
+
+1. Open **Tools → Site health → Run checks**. Find **Saved draft**. The byte count includes all three pages and their shared settings. Removing revisions won’t help a draft approaching 32 MiB.
+2. Find **Release history**. Publishing one page added a second full snapshot. Compare the total retained with the last 30 days and the latest release. On a new practice site, the first two figures should match.
+3. Expand **Passed** and find **Backup originals**. Expect three uploads. A missing original can appear under **Needs attention** even if visitors can see every photograph on the site. Check **Media → Trash** too. Restore any missing originals and [test a separate restore](../operations/backup.md#restore-to-a-new-location) before deleting history.
+4. Follow **Storage and retention** beside **Release history**. Choose **Preview cleanup** with all four fields blank. Then enter `1` in **Revisions to keep per entry** and preview again.
+5. Look below the totals for **Bake list**. Its revision number identifies the saved version. The entry ID, `morrow-bake-list` in the video, stays with the page through both renames. Check the time and size. Your revision number and totals may differ.
+6. Leave the approval box empty. Clear the number and choose **Preview cleanup** again. Check for **No records selected for deletion**. The live page, draft and history are unchanged.
 
 ## Copy the layouts
 

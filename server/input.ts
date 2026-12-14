@@ -1,4 +1,10 @@
 import type {Input} from './types.ts'
+
+export const draftLimit=32*1024*1024
+export function checkDraftSize(content:string) {
+  check(Buffer.byteLength(content)<draftLimit,'The resulting site draft must be smaller than 32 MiB (33,554,432 bytes). Reduce the draft and save again.',413)
+}
+
 export function check(ok:unknown, message='Invalid content', status=400):asserts ok {
   if (!ok) throw Object.assign(new Error(message),{status})
 }

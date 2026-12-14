@@ -1,5 +1,5 @@
 import {createHmac,randomBytes} from 'node:crypto'
-import {check,record,checkDraftKeys} from '../input.ts'
+import {check,record,checkDraftKeys,checkDraftSize} from '../input.ts'
 import {validate} from '../content/content-store.ts'
 import {can,requirePermission} from '../admin/accounts.ts'
 import {permalink,slugKey} from '../../public/site/content.ts'
@@ -175,7 +175,7 @@ export function createTransfer(store:TransferStore,accounts:TransferAccounts,ext
     try {
       next=importNative(source,site,mode,user,accounts,store,report)
       validate(next,extensions)
-      check(Buffer.byteLength(JSON.stringify(next))<32*1024*1024,'The resulting draft exceeds 32 MiB.',413)
+      checkDraftSize(JSON.stringify(next))
     } catch (error) {
       if (record(error) && error.status) throw error
       check(false,'Invalid import data. Check the export and try again.')

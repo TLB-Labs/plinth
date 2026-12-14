@@ -17,6 +17,7 @@ import { join } from 'node:path'
 import { createCMS, type CMSOptions } from '../../server.ts'
 import { block,id } from '../../public/blocks/model.ts'
 import {themes} from '../../server/extensions/installed.ts'
+import {checkDraftSize,draftLimit} from '../../server/input.ts'
 import { newLayout } from '../../public/design/layouts.ts'
 import { rememberImages,editorImage,thumbnail } from '../../public/editor/editor-images.ts'
 
@@ -38,6 +39,27 @@ async function start(t:TestContext, dir = mkdtempSync(join(tmpdir(),'plinth-test
   })
   return {dir,get,post,close,origin,auth}
 }
+
+test('the editor distinguishes an oversized request from the total saved draft, counting UTF-8 bytes',async t=>{
+  const {origin,auth,get}=await start(t,undefined,{starter:'blank'})
+  const before=await (await get('/api/site')).json()
+  const oversized=request(origin+'/api/draft',{method:'POST',headers:{...auth,origin,
+    'content-length':draftLimit+1,'x-plinth':'editor',connection:'close'}})
+  const reply=once(oversized,'response')
+  oversized.flushHeaders()
+  const [response]=await reply
+  assert.equal(response.statusCode,413)
+  let data=''
+  for await(const chunk of response) data+=chunk
+  oversized.destroy()
+  assert.match(JSON.parse(data).error,/request exceeds 32 MiB .*33,554,432 bytes/)
+  const text='é'.repeat(draftLimit/2-1)
+  assert.doesNotThrow(()=>checkDraftSize(text+'!'))
+  assert.throws(()=>checkDraftSize(text+'é'),{status:413,message:/site draft.*smaller than 32 MiB .*33,554,432 bytes/})
+  const after=await (await get('/api/site')).json()
+  assert.equal(after.version,before.version)
+  assert.deepEqual(after.site,before.site)
+})
 
 test('transfers accept Plinth drafts only and retired theme and pattern converters cannot change the site',async t=>{
   const {get,post}=await start(t,undefined,{starter:'blank'})
@@ -816,6 +838,149 @@ test('failed plugin hooks log safe phases and only administrators receive techni
   assert.doesNotMatch(logs.join(' '),/PRIVATE_SENTINEL|PRIVATE_SITE_NAME|plugin.ts|example.org/)
 })
 
+test('an administrator can retry a failed final transition without publishing drafts or repeating notifications',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2027,0,1)})
+  const {serverPlugins}=await import('../../server/extensions/installed.ts')
+  const events:string[]=[]
+  let broken=false,failures=0
+  serverPlugins.Quote={
+    filterHTML(html) {
+      if(broken) {failures++;throw Error('PRIVATE_SENTINEL')}
+      return html
+    },
+    published(){events.push('published')},draftSaved(){events.push('draftSaved')},activated(){events.push('activated')}
+  }
+  t.after(()=>{delete serverPlugins.Quote})
+  const {get,post,origin,close,dir}=await start(t,undefined,{starter:'blank'})
+  const {site}:EditorState=await (await get('/api/site')).json()
+  site.plugins=['Quote']
+  site.name='Revista <script>alert(1)</script>'
+  site.settings={language:'es-MX'}
+  site.pages.push({id:'scheduled',type:'post',slug:'scheduled',title:'Scheduled story',
+    publishAt:new Date(Date.now()+60000).toISOString(),children:[block('paragraph',{text:'Released story'})]})
+  assert.equal((await post('publish',{site,version:0})).status,200)
+  assert.equal((await get('/scheduled')).status,404)
+  site.name='PRIVATE_DRAFT'
+  site.settings.language='de'
+  site.pages[1].children[0].text='PRIVATE_DRAFT'
+  assert.equal((await post('draft',{intent:'edit',site,version:1})).status,200)
+  const password='a temporary recovery test password'
+  const owner=await post('account/setup',{name:'Owner',email:'owner@example.test',password})
+  const headers={origin,'x-plinth':'editor',cookie:required(owner.headers.get('set-cookie')).split(';')[0]}
+  const email='editor@example.test'
+  const created=await fetch(origin+'/api/account/users',{method:'POST',headers,body:JSON.stringify({name:'Editor',role:'editor',email,password})})
+  assert.equal(created.status,201)
+  const login=await post('account/login',{email,password})
+  const editor={...headers,cookie:required(login.headers.get('set-cookie')).split(';')[0]}
+  const retry=(auth:Record<string,string>=headers)=>fetch(origin+'/api/retry-release',{method:'POST',headers:auth})
+  assert.equal((await retry()).status,409)
+  broken=true
+  t.mock.timers.tick(60000)
+  const response=await get('/')
+  assert.equal(response.status,503)
+  assert.equal(response.headers.get('cache-control'),'no-store')
+  assert.equal(response.headers.get('retry-after'),'60')
+  assert.match(response.headers.get('content-type')||'',/^text\/html/)
+  const html=await response.text()
+  assert.match(html,/<html lang="es">/)
+  assert.match(html,/<main>[\s\S]*Revista &lt;script&gt;[\s\S]*<h1>Esta página no está disponible temporalmente<\/h1>/)
+  assert.match(html,/Vuelve a intentarlo en un minuto\./)
+  assert.doesNotMatch(html,/PRIVATE_|Quote|<script|<link|<img/)
+  assert.equal((await get('/api/live')).status,200)
+  assert.deepEqual(await (await get('/api/ready')).json(),{ready:false})
+  assert.equal((await fetch(origin+'/api/v1/plugins?context=edit',{headers})).status,503)
+  assert.equal((await fetch(origin+'/api/retry-release',{headers})).status,405)
+  assert.equal((await retry({})).status,401)
+  assert.equal((await retry(editor)).status,403)
+  assert.equal((await retry({...headers,origin:'https://other.example.test'})).status,403)
+  assert.equal(failures,1)
+  for(let i=0;i<2;i++) {
+    const failed=await retry()
+    assert.equal(failed.status,503)
+    assert.match(await failed.text(),/Visitors still see a maintenance message/)
+    assert.equal((await get('/api/ready')).status,503)
+    assert.equal((await get('/scheduled')).status,503)
+  }
+  assert.equal(failures,3)
+  broken=false
+  t.mock.timers.tick(60000)
+  assert.equal((await get('/')).status,503)
+  assert.deepEqual(await (await retry()).json(),{ready:true})
+  assert.equal((await retry()).status,409)
+  assert.deepEqual(await (await get('/api/ready')).json(),{ready:true})
+  const story=await (await get('/scheduled')).text()
+  assert.match(story,/Released story/)
+  assert.doesNotMatch(story,/PRIVATE_DRAFT/)
+  const saved:EditorState=await (await fetch(origin+'/api/site',{headers})).json()
+  assert.equal(saved.site.name,'PRIVATE_DRAFT')
+  assert.equal(saved.version,2)
+  assert.equal(saved.releases.length,1)
+  assert.equal(saved.recovery,undefined)
+  await close()
+  const restarted=await start(t,dir)
+  assert.match(await (await restarted.get('/scheduled')).text(),/Released story/)
+  assert.deepEqual(events,['draftSaved','activated','published','draftSaved'])
+})
+
+test('a failed scheduled release still refreshes at a later scheduled transition without a manual retry',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2027,0,1)})
+  const {serverPlugins}=await import('../../server/extensions/installed.ts')
+  let broken=false,published=0
+  serverPlugins.Quote={
+    filterHTML(html){if(broken) throw Error('Unavailable');return html},
+    published(){published++}
+  }
+  t.after(()=>{delete serverPlugins.Quote})
+  const {get,post}=await start(t,undefined,{starter:'blank'})
+  const {site}:EditorState=await (await get('/api/site')).json()
+  site.plugins=['Quote']
+  for(const [index,slug] of ['first','later'].entries()) {
+    site.pages.push({id:slug,title:slug,type:'post',slug,children:[],publishAt:new Date(Date.now()+60000*(index+1)).toISOString()})
+  }
+  assert.equal((await post('publish',{site,version:0})).status,200)
+  broken=true
+  t.mock.timers.tick(60000)
+  assert.equal((await get('/first')).status,503)
+  broken=false
+  t.mock.timers.tick(59999)
+  assert.equal((await get('/api/ready')).status,503)
+  t.mock.timers.tick(1)
+  assert.equal((await get('/api/ready')).status,200)
+  assert.equal((await get('/first')).status,200)
+  assert.equal((await get('/later')).status,200)
+  assert.equal(published,1)
+})
+
+test('administrators can distinguish plugin sources and inspect a failed project file while the release is ready',async t=>{
+  const {pluginFailures,plugins}=await import('../../server/extensions/installed.ts')
+  const quote=plugins.Quote
+  t.after(()=>{plugins.Quote=quote;pluginFailures.delete('Quote')})
+  const {get,post,dir,close}=await start(t,undefined,{starter:'blank'})
+  const {site}:EditorState=await (await get('/api/site')).json()
+  assert.equal((await post('publish',{site,version:0})).status,200)
+  site.plugins=['Quote']
+  site.pluginSettings={Quote:{caption:'PRIVATE_SENTINEL'}}
+  assert.equal((await post('draft',{intent:'edit',version:1,site})).status,200)
+  const owner=await post('account/setup',{name:'Owner',email:'owner@example.test',password:'a temporary plugin test password'})
+  const headers={'x-plinth':'editor',cookie:required(owner.headers.get('set-cookie')).split(';')[0]}
+  await close()
+  delete plugins.Quote
+  pluginFailures.set('Quote','browser import')
+  const again=await start(t,dir)
+  assert.equal((await again.get('/api/ready')).status,200)
+  const url=again.origin+'/api/v1/plugins'
+  assert.equal((await fetch(url+'?context=edit')).status,401)
+  const response=await fetch(url+'?context=edit&per_page=100',{headers})
+  assert.equal(response.status,200)
+  const {items}:{items:{id:string,source:string}[]}=await response.json()
+  assert.equal(items.find(item=>item.id==='PlinthForms')?.source,'included')
+  assert.equal(items.find(item=>item.id==='ReadingTime')?.source,'operator')
+  const failed=items.filter(item=>item.id==='Quote')
+  assert.deepEqual(failed,[{id:'Quote',kind:'plugin',source:'operator',active:true,status:'failed',phase:'browser import'}])
+  const detail=await fetch(url+'/Quote?context=edit',{headers})
+  assert.deepEqual((await detail.json()).item,failed[0])
+})
+
 test('a missing active block never turns a committed page into a partial success on restart',async t=>{
   const {plugins}=await import('../../server/extensions/installed.ts')
   const original=plugins.Quote
@@ -868,6 +1033,12 @@ test('a visitor rendering error hides the plugin name, keeps valid static pages 
   const state:EditorState=await (await get('/api/site')).json()
   assert.equal(state.recovery?.issues[0].id,'Quote')
   assert.equal(state.recovery?.issues[0].phase,'HTML filtering')
+  assert.equal((await post('retry-release',{})).status,200)
+  assert.equal((await get('/api/ready')).status,200)
+  assert.equal((await get('/search?q=three')).status,503)
+  assert.equal(calls,2)
+  const again:EditorState=await (await get('/api/site')).json()
+  assert.deepEqual(again.recovery,state.recovery)
 })
 
 test('a failed password prompt keeps private diagnostics out of unlock responses with query strings',async t=>{
@@ -889,6 +1060,16 @@ test('a failed password prompt keeps private diagnostics out of unlock responses
   assert.equal(result.status,503)
   assert.doesNotMatch(await result.text(),/private|Quote|filter/i)
   assert.equal((await get('/')).status,200)
+  const retry=await post('retry-release',{})
+  assert.equal(retry.status,503)
+  assert.match(await retry.text(),/last valid pages/)
+  assert.equal((await get('/api/ready')).status,200)
+  broken=false
+  assert.equal((await post('retry-release',{})).status,200)
+  const prompt=await get('/'+p.slug)
+  assert.equal(prompt.status,401)
+  assert.doesNotMatch(await prompt.text(),/Designing for light|memorable local preview/)
+  assert.doesNotMatch(await (await get('/feed.xml')).text(),/Designing for light/)
 })
 
 test('safe mode can reopen a site without executing operator modules or losing their saved values',async t=>{

@@ -30,7 +30,7 @@ async function setup(t:TestContext,starter?:'blank'|'studio') {
   assert.ok(address && typeof address==='object')
   const origin='http://127.0.0.1:'+address.port
   const request=(path='/api/health',body?:object|null,cookie='plinth_owner=owner')=>{
-    if(path==='/api/publish' && body) return publishSite(origin,body,{cookie})
+    if(path==='/api/publish' && body && !('pageId' in body)) return publishSite(origin,body,{cookie})
     return fetch(origin+path,{
       method:body?'POST':'GET',headers:{origin,'x-plinth':'editor',cookie},
       body:body && (Buffer.isBuffer(body)?new Uint8Array(body):JSON.stringify(body))
@@ -85,6 +85,20 @@ test('cleanup requires the same administrator and a fresh review after a save',a
   await save(site,2)
   assert.equal((await request(path,approval)).status,409)
   assert.equal(db.prepare('SELECT count(*) AS n FROM releases').get()?.n,2)
+})
+
+test('cleanup identifies saved revisions after entry removal and rejects a changed historical title',async t=>{
+  const {db,request}=await setup(t)
+  const add=db.prepare("INSERT INTO revisions (pageId,created,content) VALUES ('gone','2026-01-01',?)")
+  for(const value of [{},{slug:'old-path'},{title:'One',children:[{text:'private-text'}]},{title:'New'}]) add.run(JSON.stringify(value))
+  const policy={keepRevisions:1}
+  const {candidates,stamp}=await (await request('/api/retention',{policy})).json()
+  assert.deepEqual(candidates.map((item:{title:string|null})=>item.title),['One','old-path',null])
+  assert.ok(candidates.every((item:{pageId:string})=>item.pageId==='gone'))
+  assert.doesNotMatch(JSON.stringify(candidates),/private-text/)
+  db.exec(`UPDATE revisions SET content=replace(content,'One','Two') WHERE pageId='gone'`)
+  assert.equal((await request('/api/retention',{policy,stamp,confirm:true})).status,409)
+  assert.equal(db.prepare("SELECT count(*) AS n FROM revisions WHERE pageId='gone'").get()?.n,4)
 })
 
 test('only a signed-in administrator can read the report on a configured site',async t=>{
@@ -155,6 +169,52 @@ test('reports draft problems and release counts without disclosing content or li
   assert.equal(result.info.uploadBytes,gif.length)
   writeFileSync(join(dir,src),'damaged')
   assert.match((await report()).checks.media.detail,/1 missing or inconsistent/)
+})
+
+test('separates backup originals including unused Trash from the draft and public media',async t=>{
+  const {dir,request,site,save,report}=await setup(t,'blank')
+  const gif=Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==','base64')
+  const upload=async()=> (await request('/api/uploads',gif)).json()
+  const used=await upload(),unused=await upload(),trash=await upload()
+  site.pages[0].featuredImage=used.src
+  await save(site,0,'/api/publish')
+  delete site.pages[0].featuredImage
+  await save(site,1)
+  assert.equal((await request('/api/media/'+trash.id+'/trash',{})).status,200)
+  assert.equal((await report()).checks.originals.level,'ok')
+  for(const file of [used,unused,trash]) rmSync(join(dir,file.src))
+  const {checks}=await report()
+  assert.equal(checks.media.level,'ok')
+  assert.equal(checks['live-media'].level,'issue')
+  assert.equal(checks.originals.level,'issue')
+  assert.match(checks.originals.detail,/3 missing or inconsistent, including 1 in Trash/)
+  assert.ok(checks.originals.examples.some(row=>row.label.includes('Trash #'+trash.id) && row.label.includes(trash.src)))
+  assert.ok(checks.originals.examples.some(row=>row.label.includes(unused.src)))
+  assert.equal(checks.originals.href,'/admin/media')
+})
+
+test('health counts saved UTF-8 bytes and full release growth including one-entry publishes',async t=>{
+  const {site,db,report,save,request}=await setup(t)
+  const empty=await report()
+  assert.equal(empty.info.releases,0)
+  assert.equal(empty.info.latestReleaseBytes,0)
+  site.pages[0].title='Café ☕'
+  const version=await save(site,0,'/api/publish')
+  db.exec("UPDATE releases SET created='2020-01-01T00:00:00.000Z'")
+  site.pages[0].title='Café ☕☕'
+  const published=await request('/api/publish',{site,version,pageId:site.pages[0].id})
+  assert.equal(published.status,200,await published.text())
+  const {info,checks}=await report()
+  const sizes=db.prepare('SELECT content FROM releases ORDER BY id').all().map(row=>Buffer.byteLength(String(row.content)))
+  assert.equal(info.releases,2)
+  assert.equal(info.releaseBytes,sizes[0]+sizes[1])
+  assert.equal(info.latestReleaseBytes,sizes[1])
+  assert.equal(info.recentReleaseBytes,sizes[1])
+  assert.equal(info.draftBytes,Buffer.byteLength(String(db.prepare('SELECT draft FROM site').get()!.draft)))
+  assert.equal(info.draftLimit,32*1024*1024)
+  assert.match(checks['draft-size'].detail,/33,554,432 bytes/)
+  assert.match(checks.releases.detail,/2 full snapshots/)
+  assert.equal(checks.releases.href,'/admin/tools#retention')
 })
 
 test('blank sites can use bundled images but still report missing files and unindexed uploads',async t=>{

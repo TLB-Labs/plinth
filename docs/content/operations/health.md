@@ -4,7 +4,9 @@ In **Tools → Site health**, select **Run checks**. Results describe this site 
 
 The read-only `GET /api/health` endpoint requires administrator access. Application passwords cannot use it. In local setup mode the report warns when the site has no owner. **Copy system info** copies only Plinth, Node.js and SQLite versions, the database journal mode, counts and sizes. It omits example paths, personal information, site addresses, plugin values and filesystem locations.
 
-To inspect the size of the draft, recovery copies, releases, revisions, form responses and original uploads, open [Storage and retention](limits.md#storage-and-retention). Leave every field blank and select **Preview cleanup** for a read-only count.
+**Saved draft** shows the exact byte count of the saved site as UTF-8 JSON. It flags the draft for review at 90% of the 32 MiB limit. At that point, review large entries and embedded content before adding more. Removing history cannot shrink the working draft.
+
+**Release history** counts retained full snapshots and shows their total size, the bytes retained from the last 30 days and the latest snapshot size. A single-entry publication also saves a full snapshot. Compare the figures after a few typical publications. Older releases you have deleted no longer count. Follow **[Storage and retention](limits.md#storage-and-retention)** and select **Preview cleanup** with every field blank to inspect all storage categories without removing anything.
 
 ## Traffic checks
 
@@ -28,7 +30,9 @@ Open **Tools → Sign-in security** at `/admin/tools#security` in v0.2.0 or late
 - Close public registration in **Settings → Membership** and publish if visitors no longer need it. Use [HTTPS](hosting.md) for remote sign-in.
 - Failed password and code checks include reauthentication for account changes. Plinth counts blocked attempts and uses of recovery codes separately. Review unexplained increases with the team and secure affected accounts.
 
-Counters start with this site’s server process and reset on restart. They provide aggregate indicators without a persistent audit trail. In v0.2.1 and later, passwords and second factors have separate limits of six failed or pending checks per account and 30 per [source address](hosting.md#visitor-addresses-behind-a-proxy) in a rolling minute. Wait a minute after hitting one of those limits. A process also runs at most four password hashes at once, including up to two per source across all sites and protected pages. Both limits return HTTP 429. If all the password workers are busy, retry once capacity is available. Use a single Plinth process per site and apply additional request limits at the trusted hosting proxy.
+These activity counters reset when the site process restarts. Passwords and second factors have separate limits of six failed or pending checks per account and 30 per [source network](hosting.md#visitor-addresses-behind-a-proxy) in a rolling minute. From v0.6.0, [signed-in security changes](../admin/accounts.md#enforcement) use separate counters from public sign-in. Wait a minute after hitting an attempt limit.
+
+The process runs up to four password checks at a time, including at most two per source network across all sites and protected pages. Up to eight more checks can wait for one second. Two waiting places are reserved for signed-in account work. A network can have one waiting request of each kind. A full queue, an expired wait or an attempt limit returns HTTP 429. Retry after pressure subsides. Use one Plinth process per site and apply request limits at the trusted hosting proxy too.
 
 ## Data permissions
 
@@ -49,7 +53,8 @@ A match only confirms agreement with the local inventory. Anyone able to replace
 - Access and privacy show whether there is an active owner and how many verified, unexpired privacy requests need review.
 - Publication compares public entries in the current release with working entries and their saved timestamps. Drafts and scheduled entries can also count as new or changed. Changes only to global settings or templates do not change entry counts.
 - Content checks cover non-trashed pages and posts, custom entries, enabled templates, navigation and URL fields in enabled plugin packages. The report checks root-relative page paths, simple anchors and links using the configured site URL. It skips external sites and generated routes such as search and archives. It lists up to five sources per finding. A draft destination may still be unavailable to visitors. Blank alternative text warrants review because decorative images can intentionally have empty descriptions.
-- Media checks cover the first 200 distinct local references. Plinth checks that each file exists and matches its recorded size. Uploads need a library record. Bundled starter photos can appear in blocks without a library record on blank sites. A match does not prove the file can be decoded. Total upload size uses the library index and includes Trash, excluding starter images.
+- **Referenced media** checks the first 200 distinct local references in the draft and separately in the public site, if published. Plinth checks that each file exists and matches its recorded size. Uploads need a library record. Bundled starter photos can appear in blocks without a library record on blank sites.
+- **Backup originals** checks every indexed upload, including unused items and Trash. Missing files, links and size mismatches can block a [backup](backup.md). Examples show the media ID and upload path. Restore the original or check its references in **Media** before deciding whether to purge it from Trash. The check does not decode or hash the files. Total upload size uses the library index and excludes starter images.
 - Database size is the SQLite page count times the page size, excluding sidecar files. The saved draft version is checked against the running site. Databases up to 8 MiB also receive a SQLite quick check. Larger databases skip it to limit work during the request.
 
 In **v0.1.0**, a blank site can flag a bundled photo under **Referenced media** even when it loads. Check the image in Preview and replace sample photos with your own uploads before publishing.

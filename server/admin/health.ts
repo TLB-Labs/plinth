@@ -1,6 +1,7 @@
 import type {DB,Store,Publication,Site,Entry,Block,User} from '../types.ts'
 import type {PluginPackage,PluginField} from '../../types/extensions.ts'
 import {select} from '../sqlite.ts'
+import {draftLimit} from '../input.ts'
 import {coreRoot,source} from '../paths.ts'
 import { readFileSync, statSync } from 'node:fs'
 import { lstat } from 'node:fs/promises'
@@ -139,6 +140,30 @@ async function checkFiles(db:DB,uploads:string,sources:Map<string,Source>) {
   return {...missing.result(),checked}
 }
 
+// Finish each query before waiting on the filesystem so the scan never holds a WAL reader open.
+async function checkOriginals(db:DB,uploads:string,lastId:number) {
+  const rows=select(db,`SELECT id,src,size,trashed FROM media
+    WHERE starter=0 AND id>? AND id<=? ORDER BY id LIMIT 32`,{id:'number',src:'text',size:'number',trashed:'number'})
+  const examples:Source[]=[]
+  let last=0,checked=0,missing=0,trash=0
+  while(last<lastId) {
+    const batch=rows.all(last,lastId)
+    if(!batch.length) break
+    const files=await Promise.all(batch.map(({src})=>/^\/uploads\/[\w-]+\.\w+$/.test(src)?
+      lstat(join(uploads,src.slice(9))).catch(()=>null):null))
+    for(const [index,{id,src,size,trashed}] of batch.entries()) {
+      checked++
+      last=id
+      const file=files[index]
+      if(file?.isFile() && file.size===size) continue
+      missing++
+      if(trashed) trash++
+      if(examples.length<5) examples.push({href:'/admin/media',label:(trashed?'Trash':'Media')+' #'+id+' · '+src})
+    }
+  }
+  return {checked,missing,trash,examples}
+}
+
 export function createHealth({db,store,uploads}:{db:DB;store:Store;uploads:string}) {
   return async function health(user:User) {
     requirePermission(user,'admin')
@@ -166,7 +191,7 @@ export function createHealth({db,store,uploads}:{db:DB;store:Store;uploads:strin
     add('privacy',requests?'review':'ok','Privacy requests',requests ?
       count(requests,'confirmed request')+' awaiting review.':'No confirmed requests are awaiting review.',
       '/admin/tools#privacy','Privacy')
-    const {sqlite,stored} = select(db,'SELECT sqlite_version() AS sqlite,version AS stored FROM site WHERE id=1',{sqlite:'text',stored:'number'}).one()
+    const {sqlite,stored,draftBytes} = select(db,'SELECT sqlite_version() AS sqlite,version AS stored,octet_length(draft) AS draftBytes FROM site WHERE id=1',{sqlite:'text',stored:'number',draftBytes:'number'}).one()
     const dbBytes = select(db,'PRAGMA page_count',{page_count:'number'}).one().page_count * select(db,'PRAGMA page_size',{page_size:'number'}).one().page_size
     const journal = select(db,'PRAGMA journal_mode',{journal_mode:'text'}).one().journal_mode
     const small = dbBytes<=8*1024*1024
@@ -188,8 +213,13 @@ export function createHealth({db,store,uploads}:{db:DB;store:Store;uploads:strin
     const integrity=source?{level:'info' as const,detail:'Source checkout. Release file checks require a packaged Plinth runtime.'}:
       await (await import('./integrity.ts')).checkRelease(coreRoot,version)
     add('integrity',integrity.level,'Release files',integrity.detail,'/admin/tools#backup-guide','Back up and restore')
-    const totals = select(db,'SELECT count(*) AS files,coalesce(sum(size),0) AS bytes FROM media WHERE starter=0',{files:'number',bytes:'number'}).one()
-    const info = {plinth:version,node:process.versions.node,sqlite,journal,databaseBytes:dbBytes,uploadedFiles:totals.files,
+    const totals = select(db,'SELECT count(*) AS files,coalesce(sum(size),0) AS bytes,coalesce(max(id),0) AS lastId FROM media WHERE starter=0',
+      {files:'number',bytes:'number',lastId:'number'}).one()
+    const history=select(db,`SELECT count(*) AS releases,coalesce(sum(octet_length(content)),0) AS releaseBytes,
+      coalesce(sum(octet_length(content)) FILTER (WHERE created>=?),0) AS recentReleaseBytes,
+      coalesce((SELECT octet_length(content) FROM releases ORDER BY id DESC LIMIT 1),0) AS latestReleaseBytes FROM releases`,
+      {releases:'number',releaseBytes:'number',recentReleaseBytes:'number',latestReleaseBytes:'number'}).one(new Date(today-30*86400000).toISOString())
+    const info = {plinth:version,node:process.versions.node,sqlite,journal,databaseBytes:dbBytes,draftBytes,draftLimit,...history,uploadedFiles:totals.files,
       uploadBytes:totals.bytes,plugins:site.plugins.length,packages:site.packages?.length || 0,templates:site.templates?.length || 0,
       entries:site.pages.length,publicEntries:live?.site.pages.length || 0}
     const staged = new Map(publishedPages.map(p=>[p.id,p.updatedAt]))
@@ -206,15 +236,30 @@ export function createHealth({db,store,uploads}:{db:DB;store:Store;uploads:strin
       '/admin/plugins','Plugins')
     add('storage','info','Storage',`${size(dbBytes)} database · ${size(totals.bytes)} in ${count(totals.files,'upload')}, including Trash.`,
       '/admin/media','Media')
+    add('draft-size',draftBytes>=draftLimit*0.9?'review':'info','Saved draft',
+      `${draftBytes.toLocaleString('en-GB')} bytes of UTF-8 JSON. The whole draft must stay below ${draftLimit.toLocaleString('en-GB')} bytes (32 MiB). Cleaning history won’t reduce it.`,
+      '/admin/library','Content')
+    add('releases','info','Release history',
+      `${count(history.releases,'full snapshot')} · ${size(history.releaseBytes)} retained · ${size(history.recentReleaseBytes)} from the last 30 days · ${size(history.latestReleaseBytes)} latest. Even publishing one entry saves a full snapshot.`,
+      '/admin/tools#retention','Storage and retention')
+    const originals=await checkOriginals(db,uploads,totals.lastId)
+    add('originals',originals.missing?'issue':'ok','Backup originals',
+      `Checked ${originals.checked} uploads including Trash. `+(originals.missing?
+        `${originals.missing} missing or inconsistent, including ${originals.trash} in Trash. Restore the originals before backup or permanently delete only unused items from Trash.`:
+        'All checked originals match their recorded sizes.'),'/admin/media','Media',originals.examples)
     const {sources,duplicates,broken,missingAlt,incomplete} = scanContent(site,live)
     if (info.templates) add('templates',incomplete.total?'issue':'ok','Site templates',incomplete.total ?
       count(incomplete.total,'enabled template')+' with a missing or repeated Entry content or Query results block.':'Enabled templates have their required blocks.',
       '/admin/templates','Templates',incomplete.examples)
-    const missing = await checkFiles(db,uploads,sources)
-    const limited = sources.size>missing.checked
-    add('media',missing.total?'issue':limited?'info':'ok','Referenced media',
-      `Checked ${missing.checked} of ${sources.size} distinct files. ${missing.total ? count(missing.total,'missing or inconsistent file')+'.' : 'No issues in the files checked.'}`,
-      '/admin/media','Media',missing.examples)
+    async function mediaCheck(id:string,title:string,files:Map<string,Source>) {
+      const missing = await checkFiles(db,uploads,files)
+      const limited = files.size>missing.checked
+      add(id,missing.total?'issue':limited?'info':'ok',title,
+        `Checked ${missing.checked} of ${files.size} distinct files. ${missing.total ? count(missing.total,'missing or inconsistent file')+'.' : 'No issues in the files checked.'}`,
+        '/admin/media','Media',missing.examples)
+    }
+    await mediaCheck('media','Referenced media in the draft',sources)
+    if(live) await mediaCheck('live-media','Referenced media on the public site',scanContent(live.site,live).sources)
     add('paths',duplicates.total?'issue':'ok','URLs and anchors',duplicates.total ?
       count(duplicates.total,'duplicate path or anchor')+' found. Use unique paths and page anchors.':'No duplicate page paths or anchors found.',
       '/admin/library','Content',duplicates.examples)

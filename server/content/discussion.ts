@@ -2,7 +2,7 @@ import type {Request,Response,Body,Send,DB,Accounts,Entry,Site,User,Block,Input}
 import type {DiscussionSettings} from '../../types/content.ts'
 import {select,type Row} from '../sqlite.ts'
 import {errorStatus} from '../input.ts'
-import {requestAddress,requestOrigin} from '../api/request-origin.ts'
+import {requestAddress,requestOrigin,sourceGroup} from '../api/request-origin.ts'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { can, requirePermission } from '../admin/accounts.ts'
 import { pageDate, permalink, postsIndex } from '../../public/site/content.ts'
@@ -55,8 +55,11 @@ export function acceptsReference(site:Site,page?:Entry):page is Entry {
 export function allowSubmission(recent:Submission[],source?:string) {
   const now=Date.now()
   while (recent.length && recent[0].time<=now-60000) recent.shift()
-  if (recent.length>=120 || recent.filter(item=>item.source===source).length>=10) return false
-  recent.push({time:now,source})
+  const group=source && sourceGroup(source)
+  const prior=recent.filter(item=>item.source===group).length
+  // Keep the last fifth of each service's minute for first-time sources.
+  if (recent.length>=120 || prior>=10 || (recent.length>=96 && prior>0)) return false
+  recent.push({time:now,source:group})
   return true
 }
 function trackbackFields(raw:Buffer) {

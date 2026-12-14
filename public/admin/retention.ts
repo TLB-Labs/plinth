@@ -28,7 +28,7 @@ function overview(report:RetentionReport) {
 
 function row(item:RetentionItem) {
   const name=item.kind==='release'?t('Release'):item.kind==='revision'?t('Revision'):t('Response')
-  const source=item.kind==='revision'?item.pageId:item.kind==='response'?item.plugin:''
+  const source=item.kind==='revision'?[item.title,item.pageId].filter(Boolean).join(' · '):item.kind==='response'?item.plugin:''
   const label=item.kind==='recovery'?t('Recovery copy #{id} · draft version {version}',{id:String(item.id),version:String(item.version)}):
     name+' #'+item.id+(source?' · '+source:'')
   return `<li><span>${esc(label)}</span>

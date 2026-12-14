@@ -86,6 +86,10 @@ Import runtime helpers and types from `plinth-cms`. Internal file paths, editor 
 
 Rehearse on a [restored copy](../operations/backup.md). Record the chart values, update only the runtime, type-check and compare the same live page. Then stop the copy, move the active chart module outside `plugins/` and restart. A release that needs the missing module enters maintenance. An administrator can see which component failed. Publishing stays blocked. Restore the original file and its helper, restart and check the saved values again. Follow [plugin recovery](../operations/troubleshooting.md#restore-the-plugin) before making changes on a live site.
 
+An administrator can inspect `GET /api/v1/plugins?context=edit` while the site is available. The `source` field distinguishes project files (`operator`), bundled plugins (`included`) and installed JSON plugins (`package`). Check `active` for draft activation. A failed plugin reports `status: "failed"` and a `phase` such as `browser import`. During maintenance, REST returns HTTP 503. Sign in to **Plugins** for recovery.
+
+To [retire StudioChart](extensions.md#retire-a-project-plugin), choose **Review retirement of StudioChart** on the project row. Move the chart’s content to a replacement block before clearing the draft settings. Keep the original files until every site using the project has released the change.
+
 ## Plan access to forms
 
 API 1 supports [fixed-choice submissions](extensions.md#collect-a-fixed-set-of-choices) under the plugin’s own ID. An administrator manages the inbox. The included [Forms](../plugins/forms.md) plugin handles free text, verification and notifications. Those capabilities are separate from public entry queries.

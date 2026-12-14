@@ -1,7 +1,7 @@
 import type {DB,Input,Request,Site} from '../types.ts'
 import type {ServerPlugin} from './server-extensions.ts'
 import {check} from '../input.ts'
-import {requestAddress} from '../api/request-origin.ts'
+import {requestAddress,sourceGroup} from '../api/request-origin.ts'
 import {validateChoices} from './plugin-registration.ts'
 import {select} from '../sqlite.ts'
 import {allowSubmission,type Submission} from '../content/discussion.ts'
@@ -11,6 +11,7 @@ import {createFormVerifier} from '../../plugins/official/forms/verify.ts'
 // The built-in form resolves its own field contract from the public release.
 export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>Site|undefined,notifyForms?:(nearCapacity:boolean)=>void) {
   const recent:Submission[]=[]
+  const collected:{source:string;time:number;nearCapacity:boolean}[]=[]
   const verify=createFormVerifier()
   const plugins=Object.keys(modules).filter(id=>modules[id].formChoices)
   for(const id of plugins) validateChoices(id,modules[id].formChoices!)
@@ -33,16 +34,20 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
     check(req.plinthOrigin && req.headers.origin===req.plinthOrigin && req.headers['x-plinth']==='form' &&
       (!req.headers['sec-fetch-site'] || req.headers['sec-fetch-site']==='same-origin'),'Only same-origin form submissions are allowed.',403)
     check(req.headers['content-type']?.split(';')[0].trim().toLowerCase()==='application/json','Send JSON.',415)
-    check(allowSubmission(recent,requestAddress(req)),'Try again in a minute.',429)
+    const address=requestAddress(req)
+    check(allowSubmission(recent,address),'Your response was not saved. Try again in a minute.',429)
     const input=await body()
     // Keep an unavailable optional companion out of shared server startup.
     const forms=id==='PlinthForms'?await import('../../plugins/official/PlinthForms.server.ts'):null
     const site=active(id)
-    let answers
+    let answers,local=false
     if(forms) {
       const {publishedAnswers}=forms
       const {pairs,spam}=publishedAnswers(site,input)
-      if(spam==='local') check(!Object.hasOwn(input,'challenge'),'Unexpected form fields.')
+      if(spam==='local') {
+        check(!Object.hasOwn(input,'challenge'),'Unexpected form fields.')
+        local=true
+      }
       else {
         await verify(spam,input.challenge,req.plinthOrigin)
         check(active(id)===site && publishedAnswers(site,input).spam===spam,'Form unavailable.',404)
@@ -58,12 +63,22 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
     }
     const encoded=JSON.stringify(answers)
     table()
+    const contact=forms && site.pluginSettings?.PlinthForms?.fullContact?.trim()
+    const time=Date.now()
+    const source=sourceGroup(address)
+    const count=local?formCount():0
+    if(local && count<100) {
+      // The minute budget bounds this short history. It stays out of answers,
+      // database snapshots, notices and exports. Count only committed writes.
+      while(collected.length && collected[0].time<=time-600000) collected.shift()
+      const prior=collected.filter(item=>item.source===source)
+      check(prior.length<10 && (count<90 || !prior.some(item=>item.nearCapacity)),
+        'Your response was not saved. Please wait ten minutes before trying again.'+(contact?' '+contact:''),429)
+    }
     const added=db.prepare('INSERT INTO form_responses(plugin,created,answers) SELECT ?,?,? WHERE (SELECT count(*) FROM form_responses WHERE plugin=?) < 100')
       .run(id,new Date().toISOString(),encoded,id)
-    if(!added.changes) {
-      const contact=forms && site.pluginSettings?.PlinthForms?.fullContact?.trim()
-      check(false,'The inbox is full. Your response was not saved. '+(contact || 'Please try again later.'),409)
-    }
+    check(added.changes,'The inbox is full. Your response was not saved. '+(contact || 'Please try again later.'),409)
+    if(local) collected.push({source,time,nearCapacity:count>=90})
     if(forms) notifyForms?.(formCount()>=90)
     return {received:true}
   }

@@ -1,4 +1,5 @@
 import { backup } from 'node:sqlite'
+import { statSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { constants, lstat, mkdir, open, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
@@ -118,8 +119,21 @@ export async function createBackup(data:string,destination:string) {
   await createDirectory(destination,async()=>{
     const copy = join(destination,database)
     await (await open(copy,'wx',0o600)).close()
-    const live = openDatabase(join(data,database),'read')
-    try { await backup(live,copy) } finally { live.close() }
+    const source = join(data,database)
+    const live = openDatabase(source,'read')
+    try {
+      // Pin one committed snapshot so new writes cannot keep restarting the copy.
+      // The read can delay checkpoints, so bound how long and how much WAL it can hold.
+      const walSize = ()=>statSync(source+'-wal',{throwIfNoEntry:false})?.size || 0
+      const initial = walSize(), deadline = performance.now()+60_000
+      const progress = ()=>{
+        check(performance.now()<deadline,'Database copy exceeded 60 seconds. Pause writers and retry in a new directory.')
+        check(walSize()-initial<128*1024*1024,'SQLite log grew by 128 MiB during backup. Pause writers, check free space and retry in a new directory.')
+      }
+      live.exec('BEGIN; SELECT count(*) FROM sqlite_schema')
+      await backup(live,copy,{rate:256,progress})
+      progress()
+    } finally { live.close() }
     const uploads = inspectSnapshot(copy,true)
     if (missingFolder) throw uploads.size ? missingOriginals(uploads) : missingFolder
     const files = [{path:database,...await checksum(copy)}]

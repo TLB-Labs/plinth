@@ -80,11 +80,21 @@ export interface PublicationReview {
 }
 export type CommentCounts=Record<'all'|'pending'|'approved'|'spam'|'trash',number>
 export type Commit=(site:Site,options?:{message?:string,stay?:boolean,publish?:boolean,pageId?:string})=>Promise<void>
+export type PluginUse={active:boolean;settings:number;locations:string[]}
+export interface PluginRetirement {
+  draft:PluginUse
+  live?:PluginUse
+  releases:number
+  copies:number
+  responses:number
+  options:number
+  review:string
+}
 export interface PluginIssue {
   id:string
   phase:string
   live?:boolean
-  draft?:{active:boolean;settings:number;locations:string[]}
+  draft?:PluginUse
 }
 export interface PluginRecovery {
   status:'ready'|'maintenance'|'retained'

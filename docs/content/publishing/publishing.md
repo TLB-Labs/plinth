@@ -53,7 +53,7 @@ Article and posts-index pagination stay in preview. Other links and search go to
 - **Private** uses signed-in role checks. **Password protected** requires a page password. Neither appears in public lists, the sitemap, REST listings or search. Protecting a page does not restrict direct access to its uploaded media. Media URLs are public.
 - **History** keeps page revisions and site releases. Administrators can also [recover a saved draft](revisions.md#recover-a-saved-draft) after a whole-draft replacement. Review again before publishing. Site rollback does not change account records, moderation or files.
 
-For a protected page in v0.2.1 and later, Plinth allows up to ten failed or pending checks per [source address](../operations/hosting.md#visitor-addresses-behind-a-proxy) and 20 across all visitors for that password in one minute. Other page passwords and sign-in have independent limits. A successful unlock sets a site cookie for up to 24 hours. Restarting Plinth clears those passes.
+For a protected page in v0.2.1 and later, Plinth allows up to ten failed or pending checks per [source network](../operations/hosting.md#visitor-addresses-behind-a-proxy) and 20 across all visitors for that password in one minute. From v0.6.0, IPv6 addresses on a /64 share the same allowance. The last four attempts for a password are reserved for networks with no current attempts against it. Other page passwords and sign-in have independent limits. A successful unlock sets a site cookie for up to 24 hours. Restarting Plinth clears those passes.
 
 ## Review a site release
 

@@ -5,8 +5,8 @@ import type {ServerPlugin} from './server-extensions.ts'
 import {select} from '../sqlite.ts'
 import {check} from '../input.ts'
 import {readShortcode} from '../../public/blocks/story.ts'
-import {walkBlocks} from '../../public/site/content.ts'
-import {validateValues} from '../../public/extensions/extensions.ts'
+import {permalink,walkBlocks} from '../../public/site/content.ts'
+import {officialPlugins,validateValues} from '../../public/extensions/extensions.ts'
 
 // Never put a module's exception text, paths or settings in an HTTP response.
 export class PluginFailure extends Error {
@@ -62,28 +62,29 @@ function references(site:Site,id:string,remove=false) {
   const key=id.toLowerCase()
   const owner=site.plugins.find(name=>name.toLowerCase()===key)
   function match(b:Block) {
-    if(b.type!=='shortcode') return b.type==='plugin-'+id
+    if(b.type!=='shortcode') return b.type==='plugin-'+id?b.type:undefined
     const tag=readShortcode(b.shortcode)?.tag
-    return (!owner || owner===id) && !!tag && !builtins.has(tag) && tag.toLowerCase()===key
+    if((!owner || owner===id) && tag && !builtins.has(tag) && tag.toLowerCase()===key) return '['+tag+']'
   }
   for(const source of sources(site)) {
     const trees=[...('pages' in source?source.pages:[]),...(source.templates||[]),...(source.patterns||[])]
     for(const tree of trees) {
-      let count=0
+      const matches:string[]=[]
       function visit(parent:{children?:Block[]}) {
         if(!parent.children) return
         for(const block of parent.children) {
-          if(match(block)) count++
+          const kind=match(block)
+          if(kind) matches.push(kind+' #'+block.id)
           else visit(block)
         }
         if(remove) parent.children=parent.children.filter(block=>!match(block))
       }
       visit(tree)
-      if(!count) continue
-      const label='name' in tree?'Pattern “'+tree.name+'”':(tree.type==='template'?'Template ':'')+'“'+tree.title+'”'
-      const theme='pages' in source?'':' in '+source.title
-      const empty='kind' in tree && tree.children.every(match)
-      locations.push(label+theme+' · '+count+(empty?' (also removes this empty pattern)':''))
+      if(!matches.length) continue
+      const label='name' in tree?'Pattern “'+tree.name+'”':tree.type==='template'?'Template “'+tree.title+'”':
+        tree.type+' “'+tree.title+'” '+permalink(site,tree)
+      const theme='pages' in source?'':' · '+source.title+' #'+source.id
+      locations.push(label+' #'+tree.id+theme+' · '+matches.length+' · '+matches.join(', '))
     }
     if(remove && source.patterns) source.patterns=source.patterns.filter(pattern=>pattern.children.length)
   }
@@ -143,12 +144,25 @@ export function createPluginRecovery(db:DB,plugins:Plugins,modules:Record<string
         walkBlocks(tree,b=>{if(b.type.startsWith('plugin-')) blocks.add(b.type.slice(7))})
       }
     }
-    const ids=new Set([...draft.plugins,...Object.keys(draft.pluginSettings||{}),...blocks])
+    const configured=Object.entries(draft.pluginSettings||{}).filter(([,values])=>Object.keys(values||{}).length).map(([id])=>id)
+    const ids=new Set([...draft.plugins,...configured,...blocks])
     for(const id of ids) {
       const phase=reason(draft,id) || (blocks.has(id) && plugins[id] && !plugins[id].render && 'missing block renderer')
       if(phase) issues.set(id,{...issues.get(id),id,phase,draft:references(draft,id)})
     }
     return [...issues.values()]
+  }
+  function retirement(draft:Site,live:Site|null,id:string) {
+    if(!safeMode) check(Object.hasOwn(plugins,id) && !officialPlugins.includes(id) && !failures.has(id) &&
+      !draft.packages?.some(pkg=>pkg.kind==='plugin' && pkg.id===id),'Choose an installed project plugin.')
+    const count=(table:'form_responses'|'plugin_options')=>db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?").get(table)
+      ?select(db,'SELECT count(*) AS total FROM '+table+' WHERE plugin=?',{total:'number'}).one(id).total:0
+    return {
+      draft:references(draft,id),live:live?references(live,id):undefined,
+      releases:select(db,'SELECT count(*) AS total FROM releases',{total:'number'}).one().total,
+      copies:select(db,'SELECT count(*) AS total FROM draft_copies',{total:'number'}).one().total,
+      responses:count('form_responses'),options:count('plugin_options')
+    }
   }
   function remove(draft:Site,id:string) {
     check(safeMode,'Start in safe mode to remove a project plugin.',409)
@@ -158,5 +172,5 @@ export function createPluginRecovery(db:DB,plugins:Plugins,modules:Record<string
     if(copy.pluginSettings) delete copy.pluginSettings[id]
     return copy
   }
-  return {safeMode,record,inspect,requireActive,remove}
+  return {safeMode,record,inspect,requireActive,retirement,remove}
 }

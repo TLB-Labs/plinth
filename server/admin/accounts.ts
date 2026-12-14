@@ -2,9 +2,9 @@ import type {DB,Entry,User,Role,SiteSettings,Store,Request,Response,Send,Body,In
 import type {Mail} from './mail.ts'
 import {isRole,select,type Row} from '../sqlite.ts'
 import {errorStatus,jsonObject} from '../input.ts'
-import {attemptWindow} from './attempts.ts'
+import {attemptWindow,passwordSlot} from './attempts.ts'
 import {createTwoFactor} from './two-factor.ts'
-import {requestAddress,requestOrigin} from '../api/request-origin.ts'
+import {requestAddress,requestOrigin,sourceGroup} from '../api/request-origin.ts'
 import { relink } from '../../public/site/content.ts'
 import { privacyURL } from '../../public/admin/privacy-policy.ts'
 import {adminLanguages} from '../../public/admin/admin-i18n.ts'
@@ -51,22 +51,18 @@ export function requirePermission<T extends Identity>(user:T|null|undefined, act
   check(can(user, action, page), 'You do not have permission to do that.', 403)
 }
 
-// scrypt uses about 32 MiB per job. Share a bounded pool across sites and
-// password forms, leaving capacity for other visitors without a waiting queue.
-const hashing:string[]=[]
-export async function passwordHash(password:string,salt=randomBytes(16).toString('hex'),source='local') {
-  check(hashing.length<4 && hashing.filter(key=>key===source).length<2,'Too many simultaneous password checks. Try again shortly.',429)
-  hashing.push(source)
+export async function passwordHash(password:string,salt=randomBytes(16).toString('hex'),source='local',signedIn=false) {
+  const release=await passwordSlot(source,signedIn)
   try {
     const key = await new Promise<Buffer>((resolve,reject)=>scrypt(password,salt,32,{N:32768,r:8,p:3,maxmem:64*1024*1024},
       (error,key)=>error?reject(error):resolve(key)))
     return 'scrypt$' + salt + '$' + key.toString('hex')
-  } finally {hashing.splice(hashing.indexOf(source),1)}
+  } finally {release()}
 }
-export function newPassword(password:unknown,source?:string) {
+export function newPassword(password:unknown,source?:string,signedIn=false) {
   check(typeof password === 'string' && [...password].length >= 15 && password.length <= 256,
     'Use a password between 15 and 256 characters.')
-  return passwordHash(password,undefined,source)
+  return passwordHash(password,undefined,source,signedIn)
 }
 function validEmail(value:unknown) {
   const email = emailOf(value)
@@ -167,21 +163,22 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
   const basic = process.env.PLINTH_PASSWORD && digest('Basic ' + Buffer.from('admin:' + process.env.PLINTH_PASSWORD).toString('base64'))
   const factors=createTwoFactor(db)
   const activity={since:Date.now(),passwordFailures:0,codeFailures:0,limited:0,recoveries:0}
-  const attempts={login:attemptWindow(),factor:attemptWindow(),legacy:attemptWindow(),register:attemptWindow(),
+  const attempts={login:attemptWindow(),factor:attemptWindow(),reauth:attemptWindow(),reauthFactor:attemptWindow(),
+    legacy:attemptWindow(),register:attemptWindow(),
     recover:attemptWindow(),redeem:attemptWindow(),outgoing:attemptWindow()}
   const resetMail=attemptWindow()
   function throttle(target:string,scope:keyof typeof attempts,source:string) {
-    const release=attempts[scope](digest(target),source)
+    const release=attempts[scope](digest(target),sourceGroup(source))
     if(!release) {
-      if(scope==='login' || scope==='factor') activity.limited++
+      if(scope==='login' || scope==='factor' || scope==='reauth' || scope==='reauthFactor') activity.limited++
       check(false,'Too many attempts. Try again in a minute.',429)
     }
     return release
   }
-  async function verify(row:AccountRow|undefined,email:string,password:unknown,source:string) {
-    const release=throttle(email,'login',source)
+  async function verify(scope:'login'|'reauth',row:AccountRow|undefined,target:string,password:unknown,source:string) {
+    const release=throttle(target,scope,source)
     const stored = row?.password || 'scrypt$' + '0'.repeat(32) + '$' + '0'.repeat(64)
-    const candidate=await passwordHash(typeof password==='string'?password:'',stored.split('$')[1],source).catch(error=>{
+    const candidate=await passwordHash(typeof password==='string'?password:'',stored.split('$')[1],source,scope==='reauth').catch(error=>{
       release()
       if(errorStatus(error)===429) activity.limited++
       throw error
@@ -207,7 +204,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + (id ? lifetime : 0) + (requestOrigin(req).startsWith('https://') ? '; Secure' : ''))
   }
   function confirmFactor(req:Request,res:Response,id:string,action:'enable'|'disable'|'codes'|'login',code:unknown,session:string) {
-    const success=throttle(id,'factor',requestAddress(req))
+    const success=throttle(id,action==='login'?'factor':'reauthFactor',requestAddress(req))
     try {
       const result=factors.change(id,action,code,session,()=>setSession(req,res,id))
       success()
@@ -477,7 +474,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
     if (!read && route === '/login') {
       const email = emailOf(input.email)
       const row = find.get(email)
-      await verify(row,email,input.password,source)
+      await verify('login',row,email,input.password,source)
       check(row,'Incorrect email or password.',401)
       const user = self(account.get(row.id))
       check(user && !user.disabled && user.email === email, 'Incorrect email or password.', 401)
@@ -529,7 +526,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       check(action==='setup' || action==='enable' || action==='disable' || action==='codes','Not found.',404)
       const session=digest(cookie(req)||'')
       if(action!=='enable') {
-        await verify(account.get(actor.id),actor.email,input.currentPassword,source)
+        await verify('reauth',account.get(actor.id),actor.id,input.currentPassword,source)
         stillSignedIn()
       }
       if(action==='setup') return reply(200,factors.setup(actor.id,session,actor.email,new URL(requestOrigin(req)).host))
@@ -562,8 +559,8 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       const change = route === '/password'
       const {email} = change ? actor : person(input)
       const sensitive = change || email !== actor.email
-      if (sensitive) await verify(account.get(actor.id),actor.email,input.currentPassword,source)
-      const password = change ? await newPassword(input.password,source) : null
+      if (sensitive) await verify('reauth',account.get(actor.id),actor.id,input.currentPassword,source)
+      const password = change ? await newPassword(input.password,source,true) : null
       stillSignedIn()
       saveProfile(actor,change ? {...actor} : input,email,password)
       if (sensitive) setSession(req,res,actor.id)
@@ -573,7 +570,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       if (read) return reply(200,{apps:db.prepare('SELECT id,name,created FROM application_passwords WHERE userId=? ORDER BY created DESC').all(actor.id)})
       const name = clean(input.name)
       check(name && name.length <= 80, 'Enter an application name of up to 80 characters.')
-      await verify(account.get(actor.id),actor.email,input.currentPassword,source)
+      await verify('reauth',account.get(actor.id),actor.id,input.currentPassword,source)
       stillSignedIn()
       const password = 'plinth_' + token()
       db.prepare('INSERT INTO application_passwords VALUES (?,?,?,?,?)').run(randomUUID(),actor.id,name,digest(password),new Date().toISOString())
@@ -623,7 +620,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       const {name,email} = person(input)
       check(isRole(input.role), 'Choose a valid role.')
       check(input.disabled === undefined || typeof input.disabled === 'boolean', 'Choose a valid account status.')
-      const password = !edit || input.password ? await newPassword(input.password,source) : null
+      const password = !edit || input.password ? await newPassword(input.password,source,true) : null
       stillSignedIn()
       unique(email,id)
       if (target) {

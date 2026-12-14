@@ -96,7 +96,9 @@ The server checks roles and ownership of the stored content before applying chan
 
 Browser account writes require the same origin, an `X-Plinth: editor` header and a JSON body. Session cookies expire after seven days and use HttpOnly and SameSite Strict. Sign-out revokes the current session. Email, role, password and activation changes revoke all the account’s sessions and application passwords. A user changing their own credentials receives a fresh session.
 
-In v0.2.1 and later, passwords and second factors each have their own rolling limit of six failed or pending checks per account and 30 per [source address](../operations/hosting.md#visitor-addresses-behind-a-proxy) each minute. The same password checks protect sensitive profile changes. Unknown email addresses get the same sign-in error and limits. Registration, recovery and link redemption each have separate limits. A successful sign-in releases its own checks.
+Sign-in passwords and second factors each have a rolling limit of six failed or pending checks per account and 30 per [source network](../operations/hosting.md#visitor-addresses-behind-a-proxy) each minute. Unknown email addresses get the same sign-in error and limits. Registration, recovery and link redemption have separate limits. Each successful check releases its own reservation.
+
+From v0.6.0, signed-in security changes have their own password and second-factor limits, using the same counts. If public sign-in is temporarily limited, stay signed in and use **My profile** to secure the account. You still need the current password for sensitive changes and a valid code where requested. A new session or a different address does not reset the account’s allowance. For a lost session, follow [password recovery](#password-recovery).
 
 Plinth uses salted scrypt for account passwords and stores only SHA-256 digests of random session, application and handoff tokens. Invitation and reset secrets travel in the URL fragment. The sign-in page removes the fragment from browser history and submits it in the same-origin request body. Security changes revoke outstanding links issued by or for the affected account.
 

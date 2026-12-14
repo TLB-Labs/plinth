@@ -48,9 +48,12 @@ function inspect(db:DB,policy:RetentionPolicy):RetentionReport {
     for(const row of rows.iterate(policy.keepRecoveries)) candidates.push({kind:'recovery',...row})
   }
   if(policy.keepRevisions) {
-    const rows=select(db,`SELECT id,created,pageId,bytes FROM (
-      SELECT id,created,pageId,octet_length(content) AS bytes,row_number() OVER (PARTITION BY pageId ORDER BY id DESC) AS position
-      FROM revisions WHERE pageId<>'@styles') WHERE position>? ORDER BY pageId,id DESC`,{...item,pageId:'text'})
+    const rows=select(db,`SELECT id,created,pageId,octet_length(content) AS bytes,
+      CASE WHEN json_valid(content) THEN coalesce(nullif(trim(content->>'$.title'),''),content->>'$.slug') END AS title
+      FROM revisions WHERE id IN (
+        SELECT id FROM (SELECT id,row_number() OVER (PARTITION BY pageId ORDER BY id DESC) AS position
+          FROM revisions WHERE pageId<>'@styles') WHERE position>?
+      ) ORDER BY pageId,id DESC`,{...item,pageId:'text',title:'text?'})
     for(const row of rows.iterate(policy.keepRevisions)) candidates.push({kind:'revision',...row})
   }
   let cutoff:string|undefined

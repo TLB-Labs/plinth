@@ -302,6 +302,17 @@ When the prompt returns without errors, run `PORT=4097 npm start`. Open [Plugins
 5. Change **Data source** to **Public entries**. Leave **Content type slug** at `post` and enter `minutes` in **Numeric field key**. Look for two bars. The shell story has no time to plot.
 6. Choose **Publish → Publish site** to release the plugin, both post edits and the About page together. Open **View live site** and scroll to **Sketch time**. Select the second bar for **The floating forest**. Press **Left arrow** to move to the bird story. Open **View data table** and check that the two rows show 12 and 20 minutes.
 
+### Recover the chart without publishing the next edit
+
+Try this only on the disposable local copy from the previous lesson. You’ll take the journal offline briefly. Keep the original ZIP and leave the included chart inactive.
+
+1. Note the latest number under **History → Published versions**. In **Posts → The floating forest → Quick edit**, change `minutes` from `20` to `21` and save. Leave it unpublished. The [live About page](http://127.0.0.1:4097/about) should still show 20.
+2. Stop Plinth with **Ctrl + C**. In the practice project, move `StudioChart.ts` from `plugins/` to a free spot outside that directory, such as `StudioChart.ts.hold` in the project root. Keep the helper and licence in place. Run `PORT=4097 npm start`.
+3. Refresh About. Expect a temporary maintenance page and [readiness](http://127.0.0.1:4097/api/ready) showing `{"ready":false}`. Open [Plugins](http://127.0.0.1:4097/admin/plugins) as an administrator. Find **StudioChart**, **Project file** and **missing browser module**.
+4. Stop Plinth, move `StudioChart.ts` back to `plugins/` and restart with the same command. Check that readiness is true. Open **Sketch time → View data table** on About. Look for 12 and 20 minutes, then check that Quick edit still says 21 and the published version number hasn’t changed.
+
+For a temporary rendering failure that has cleared, choose **Retry live release** in **Plugins** and repeat the checks in step 4. This can help after the [last scheduled change](../operations/troubleshooting.md#retry-a-failed-live-release). Retry cannot load a restored file. That takes a restart.
+
 ## Copy the layouts
 
 Expand a layout and copy its entire contents. Use each layout only on its matching new entry. Home includes the shared header and footer.

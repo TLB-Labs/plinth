@@ -7,7 +7,7 @@ export interface RetentionPolicy {
 
 export type StorageArea='draft'|'recoveries'|'releases'|'revisions'|'styles'|'packages'|'responses'|'uploads'|'trash'
 export type RetentionItem={id:number,created:string,bytes:number} & (
-  {kind:'release'} | {kind:'recovery',version:number} | {kind:'revision',pageId:string} | {kind:'response',plugin:string}
+  {kind:'release'} | {kind:'recovery',version:number} | {kind:'revision',pageId:string,title:string|null} | {kind:'response',plugin:string}
 )
 
 export interface RetentionReport {

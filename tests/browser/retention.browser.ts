@@ -19,6 +19,7 @@ test('Tools previews without deleting, cancels changed choices and cleans only a
   await new Promise<void>(done=>server.listen(0,'127.0.0.1',done))
   const origin='http://127.0.0.1:'+port(server)
   const {site}:{site:Site}=await (await fetch(origin+'/api/site')).json()
+  const initialTitle=site.pages[0].title
   async function publish(version:number) {
     site.pages[0].title='Edition '+(version+1)
     const response=await publishSite(origin,{site,version})
@@ -45,6 +46,15 @@ test('Tools previews without deleting, cancels changed choices and cleans only a
   await inspect.click()
   await tool.getByText('No records selected for deletion.').waitFor()
   assert.equal(await remove.count(),0)
+  await page.getByRole('button',{name:'Run checks'}).click()
+  const history=page.getByRole('link',{name:'Storage and retention'})
+  await history.click()
+  assert.equal(new URL(page.url()).hash,'#retention')
+  const revisions=tool.getByLabel('Revisions to keep per entry')
+  await revisions.fill('1')
+  await inspect.click()
+  await tool.getByText('Revision #1 · '+initialTitle+' · '+site.pages[0].id,{exact:true}).waitFor()
+  await revisions.clear()
   await release.fill('1')
   await inspect.click()
   await tool.getByText(/Review 1 record ·/).waitFor()

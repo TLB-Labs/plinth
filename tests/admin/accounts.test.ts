@@ -209,13 +209,43 @@ test('unknown addresses and wrong passwords share the same login error and retry
   assert.equal((await call('/login',owner)).status,200)
 })
 
-test('one source cannot fill the password workers, and completed checks return their slots',async t=>{
+test('a signed-in owner can secure the account during a login restriction without skipping verification',async t=>{
+  const {call}=context(t)
+  const session=await call('/setup',owner)
+  const {cookie}=session
+  await call('/users',writer,cookie)
+  const login=()=>call('/login',owner)
+  for(let n=0;n<6;n++) assert.equal((await call('/login',{...owner,password:'invalid'})).status,401)
+  assert.equal((await login()).status,429)
+  assert.equal((await call('/login',writer)).status,200)
+  assert.equal((await call('/password',{currentPassword:'invalid',password:next},cookie)).status,401)
+  const changed=await call('/password',{currentPassword:owner.password,password:next},cookie)
+  assert.equal(changed.status,200)
+  assert.equal((await call('/login',{...owner,password:next})).status,429)
+  assert.equal((await call('/apps',{currentPassword:next,name:'Reader'},changed.cookie)).status,201)
+  assert.equal((await call('/apps',undefined,cookie)).status,401)
+})
+
+test('sensitive changes share a bounded per-account reauthentication window independent of login',async t=>{
+  const {call}=context(t)
+  const {cookie}=await call('/setup',owner)
+  for(let n=0;n<6;n++) {
+    const result=await call(n%2?'/two-factor/setup':'/apps',{name:'Reader',currentPassword:'incorrect'},cookie,{},'counter-'+n)
+    assert.equal(result.status,401)
+  }
+  const fresh=await call('/login',owner)
+  assert.equal(fresh.status,200)
+  assert.equal((await call('/password',{currentPassword:owner.password,password:next},fresh.cookie,{},'other')).status,429)
+  assert.deepEqual((await call('/apps',undefined,cookie)).apps,[])
+})
+
+test('a short burst from a shared network waits for capacity and workers return their slots',async t=>{
   const {call}=context(t)
   await call('/setup',owner)
   const login=(source:string)=>call('/login',owner,null,{},source)
   const a='192.0.2.1',b='192.0.2.2',c='192.0.2.3'
   const results=await Promise.all([login(a),login(a),login(a),login(b),login(b),login(c)])
-  assert.deepEqual(results.map(result=>result.status),[200,200,429,200,200,429])
+  assert.deepEqual(results.map(result=>result.status),[200,200,200,200,200,200])
   assert.equal((await login(c)).status,200)
 })
 
@@ -721,6 +751,26 @@ test('enrolment binds the verified seed to the current browser and preserves app
   assert.deepEqual(await call('/two-factor',undefined,disabled.cookie),{status:200,enabled:false,remaining:0})
   assert.ok(accounts.applicationUser(app.password!)?.application)
   assert.equal((await call('/login',owner)).status,200)
+})
+
+test('a sign-in code restriction leaves a signed-in owner able to rotate recovery codes with proof',async t=>{
+  const {call}=context(t)
+  const admin=await call('/setup',owner)
+  const currentPassword=owner.password
+  const setup=await call('/two-factor/setup',{currentPassword},admin.cookie)
+  assert.ok(setup.secret)
+  const enabled=await call('/two-factor/enable',{code:authenticator(setup.secret)},admin.cookie)
+  assert.ok(enabled.codes)
+  const {challenge}=await call('/login',owner)
+  for(let i=0;i<6;i++) assert.equal((await call('/challenge',{challenge,code:'invalid'})).status,401)
+  assert.equal((await call('/challenge',{challenge,code:enabled.codes[0]})).status,429)
+  const rotate=(code:string)=>call('/two-factor/codes',{currentPassword,code},enabled.cookie)
+  assert.equal((await rotate('invalid')).status,401)
+  const rotated=await rotate(enabled.codes[0])
+  assert.equal(rotated.status,200)
+  assert.ok(rotated.codes)
+  assert.equal(rotated.codes.length,10)
+  assert.ok(!rotated.codes.includes(enabled.codes[0]))
 })
 
 test('expired setup and challenges, factor rate limits and reset links fail closed',async t=>{

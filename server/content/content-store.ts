@@ -1,6 +1,6 @@
 import type {DB,Entry,Site,SiteSettings,User,Block,Pattern,Publication,Extensions,SiteSetup} from '../types.ts'
 import type {Package} from '../../types/extensions.ts'
-import type {DraftPatch,PluginIssue,PluginRecovery,PublicationReview} from '../../types/admin.ts'
+import type {DraftPatch,PluginIssue,PluginRecovery,PluginRetirement,PublicationReview} from '../../types/admin.ts'
 import {publicationChanges,sharedChanges} from './publication-review.ts'
 import type {DraftCopy,ReplacementImpact,ReplacementReview} from '../../types/transfer.ts'
 import {PluginFailure,repairStep} from '../extensions/plugin-recovery.ts'
@@ -27,7 +27,7 @@ import { can, requirePermission } from '../admin/accounts.ts'
 import {fontKey} from '../../public/design/fonts.ts'
 import { comparePackageVersions, reservedPluginId, resolveExtensions, validatePluginBlock } from '../../public/extensions/extensions.ts'
 import { validateTemplates, isTemplate, layoutOnly, missingSlot } from '../../public/design/layouts.ts'
-import {check,errorStatus} from '../input.ts'
+import {check,checkDraftSize,errorStatus} from '../input.ts'
 import {validateConsent} from './consent.ts'
 import {sourceBlocks} from './block-source.ts'
 
@@ -471,6 +471,16 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     schedule()
     if(previous?.next && previous.next<=Date.now()) extensions.pingbacks?.published(published,previous)
   }
+  function retryRelease(user:User) {
+    requirePermission(user,'admin')
+    check(!recovery?.safeMode,'Restore the matching files and restart outside safe mode.',409)
+    check(live && (refreshFailure || published?.renderFailure),'No failed release to retry. Reload Plugins.',409)
+    // Recompile only the committed snapshot. A retry is not a publication or a new release.
+    refresh()
+    check(published && !refreshFailure,published?'The rebuild failed. The last valid pages are still being served.':
+      'The rebuild failed. Visitors still see a maintenance message.',503)
+    return {ready:true}
+  }
   function schedule() {
     clearTimeout(timer)
     nextRefresh=published?.next??null
@@ -499,6 +509,28 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       else list[index]={...list[index],...failure}
     }
     return {status:failure?published?'retained':'maintenance':'ready',issues:list}
+  }
+  function reviewPlugin(user:User,input:Record<string,unknown>):PluginRetirement {
+    requirePermission(user,'admin')
+    const {id}=input
+    check(recovery && typeof id==='string','Choose a project plugin.')
+    check(input.version===version,'The draft changed. Review the removal again.',409)
+    if(recovery.safeMode) check(issues.some(issue=>issue.id===id && issue.draft),'Choose a plugin in the recovery list.')
+    const review=createHmac('sha256',reviewKey).update(JSON.stringify(['retire',user.id,version,id,recovery.safeMode])).digest('hex')
+    return {...recovery.retirement(draft,live,id),review}
+  }
+  function retirePlugin(user:User,input:Record<string,unknown>) {
+    const {id,confirm}=input
+    const reviewed=reviewPlugin(user,input)
+    check(!recovery?.safeMode,'Use reviewed removal in safe mode.',409)
+    check(input.review===reviewed.review,'Review this plugin again before retiring it.',409)
+    check(typeof id==='string' && confirm===id,'Type the plugin ID to confirm removal.')
+    check(!reviewed.draft.locations.length,'Replace the listed blocks and shortcodes before retiring the plugin.',409)
+    check(reviewed.draft.active || reviewed.draft.settings,'This draft no longer uses the plugin.',409)
+    const site=structuredClone(draft)
+    site.plugins=site.plugins.filter(name=>name!==id)
+    if(site.pluginSettings) delete site.pluginSettings[id]
+    return save(user,{site,version},false)
   }
   function removePlugin(user:User,input:Record<string,unknown>) {
     requirePermission(user,'admin')
@@ -602,7 +634,7 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       const issue=missingSlot({...page,children})
       check(!issue,issue)
     }
-    check(Buffer.byteLength(JSON.stringify(next))<32*1024*1024,'The draft exceeds the site storage limit',413)
+    checkDraftSize(JSON.stringify(next))
     extensions.hooks?.validate(next,'validateDraft',user)
     return {blocks:children}
   }
@@ -685,7 +717,9 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     requirePermission(user,'write')
     check(input?.version===version,'A newer draft exists. Reload before editing further.',409)
     check(!publish || !recovery?.safeMode,'Restart outside safe mode and review the draft before publishing.',422)
-    check(removing || !issues.some(issue=>issue.draft),'A draft plugin needs repair. Ask an administrator to review Plugins.',422)
+    check(removing || !issues.some(issue=>issue.draft),can(user,'admin')?
+      'A draft plugin needs repair. Open Plugins to review the affected content.':
+      'A draft plugin needs repair. Ask an administrator to review Plugins.',422)
     check(!(input.site && input.patch),'Submit one draft or a set of changes')
     // Changing settings, type definitions, patterns or packages requires rechecking every tree.
     const unchanged=draftChecked && input.patch && input.patch.metadata===undefined ? new Set<Entry>() : null
@@ -764,7 +798,7 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     }
     if(release) recovery?.requireActive(release)
     const content=JSON.stringify(next)
-    check(Buffer.byteLength(content)<32*1024*1024,'The draft exceeds the site storage limit',413)
+    checkDraftSize(content)
     return {content,next,release,bodyEdit,changed,time,unchanged}
   }
   function saveChange(user:User,input:SaveInput,publish:boolean,beforeCommit:(()=>void)|undefined,removing:boolean,replacing?:DraftCopy['source']) {
@@ -917,12 +951,13 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     return id
   }
   return {state,save,publish,reviewPublication,checkBlocks,release,reviewReplacement,reviewRestore,draftCopies,restore,replaceImport,
-    releaseHistory,packageHistory,styleHistory,revisions,addProtection,refresh,diagnostics,removePlugin,
+    releaseHistory,packageHistory,styleHistory,revisions,addProtection,refresh,retryRelease,diagnostics,reviewPlugin,retirePlugin,removePlugin,
     nextSlug:(title:string)=>nextSlug(draft,title),
     movedPath(path:string){const id=moved.get(path);return id && published?.paths?.get(id)},
     editing(id:string){return {page:draft.pages.find(p=>p.id===id) || draft.templates?.find(t=>t.id===id),version}},
     protection:(id:string)=>select(db,'SELECT hash FROM protections WHERE id=?',{hash:'text'}).get(id)?.hash,
     published(){if(nextRefresh && Date.now()>=nextRefresh) refresh();return published},
     ready(){return !live || !!published},
+    liveIdentity(){return {name:live?.name,language:live?.settings?.language}},
     close(){clearTimeout(timer)}}
 }

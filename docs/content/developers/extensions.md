@@ -328,11 +328,24 @@ const response = await fetch('/api/forms/Brief', {
 if (!response.ok) throw Error('The brief was not saved. Please try again.')
 ```
 
-A successful request returns HTTP 201 with `{"received":true}`. The API accepts requests only while the plugin is active in the published site. To rehearse without saving, handle the demonstration locally when `location.pathname` is `/admin` or `/admin/preview`. The form accepts up to 20 fields in a JSON body of at most 16 KiB. Field names can contain up to 100 characters and choices up to 180. Form requests share a limit of ten attempts per [source IP](../operations/hosting.md#visitor-addresses-behind-a-proxy) and 120 per site each minute. With the default settings, requests from one proxy share its IP allowance.
+A successful request returns HTTP 201 with `{"received":true}`. The API accepts requests only while the plugin is active in the published site. To rehearse without saving, handle the demonstration locally when `location.pathname` is `/admin` or `/admin/preview`. The form accepts up to 20 fields in a JSON body of at most 16 KiB. Field names can contain up to 100 characters and choices up to 180. Form requests share a limit of ten attempts per [source network](../operations/hosting.md#visitor-addresses-behind-a-proxy) and 120 per site each minute, with the final 24 reserved for new sources. With the default settings, visitors behind one proxy share its allowance.
 
 Each plugin has its own inbox of 100 responses shared across its blocks. A full inbox returns HTTP 409 and retains all earlier responses. Tell the visitor their response was not saved and offer another way to contact the site. The [dashboard and email warnings](../plugins/forms.md#review-and-remove-responses) apply to the included Plinth Forms plugin.
 
 Administrators can open **Plugins → Responses** beside the plugin name. In v0.2.2 and later, **Export responses (JSON)** downloads the current inbox from the administrator-only route `GET /api/form-inbox/Brief` for this example. Each record has an `id`, a UTC timestamp in `created` and an ordered array of label and value pairs in `answers`. Select responses and choose **Delete selected** to remove them permanently. Deactivating and publishing closes the form. Review the inbox before removing the operator files. The inbox stores the answers and submission time in SQLite independently of releases. Database backups include these records. Keep choices free of personal data.
+
+### Retire a project plugin
+
+Use **Deactivate** to turn off a plugin temporarily and keep its settings. For permanent removal, keep the matching browser module, helpers and server companion installed while you prepare the draft. Work through each site sharing the project.
+
+1. [Back up the site and project](../operations/backup.md). If the plugin accepts submissions, export its inbox from **Plugins → Responses**. You need the companion installed to access that inbox.
+2. As an administrator, open **Plugins** and choose **Review retirement of Quote** under **Project file**, substituting your plugin ID. Check the draft and published site separately. The review counts stored settings and lists each affected entry, site template, pattern or theme design. Match the path, item ID and block ID when titles repeat. Shortcodes show the tag without its arguments.
+3. Replace each listed draft block and shortcode with content you intend to keep. Check inactive templates, designs in installed theme packages and entries in Trash too. Save your changes and open the review again. **Cancel** leaves the draft unchanged.
+4. When the draft has no remaining blocks or shortcodes for the plugin, type the exact ID and choose **Retire from draft**. This deactivates the plugin and clears its saved draft settings. If the draft already has neither, skip this step. A changed draft requires a fresh review.
+5. If the published site still refers to the plugin, [review and publish the whole site](../publishing/publishing.md#review-a-site-release). Publishing a single entry leaves the live plugin list in place. Check other pending changes before publishing. Verify the affected pages and routes while signed out.
+6. Once every site is clear of draft and live dependencies, stop the server, move the plugin files outside `plugins/` and restart. Keep any helpers other modules use. Check readiness, the public site and an unrelated draft save.
+
+The review shows site totals for retained releases and draft recovery copies. Older snapshots can still require the original files. Retirement leaves those snapshots, entry revisions, plugin options and inbox responses in place. It does not create a new recovery copy. To reinstall, restore the trusted files under the same ID and restart. Check the inbox and stored options before activating the plugin again. Recreate any draft settings you cleared.
 
 ### Recover from a broken operator plugin
 

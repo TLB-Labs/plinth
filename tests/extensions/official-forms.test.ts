@@ -36,8 +36,8 @@ function setup(t:TestContext) {
   const forms=createForms(db,modules,()=>site)
   const origin='http://localhost:4090'
   let count=0
-  function submit(answers:unknown,extra:Record<string,unknown>={},change?:()=>void) {
-    const req=request({plinthOrigin:origin,method:'POST',remoteAddress:String(count++),
+  function submit(answers:unknown,extra:Record<string,unknown>={},change?:()=>void,remoteAddress=String(count++)) {
+    const req=request({plinthOrigin:origin,method:'POST',remoteAddress,
       headers:{origin,'x-plinth':'form','content-type':'application/json'}})
     return forms.submit(req,id,async()=>{change?.();return {entry:page.id,block:form.id,answers,...extra}})
   }
@@ -76,6 +76,37 @@ test('two blocks share the last slot without mail and resume after an administra
   assert.deepEqual(forms.inbox(id,{remove:[full[0].id]}),earlier)
   assert.deepEqual(await submit(valid,{block:other.id}),{received:true})
   assert.deepEqual(forms.inbox(id).slice(1),earlier)
+})
+
+test('local collection preserves the last slots for other visitors and never replaces earlier answers',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.now()})
+  const {site,forms,submit}=setup(t)
+  site.pluginSettings={PlinthForms:{fullContact:'Call the studio.'}}
+  const local=(source:string)=>submit(valid,{},undefined,source)
+  for(let i=0;i<90;i++) await submit({...valid,Details:String(i)})
+  const earlier=forms.inbox(id)
+  assert.deepEqual(await local('2001:db8:1::1'),{received:true})
+  await assert.rejects(local('2001:db8:1::2'),{status:429,message:/not saved.*Call the studio/})
+  assert.deepEqual(await local('2001:db8:2::1'),{received:true})
+  assert.equal(forms.formCount(),92)
+  t.mock.timers.setTime(Date.now()+60001)
+  await assert.rejects(local('2001:db8:1::1'),{status:429})
+  t.mock.timers.setTime(Date.now()+540000)
+  assert.deepEqual(await local('2001:db8:1::1'),{received:true})
+  assert.deepEqual(forms.inbox(id).slice(3),earlier)
+})
+
+test('local collection limits repeated accepted answers over several minutes without tying up other sources',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.now()})
+  const {forms,submit}=setup(t)
+  const send=(source:string)=>submit(valid,{},undefined,source)
+  for(let i=0;i<10;i++) await send('192.0.2.1')
+  t.mock.timers.setTime(Date.now()+60001)
+  await assert.rejects(send('192.0.2.1'),{status:429,message:/not saved/})
+  assert.deepEqual(await send('192.0.2.2'),{received:true})
+  assert.equal(forms.formCount(),11)
+  t.mock.timers.setTime(Date.now()+540000)
+  assert.deepEqual(await send('192.0.2.1'),{received:true})
 })
 
 test('published questions control visibility, permitted choices, types and answer limits',async t=>{

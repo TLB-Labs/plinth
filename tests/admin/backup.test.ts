@@ -80,7 +80,8 @@ test('retention previews exact records, keeps live and retained references, and 
   const preview=await post('retention',{policy})
   assert.deepEqual(preview.candidates.map(({kind,id}:{kind:string,id:number})=>[kind,id]),[['release',1],['revision',1]])
   assert.equal(preview.candidates[1].pageId,home.id)
-  assert.doesNotMatch(JSON.stringify(preview),/First edition|Draft edition|Live edition/)
+  assert.equal(preview.candidates[1].title,'Home')
+  assert.doesNotMatch(JSON.stringify(preview),/Draft edition|Live edition/)
   assert.deepEqual((await review(original)).storage,empty.storage)
   await assert.rejects(post('retention',{policy,stamp:preview.stamp}),/confirm/i)
   await assert.rejects(post('retention',{policy:{...policy,keepRevisions:1},confirm:true,stamp:preview.stamp}),/preview/i)
@@ -547,6 +548,34 @@ test('a missing uploads directory reports the affected originals',async t=>{
   rmSync(join(data,'uploads'),{recursive:true})
   await assert.rejects(createBackup(data,backup),(error:Error)=>error.message.includes(upload.src.slice(1)))
   assert.equal(existsSync(backup),false)
+})
+
+test('online copy pins one snapshot across writes and removes a timed-out destination',async t=>{
+  const {data,backup,target,root}=await fixture(t)
+  const db=new DatabaseSync(join(data,'plinth.sqlite'))
+  t.after(()=>db.close())
+  db.exec('CREATE TABLE activity(id INTEGER PRIMARY KEY, data BLOB); INSERT INTO activity(data) VALUES(zeroblob(4194304))')
+  // Write between SQLite steps instead of relying on disk speed or timer scheduling.
+  let steps=0
+  const clock=t.mock.method(performance,'now',()=>{
+    if(statSync(join(backup,'plinth.sqlite'),{throwIfNoEntry:false})?.size) db.exec('INSERT INTO activity DEFAULT VALUES')
+    return ++steps*1000
+  })
+  await createBackup(data,backup)
+  clock.mock.restore()
+  assert.ok(steps>2)
+  assert.ok(Number(db.prepare('SELECT count(*) AS n FROM activity').get()?.n)>2)
+  await restoreBackup(backup,target)
+  const copy=new DatabaseSync(join(target,'plinth.sqlite'),{readOnly:true})
+  try {assert.equal(copy.prepare('SELECT count(*) AS n FROM activity').get()?.n,1)}
+  finally {copy.close()}
+  const failed=join(root,'timed-out')
+  let tick=0
+  const expired=t.mock.method(performance,'now',()=>tick++*60000)
+  await assert.rejects(createBackup(data,failed),/60 seconds.*Pause writers/)
+  expired.mock.restore()
+  assert.equal(existsSync(failed),false)
+  assert.equal(db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get()?.busy,0)
 })
 
 test('a full backup volume fails the copy and removes its incomplete destination',async t=>{

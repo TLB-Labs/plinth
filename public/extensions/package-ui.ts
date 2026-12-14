@@ -1,6 +1,6 @@
 import type {Package,PackageCatalog,Themes} from '../../types/extensions.ts'
 import type {Site} from '../../types/content.ts'
-import type {EditorState,Commit} from '../../types/admin.ts'
+import type {EditorState,Commit,PluginRetirement,PluginUse} from '../../types/admin.ts'
 import {escape as esc} from '../site/render.ts'
 import {t} from './package-i18n.ts'
 import {variation,designChoices,addDesigns} from './theme-designs.ts'
@@ -253,6 +253,13 @@ async function reviewResponses(key:string,title:string) {
   } catch(error) {notify(error,true)}
 }
 
+function pluginUse(label:string,use:PluginUse) {
+  return '<section class="plugin-use"><strong>'+esc(t(label))+' · '+esc(t(use.active?'Active':'Inactive'))+'</strong>'+
+    '<p>'+esc(t('Saved settings · {count}',{count:use.settings}))+'</p>'+
+    (use.locations.length?'<ul tabindex="0" aria-label="'+esc(t(label))+'">'+use.locations.map(label=>'<li>'+esc(label)+'</li>').join('')+'</ul>':
+      '<p>'+esc(t('No blocks or shortcodes to remove.'))+'</p>')+'</section>'
+}
+
 function recoveryPanel({recovery,safeMode,site}:EditorState) {
   if(!recovery) return ''
   const {status,issues}=recovery
@@ -260,34 +267,70 @@ function recoveryPanel({recovery,safeMode,site}:EditorState) {
   const repair=safeMode?'Safe mode is active. Plugins and publishing are disabled.':
     'Restore the matching plugin files and restart Plinth. Check readiness and the affected pages.'
   return '<section class="m-card plugin-recovery" aria-label="'+esc(t('Plugin recovery'))+'"><div class="setting-row"><span class="setting-icon">'+icon('alert-triangle',22)+'</span>'+
-    '<div><strong role="status">'+esc(t(title))+'</strong><small>'+esc(location.host)+' · '+esc(t(repair))+'</small>'+
+    '<div><div role="status"><h2>'+esc(t(title))+'</h2></div><small>'+esc(location.host)+' · '+esc(t(repair))+'</small>'+
     '<small>'+esc(t(safeMode?'Restore the matching files and restart normally. Back up the site before removing a plugin.':
-      'To retire a plugin, back up the site and restart in safe mode.'))+'</small></div>'+
+      'If repair fails, back up the site and review removal in safe mode.'))+'</small></div>'+
     '<a class="mb" href="/api/transfer/json" download>'+esc(t('Download draft'))+'</a></div>'+
+    (!safeMode && status!=='ready'?'<div class="setting-row"><div><small>'+
+      esc(t('After a temporary failure, rebuild the published release without publishing draft edits. File changes require a restart.'))+
+      '</small><strong role="status" data-retry-status></strong></div>'+action('retry-release',t('Retry live release'),'refresh-cw')+'</div>':'')+
     issues.map((issue,index)=>{
       const {id,phase,live,draft}=issue
+      const source=installed(site,'plugin',id)?'Installed package':officialPlugins.includes(id) && phase!=='reserved Plinth plugin ID'?'Included with Plinth':'Project file'
       const use=live && draft?'Published site and draft':live?'Published site':draft?'Draft':'Unused on this site'
       const retired=live && id && !draft && !site.plugins.includes(id)
-      return '<div class="setting-row"><div><strong>'+esc(id||t('Site'))+'</strong><small>'+esc(t(phase))+' · '+esc(t(use))+'</small>'+
-        (retired?'<small>'+esc(t('The draft no longer uses this plugin. In normal mode, review the draft and publish the whole site to retire it.'))+'</small>':'')+'</div>'+
+      return '<div class="setting-row"><div><strong>'+esc(id||t('Site'))+'</strong>'+(id?'<small>'+esc(t(source))+'</small>':'')+'<small>'+esc(t(phase))+' · '+esc(t(use))+'</small>'+
+        (retired?'<small>'+esc(t('The draft no longer uses this plugin. In normal mode, review the draft and publish the whole site to retire it.'))+'</small>':'')+
+        (draft?pluginUse('Draft',draft):'')+'</div>'+
         (safeMode && draft?action('review-removal:'+index,t('Review removal of {id}',{id}),'trash-2','red'):'')+'</div>'
     }).join('')+'</section>'
 }
 
-function reviewRemoval(current:EditorState,index:number) {
-  const issue=current.recovery?.issues[index]
-  if(!issue?.draft) return
-  const {id,draft}=issue
-  const details=draft.locations.length?'<p>'+esc(t('Blocks and shortcodes to remove'))+'</p><ul>'+draft.locations.map(label=>'<li>'+esc(label)+'</li>').join('')+'</ul>':
-    '<p>'+esc(t('No blocks or shortcodes to remove.'))+'</p>'
-  modal(t('Remove {id} from the draft?',{id}),
-    '<p>'+esc(t('Saved settings to remove · {count}',{count:draft.settings}))+'</p>'+
-    (draft.active?'<p>'+esc(t('This also deactivates the plugin in the draft.'))+'</p>':'')+
-    details+'<p>'+esc(t('Earlier releases, inbox responses and project files stay in place. Back up first. Restart normally and review the draft before publishing.'))+'</p>'+
-    input('confirm',t('Type {id} to confirm removal',{id}),'','required autocomplete="off"'), t('Remove from draft'),async values=>{
-      await api('plugin-recovery',{id,confirm:values.confirm,version:current.version})
-      location.reload()
-    },{danger:true})
+async function retryRelease(root:HTMLElement) {
+  const panel=required(root,'.plugin-recovery')
+  const button=required<HTMLButtonElement>(panel,'[data-do="retry-release"]')
+  const status=required(panel,'[data-retry-status]')
+  button.disabled=true
+  status.textContent=t('Rebuilding the published release…')
+  try {
+    await api('retry-release',undefined,'POST')
+    panel.innerHTML='<div class="setting-row"><strong tabindex="-1" role="status">'+
+      esc(t('Published pages rebuilt. Check the affected pages while signed out.'))+
+      '</strong><a class="mb" href="/admin/plugins">'+esc(t('Reload Plugins'))+'</a></div>'
+    required(panel,'[role=status]').focus()
+  } catch(error) {
+    status.textContent=error instanceof TypeError?t('Could not confirm recovery. Check readiness and reload Plugins.'):t(errorMessage(error))
+    button.disabled=false
+    button.focus()
+  }
+}
+
+async function reviewRemoval({version,safeMode}:EditorState,id:string) {
+  try {
+    const result=await api<PluginRetirement>('plugin-retirement/review',{id,version})
+    const {draft,live,review,releases,copies,responses,options}=result
+    const blocked=!safeMode && draft.locations.length>0
+    const change=safeMode || !blocked && (draft.active || draft.settings>0)
+    const title=t(safeMode?'Remove {id} from the draft?':'Review retirement of {id}',{id})
+    const message=safeMode?'This deactivates the plugin and removes its draft settings, listed blocks, shortcodes and any patterns left empty. Back up first. Restart normally before publishing.':
+      blocked?'Replace the listed draft blocks and shortcodes first. Keep any content you need, then review again.':
+      change?'This deactivates the plugin and clears its draft settings. Back up the site and export any responses first.':
+      'The draft no longer uses this plugin.'
+    const body='<p>'+esc(t(message))+'</p>'+pluginUse('Draft',draft)+(live?pluginUse('Published site',live):'')+
+      '<p>'+esc(t('Kept for this site · {releases} releases · {copies} draft recovery copies',{releases,copies}))+'<br>'+
+      esc(t('Kept for this plugin · {responses} inbox responses · {options} stored options',{responses,options}))+'</p>'+
+      (live && (live.active || live.settings || live.locations.length)?'<p>'+esc(t('The current release still refers to this plugin. Review and publish the whole site before removing its files.'))+'</p>':'')+
+      '<p>'+esc(t('The live site and project files stay unchanged. Check every site and keep matching files for older snapshots.'))+'</p>'
+    if(!change) {
+      modal(title,body,t('Done'),()=>{},{wide:true})
+      return
+    }
+    modal(title,body+input('confirm',t('Type {id} to confirm removal',{id}),'','required autocomplete="off"'),
+      t(safeMode?'Remove from draft':'Retire from draft'),async values=>{
+        await api(safeMode?'plugin-recovery':'plugin-retirement',{id,confirm:values.confirm,version,review})
+        location.reload()
+      },{danger:true,wide:true})
+  } catch(error) {notify(error,true)}
 }
 
 export async function pluginScreen(root:HTMLElement,current:EditorState,commit:Commit) {
@@ -301,7 +344,11 @@ export async function pluginScreen(root:HTMLElement,current:EditorState,commit:C
     if(showInbox) void reviewResponses('PlinthForms','Plinth Forms')
     root.onclick=e=>{
       const command=e.target instanceof Element && e.target.closest<HTMLElement>('[data-do]')?.dataset.do
-      if(command && command.startsWith('review-removal:')) reviewRemoval(current,Number(command.split(':')[1]))
+      if(command==='retry-release') void retryRelease(root)
+      if(command && command.startsWith('review-removal:')) {
+        const issue=current.recovery?.issues[Number(command.split(':')[1])]
+        if(issue?.draft) void reviewRemoval(current,issue.id)
+      }
     }
     return
   }
@@ -314,7 +361,8 @@ export async function pluginScreen(root:HTMLElement,current:EditorState,commit:C
     const pkg=installed(site,'plugin',key)
     return '<div class="setting-row plugin-row"><span class="setting-icon">'+icon(plugin.icon||'blocks',22)+'</span><div><strong>'+esc(plugin.title)+
       ' <span class="package-version">'+(pkg?'v'+esc(pkg.version):t(officialPlugins.includes(key)?'Included with Plinth':'Project file'))+'</span></strong><small>'+esc(plugin.description)+'</small>'+
-      (pkg?versions(pkg,current.catalog!):'')+'</div><div class="m-row">'+
+      (pkg?versions(pkg,current.catalog!):officialPlugins.includes(key)?'':
+        '<div class="package-versions">'+action('retire:'+key,t('Review retirement of {id}',{id:key}),'','flat')+'</div>')+'</div><div class="m-row">'+
       (current.formPlugins?.includes(key)?action('responses:'+key,t('Responses · {title}',{title:plugin.title||key}),'inbox','flat icon-only'):'')+
       (pkg?controls(pkg,on):'')+(plugin.settings?.length?action('configure:'+key,t('Configure {title}',{title:plugin.title||key}),'settings-2','flat icon-only'):'')+
       action('plugin:'+key,t(on?'Deactivate':'Activate'),on?'toggle-right':'toggle-left',on?'':'primary')+'</div></div>'
@@ -326,6 +374,7 @@ export async function pluginScreen(root:HTMLElement,current:EditorState,commit:C
     if(!(e.target instanceof Element)) return
     const [command,key]=e.target.closest<HTMLElement>('[data-do]')?.dataset.do?.split(':') || []
     const pkg=installed(site,'plugin',key)
+    if(command==='retire') return reviewRemoval(current,key)
     if(command==='responses' && current.formPlugins?.includes(key))return reviewResponses(key,plugins[key].title||key)
     if(command==='add-package') return installPackage('plugin',current,commit)
     if(pkg && (command==='review-update' || command==='review-rollback')) return reviewVersion(command,pkg,current,commit)

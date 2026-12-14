@@ -50,6 +50,8 @@ test('an owner can sign in, download the intact draft and review a dependency be
   const panel=page.getByRole('region',{name:'Plugin recovery'})
   await panel.getByText('Visitors see a maintenance message').waitFor()
   assert.match(await panel.innerText(),/safe mode/i)
+  assert.equal(await panel.getByRole('button',{name:'Retry live release'}).count(),0)
+  assert.equal((await page.request.post(origin+'/api/retry-release',{headers:{origin,'x-plinth':'editor'}})).status(),409)
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
   const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'Download draft'}).click()])
   const saved:Pick<EditorState,'site'>=JSON.parse(readFileSync(await file.path(),'utf8'))
@@ -121,4 +123,63 @@ test('the translated editor distinguishes a rejected publication from a lost con
   assert.match(await panel.innerText(),/redémarrez Plinth/)
   assert.match(await panel.innerText(),/filtrage HTML · Site publié/)
   assert.doesNotMatch(await panel.innerText(),/PRIVATE_SENTINEL/)
+  assert.match(await panel.innerText(),/Fichier du projet/)
+  reject=false
+  await panel.getByRole('button',{name:'Réessayer la version en ligne'}).click()
+  await panel.getByRole('status').filter({hasText:'Pages publiées régénérées'}).waitFor()
+  assert.equal((await fetch(origin+'/search?q=test')).status,200)
+  await panel.getByRole('link',{name:'Recharger les extensions'}).click()
+  await page.getByRole('heading',{name:'Extensions',exact:true}).waitFor()
+  assert.equal(await panel.count(),0)
+})
+
+test('after the final schedule failure an administrator can retry by keyboard and verify the live pages',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2027,0,1)})
+  const {serverPlugins}=await import('../../server/extensions/installed.ts')
+  let broken=false
+  serverPlugins.Quote={filterHTML(html){if(broken) throw Error('PRIVATE_SENTINEL');return html}}
+  const dir=mkdtempSync(join(tmpdir(),'plinth-retry-'))
+  const server=createCMS(dir,{starter:'blank'})
+  t.after(async()=>{
+    await new Promise<void>(done=>server.close(()=>done()))
+    delete serverPlugins.Quote
+    rmSync(dir,{recursive:true,force:true})
+  })
+  await new Promise<void>(done=>server.listen(0,'127.0.0.1',done))
+  const origin='http://127.0.0.1:'+port(server)
+  const {site,version}:EditorState=await (await fetch(origin+'/api/site')).json()
+  site.name='Unser Studio'
+  site.plugins=['Quote']
+  site.settings={language:'de'}
+  site.pages.push({id:'event',title:'Opening day',type:'post',slug:'event',children:[],publishAt:new Date(Date.now()+60000).toISOString()})
+  assert.equal((await publishSite(origin,{site,version})).status,200)
+  broken=true
+  t.mock.timers.tick(60000)
+  const browser=await chromium.launch()
+  t.after(()=>browser.close())
+  const page=await browser.newPage({viewport:{width:360,height:800}})
+  page.setDefaultTimeout(5000)
+  assert.equal((await page.goto(origin+'/event'))?.status(),503)
+  assert.equal(await page.locator('html').getAttribute('lang'),'de')
+  const main=page.getByRole('main')
+  await main.getByRole('heading',{level:1,name:'Diese Seite ist vorübergehend nicht verfügbar'}).waitFor()
+  assert.match(await main.innerText(),/Unser Studio/)
+  assert.doesNotMatch(await main.innerText(),/Quote|PRIVATE_SENTINEL/)
+  await page.goto(origin+'/admin/plugins')
+  const panel=page.getByRole('region',{name:'Plugin recovery'})
+  await panel.getByText('Visitors see a maintenance message').waitFor()
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+  const retry=panel.getByRole('button',{name:'Retry live release'})
+  await panel.getByRole('link',{name:'Download draft'}).focus()
+  await page.keyboard.press('Tab')
+  assert.ok(await retry.evaluate(button=>button===document.activeElement))
+  await page.keyboard.press('Enter')
+  await panel.getByRole('status').filter({hasText:'The rebuild failed. Visitors still see a maintenance message.'}).waitFor()
+  assert.ok(await retry.evaluate(button=>button===document.activeElement))
+  broken=false
+  await page.keyboard.press('Enter')
+  const success=panel.getByRole('status').filter({hasText:'Published pages rebuilt.'})
+  await success.waitFor()
+  assert.ok(await success.evaluate(node=>node===document.activeElement))
+  assert.equal((await page.goto(origin+'/event'))?.status(),200)
 })

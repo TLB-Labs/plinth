@@ -12,6 +12,7 @@ import {consentHTML} from './consent.ts'
 import { readerRoutes } from './reader-routes.ts'
 import { can, passwordHash } from '../admin/accounts.ts'
 import {attemptWindow} from '../admin/attempts.ts'
+import {sourceGroup} from '../api/request-origin.ts'
 import { check } from './content-store.ts'
 import { resolveExtensions } from '../../public/extensions/extensions.ts'
 import {guardRendering,PluginFailure} from '../extensions/plugin-recovery.ts'
@@ -396,7 +397,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
 
 export function pageAccess(store:Store,accounts:Pick<Accounts,'current'>,secure=false) {
   const passes=new Map<string,{page:string;key:string;expires:number}>()
-  const attempts=attemptWindow(20,10)
+  const attempts=attemptWindow(20,10,4)
   function allowed(req:Request,page:Entry) {
     if(page.visibility==='private') {
       const user=accounts.current(req)
@@ -417,7 +418,7 @@ export function pageAccess(store:Store,accounts:Pick<Accounts,'current'>,secure=
     const [path,{page}]=entry
     const expected=page.passwordId && store.protection(page.passwordId)
     check(page.passwordId && expected,t('Page unavailable'),404)
-    const release=attempts(page.passwordId,page.passwordId+':'+source)
+    const release=attempts(page.passwordId,page.passwordId+':'+sourceGroup(source))
     check(release,t('Too many attempts. Please wait a minute.'),429)
     const actual=await passwordHash(data.get('password')||'',expected.split('$')[1],source).catch(error=>{
       release()

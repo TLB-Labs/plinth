@@ -267,6 +267,8 @@ export function resolveExtensions(site:Pick<Site,'packages'|'pluginSettings'>,bu
   if(site.pluginSettings!==undefined) {
     expect(record(site.pluginSettings),'Invalid plugin settings.')
     for(const [key,values] of Object.entries(site.pluginSettings)) {
+      // Older drafts can retain an empty settings bag after the files are removed.
+      if(!Object.hasOwn(plugins,key) && record(values) && !Object.keys(values).length) continue
       expect(Object.hasOwn(plugins,key),'Choose an installed plugin.')
       validateValues(plugins[key].settings,values)
     }

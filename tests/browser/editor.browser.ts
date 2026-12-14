@@ -56,6 +56,18 @@ test('build a page, preview it, publish it and keep later edits private until re
   }
 
   await editor.goto(origin+'/admin')
+  const siteName=editor.locator('#site-name')
+  await button('Publish').waitFor()
+  for(const opener of [siteName,button('Publish')]) {
+    await opener.press('Enter')
+    const title=await editor.locator('#dialog .dialog-head strong').innerText()
+    assert.equal(title,await opener.innerText())
+    const dialog=editor.getByRole('dialog',{name:title,exact:true})
+    assert.ok(await dialog.isVisible(),title)
+    assert.ok(await dialog.getByRole('button',{name:'Close',exact:true}).evaluate(el=>el===document.activeElement))
+    await editor.keyboard.press('Escape')
+    assert.ok(await opener.evaluate(el=>el===document.activeElement))
+  }
   await button('Pages').click()
   await button('New page').click()
   await editor.getByRole('textbox',{name:'Title',exact:true}).fill('Open studio')

@@ -4,6 +4,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
 import {chromium,type Locator} from 'playwright'
+import sharp from 'sharp'
 import {createCMS} from '../../server.ts'
 import {themes} from '../../server/extensions/installed.ts'
 import {block,section} from '../../public/blocks/model.ts'
@@ -75,6 +76,22 @@ for(const theme of ['Forma','Tailwind']) test('all five official plugins under '
       const style=getComputedStyle(el)
       return style.color!==style.backgroundColor && style.backgroundColor!=='rgba(0, 0, 0, 0)' && el.clientHeight>=32
     }))
+    if(!mobile) {
+      await form.getByLabel('Online').press('Tab')
+      assert.ok(await submit.evaluate(el=>el.matches(':focus-visible')))
+      for(const background of ['white','black','forced']) {
+        if(background==='forced') await page.emulateMedia({forcedColors:'active'})
+        await form.evaluate((el,color)=>{el.style.backgroundColor=color},background==='forced'?'Canvas':background)
+        const {x,y,width}=(await submit.boundingBox())!
+        // Sample the focus ring just above the straight edge of the button.
+        const clip={x:Math.floor(x+width/2),y:Math.floor(y)-8,width:1,height:8}
+        const pixels=await sharp(await page.screenshot({clip})).greyscale().raw().toBuffer()
+        const contrasting=pixels.filter(value=>pixels[0]>128?value<128:value>160)
+        assert.ok(contrasting.length>=2,background+' focus ring: '+pixels.join(','))
+      }
+      await page.emulateMedia({forcedColors:null})
+      await form.evaluate(el=>el.style.removeProperty('background-color'))
+    }
     await activate(submit)
     await form.getByText(/Choose a quiet spot/).waitFor()
     await activate(form.getByRole('button',{name:'Start again'}))

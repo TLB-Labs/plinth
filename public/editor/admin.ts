@@ -1098,7 +1098,8 @@ left.addEventListener('input',e=>{
 $('#views').addEventListener('change',e=>{ if(e.target instanceof HTMLSelectElement && e.target.id==='zoom') {zoom=Number(e.target.value);resize()} })
 
 function openDialog(title:string, html:string, submit?:(values:Record<string,string>,form:HTMLFormElement)=>unknown) {
-  dialog.innerHTML = '<div class="dialog-head"><strong>'+esc(title)+'</strong>'+btn('close','x','Close')+'</div>'+
+  dialog.setAttribute('aria-labelledby','dialog-title')
+  dialog.innerHTML = '<div class="dialog-head"><strong id="dialog-title">'+esc(title)+'</strong>'+btn('close','x','Close')+'</div>'+
     (submit?'<form>'+html+'<button class="primary">'+bt('Save')+'</button></form>':'<div class="dialog-body">'+html+'</div>')
   const form=dialog.querySelector('form')
   if (submit && form) form.onsubmit = event => {

@@ -166,6 +166,8 @@ Start with [Take bakery enquiries](#take-bakery-enquiries). You can skip the ema
 2. Open **Content**. Keep **Save responses in the inbox** on. Under **Spam protection**, choose **Local checks and honeypot**. This is the default. Visitors see the bread question as usual. Plinth rejects submissions that fill an extra hidden field and limits repeated attempts.
 3. Try **Preview → Rye tin → Send my choice**. Check you see the preview message and no tray question. Exit preview. Keep this setting if the bakery wants no external checks. Publish and send a sample from the live page to test the inbox.
 
+When you send the sample in step 3, try the keyboard. Tab to **Send my choice**, look for a clear outline around the button and press Enter to send. If you host the bakery behind a reverse proxy, review [visitor addresses](../operations/hosting.md#visitor-addresses-behind-a-proxy) before opening the form to customers. By default, all visitors through one proxy share its ten attempts per minute.
+
 ### Choose an extra check
 
 The film shows **Google reCAPTCHA v2**, **hCaptcha** and **Cloudflare Turnstile** in the same selector, then uses Turnstile for the bakery. You can explore the selector without keys. Switch back to **Local checks and honeypot** before publishing if you have no provider account.

@@ -221,6 +221,7 @@ export default {
 .site .plinth-form button[type=submit]{background:var(--ink);color:var(--paper);border-radius:.6em;text-decoration:none;padding:.8em 1.25em;max-width:100%}
 .site .plinth-form .pf-actions button[type=submit]:disabled{opacity:.55;cursor:not-allowed}
 .site .plinth-form :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.site .plinth-form button[type=submit]:focus-visible{outline-color:#101820;box-shadow:0 0 0 3px white}
 .site .plinth-form [role=status]:not(:empty){margin:1em 0 .65em;padding:.85em 1em;border-inline-start:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
 `
 } satisfies Plugin

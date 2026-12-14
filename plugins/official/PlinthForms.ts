@@ -1,5 +1,6 @@
 import type {Plugin} from '../../types/extensions.ts'
 import type {Escape} from '../../types/blocks.ts'
+import type {startChallenge} from './forms/challenge.ts'
 import {fields,formDefinition,limits,matches,resultFor,validAnswer,type Answers,type FormDefinition,type Question} from './forms/schema.ts'
 
 function questionHTML(q:Question,index:number,hidden:boolean,escape:Escape) {
@@ -17,6 +18,18 @@ function questionHTML(q:Question,index:number,hidden:boolean,escape:Escape) {
   return field+'<label>'+label+control+'</label></fieldset>'
 }
 
+function protectionHTML(form:FormDefinition,siteKey:string|undefined,escape:Escape) {
+  const trap='<label class="pf-website" aria-hidden="true">Leave this field empty'+
+    '<input type="text" name="website" tabindex="-1" autocomplete="off"></label>'
+  if(form.spam==='local') return trap
+  const provider={turnstile:'Cloudflare Turnstile',recaptcha:'Google reCAPTCHA',hcaptcha:'hCaptcha'}[form.spam]
+  if(!siteKey) return trap+'<small data-challenge hidden>Verification is unavailable. Please try again later.</small>'
+  return trap+'<div data-challenge hidden data-sitekey="'+escape(siteKey)+'">'+
+    '<small>To send your response, connect to '+provider+' for a spam check.</small>'+
+    '<button type="button" data-challenge-load>Load '+provider+'</button>'+
+    '<div data-challenge-widget></div><small data-challenge-status aria-live="polite"></small></div>'
+}
+
 function mount(element:HTMLElement,signal:AbortSignal) {
   const form=element.querySelector<HTMLFormElement>('.plinth-form')
   if(!form) return
@@ -31,7 +44,35 @@ function mount(element:HTMLElement,signal:AbortSignal) {
   const restart=form.querySelector<HTMLButtonElement>('[data-restart]')!
   const body=form.querySelector<HTMLElement>('[data-body]')!
   const finish=config.button || (config.collect?'Send response':'Show result')
+  const website=form.querySelector<HTMLInputElement>('[name=website]')
+  const check=preview?null:form.querySelector<HTMLElement>('[data-challenge]')
+  let widget:ReturnType<typeof startChallenge>|undefined
   let current=0,busy=false
+  if(check) {
+    const load=check.querySelector<HTMLButtonElement>('[data-challenge-load]')
+    const note=check.querySelector<HTMLElement>('[data-challenge-status]')
+    if(load && note) load.addEventListener('click',async()=>{
+      if(check.hidden || busy || load.disabled || config.spam==='local') return
+      load.disabled=true
+      note.textContent='Loading verification…'
+      try {
+        const {startChallenge}=await import('./forms/challenge.ts')
+        if(signal.aborted || check.hidden) {
+          note.textContent=''
+          return
+        }
+        widget=startChallenge(config.spam,check,()=>{
+          if(widget?.token) status.textContent=''
+          update()
+        })
+      } catch {
+        note.textContent='Could not load verification. Please try again.'
+      } finally {
+        load.disabled=false
+      }
+    },{signal})
+    signal.addEventListener('abort',()=>widget?.remove(),{once:true})
+  }
   function update() {
     const answers:Answers=Object.create(null)
     const visible:number[]=[]
@@ -55,8 +96,15 @@ function mount(element:HTMLElement,signal:AbortSignal) {
     const next=config.steps?visible[position+1]:undefined
     step.textContent=config.steps?'Question '+(position+1):''
     back.hidden=!config.steps || position===0
-    back.disabled=send.disabled=busy
-    send.textContent=busy?'Sending…':next===undefined?finish:'Next'
+    if(check) {
+      const question=config.questions[current]
+      const pendingChoice=config.steps && current<config.questions.length-1 && question.choices.length>0 && !validAnswer(question,answers[question.label])
+      check.hidden=next!==undefined || pendingChoice
+      if(check.hidden) widget?.remove()
+    }
+    back.disabled=busy
+    send.disabled=busy || !!check && !check.hidden && !widget?.token
+    send.textContent=busy?'Sending…':next===undefined && !check?.hidden?finish:'Next'
     return {answers,visible,next,previous:visible[position-1]}
   }
   function move(index:number) {
@@ -90,26 +138,32 @@ function mount(element:HTMLElement,signal:AbortSignal) {
     }
     if(next!==undefined) return move(next)
     if(config.collect && !preview) {
+      if(check && !widget?.token) return
       busy=true
       update()
       try {
         const response=await fetch('/api/forms/PlinthForms',{method:'POST',signal,
           headers:{'Content-Type':'application/json','X-Plinth':'form'},
-          body:JSON.stringify({entry:form.dataset.entry,block:form.dataset.block,answers})})
+          body:JSON.stringify({entry:form.dataset.entry,block:form.dataset.block,answers,website:website?.value??'',challenge:widget?.token})})
         if(!response.ok) {
-          const messages:Record<number,string>={400:'Check your answers or reload the form.',404:'This form is no longer available.',
+          widget?.reset()
+          const messages:Record<number,string>={400:'Check your answers or reload the form.',403:'Verification failed. Please try again.',
+            404:'This form is no longer available.',503:'Verification is unavailable. Please try again later.',
             409:'The inbox is full. Please try again later.',413:'Shorten your answers and try again.',429:'Please wait a minute and try again.'}
           status.textContent=messages[response.status] || 'Could not send your response. Please try again.'
           return
         }
       } catch {
-        if(!signal.aborted) status.textContent='Could not send your response. Check your connection and try again.'
+        if(signal.aborted) return
+        widget?.reset()
+        status.textContent='Could not send your response. Check your connection and try again.'
         return
       } finally {
         busy=false
         update()
       }
     }
+    widget?.remove()
     form.reset()
     body.hidden=true
     restart.hidden=config.collect && !preview
@@ -130,13 +184,14 @@ export default {
     const form=formDefinition(block.values)
     if(typeof form==='string') return edit || site.previewPart?'<span class="empty-block">'+escape(form)+'</span>':''
     if(form.collect && !edit && !site.previewPart && page.visibility && page.visibility!=='public') return ''
-    const preview=site.previewPart?' data-preview':''
+    const preview=edit || site.previewPart?' data-preview':''
     return '<form class="plinth-form" method="post" novalidate aria-label="'+escape(form.title)+'"'+preview+
       ' data-entry="'+escape(page.id)+'" data-block="'+escape(block.id)+'" data-definition="'+escape(JSON.stringify(form))+'">'+
       '<h2>'+escape(form.title)+'</h2><div data-body>'+
       (form.intro?'<p>'+escape(form.intro)+'</p>':'')+
       '<small data-step>'+(form.steps?'Question 1':'')+'</small>'+
       form.questions.map((q,i)=>questionHTML(q,i,!!q.when || form.steps && i>0,escape)).join('')+
+      (form.collect && !preview?protectionHTML(form,form.spam==='local'?undefined:site.formSiteKey?.(form.spam),escape):'')+
       '<small>'+(form.collect?'Your answers will be saved for the site administrators.':'Your answers stay in this browser.')+'</small>'+
       '<div class="pf-actions"><button type="button" data-back hidden>Back</button><button type="submit" disabled>'+
       escape(form.steps && form.questions.length>1?'Next':form.button || (form.collect?'Send response':'Show result'))+
@@ -157,9 +212,14 @@ export default {
 .site .plinth-form .pf-option:hover,.site .plinth-form .pf-option:has(:checked){background:color-mix(in srgb,var(--accent) 7%,transparent);border-color:var(--accent)}
 .site .plinth-form .pf-option input{flex:none;width:1.1em;height:1.1em;padding:0;margin:0;accent-color:var(--accent)}
 .site .plinth-form :is(input[type=text],input[type=email],textarea){display:block;width:100%;height:auto;margin-top:.5em;padding:.7em .85em;border:1px solid var(--line-color);border-radius:.6em;font:400 1em/1.5 var(--body);color:inherit;background:transparent;resize:vertical}
+.site .plinth-form .pf-website{position:absolute;top:-10000px;left:0;width:1px;height:1px;overflow:hidden;pointer-events:none}
+.site .plinth-form [data-challenge]:not([hidden]){display:grid;gap:.6em;justify-items:start;grid-template-columns:minmax(0,1fr);padding-block:1em;border-block:1px solid var(--line-color)}
+.site .plinth-form [data-challenge-widget]{width:100%;overflow-x:auto}
+.site .plinth-form [data-challenge-widget]:empty,.site .plinth-form [data-challenge-status]:empty{display:none}
 .site .plinth-form .pf-actions{display:flex;align-items:center;gap:1.25em;flex-wrap:wrap}
 .site .plinth-form button{font-weight:600;text-decoration:underline;text-underline-offset:.2em}
 .site .plinth-form button[type=submit]{background:var(--ink);color:var(--paper);border-radius:.6em;text-decoration:none;padding:.8em 1.25em;max-width:100%}
+.site .plinth-form .pf-actions button[type=submit]:disabled{opacity:.55;cursor:not-allowed}
 .site .plinth-form :focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .site .plinth-form [role=status]:not(:empty){margin:1em 0 .65em;padding:.85em 1em;border-inline-start:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
 `

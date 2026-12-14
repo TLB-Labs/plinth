@@ -8,6 +8,8 @@ Make the page public and publish the site to apply the selection. Sign-in, regis
 
 To remove the link, choose **No policy page**, save and publish the site. The page itself remains. Clear or change the selection before deleting the page permanently.
 
+If you add [external verification to a form](../plugins/forms.md#add-an-external-check), explain the provider's role and any browser storage before the visitor loads it. The widget loads directly from the form. It runs independently of Tag Manager and the category switches in the banner. Local checks avoid that external request.
+
 ## Confirm and review a request
 
 Use **Tools → Privacy** (`/admin/tools#privacy`) as a signed-in administrator. The local editor without an owner or legacy password cannot manage personal data. Application passwords cannot access this workflow.

@@ -154,6 +154,35 @@ Keep `PLINTH_SMTP_USER` and `PLINTH_SMTP_PASSWORD` in the hosting service’s pr
 
 The bakery can receive several choices in five minutes, with just one attempt to email the owner. If a message goes missing, open **Plugins → Responses** beside **Plinth Forms**. Plinth saves each accepted response before trying to send a notice. Check the [inbox and its limits](../plugins/forms.md#review-and-remove-responses) regularly.
 
+## Protect the bakery form
+
+[Protect the bakery form](../videos/morrow-protection.mp4)
+
+Start with [Take bakery enquiries](#take-bakery-enquiries). You can skip the email lesson. The Morrow download works with local checks and needs no provider account. The video uses the real Plinth editor, published form and inbox. A local simulation supplies the two verification outcomes. The **Offline practice** controls appear only in the recording.
+
+### Try local checks first
+
+1. Choose **Pages → Visit us**. Scroll to the yellow **Enquiries** section and select **Saturday collections**.
+2. Open **Content**. Keep **Save responses in the inbox** on. Under **Spam protection**, choose **Local checks and honeypot**. This is the default. Visitors see the bread question as usual. Plinth rejects submissions that fill an extra hidden field and limits repeated attempts.
+3. Try **Preview → Rye tin → Send my choice**. Check you see the preview message and no tray question. Exit preview. Keep this setting if the bakery wants no external checks. Publish and send a sample from the live page to test the inbox.
+
+### Choose an extra check
+
+The film shows **Google reCAPTCHA v2**, **hCaptcha** and **Cloudflare Turnstile** in the same selector, then uses Turnstile for the bakery. You can explore the selector without keys. Switch back to **Local checks and honeypot** before publishing if you have no provider account.
+
+For a real deployment, ask the operator to register the published hostname with the chosen provider. For Turnstile, set `PLINTH_TURNSTILE_SITE_KEY` and `PLINTH_TURNSTILE_SECRET` in the host’s protected environment and restart Plinth. Keep the secret off the page. The [provider table](../plugins/forms.md#add-an-external-check) gives the matching variables for Google’s v2 checkbox and hCaptcha.
+
+Choose **Cloudflare Turnstile**, wait for **Saved** and review the text around the form. Explain who provides the check, link to your privacy information and keep an alternative contact method such as the bakery’s email link. Preview still lets you finish without contacting the provider. Choose **Publish → Publish site** when the keys and notice are in place.
+
+### Check what reaches the bakers
+
+1. Open **View live site** on **Visit us**. Choose **Focaccia → 11 am**. **Send my choice** stays disabled until the check is complete.
+2. Choose **Load Cloudflare Turnstile**. The real service supplies its own widget. Follow its instructions and send the choice.
+3. In the recording, the server rejects the first example. The form keeps the bread and time selected. If this happens on your site, complete a fresh check and send again. Look for the message thanking you for helping to plan the two trays.
+4. Open **Plugins → Responses** beside **Plinth Forms**. Check there is one new response for **Focaccia** and **11 am**. The rejected attempt adds no row. The check token never appears in the inbox. Select the practice response and choose **Delete selected** to tidy up.
+
+If the widget won’t load, see [Test the form](../plugins/forms.md#test-the-form). To stop using the provider, change the block back to local checks and publish before removing its keys.
+
 ## Copy the layouts
 
 Start with **Home frame** for practice. **Home** contains the complete page for comparison. **Bake list** and **Visit us** leave room for a shared header and footer. Copy only one layout at a time.

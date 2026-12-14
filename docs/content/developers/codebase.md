@@ -51,6 +51,7 @@ The last directory is private. Never deploy the repository root or the data dire
 | [Plinth Charts](../plugins/charts.md) | `plugins/official/PlinthCharts.ts` and `plugins/official/charts/plot.ts` | `tests/extensions/official-charts.test.ts` and `tests/browser/charts.browser.ts` |
 | [Plinth Maps](../plugins/maps.md) | `plugins/official/PlinthMaps.ts` and `plugins/official/maps/controls.ts` | `tests/extensions/official-maps.test.ts` and `tests/browser/maps.browser.ts` |
 | [Plinth Motion](../plugins/motion.md) | `plugins/official/PlinthMotion.ts` and `plugins/official/glb.ts` | `tests/extensions/official-motion.test.ts` and `tests/browser/motion.browser.ts` |
+| [Forms spam protection](../plugins/forms.md#protect-the-inbox) | `plugins/official/forms/schema.ts`, `plugins/official/forms/challenge.ts`, `plugins/official/forms/verify.ts` and `server/extensions/forms.ts` | `tests/extensions/form-verification.test.ts` and `tests/browser/forms-protection.browser.ts` |
 | Choice forms and the response inbox | `server/extensions/forms.ts`, `public/extensions/package-ui.ts` and `server.ts` | `tests/extensions/forms.test.ts` and `tests/content/cms.test.ts` |
 | Public and editor APIs | `server/api/rest.ts` and `server.ts` | `tests/api/rest.test.ts` |
 | WordPress clients | `server/wordpress/rest/wp-rest.ts` and `server/wordpress/xmlrpc/xmlrpc.ts` | `tests/wordpress/wp-rest.test.ts`, `tests/wordpress/wp-rest-edit.test.ts` and `tests/wordpress/xmlrpc.test.ts` |
@@ -93,7 +94,7 @@ The separate browser suite in `tests/browser/` starts a temporary site and drive
 
 ### Check both starter themes
 
-Run `npm --prefix themes/tailwind ci` and `npm --prefix themes/tailwind run build`, then `npm run test:themes`. This separate Chromium check publishes all five included plugins together on both Forma and the compiled Tailwind starter. It exercises the controls at 1440 × 900 and 360 × 800, checks that the panels fit, and verifies that Tailwind utilities actually reach the published blocks. Set `PLINTH_THEME_SCREENSHOTS=output/playwright/plugin-themes` to keep a full-page image for each combination. GitHub Actions runs these tests after compiling the optional theme.
+Run `npm --prefix themes/tailwind ci` and `npm --prefix themes/tailwind run build`, then `npm run test:themes`. This separate Chromium check publishes all five included plugins together on both Forma and the compiled Tailwind starter. It exercises the controls at 1440 × 900 and 360 × 800, checks that the panels fit, and verifies that Tailwind utilities actually reach the published blocks. It also exercises the Forms honeypot and all three optional provider flows on both themes with local stand-ins for browser widgets and server verification. Set `PLINTH_THEME_SCREENSHOTS=output/playwright/plugin-themes` to keep a full-page image for each combination. GitHub Actions runs these tests after compiling the optional theme.
 
 ### Workshop checks
 

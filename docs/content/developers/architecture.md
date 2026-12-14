@@ -66,6 +66,8 @@ Plinth ships [optional plugins](extensions.md#included-plugins) in `plugins/offi
 
 The visitor script in `public/site/site.ts` loads carousel controls and video covers when the page uses them. A trusted [interactive block](extensions.md#add-interaction-to-a-block) also loads its browser module when rendered. `server/assets/browser.ts` gives these assets versioned URLs. The builder uses the same interactions in Preview and keeps operator blocks selectable while editing.
 
+[Plinth Forms](../plugins/forms.md#protect-the-inbox) renders a honeypot on published inbox forms. If the block uses an external provider, only the public site key reaches the page. The visitor starts the widget. On submission, `server/extensions/forms.ts` checks the live form and answers, then `plugins/official/forms/verify.ts` verifies the token with that provider. Plinth checks the release again before storing answers or notifying the owner.
+
 Private pages and password prompts check access separately. Search, comments, APIs and media use their own request paths. The image service can generate smaller variants for supported originals. Direct upload addresses are public. See [media handling](../publishing/media.md).
 
 ## Import and export

@@ -24,7 +24,7 @@
     "package": "node scripts/release.ts",
     "test:package": "node scripts/test-release.ts",
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.ts\"",
-    "test:themes": "node --test tests/browser/plugin-themes.variants.ts",
+    "test:themes": "node --test --test-concurrency=1 tests/browser/plugin-themes.variants.ts tests/browser/forms-protection.browser.ts",
     "test:browser": "node --test --test-concurrency=1 \"tests/browser/*.browser.ts\"",
     "bench": "node scripts/bench.ts",
     "docs:build": "npm --prefix docs run build",

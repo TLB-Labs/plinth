@@ -5,6 +5,7 @@ import type {ServerPlugin} from '../../server/extensions/server-extensions.ts'
 import {check,record} from '../../server/input.ts'
 import {isPublic,postsIndex,publishable} from '../../public/site/content.ts'
 import {archiveLayout,isEdge,isSingle,layoutFor} from '../../public/design/layouts.ts'
+import {formSiteKey} from './forms/verify.ts'
 import {formDefinition,matches,resultFor,validAnswer,type Answers} from './forms/schema.ts'
 
 function* forms(blocks:Block[]):Generator<Block> {
@@ -22,6 +23,8 @@ export default {
       for(const block of forms(page.children)) {
         const form=formDefinition(block.values)
         if(typeof form==='string') return page.title+' · '+form
+        if(form.collect && form.spam!=='local' && !formSiteKey(form.spam))
+          return page.title+' · Ask the site operator to configure both keys for '+form.spam+' or choose local spam protection.'
         if(form.collect && page.type==='template' && !isSingle(page.slug) && page.slug!=='posts-index')
           return page.title+' · Put forms that save answers on an entry or its page template.'
       }
@@ -31,7 +34,11 @@ export default {
 
 export function publishedAnswers(site:Site,input:Input) {
   const {entry,block,answers}=input
-  check(typeof entry==='string' && typeof block==='string' && record(answers) && Object.keys(input).length===3,'Check the form submission.')
+  check(typeof entry==='string' && typeof block==='string' && record(answers) &&
+    Object.keys(input).every(key=>['entry','block','answers','website','challenge'].includes(key)),'Check the form submission.')
+  check(!Object.hasOwn(input,'website') || input.website==='','Check the form submission.',403)
+  const {challenge,...base}=input
+  check(Buffer.byteLength(JSON.stringify(base))<=16*1024,'The form submission is too large.',413)
   const page=site.pages.find(p=>p.id===entry && isPublic(p))
   check(page,'Form unavailable.',404)
   const index=postsIndex(site,page)
@@ -52,5 +59,5 @@ export function publishedAnswers(site:Site,input:Input) {
   }
   check(Object.keys(accepted).length===Object.keys(answers).length,'Unexpected form fields.')
   pairs.push(['Result',resultFor(form,accepted)])
-  return pairs
+  return {pairs,spam:form.spam}
 }

@@ -121,7 +121,7 @@ function validateHierarchy(items:{slug:string;id?:string;parent?:string;parentId
 }
 export function validate(site:Site,extensions:Extensions,unchanged?:Known) {
   check(record(site))
-  check(!['image','fonts','assetRoot','recoveryKey'].some(key=>Object.hasOwn(site,key)),'Keep editor session and media data separate from site content')
+  check(!['image','fonts','assetRoot','recoveryKey','formSiteKey'].some(key=>Object.hasOwn(site,key)),'Keep editor session and media data separate from site content')
   const {plugins,themes}=resolveExtensions(site,extensions)
   const {validateBlock}=extensions
   const installed=new Set(extensions.fonts?.().map(face=>face.key))

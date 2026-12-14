@@ -31,6 +31,34 @@ Try the starter questions before editing them. Choosing **In person** reveals **
 
 Update references when you rename a question or choice. The editor lets you save unfinished work and points out broken references before publication. All choices and result messages are part of the page sent to the browser. Keep private information out of the form design.
 
+## Protect the inbox
+
+Select a Plinth Forms block and open **Content → Spam protection**. This setting appears when **Save responses in the inbox** is on. Each form can use a different option. The [bakery workshop](../tutorials/morrow.md#protect-the-bakery-form) shows the setup and a failed check followed by a successful retry.
+
+**Local checks and honeypot** is the default, including for existing forms. Leave it selected to avoid third-party verification. Plinth limits attempts, validates the answers and rejects submissions that fill a hidden field. These checks stay in place if you add a provider. No single check catches every unwanted submission.
+
+### Add an external check
+
+1. Choose one provider and register the exact hostname visitors use. For Google, choose a **reCAPTCHA v2 checkbox** key pair compatible with the [verification endpoint](https://developers.google.com/recaptcha/docs/verify). Score-based v3 and Enterprise assessments use different flows.
+2. Ask the operator to put both values in the [hosting environment](../operations/hosting.md). The site key goes to the browser. The secret belongs only on the server. Keep credentials out of the editor, theme, project files and source control. Restart Plinth after changing the values.
+3. Choose the matching **Spam protection** option. Explain the check beside the form and provide an alternative contact method. Review the provider's accessibility, privacy and disclosure requirements before publishing.
+4. Save and publish the site. Plinth checks for a configured key pair at publication. Only a test on the published hostname can confirm a working provider account.
+
+| Option and provider instructions | Site key variable | Secret variable |
+| --- | --- | --- |
+| [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/) | `PLINTH_TURNSTILE_SITE_KEY` | `PLINTH_TURNSTILE_SECRET` |
+| [Google reCAPTCHA v2](https://developers.google.com/recaptcha/docs/display) | `PLINTH_RECAPTCHA_SITE_KEY` | `PLINTH_RECAPTCHA_SECRET` |
+| [hCaptcha](https://docs.hcaptcha.com/) | `PLINTH_HCAPTCHA_SITE_KEY` | `PLINTH_HCAPTCHA_SECRET` |
+
+### Test the form
+
+- **Preview** lets you try the questions and result without loading a widget or saving an answer. A browser-only guide also skips verification.
+- On the **published page**, the provider's script loads only when the visitor chooses **Load** beside its name. For a guided form, this appears on the final step. Complete the check and send one sample. Verify it in **Plugins → Responses**, then remove the sample.
+- The visitor's browser connects directly to that provider. Check what it receives and stores. Include relevant details in the [privacy policy](../admin/privacy.md) and [service list](../admin/consent.md#describe-each-service). Forms loads its own widget independently of Tag Manager. Listing a service in the banner does not gate the widget. Choose local checks if an external request would be inappropriate.
+- Plinth verifies the token on the server and checks the hostname. For [Turnstile](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/), it also checks the action `plinth_forms`. The verification request omits answers and the visitor's IP address. The inbox and email never include the token.
+
+If a check expires or fails, try a fresh check. The answers stay in the open form. A provider outage, invalid response or missing key prevents saving and sending a notification. Check both keys, the allowed hostname, outbound HTTPS and any Content Security Policy. To return to local checks, change the form and publish before removing the keys from the host.
+
 ## Review and remove responses
 
 Open **Plugins → Responses** beside **Plinth Forms** as an administrator. Each response includes the time, form title, page title, visible answers and result. Select individual responses and choose **Delete selected** to remove them permanently from the inbox.
@@ -50,6 +78,6 @@ Plinth saves a response before attempting delivery. All forms share one notifica
 ## Limits
 
 - Use 1–20 questions, up to 20 choices per question and up to 20 result rules. Form titles and question labels allow 100 characters, choices 180 and result messages 1,000.
-- Short text allows 200 characters, email 254 and a message 4,000. A complete submission must fit in 16 KiB of JSON. Large answers or many selections can reach this limit before individual fields do.
+- Short text allows 200 characters, email 254 and a message 4,000. The submission excluding the verification token must fit in 16 KiB of JSON. The full request including the token is limited to 32 KiB. Large answers or many selections can reach this limit before individual fields do.
 - Visitors need JavaScript. Collection uses the current published form on a public entry or its applicable page template. Draft, scheduled, private, password-protected and hidden forms cannot receive responses until public.
-- The site checks the request origin, visible questions, required answers and allowed choices. All form plugins share a limit of ten attempts per IP address and 120 attempts per site each minute.
+- The site checks the request origin, visible questions, required answers and allowed choices. All form plugins share a limit of ten attempts per connecting IP address and 120 attempts per site each minute. Visitors behind the same reverse proxy may share the lower limit.

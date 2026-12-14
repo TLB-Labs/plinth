@@ -18,6 +18,9 @@ Plinth binds to `127.0.0.1`. Start one server per data directory. The default ed
 | `PLINTH_SMTP_HOST`, `PLINTH_SMTP_USER`, `PLINTH_SMTP_PASSWORD` | [Authenticated SMTP](../admin/mail.md#authenticated-smtp). Keep the credentials in the service's protected environment. |
 | `PLINTH_SMTP_SECURITY`, `PLINTH_SMTP_PORT` | Optional SMTP mode and port. Defaults are `tls` on 465 or `starttls` on 587. |
 | `PLINTH_SENDMAIL_PATH` | Absolute path to a [local mail program](../admin/mail.md#local-sendmail) when using sendmail. |
+| `PLINTH_TURNSTILE_SITE_KEY`, `PLINTH_TURNSTILE_SECRET` | Optional [Turnstile verification for Forms](../plugins/forms.md#add-an-external-check). |
+| `PLINTH_RECAPTCHA_SITE_KEY`, `PLINTH_RECAPTCHA_SECRET` | Optional reCAPTCHA v2 checkbox verification for Forms. |
+| `PLINTH_HCAPTCHA_SITE_KEY`, `PLINTH_HCAPTCHA_SECRET` | Optional hCaptcha verification for Forms. |
 
 Use a dedicated, unprivileged service account. Point `PLINTH_DATA` at an absolute path on persistent local storage outside the deployment directory and any static file server. Restrict the directory to the service account, for example with mode `0700` on Linux. The service needs write access there. Keep application code, plugins and themes read-only for that account.
 
@@ -37,6 +40,8 @@ PLINTH_DATA=/srv/plinth/studio PLINTH_ORIGIN=https://studio.example PORT=4090 np
 The server checks the exact Host, including a nonstandard port. It uses the configured origin when checking editor requests, creating sign-in cookies and building links. Origin values with paths or a trailing slash are rejected. Requests to the listener's local hostname are also rejected in this mode. Hosted networks are off by default. To enable one, [configure distinct HTTPS origins](../admin/network.md#host-an-https-network) and proxy each approved hostname to the same listener. Keep caches separate by host.
 
 Do not cache the editor, API, sign-in, private pages or password responses at the proxy. Retain Cache-Control, Vary and Set-Cookie headers. Plinth does not terminate TLS, configure DNS, provision certificates or manage the server process. Review access controls, resource limits, backups and the installed extensions before exposing a site. The included HTTP tests simulate the proxy boundary. They do not validate an external hosting environment.
+
+For [Forms spam protection](../plugins/forms.md#protect-the-inbox), local checks require no keys. Keep any provider secret in protected service settings. Each provider has one key pair per running process. For a [network](../admin/network.md), register every participating hostname or run separate processes for independent credentials. Restart Plinth and test the published form. Check the provider’s script and frame requirements at the proxy and allow outgoing verification requests over HTTPS.
 
 If you use [Google Tag Manager](../admin/consent.md), limit who can publish the container. Review third-party requests and any Content Security Policy at your proxy. Keep live containers out of rehearsals and staging copies, including copies restored from a database backup. Review your proxy logs separately from Plinth's [page counts](../admin/page-counts.md).
 

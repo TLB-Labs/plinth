@@ -12,7 +12,7 @@ On the [current source branch](../start/quickstart.md#work-on-plinth-itself), op
 - [Plinth Charts](../plugins/charts.md) plots editable data or numbers from public entries, with an accessible data table.
 - [Plinth Maps](../plugins/maps.md) turns a local plan into an interactive map with stops, directions and links.
 - [Plinth Motion](../plugins/motion.md) displays an interactive model or built-in shape, with scroll, drag and reduced motion controls.
-- [Plinth Forms](../plugins/forms.md) adds contact forms, conditional questions and guides with branching results.
+- [Plinth Forms](../plugins/forms.md) adds conditional forms, [spam protection](../plugins/forms.md#protect-the-inbox) and guides with branching results.
 
 Open **Insert**, add the block and edit it under **Content**. Test the page in **Preview**, then publish the site. Deactivation preserves saved blocks for later. Publish again to remove their live output. The runtime supplies updates with Plinth itself. These modules are absent from the v0.1.1 installer.
 

@@ -16,6 +16,12 @@ export const fields:PluginField[]=[
   {key:'intro',type:'multiline',label:'Introduction',default:''},
   {key:'steps',type:'boolean',label:'One question at a time',default:'false'},
   {key:'collect',type:'boolean',label:'Save responses in the inbox',default:'true'},
+  {key:'spam',type:'select',label:'Spam protection',default:'local',visibleWhen:{key:'collect',value:'true'},options:[
+    {value:'local',label:'Local checks and honeypot'},
+    {value:'turnstile',label:'Cloudflare Turnstile'},
+    {value:'recaptcha',label:'Google reCAPTCHA v2'},
+    {value:'hcaptcha',label:'hCaptcha'}
+  ]},
   {key:'questions',type:'rows',label:'Questions',rowLabel:'Question',min:1,max:20,default:JSON.stringify(questions),columns:[
     {key:'label',type:'text',label:'Question',default:''},
     {key:'kind',type:'select',label:'Answer type',default:'choice',options:[
@@ -42,6 +48,8 @@ export const limits:Record<string,number>={text:200,email:254,message:4000}
 export function formDefinition(values?:Record<string,string>) {
   const config={...defaults,...values}
   const title=config.title.trim(),fallback=config.fallback.trim()
+  const spam=config.collect==='true'?config.spam:'local'
+  if(spam!=='local' && spam!=='turnstile' && spam!=='recaptcha' && spam!=='hcaptcha') return 'Choose a spam protection method.'
   if(!title || title.length>100) return 'Give the form a title of up to 100 characters.'
   if(!fallback || fallback.length>1000) return 'Add a default result of up to 1,000 characters.'
   if(config.intro.length>2000 || config.button.length>80) return 'Use up to 2,000 characters for the introduction and 80 for the button.'
@@ -70,8 +78,8 @@ export function formDefinition(values?:Record<string,string>) {
       return 'For result '+(results.length+1)+', match a question and choice exactly and add a message of up to 1,000 characters.'
     results.push({when,equals,message})
   }
-  return {title,intro:config.intro,steps:config.steps==='true',collect:config.collect==='true',button:config.button.trim(),
-    questions,results,fallback}
+  return {title,spam,intro:config.intro,steps:config.steps==='true',collect:config.collect==='true',button:config.button.trim(),
+    questions,results,fallback} as const
 }
 export type FormDefinition=Exclude<ReturnType<typeof formDefinition>,string>
 

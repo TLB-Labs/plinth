@@ -1806,6 +1806,7 @@
                     "width": 100,
                     "values": {
                       "title": "Saturday collections",
+                      "spam": "local",
                       "intro": "Help us plan the bake. Your choice won’t reserve any bread.",
                       "questions": "[{\"label\":\"Which bread would you collect?\",\"kind\":\"choice\",\"choices\":\"Morrow sourdough\\nRye tin\\nFocaccia\",\"required\":\"true\",\"when\":\"\",\"equals\":\"\"},{\"label\":\"Which tray would you prefer?\",\"kind\":\"choice\",\"choices\":\"8 am\\n11 am\",\"required\":\"true\",\"when\":\"Which bread would you collect?\",\"equals\":\"Focaccia\"}]",
                       "results": "[{\"when\":\"Which bread would you collect?\",\"equals\":\"Focaccia\",\"message\":\"Thanks. That helps us plan the two focaccia trays.\"}]",

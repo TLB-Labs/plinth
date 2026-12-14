@@ -32,6 +32,7 @@ import { files, asset, editorRoot, assetRoot, management } from './server/assets
 import { plugins, serverPlugins, themes, safeMode } from './server/extensions/installed.ts'
 import { createServerExtensions } from './server/extensions/server-extensions.ts'
 import { createForms } from './server/extensions/forms.ts'
+import { formSiteKey } from './plugins/official/forms/verify.ts'
 import { createCollaboration } from './server/content/collaboration.ts'
 import { createContentStore, check } from './server/content/content-store.ts'
 import { validBlock } from './public/blocks/blocks.ts'
@@ -106,7 +107,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   let origin=options.origin || ''
   const discussion=createDiscussion(db,accounts,()=>store.published()?.site,accounts.notifyModeration)
   const store:Store=createContentStore(db,accounts,extensions,(site,mode)=>origin?
-    compilePublication({...site,feedSources:feeds.sources(),fonts:fonts.list(),image:media.image},{plugins,themes,hooks,accounts,origin,assetRoot,safeMode,discussion:discussion.render,...mode}):null,options)
+    compilePublication({...site,feedSources:feeds.sources(),fonts:fonts.list(),image:media.image,formSiteKey},{plugins,themes,hooks,accounts,origin,assetRoot,safeMode,discussion:discussion.render,...mode}):null,options)
   const pingbacks=peers?createPingbacks({db,discussion,origin,peers,live:store.published}):undefined
   extensions.pingbacks=pingbacks
   const trackbacks=destinations?createTrackbacks(db,origin,destinations,store.published):undefined
@@ -226,7 +227,9 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
       if(path.startsWith('/api/account') && await accounts.handle(req,res,path,send,body)) return
       if(path.startsWith('/api/comments') && await discussion.handle(req,res,path,send,body)) return
       if(path.startsWith('/api/forms/')) {
-        const result=await forms.submit(req,path.slice('/api/forms/'.length),()=>json(req,16*1024))
+        const id=path.slice('/api/forms/'.length)
+        // Allow room for the verification token. The form still limits answers to 16 KiB.
+        const result=await forms.submit(req,id,()=>json(req,(id==='PlinthForms'?32:16)*1024))
         return send(201,result)
       }
       if(path==='/api/collaboration' && await collaboration.handle(req,res,path,send,body)) return

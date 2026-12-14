@@ -3,12 +3,14 @@ import type {ServerPlugin} from './server-extensions.ts'
 import {check} from '../input.ts'
 import {select} from '../sqlite.ts'
 import {allowSubmission,type Submission} from '../content/discussion.ts'
+import {createFormVerifier} from '../../plugins/official/forms/verify.ts'
 import plinthForms,{publishedAnswers} from '../../plugins/official/PlinthForms.server.ts'
 
 // Operator plugins may only store choices declared by their server companion.
 // The built-in form resolves its own field contract from the public release.
 export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>Site|undefined,notifyForms?:()=>void) {
   const recent:Submission[]=[]
+  const verify=createFormVerifier()
   const plugins=Object.keys(modules).filter(id=>modules[id].formChoices)
   for(const id of plugins) {
     const fields=Object.entries(modules[id].formChoices!)
@@ -36,8 +38,15 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
     const input=await body()
     const site=active(id)
     let answers
-    if(modules[id]===plinthForms) answers=publishedAnswers(site,input)
-    else {
+    if(modules[id]===plinthForms) {
+      const {pairs,spam}=publishedAnswers(site,input)
+      if(spam==='local') check(!Object.hasOwn(input,'challenge'),'Unexpected form fields.')
+      else {
+        await verify(spam,input.challenge,req.plinthOrigin)
+        check(active(id)===site && publishedAnswers(site,input).spam===spam,'Form unavailable.',404)
+      }
+      answers=pairs
+    } else {
       answers=Object.entries(modules[id].formChoices!).map(([label,options])=>{
         const value=input[label]
         check(Object.hasOwn(input,label) && typeof value==='string' && options.includes(value),'Choose an option for each field.')

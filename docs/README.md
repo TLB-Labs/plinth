@@ -65,5 +65,6 @@ The linked WebVTT files are the complete scripts with cue timings. These chapter
 | Workshop chapter | Script and timings | Track to replace |
 | --- | --- | --- |
 | [Low Signal · Give festival visitors a choice](content/tutorials/low-signal.md#give-festival-visitors-a-choice) | [20 cues](content/videos/low-signal-privacy.vtt) | [low-signal-privacy.mp4](content/videos/low-signal-privacy.mp4) |
+| [Morrow · Protect the bakery form](content/tutorials/morrow.md#protect-the-bakery-form) | [20 cues](content/videos/morrow-protection.vtt) | [morrow-protection.mp4](content/videos/morrow-protection.mp4) |
 
 When narration resumes, replace the temporary audio with Alice. Keep a short pause between sentences and align each cue with the action on screen. Retain the complete 1440×900 picture above the 88-pixel caption bar. If timings change, update the burned-in captions and WebVTT together. Check the transcript links, listen through the chapter, then run `npm run check:videos` and `npm test` in this folder. Remove the row only after the replacement passes.

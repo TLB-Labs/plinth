@@ -13,7 +13,7 @@ Use a fresh copy of Plinth to follow a complete build or open a finished project
 | [Low Signal](low-signal.md) | A festival with a programme and six artist profiles | Compile a Tailwind theme, change utility classes and link times to performers. |
 | [Tide Table](tide-table.md) | An illustrated journal with three stories | Turn an entry into a reusable design and make the latest story lead automatically. |
 
-Each tutorial includes a working site preview, a download and short narrated chapters. Watch full screen to see the inspector. In **Transcript**, choose a timestamp to replay a step. The captions are also visible when the sound is off. The recordings use synthetic narration. The festival privacy chapter has a temporary voice while we prepare its final track.
+Each tutorial includes a working site preview, a download and short narrated chapters. Watch full screen to see the inspector. In **Transcript**, choose a timestamp to replay a step. The captions are also visible when the sound is off. The recordings use synthetic narration. The [festival privacy](low-signal.md#give-festival-visitors-a-choice) and [bakery spam protection](morrow.md#protect-the-bakery-form) chapters have temporary voices while we prepare their final tracks.
 
 The rest of this guide covers the three projects that use prepared layouts. You can build along with the recordings or import a complete draft in a separate practice site.
 
@@ -76,7 +76,7 @@ The videos use the supplied layouts to save time entering the repeated sections.
 
 Use this route to inspect the result before you build or to compare your version in a separate practice project. **View site** opens the extended version in the handbook. The controls work locally. Morrow’s practice form never sends your answers.
 
-For the original lessons or an installation of v0.1.1, use `site.json`. To inspect the later plugin chapters, [run Plinth from source](../start/quickstart.md#work-on-plinth-itself) and choose `with-plugins.json` in step 2. This includes the blocks and their settings. The practice file carries no inbox entries, account credentials or delivery configuration. Romy Park remains an artwork-only download so you can follow every editing step by hand.
+For the original lessons or an installation of v0.1.1, use `site.json`. To inspect the later plugin chapters, [run Plinth from source](../start/quickstart.md#work-on-plinth-itself) and choose `with-plugins.json` in step 2. This includes the blocks and their settings. The practice file carries no inbox entries, account credentials or delivery configuration. Morrow uses local form protection. You can follow its questions in the static preview without loading a provider. Romy Park remains an artwork-only download so you can follow every editing step by hand.
 
 1. Install the project and add the files as described above. Use a fresh project for this copy. **Replace draft** overwrites all its draft pages and settings.
 2. In **Dashboard → Tools**, find the content import. Choose the extracted `site.json` and select **Replace draft**. Preview the file. Expect three entries for Morrow, four for Low Signal or five for Tide Table. Low Signal’s `with-plugins.json` adds a fifth entry for the policy page. Import switches consent and local counts off. Follow the [privacy lesson](low-signal.md#give-festival-visitors-a-choice) to try them. If you see skipped entries, check you chose the right mode.

@@ -220,6 +220,7 @@ export interface Site {
   authors?:Author[]
   fonts?:Font[]
   feedSources?:FeedSource[]
+  formSiteKey?:(provider:string)=>string|undefined
   image?:(src:string)=>ImageInfo|null|undefined
   assetRoot?:string
   previewPart?:(part:number)=>string

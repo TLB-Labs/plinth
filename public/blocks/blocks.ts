@@ -6,11 +6,11 @@ import type {MediaItem,MediaKind} from '../../types/admin.ts'
 import {bt} from '../editor/builder-i18n.ts'
 import {embedStatus,embedSource,embedDisplaySource,embedContent,embedInspector,validEmbed} from './embed-block.ts'
 export {embedURL} from './embed-block.ts'
-import { renderInline, validMarks } from '../editor/format.ts'
+import { clickCaret, renderInline, restoreTextSelection, validMarks } from '../editor/format.ts'
 import {alignColumn,columnAlignment,editTable,renderTable,selectTableCell,tableCells} from './table.ts'
 import { listHTML } from './lists.ts'
 import {checklistHTML,checklistRow} from './checklist.ts'
-import { imageAttrs } from '../site/responsive-image.ts'
+import { inlineImage } from '../site/responsive-image.ts'
 import { focalEditor, installPhoto, photoControls, photoLink, photoLinkControls, photoRatio, photoStyle, validPhoto } from './photo-block.ts'
 import { mathML, formulaLimit } from './math.ts'
 import { locale, translate } from '../site/i18n.ts'
@@ -156,7 +156,7 @@ function glyph(name='') {
   return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">'+shape+'</svg>'
 }
 
-export function renderBlock(b:RenderInput,{escape:esc,mediaURL,safeURL,edit,image,site,toneDefs,reference}:RenderOptions) {
+export function renderBlock(b:RenderInput,{escape:esc,mediaURL,safeURL,edit,image,imageHints,site,toneDefs,reference}:RenderOptions) {
   const items=b.items || []
   const inline = ()=>'<span class="copy">'+renderInline(b,esc,safeURL,reference)+'</span>'
   const part = (key:string)=>edit ? ' data-block-text="'+key+'"' : ''
@@ -164,7 +164,7 @@ export function renderBlock(b:RenderInput,{escape:esc,mediaURL,safeURL,edit,imag
   const picture = (src?:string,alt?:string,value?:string,key?:string,photo?:Photo,link=photo,tile?:BlockItem)=>{
     const url = localMedia(src,'image',mediaURL)
     if (!url) return ''
-    const img = '<img loading="lazy" src="'+esc(url)+'" alt="'+esc(alt)+'"'+imageAttrs(image?.(url),'auto, 100vw')+photoStyle(photo,site,toneDefs)+'>'
+    const img=inlineImage(url,alt,{escape:esc,image,imageHints},photoStyle(photo,site,toneDefs))
     const content=photoLink(img,link,url,alt || value,{site,safeURL,escape:esc,edit})
     if(tile) return '<figure style="--photo-columns:'+number(tile.gridSpan,1,6,1)+';--photo-rows:'+number(tile.gridRowSpan,1,4,1)+'">'+
       '<div class="gallery-media">'+content+'</div>'+caption(value,key)+'</figure>'
@@ -650,9 +650,9 @@ export function installBlocks({right,canvas,selected,getSite,remember,changed,re
     const key = part.dataset.blockText
     const multiline=key.startsWith('panelText:')
     const value=()=>multiline?part.innerText:part.innerText.replace(/\r?\n/g,' ')
+    const caret=clickCaret(part,e)
     part.contentEditable = 'plaintext-only'
-    part.focus()
-    document.getSelection()?.selectAllChildren(part)
+    restoreTextSelection(part,{start:caret,end:caret})
     part.onkeydown = e=>{
       if (e.key==='Enter' && (!multiline || e.ctrlKey || e.metaKey)) { e.preventDefault(); part.blur() }
     }

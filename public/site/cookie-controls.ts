@@ -111,6 +111,14 @@ function start(root:HTMLElement) {
   gtag('set','ads_data_redaction',true)
   apply(read(),true)
   root.hidden=false
+  // Reserve room to scroll even the last footer link above the floating controls.
+  const resize=new ResizeObserver(()=>{
+    const control=banner.hidden?launcher:banner
+    const clearance=control.offsetHeight+parseFloat(getComputedStyle(control).bottom)+8
+    document.documentElement.style.setProperty('--cookie-clearance',clearance+'px')
+  })
+  resize.observe(banner)
+  resize.observe(launcher)
   window.addEventListener('storage',event=>{if(!event.key || event.key===storageKey) refresh()})
   window.addEventListener('pageshow',event=>{if(event.persisted) refresh()})
 }

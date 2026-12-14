@@ -32,7 +32,7 @@ Open [the local builder](http://127.0.0.1:4097/admin). Click the Plinth logo at 
 3. Copy **Additional CSS** from **Copy the layouts** into the **Additional CSS** box. Wait for the check to finish and choose **Save changes**. These rules give the masthead its double line and each story its coloured initial.
 4. Open **Media**. Check for a wave mark, a cove, two birds, seaweed and shells. The layouts use the supplied filenames.
 
-Site Health can flag the repeated wave mark for review. It sits beside the journal name and adds no information, so the alternative text is intentionally empty. The story illustrations need their own descriptions.
+The supplied masthead describes the wave mark as “An orange sun above three blue waves.” The journal name sits beside it, so the description can focus on the artwork. Each story illustration has its own description.
 
 Leave **Home** empty for now. Plinth copies its header and footer into new entries. You’ll share those parts once the stories are in place.
 
@@ -154,6 +154,8 @@ For one final check, open **Field note**, preview **The floating forest** and se
 2. Choose **Exit preview → Publish**. Expect **5 entries ready**. If one is missing, check its **Publishing** tab for a draft or review status. Choose **Publish site** to include the design and all ready entries.
 3. On the live site, follow **Read field note**. Under **More from the shore**, the bird story should be absent. Open **The floating forest** and check that the birds return as a suggestion. Follow **Back to top**, open **About** and use **Read the journal** to return home.
 4. On a phone or in Mobile preview, open **Menu → Earlier notes**. Follow the shell story, then **Back to top**.
+
+On the published home page, press **Tab** and then **Enter** on **Skip to content**. The next **Tab** should reach the lead story. To check how the same card serves a large print and two smaller ones, see the [workshop image measurements](../operations/performance.md#workshop-images).
 
 ![Mobile preview of Tide Table with the bird print above the title, byline, date and reading link](../images/tide-table-preview.jpg)
 

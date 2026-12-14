@@ -1,5 +1,6 @@
 import type {ImageInfo} from '../../types/content.ts'
 import type {ImageSize} from '../../types/admin.ts'
+import type {RenderOptions} from '../../types/blocks.ts'
 const widths=[240,480,768,1200,1600,2048]
 const source=(src:unknown)=>typeof src==='string' && /^\/(?:images|uploads)\/[\w-]+\.(?:jpg|png|webp|gif|avif)$/.test(src)
 const validSize=(width:number,height:number)=>Number.isInteger(width) && Number.isInteger(height) &&
@@ -35,4 +36,14 @@ export function imageAttrs(image:ImageInfo|null|undefined,sizes='100vw') {
   if(!srcset) return dimensions
   const hint=typeof sizes==='string' && /^[\w():., %+-]{1,200}$/.test(sizes)?sizes:'100vw'
   return dimensions+' srcset="'+srcset+'" sizes="'+hint+'"'
+}
+
+export function imageLoading(priority:'high'|'eager'|'lazy'='lazy') {
+  return priority==='high'?'fetchpriority="high"':'loading="'+priority+'"'
+}
+
+export function inlineImage(src:string,alt:string|undefined,{escape,image,imageHints}:Pick<RenderOptions,'escape'|'image'|'imageHints'>,style='') {
+  const {priority='lazy',sizes='100vw'}=imageHints || {}
+  return '<img '+imageLoading(priority)+' src="'+escape(src)+'" alt="'+escape(alt)+'"'+
+    imageAttrs(image?.(src),(priority==='lazy'?'auto, ':'')+sizes)+style+'>'
 }

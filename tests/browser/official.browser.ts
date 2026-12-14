@@ -44,7 +44,7 @@ test('activate an included plugin from the offline gallery without adding visito
   visitor.on('request',req=>{if(req.url().includes('/plugins/')) scripts.push(req.url())})
   visitor.on('pageerror',error=>errors.push(error.message))
   await visitor.goto(origin+'/')
-  await visitor.locator('main.site').waitFor({state:'attached'})
+  await visitor.getByRole('main').waitFor({state:'attached'})
   assert.deepEqual(scripts,[])
   assert.doesNotMatch(await visitor.content(),/plinth-form|data-plinth-mount/)
   assert.deepEqual(errors,[])

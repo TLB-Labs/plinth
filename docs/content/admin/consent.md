@@ -14,6 +14,8 @@ Follow the [Low Signal video workshop](../tutorials/low-signal.md#give-festival-
 
 With services listed, choose **Services and choices**, then expand a provider list to read the details. Without services the button reads **Customise**. **Reject all** and **Accept all** are equally prominent. Optional purposes start unticked. **Save choices** applies only the selected purposes. **Cookie settings** always lets visitors reconsider. Closing the dialog without saving discards edits.
 
+On a fresh visit, press **Tab** to reveal **Skip to content**, then **Tab** again to reach the banner. Visitors can continue through the page without making a choice. Try this on a narrow screen and check that each focused link stays visible above the banner, including links in the footer.
+
 ## Describe each service
 
 Plinth cannot see inside your Tag Manager container. Audit active tags, embeds and scripts with whoever maintains them. For example, a client might use Meta Pixel for campaign measurement and Hotjar or Microsoft Clarity to review interactions. Decide which purposes apply to each installation. A provider name alone cannot tell your visitor which events are sent, whether page contents are captured or how long records are retained.

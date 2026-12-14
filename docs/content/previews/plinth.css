@@ -1,12 +1,15 @@
 @font-face{font-family:Inter;src:url(../inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+.plinth-skip {position:fixed;inset-block-start:8px;inset-inline-start:8px;z-index:2147483601;background:Canvas;color:CanvasText;padding:12px 16px;font:600 16px/1.5 Inter,sans-serif;outline:3px solid}
+.plinth-skip:not(:focus) {clip-path:inset(50%);pointer-events:none}
+.site > main:focus-visible {outline:3px solid var(--ink);outline-offset:-3px}
 .site {container-type:inline-size; background:var(--paper); color:var(--ink);font:400 16px/1.45 var(--body,Inter),Arial,sans-serif; text-align:left; min-height:100vh; overflow-wrap:anywhere}
 .site * {box-sizing:border-box}
 .site :where(h1,h2,p,blockquote) {margin:0}
 .site a {color:inherit;text-decoration:none}
 .site button {border:0;color:inherit;background:none;cursor:pointer;font:inherit;padding:0}
 .site .node {position:relative;min-width:0;--inset:0px;--outside:0px;--box-width:100%;--box-max:100%;--edge-style:solid}
-.site > .node {margin-left:var(--position-start,var(--manual-left,0px));margin-right:var(--position-end,var(--manual-right,0px))}
-.site:dir(rtl) > .node {margin-left:var(--position-end,var(--manual-left,0px));margin-right:var(--position-start,var(--manual-right,0px))}
+.site > .node,.site > main > .node {margin-left:var(--position-start,var(--manual-left,0px));margin-right:var(--position-end,var(--manual-right,0px))}
+.site:dir(rtl) > .node,.site:dir(rtl) > main > .node {margin-left:var(--position-end,var(--manual-left,0px));margin-right:var(--position-start,var(--manual-right,0px))}
 .site .section {display:flex; flex-direction:column; align-items:start; padding-inline:var(--inset);background-size:cover;background-position:center;isolation:isolate}
 .site .section:where(:not(.grid.row) > .section),.site .image,.site .posts {width:100%}
 .site .row {flex-direction:row}
@@ -27,6 +30,9 @@
 .site .nav .toggle {display:none}
 .site .button {padding:1.65cqw 2.8cqw}
 .site .button.outline {border:1px solid;padding:1.05cqw 2.1cqw}
+@media (forced-colors:active) {
+  .site .button,.site .ext-button,.site .site-search button {border:1px solid ButtonBorder}
+}
 .site .arrow {width:1.05em;height:1.05em}
 .site .heading {font-family:var(--display);line-height:1.01;letter-spacing:-.057em;font-weight:500}
 .site .paragraph {line-height:1.52;letter-spacing:-.012em}
@@ -234,7 +240,7 @@
 .site .note-ref a,.site .note-list li {scroll-margin-block:4rem}
 .site .note-ref a:target,.site .note-list li:target {background:color-mix(in srgb,var(--accent) 12%,transparent);outline:2px solid currentColor;outline-offset:3px}
 .site .footnotes {width:100%}
-.site>.footnotes,.site>.note-list {padding:1.5em 6.5%}
+.site>.footnotes,.site>.note-list,.site>main>.footnotes,.site>main>.note-list {padding:1.5em 6.5%}
 .site .note-list {line-height:1.55;overflow-wrap:anywhere}
 .site .note-list h2 {margin:0 0 .85em;border-top:1px solid color-mix(in srgb,currentColor 28%,transparent);padding-top:1em;font:inherit;font-weight:650}
 .site .note-list ol {padding-inline-start:1.5em}

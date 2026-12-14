@@ -2,7 +2,7 @@ import type {Block,Photo,RenderOptions} from '../../types/blocks.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { applyBlockMedia, blockInspector, renderBlock, validBlock } from '../../public/blocks/blocks.ts'
-import { block, elements, images, starter } from '../../public/blocks/model.ts'
+import { block, elements, images, section, starter } from '../../public/blocks/model.ts'
 import {swipeStep} from '../../public/site/photo.ts'
 import { coverPosition, photoStyle, validPhoto } from '../../public/blocks/photo-block.ts'
 import { escape, mediaURL, renderPage, safeURL } from '../../public/site/render.ts'
@@ -20,6 +20,23 @@ test('a site logo uses its rendered width for responsive selection in a theme or
     const html=renderPage({...site,image},page,{},edit)
     assert.match(html,/<a href="\/"><img loading="lazy" src="\/uploads\/masthead.webp" alt="Forma Studio".*srcset=".*768w, .*" sizes="auto, 100vw">/)
   }
+})
+
+test('a header logo loads eagerly and only the lead photo takes high priority, even inside a nested grid',()=>{
+  const site=starter(),page=site.pages[0]
+  site.settings={logo:'/uploads/logo.webp'}
+  page.children=[
+    section('Header',[block('site-logo',{maxWidth:120})],{kind:'header'}),
+    section('Gallery',[section('Left',[photo({})]),block('featured-image')],{layoutMode:'grid',gridColumns:2,mobile:{gridColumns:1}}),
+    section('Later',[],{slides:images})
+  ]
+  page.featuredImage=images[1]
+  const html=renderPage({...site,image},page,{})
+  assert.match(html,/<img loading="eager" src="\/uploads\/logo.webp"[^>]*sizes="min\(100vw, 120px\)"/)
+  assert.equal(html.match(/fetchpriority="high"/g)?.length,1)
+  assert.match(html,/<img fetchpriority="high"[^>]*sizes="\(max-width:580px\) 100vw, 50vw"/)
+  assert.match(html,/<img loading="lazy"[^>]*sizes="auto, \(max-width:580px\) 100vw, 50vw"/)
+  assert.match(html,/class="cover-image" alt="" loading="lazy"/)
 })
 
 test('framing keeps responsive sources, captions and the original uncropped image',()=>{

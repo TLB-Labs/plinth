@@ -77,7 +77,9 @@ test('project downloads carry the exact layouts, pictures and theme used by each
     for(const entry of site.pages) {
       const name='assets/previews/'+id+'/'+(entry.slug||'index')+'.html'
       const preview=read(name)
-      assert.match(preview,/<main class="site" data-preview>/)
+      assert.match(preview,/<div class="site" data-preview>/)
+      assert.match(preview,/<main id="plinth-content" tabindex="-1">/)
+      if(id==='tide-table' || id==='low-signal') assert.doesNotMatch(preview,/<img [^>]*alt=""/,name)
       if(id==='low-signal' && entry.slug==='privacy-policy') {
         assert.match(preview,/Cue Trace \(fictional\)/)
         assert.match(preview,/cue_demo/)

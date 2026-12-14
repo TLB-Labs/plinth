@@ -47,6 +47,29 @@ The table shows the median result for each metric across three consecutive local
 
 The publication sample is much smaller than the steady read samples. The server keeps serving the previous release while preparing the next one, but some work, including the final SQLite transaction, is synchronous. Expect higher latency during a publish. Repeat the test on your deployment hardware with representative pages before sizing a server.
 
+## Workshop images
+
+The two smaller cards on [Tide Table](../tutorials/tide-table.md#check-the-first-edition) each occupied 240 CSS pixels on desktop. At 1×, Chromium previously fetched all three 1,260-pixel originals. Choosing a 240-pixel file for each card and a 768-pixel file for the 709-pixel lead illustration cut image transfers by **84%** on this page.
+
+These are single cold loads before and after the responsive image changes, recorded on 14 December 2026 in Chromium 151. Both sites used the published `with-plugins.json` layouts and supplied uploads. Tide Table used Forma on `/`. [Low Signal](../tutorials/low-signal.md#link-each-set-to-its-artist) used its compiled Tailwind theme on `/artists` with the consent banner open. Each load used a fresh browser context over unthrottled loopback with server variants already generated. Phone tests used 360 × 800 and desktop tests used 1440 × 900.
+
+Each arrow runs from before to after. The width column shows the lead and one of the two matching card widths for Tide Table, and the width of each of the six prints for Low Signal. The journal mark changed from a 240-pixel variant to the 304-pixel original, which took fewer bytes to transfer (8,328 → 2,694). Image totals include the mark. Page totals include images.
+
+| Page and screen | Selected widths (px) | Image bytes | Page bytes | CLS | LCP (ms) |
+| --- | --- | --- | --- | --- | --- |
+| Tide Table, phone 1× | 480 / 480 → 480 / 480 | 215,634 → 210,000 | 290,533 → 285,183 | 0 → 0 | 60 → 60 |
+| Tide Table, phone 2× | 768 / 768 → 768 / 768 | 487,196 → 481,562 | 562,095 → 556,745 | 0 → 0 | 60 → 52 |
+| Tide Table, desktop 1× | 1260 / 1260 → 768 / 240 | 1,218,678 → 197,012 | 1,293,577 → 272,195 | 0.002 → 0.002 | 108 → 72 |
+| Tide Table, desktop 2× | 1260 / 1260 → 1260 / 480 | 1,218,678 → 532,530 | 1,293,577 → 607,713 | 0.002 → 0.002 | 72 → 64 |
+| Low Signal, phone 1× | 480 → 480 | 265,012 → 265,012 | 336,707 → 337,261 | 0 → 0 | 48 → 36 |
+| Low Signal, phone 2× | 768 → 768 | 580,712 → 580,712 | 652,407 → 652,961 | 0 → 0 | 48 → 36 |
+| Low Signal, desktop 1× | 768 → 768 | 580,712 → 580,712 | 652,407 → 652,961 | 0 → 0 | 40 → 40 |
+| Low Signal, desktop 2× | 768 → 768 | 580,712 → 580,712 | 652,407 → 652,961 | 0 → 0 | 48 → 44 |
+
+The Low Signal prints occupied 634 pixels on desktop and 320 on phones. At desktop width the 480-pixel variant was too small, so the 768-pixel original remained the best available choice. The largest contentful paint (LCP) was the oystercatchers on Tide Table and the Neve Sen print on Low Signal. Cumulative layout shift (CLS) stayed the same to three decimal places. Local paint times vary between runs and cannot predict a visitor’s connection.
+
+To repeat the check, use the live practice site so the browser can request [responsive sizes](../publishing/media.md#responsive-images). Set the viewport and pixel density before navigating. Start with an empty browser cache and wait for network activity to settle without scrolling. Inspect each image’s `currentSrc` and displayed width. Sum [transferSize](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/transferSize) for image requests, then for the navigation and all resources. Record LCP and CLS in the browser’s Performance panel.
+
 ## Regression check
 
 ```sh

@@ -80,7 +80,10 @@ for(const theme of ['Forma','Tailwind']) test('all five official plugins under '
       await form.getByLabel('Online').press('Tab')
       assert.ok(await submit.evaluate(el=>el.matches(':focus-visible')))
       for(const background of ['white','black','forced']) {
-        if(background==='forced') await page.emulateMedia({forcedColors:'active'})
+        if(background==='forced') {
+          await page.emulateMedia({forcedColors:'active'})
+          assert.equal(await submit.evaluate(el=>getComputedStyle(el).borderTopStyle),'solid')
+        }
         await form.evaluate((el,color)=>{el.style.backgroundColor=color},background==='forced'?'Canvas':background)
         const {x,y,width}=(await submit.boundingBox())!
         // Sample the focus ring just above the straight edge of the button.

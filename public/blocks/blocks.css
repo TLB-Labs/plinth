@@ -13,7 +13,7 @@
 .site .note-ref a,.site .note-list li {scroll-margin-block:4rem}
 .site .note-ref a:target,.site .note-list li:target {background:color-mix(in srgb,var(--accent) 12%,transparent);outline:2px solid currentColor;outline-offset:3px}
 .site .footnotes {width:100%}
-.site>.footnotes,.site>.note-list {padding:1.5em 6.5%}
+.site>.footnotes,.site>.note-list,.site>main>.footnotes,.site>main>.note-list {padding:1.5em 6.5%}
 .site .note-list {line-height:1.55;overflow-wrap:anywhere}
 .site .note-list h2 {margin:0 0 .85em;border-top:1px solid color-mix(in srgb,currentColor 28%,transparent);padding-top:1em;font:inherit;font-weight:650}
 .site .note-list ol {padding-inline-start:1.5em}

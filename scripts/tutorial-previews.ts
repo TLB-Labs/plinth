@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process'
 import {globSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {buildSync} from 'esbuild'
-import {escape,publicStyles,renderPage,themeCSS} from '../public/site/render.ts'
+import {escape,publicStyles,renderPage,skipLink,themeCSS} from '../public/site/render.ts'
 import type {Site} from '../types/content.ts'
 import type {Plugins} from '../types/extensions.ts'
 import {officialPlugins} from '../public/extensions/extensions.ts'
@@ -58,7 +58,7 @@ for(const id of readdirSync(join(content,'projects'))) {
   save(id+'/theme.css',themeCSS(site,theme)+'\n')
   for(const page of site.pages) {
     if(!/^[a-z-]*$/.test(page.slug)) throw Error('Expected a flat tutorial page URL.')
-    const html=renderPage(site,page,plugins)
+    const html=renderPage(site,page,plugins,false,{landmarks:true})
       .replaceAll('src="/uploads/','src="uploads/')
       .replace(/href="\/([a-z-]*)(#[-\w]+)?"/g,(_,slug,hash)=>'href="'+(slug||'index')+'.html'+(hash||'')+'"')
     save(id+'/'+(page.slug||'index')+'.html',`<!doctype html>
@@ -68,7 +68,7 @@ for(const id of readdirSync(join(content,'projects'))) {
 <title>${escape(page.seoTitle || page.title+' — '+site.name)}</title>
 <link rel="stylesheet" href="../plinth.css"><link rel="stylesheet" href="theme.css">
 <script defer src="../site.js"></script>
-</head><body style="margin:0"><main class="site" data-preview>${html}</main></body></html>
+</head><body style="margin:0">${skipLink(site)}<div class="site" data-preview>${html}</div></body></html>
 `)
   }
 }

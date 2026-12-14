@@ -26,7 +26,7 @@
     position:fixed;z-index:2147483600;
     inset-inline-start:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));
   }
-  & aside {width:min(27rem,calc(100% - 28px));padding:21px;max-height:calc(100dvh - 32px);overflow:auto}
+  & aside {width:min(27rem,calc(100% - 28px));padding:21px;max-height:60dvh;overflow:auto}
   & aside p {margin-block:8px}
   & button {
     color:inherit;font:inherit;font-size:14px;font-weight:620;line-height:1.3;
@@ -74,3 +74,5 @@
   }
 }
 html:has(.plinth-cookies dialog[open]) {overflow:hidden}
+html {scroll-padding-bottom:var(--cookie-clearance)}
+body:has(> .site :focus-visible) {padding-bottom:var(--cookie-clearance)}

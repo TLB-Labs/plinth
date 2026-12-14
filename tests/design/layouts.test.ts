@@ -23,6 +23,23 @@ function add(site:Site,slug:string,title=slug) {
 }
 const html=(release:ReturnType<typeof compile>,path:string)=>release.files.get(path)!.content.toString()
 
+test('skip links bypass only the outer page chrome, including on default listings and custom templates',()=>{
+  const site=starter()
+  site.settings={language:'fr-FR'}
+  const custom=add(site,'custom')
+  site.pages[1].layoutId=custom.id
+  custom.children[0].cssClass='custom-header'
+  custom.children.at(-1)!.cssClass='custom-footer'
+  const live=compile(site)
+  for(const page of [html(live,'/'),html(live,'/projects'),html(live,'/archive'),live.search(new URLSearchParams()),live.notFound.content.toString()]) {
+    assert.match(page,/<a class="plinth-skip" href="#plinth-content">Aller au contenu<\/a>/)
+    assert.match(page,/<header [^>]*>.*<nav .*<\/header><main id="plinth-content" tabindex="-1">.*<\/main><footer /s)
+    assert.equal(page.match(/<main\b/g)?.length,1)
+  }
+  assert.match(html(live,'/projects'),/<header [^>]*custom-header.*<main [^>]*>.*Template marker custom.*<\/main><footer [^>]*custom-footer/s)
+  assert.doesNotMatch(renderPage(site,custom,extensions.plugins,true),/<main |<header |<footer /)
+})
+
 test('template hierarchy preserves entry content, header, navigation, privacy and an explicit override',()=>{
   const site=starter()
   const [home,work]=site.pages

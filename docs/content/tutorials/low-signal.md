@@ -55,7 +55,7 @@ The [grid](../editor/grid.md) has two equal columns, **Align center** and a **Co
 
 ### Set the type and spacing
 
-1. Expand **Festival details** and select **Heading**. In **Content → Structure**, check **Heading level** is **H1**. Double-click the words on the canvas. Type `LOW`, press **Shift + Enter**, type `SIGNAL` and press **Escape**. Both lines should stay in one heading.
+1. Expand **Festival details** and select **Heading**. In **Content → Structure**, check **Heading level** is **H1**. Double-click the words on the canvas and press **⌘/Ctrl + A** to select the heading text. Type `LOW`, press **Shift + Enter**, type `SIGNAL` and press **Escape**. Both lines should stay in one heading.
 2. Under **Style → Typography**, check **Size** is `119` and **Line height** is `85` percent on Desktop. Switch to **Tablet**, then **Mobile**. The sizes change to `70` and `82`. The phone title gets more space because the image now sits below it.
 3. Still on Mobile, select **Festival poster**. It has one column and a gap of `26`. Switch back to **Desktop** and select **Image**. Check **Content → Image → Alternative text** reads “A striped chartreuse knot twists over a vermilion sun.”
 
@@ -114,7 +114,7 @@ Return to Desktop. Open **Artists → Layers → Artist index** and select the *
 
 Use the same pairs on **Home → Line-up** and in the running order. Each artist needs one unique anchor on Artists.
 
-The six abstract prints are decoration alongside each artist’s name. Their **Alternative text** fields are empty on purpose. Site Health lists them for review. If you replace one with a photo that adds information, describe what a visitor needs to know.
+Each print has a short description in **Content → Image → Alternative text**. Neve Sen’s reads “Bands of chartreuse and black ripple like water.” If you replace a print, update the description to match the new artwork.
 
 | Set | Artist | Destination |
 | --- | --- | --- |
@@ -238,6 +238,8 @@ Before using this on a real site, replace the practice text with your own policy
 3. Tick **Analytics** only. Leave **Session replay** clear and choose **Save choices**. Read the service details on the policy page. The block and the banner share the same information.
 4. On the policy page, choose **Cookie settings**. Check that Analytics is still ticked. Choose **Reject all**, then open **Visit** from the festival menu. Reopen **Cookie settings** and check that both optional boxes are clear.
 5. Return to **Settings → Privacy → Page views** and choose **Refresh counts**. Look for `/`, `/privacy-policy` and `/visit`. One visitor can account for all three views. These [local page counts](../admin/page-counts.md) run separately from optional tags and store daily totals by public path.
+
+Try the published home page in a fresh browser profile at phone width. Press **Tab** to reveal **Skip to content**. Keep tabbing past the privacy link and choices without selecting one. The focus indicator should stay visible above the banner all the way to the email link in the footer.
 
 ## Copy the layouts
 

@@ -146,7 +146,7 @@ export function previewPage(draft:Site,params:URLSearchParams,user:User,{extensi
   let content
   if(context) {
     check(number===1,'Preview page not found',404)
-    content=renderPage(site,entry,plugins,false,context)
+    content=renderPage(site,entry,plugins,false,{...context,landmarks:true})
   } else if(postsIndex(site,page)) {
     check(number<=Math.max(1,Math.ceil(queryPosts(site).length/(site.settings?.postsPerPage||10))),'Preview page not found',404)
     content=renderPostsIndex(site,page,plugins,number)
@@ -154,7 +154,7 @@ export function previewPage(draft:Site,params:URLSearchParams,user:User,{extensi
     const parts=splitEntry(page),part=parts[number-1]
     check(part,'Preview page not found',404)
     const navigation=partNavigation('',number,parts.length,false,false,site)
-    content=renderPage(site,part,plugins,false,{thread:navigation+discussion(site,part)})
+    content=renderPage(site,part,plugins,false,{landmarks:true,thread:navigation+discussion(site,part)})
   }
   const path=partURL(permalink(draft,page),number)
   const html=documentHTML(site,page,plugins,themes[site.theme],{content,noIndex:true,origin:draft.settings?.url || origin,path})
@@ -223,10 +223,9 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   const footer=home.children.find(b=>b.kind==='footer' || b.name==='Footer')
   const reuseLists=reuse && independent([header,footer].filter(block=>block!==undefined))
   function frame(page:PageTitle,body:string,path:string,noIndex=false) {
-    const wrap=(block?:Block)=>block ? renderPage(site,{...page,children:[block]},plugins) : ''
-    return document(page,{
-      content:wrap(header)+'<section class="listing">'+body+'</section>'+wrap(footer),origin,path,noIndex
-    })
+    const children=[header,footer].filter(block=>block!==undefined)
+    const content=renderPage(site,{...page,children},plugins,false,{landmarks:true,listing:'<section class="listing">'+body+'</section>'})
+    return document(page,{content,origin,path,noIndex})
   }
   function listing(path:string,title:string,rows:Entry[],n=1,query?:SearchQuery,description='',website='') {
     const count=Math.max(1,Math.ceil(rows.length/pageSize))
@@ -239,7 +238,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
     const navigation=pageLinks(path,n,count,query,t)
     if(template) {
       const page={title,description,children:[]}
-      const content=renderPage(site,page,plugins,false,{template,rows:items,navigation,profile,query:query?.q,searchType:query?.type})
+      const content=renderPage(site,page,plugins,false,{landmarks:true,template,rows:items,navigation,profile,query:query?.q,searchType:query?.type})
       return document(page,{origin,path:location,content,noIndex:query!==undefined})
     }
     const result=postRows(site,items,{showImage:true,showDate:true,showExcerpt:true},escape,mediaURL)
@@ -286,7 +285,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
       }
       const navigation=partNavigation(url,i+1,parts.length,false,false,site)
       const thread=privatePage?'':discussion?.(site,part)||''
-      const content=renderPage(site,part,plugins,false,{thread:navigation+thread})
+      const content=renderPage(site,part,plugins,false,{landmarks:true,thread:navigation+thread})
       const old=privatePage?previous?.guarded.get(path)?.html:previous?.files.get(path)
       const html=prepare(document(page,{origin,path,content,noIndex:privatePage}),undefined,old)
       if(privatePage) guarded.set(path,{page,html})
@@ -337,7 +336,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   const missing=archiveLayout(site,'not-found')
   const errorPage={title:t('Page not found'),children:[]}
   const notFound=prepare(missing ? document(errorPage,{origin,path:'/404',noIndex:true,
-    content:renderPage(site,errorPage,plugins,false,{template:missing})}) :
+    content:renderPage(site,errorPage,plugins,false,{landmarks:true,template:missing})}) :
     frame(errorPage,'<h1>'+errorPage.title+'</h1><p>'+t('Try a search or')+' <a href="/">'+t('return home')+'</a>.</p>'+searchForm(escape,'','',site),'/404',true))
   function matches(q:string,type?:string) {
     const phrase=q.toLowerCase().trim()

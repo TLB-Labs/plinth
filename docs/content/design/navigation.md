@@ -24,6 +24,10 @@ Give the destination block a unique anchor such as `tour`. For a link on the sam
 
 ## Placement and interaction
 
+Place the Navigation block inside a **Header** at the start of the page or template. Visitors can then press **Tab** and activate **Skip to content** to move past the menu. A standalone Navigation block in the body remains part of the main content.
+
+The published `.site` wrapper contains the leading header, one `main` landmark and the trailing footer. The sections keep their block classes. If your theme uses `main.site`, target `.site` for the whole page or `.site > main` for its content. A direct-child selector for top-level content blocks now uses `.site > main > .node`.
+
 Choose **Use for primary navigation** for the site default. Each Navigation block can follow the default, select a specific menu or use its original local links. The block can override the menu’s collapse setting. Phone and tablet settings use the site’s available width, with limits of 580 and 900 pixels respectively. **Always** and **Never** keep the same layout at every width.
 
 To let visitors type a query inside the menu, select **Include a search form** under **Placement**. The form appears after the links in every Navigation block using this menu. On phones the menu stays open as visitors type. The form searches all public content. To search a single content type, place a [Search block](templates.md) on the page.

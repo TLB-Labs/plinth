@@ -1,4 +1,4 @@
-import type {Block,BlockOptions} from '../../types/blocks.ts'
+import type {Block,BlockOptions,RenderOptions} from '../../types/blocks.ts'
 import type {Plugins,PluginContext} from '../../types/extensions.ts'
 import type {Site,Entry} from '../../types/content.ts'
 import {navigationHTML} from '../content/menu-model.ts'
@@ -9,8 +9,8 @@ import {readingCSS} from '../blocks/reading-preferences.ts'
 import {footnotes} from '../blocks/footnotes.ts'
 import {locale,translate} from './i18n.ts'
 import {searchMetadata,structuredData} from './search-metadata.ts'
-import {fitGridSpan,gridTracks,trackCount} from '../blocks/grid.ts'
-import {imageAttrs,imageSrcset} from './responsive-image.ts'
+import {fitGridSpan,gridColumns,gridTracks,trackCount} from '../blocks/grid.ts'
+import {imageAttrs,imageLoading,imageSrcset} from './responsive-image.ts'
 import {coverPosition} from '../blocks/photo-block.ts'
 import {toneDefinitions} from './tones.ts'
 import {backgroundEffects,designCSS,paint,textEffects,themeStyles,validClasses,scopedCSS} from '../design/design.ts'
@@ -37,6 +37,33 @@ export function coverImage(b:BlockOptions,page:Pick<Entry,'featuredImage'>) {
 }
 const hasCover=(b:BlockOptions)=>b.type==='section' && (b.slides?.length || b.coverSource==='featured' || b.coverSource==='video')
 const hasSlides=(b:BlockOptions)=>(b.slides?.length||0)>1 && (!b.coverSource || b.coverSource==='images')
+// Eager images need a width before layout. Lazy images use this as a fallback
+// when the browser cannot select from the actual rendered width with sizes=auto.
+function imageHint(path:Block[]) {
+  function size(device:string) {
+    let width=100,cap=Infinity
+    for(const [i,block] of path.entries()) {
+      const style=deviceStyle(block,device)
+      const fraction=(style.width || 100)/100
+      width*=fraction
+      cap=Math.min(cap*fraction,style.maxWidth || Infinity,style.contentWidth || Infinity)
+      let share=1
+      if(style.layoutMode==='grid' && (!style.gridPattern || style.gridPattern==='equal') && path[i+1]) {
+        const span=deviceStyle(path[i+1],device).gridSpan || 1
+        share=Math.min(1,span/gridColumns(style,device))
+      }
+      if((block.type==='posts' || block.type==='query-results') && block.pager!=='carousel' && block.pager!=='tabs') {
+        share=1/Math.min(device==='Mobile'?1:device==='Tablet'?2:4,Number(block.columns)||1)
+      }
+      width*=share
+      cap*=share
+    }
+    const vw=Math.ceil(width)+'vw'
+    return Number.isFinite(cap)?'min('+vw+', '+Math.ceil(cap)+'px)':vw
+  }
+  const mobile=size('Mobile'),tablet=size('Tablet'),desktop=size('Desktop')
+  return (mobile===tablet?'':'(max-width:580px) '+mobile+', ')+(tablet===desktop?'':'(max-width:900px) '+tablet+', ')+desktop
+}
 // With object-fit:cover, the browser may have to scale a landscape photo to
 // the section's height before cropping both sides on a narrow screen.
 function coverHint(b:BlockOptions,ratio:number) {
@@ -153,6 +180,10 @@ function styles(b:BlockOptions, responsive=false, top=false, flow=false, inherit
   return responsive ? rules.map(rule => rule + '!important').join(';') : rules.join(';')
 }
 interface RenderExtras {
+  landmarks?:boolean
+  listing?:string
+  imageOrder?:{header:boolean;main:boolean}
+  ancestors?:Block[]
   example?:string
   page?:Entry
   template?:Pick<Entry,'children'|'footnotesHidden'> & Partial<Pick<Entry,'slug'|'type'>>
@@ -208,14 +239,25 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
   }
   const desktop:string[]=[], tablet:string[]=[], mobile:string[]=[], tabletOnly:string[]=[]
   const roots=new Set(layout.children)
+  const first=layout.children[0],last=layout.children.at(-1)
+  const masthead=first?.kind==='header'?first:undefined
+  const colophon=last?.kind==='footer' || last?.name==='Footer'?last:undefined
+  const imageOrder=extras.imageOrder || {header:false,main:false}
+  const ancestors=extras.ancestors || []
   function render(item:Block,parent?:Block):string {
     if (item.hidden) return ''
     const b=fitGridSpan(item.bindings?resolveBindings(site,page,item,{mediaURL,safeURL}):item,parent)
     const type = b.type
-    const children = () => (b.children||[]).map(child=>render(child,b)).join('')
+    const children = () => {
+      ancestors.push(b)
+      const html=(b.children||[]).map(child=>render(child,b)).join('')
+      ancestors.pop()
+      return html
+    }
+    const sectionTag=extras.landmarks && item===masthead?'header':extras.landmarks && item===colophon?'footer':'section'
     const tag = ['heading','post-title'].includes(type) ? ([1,2,3,4,5,6].includes(b.level||0) ? 'h'+b.level : 'h2') :
       type === 'paragraph' ? 'p' : ['link','button','brand'].includes(type) ? 'a' :
-      type === 'section' ? 'section' : type === 'nav' ? 'nav' : 'div'
+      type === 'section' ? sectionTag : type === 'nav' ? 'nav' : 'div'
     const flow=type==='section' && [b,b.tablet,b.mobile].some(layer=>layer && (layer.layoutMode || layer.wrap!=null || layer.rowGap!=null || layer.gridColumns))
     const classes = ['node', type, type==='post-title' && 'heading', type==='query-results' && 'posts',
       !b.layoutMode && b.row && 'row', !b.layoutMode && b.grid && 'grid',flow && 'has-layout',b.outline && 'outline',
@@ -253,12 +295,27 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
     }
     const poster=type==='section'?coverImage(b,page):''
     const cover=poster && site.image?.(poster)
+    let imageHints:RenderOptions['imageHints']
+    if(cover || type==='image' && b.src || type==='featured-image' && page.featuredImage || type==='site-logo' && site.settings?.logo) {
+      const root=ancestors[0] || item
+      const header=root===masthead
+      const eligible=!edit && root!==colophon && (!extras.fragment || !!extras.imageOrder)
+      let priority:'high'|'eager'|'lazy'='lazy'
+      if(eligible && header && !imageOrder.header) {
+        imageOrder.header=true
+        priority='eager'
+      } else if(eligible && !header && !imageOrder.main && type!=='site-logo') {
+        imageOrder.main=true
+        priority='high'
+      }
+      imageHints={priority,sizes:!cover && site.image?imageHint([...ancestors,b]):'100vw'}
+    }
     const fallback=poster && !cover?';background-image:url('+poster+')':''
     let attrs = 'class="' + escape(classes.join(' ')) + '" style="' + escape(styles(b,false,roots.has(item),flow)+fallback) + '"'
     if (edit) attrs += ' data-id="' + escape(b.id) + '"'
     if (b.anchor && !extras.card) attrs += ' id="' + escape(b.anchor) + '"'
     if (tag === 'a') attrs += ' href="' + safeURL(b.url) + '"'+(b.external===true?' target="_blank" rel="noopener noreferrer"':'')
-    const options={escape,mediaURL,safeURL,arrow,edit,image:site.image,site,toneDefs,reference:notes.reference(b)}
+    const options={escape,mediaURL,safeURL,arrow,edit,image:site.image,imageHints,site,toneDefs,reference:notes.reference(b)}
     let html
     if(type==='reading-preferences') blockStyles.add(readingCSS)
     if(type==='cookie-details' && (edit || site.settings?.consent?.mode==='basic' || site.settings?.consent?.mode==='advanced')) blockStyles.add(cookieDetailsCSS)
@@ -266,12 +323,13 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
     if(type==='footnotes') html=notes.section(item)
     else if(type==='post-content') {
       const children=template?page.children.filter(child=>!isEdge(child)):[]
-      html=children.length ? renderPage(site,{...page,children},plugins,false,{fragment:true,toneDefs,noteScopes,staticCovers,blockStyles}) :
+      html=children.length ? renderPage(site,{...page,children},plugins,false,{fragment:true,toneDefs,noteScopes,staticCovers,blockStyles,imageOrder,ancestors:[...ancestors,b]}) :
         (edit?'<span class="empty-block">Entry content appears here</span>':'')
     } else if(type==='query-results' || type==='posts') {
       if(type==='posts' && b.visitorFilter && b.pager!=='carousel' && b.pager!=='tabs') blockStyles.add(collectionCSS)
       html=extras.card?'':loopContent(site,page,b,extras.rows,options,
-        (item,card)=>renderPage(site,item,plugins,false,{template:card,fragment:true,card:true,toneDefs,noteScopes,staticCovers,blockStyles}))
+        (item,card)=>renderPage(site,item,plugins,false,{template:card,fragment:true,card:true,toneDefs,noteScopes,staticCovers,blockStyles,
+          imageOrder:b.limit===1?imageOrder:undefined,ancestors:[...ancestors,b]}))
     } else if(type==='query-pagination') {
       html=extras.navigation || (edit?'<span class="empty-block">Previous · Next</span>':'')
     } else if(type==='archive-description') {
@@ -292,8 +350,7 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
           html+'<button type="button" class="cover-toggle" data-cover-toggle hidden aria-label="'+play+'" data-play="'+play+'" data-pause="'+pause+'"></button>'
       }
       if(cover) {
-        const cardPoster=extras.card && (b.coverSource==='featured' || b.coverSource==='video')
-        const priority=!cardPoster && layout.children.find(item=>item.kind!=='header')===item?'fetchpriority="high"':'loading="lazy"'
+        const priority=imageLoading(imageHints?.priority)
         html='<img class="cover-image" alt="" '+priority+' src="'+poster+'"'+imageAttrs(cover,extras.coverSizes||coverHint(b,cover.width/cover.height))+'>'+html
       }
       if (b.slides && hasSlides(b)) {
@@ -322,10 +379,10 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
     return '<' + tag + ' ' + attrs + '>' + html + '</' + tag + '>'
   }
   const parts=layout.children.map(b=>render(b))
-  const end=layout.children.at(-1)
-  const footer=end?.kind==='footer' || end?.name==='Footer'?parts.pop():''
-  const header=layout.children[0]?.kind==='header'?parts.shift():''
-  const html=(header||'')+placements('beforeContent')+parts.join('')+notes.append()+placements('afterContent')+(extras.thread||'')+(footer||'')
+  const footer=colophon?parts.pop():''
+  const header=masthead?parts.shift():''
+  const body=placements('beforeContent')+(extras.listing ?? parts.join(''))+notes.append()+placements('afterContent')+(extras.thread||'')
+  const html=(header||'')+(extras.landmarks?'<main id="plinth-content" tabindex="-1">'+body+'</main>':body)+(footer||'')
   const query=(condition:string,rules:string[])=>rules.length?'@container ('+condition+'){'+rules.join('')+'}':''
   const css=(extras.blockStyles?'':[...blockStyles].join('\n'))+query('width > 900px',desktop)+query('max-width:900px',tablet)+
     query('580px < width <= 900px',tabletOnly)+query('max-width:580px',mobile)
@@ -346,7 +403,10 @@ export function renderPostsIndex(site:Site,page:Entry,plugins:Plugins,number=1,p
     ...page.children.filter(b=>b.kind==='footer' || b.name==='Footer')
   ]}
   const heading=page.slug?page:{...page,title:translate(site,'Latest posts'),description:site.settings?.tagline || ''}
-  return renderPage(site,heading,plugins,false,{template,rows,navigation})
+  return renderPage(site,heading,plugins,false,{template,rows,navigation,landmarks:!preview})
+}
+export function skipLink(site:Site) {
+  return '<a class="plinth-skip" href="#plinth-content">'+escape(translate(site,'Skip to content'))+'</a>'
 }
 export const publicStyles=['site','navigation','grid','blocks','photo','embeds','widgets']
 interface DocumentOptions {
@@ -359,7 +419,7 @@ interface DocumentOptions {
 }
 export function documentHTML(site:Site,input:PageInput,plugins:Plugins,theme:string,options:DocumentOptions={}) {
   const page=renderEntry(input)
-  const content=options.content ?? renderPage(site,page,plugins)
+  const content=options.content ?? renderPage(site,page,plugins,false,{landmarks:true})
   const settings=site.settings || {}
   const preview=typeof site.previewPart==='function'
   const origin=settings.url || options.origin || ''
@@ -389,7 +449,7 @@ ${robots?'<meta name="robots" content="'+robots+'">':''}
 ${structuredData(site,page,meta,origin,image,localMedia(settings.logo,'image',mediaURL))}
 ${font?'<link rel="preload" href="'+(font==='/inter.woff2'?root:'')+font+'" as="font" type="font/woff2" crossorigin>':''}
 ${sheets}${preview?'<link rel="stylesheet" href="'+root+'/comments.css">':''}<style>${options.css??themeCSS(site,theme)}</style></head><body style="margin:0">
-<main class="site"${page.type==='post'?' data-format="'+escape(page.postFormat||'standard')+'"':''}>${content}</main>${options.consent || ''}<script type="module" src="${root}/site.js"></script></body></html>`
+${skipLink(site)}${options.consent || ''}<div class="site"${page.type==='post'?' data-format="'+escape(page.postFormat||'standard')+'"':''}>${content}</div><script type="module" src="${root}/site.js"></script></body></html>`
 }
 import { localMedia,renderBlock } from '../blocks/blocks.ts'
 import { dynamicContent, searchForm } from '../blocks/dynamic.ts'

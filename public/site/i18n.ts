@@ -9,6 +9,7 @@ const dictionaries:Record<string,Record<string,string|Record<string,string>>> = 
     results:{one:'{count} result',other:'{count} results'}
   },
   fr:{
+    'Skip to content':'Aller au contenu',
     'Services and choices':'Services et préférences',
     'Reject all':'Tout refuser',
     'Accept all':'Tout accepter',
@@ -181,6 +182,7 @@ const dictionaries:Record<string,Record<string,string|Record<string,string>>> = 
     'Unable to play this track. Try another track or use the audio controls.':'Impossible de lire cette piste. Essayez une autre piste ou utilisez les commandes audio.'
   },
   es:{
+    'Skip to content':'Saltar al contenido',
     'Services and choices':'Servicios y preferencias',
     'Reject all':'Rechazar todo',
     'Accept all':'Aceptar todo',
@@ -353,6 +355,7 @@ const dictionaries:Record<string,Record<string,string|Record<string,string>>> = 
     'Unable to play this track. Try another track or use the audio controls.':'No se puede reproducir esta pista. Prueba con otra o usa los controles de audio.'
   },
   de:{
+    'Skip to content':'Zum Inhalt springen',
     'Services and choices':'Dienste und Auswahl',
     'Reject all':'Alle ablehnen',
     'Accept all':'Alle akzeptieren',

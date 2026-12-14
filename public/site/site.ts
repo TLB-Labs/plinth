@@ -37,10 +37,10 @@ export function mountInteractiveBlocks(root:ParentNode,installed?:Plugins) {
 }
 const cleanup=mountInteractiveBlocks(document)
 if(cleanup)window.addEventListener('pagehide',event=>{if(!event.persisted)cleanup()})
-if(document.querySelector('main.site .entry-carousel > .carousel-controls')) {
+if(document.querySelector('body > .site .entry-carousel > .carousel-controls')) {
   void import('./carousel.ts').then(({mountCarousels})=>mountCarousels(document))
 }
-if(document.querySelector('main.site video[data-cover-video]')) {
+if(document.querySelector('body > .site video[data-cover-video]')) {
   void import('./cover.ts').then(({mountCovers})=>mountCovers(document))
 }
 

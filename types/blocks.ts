@@ -266,6 +266,7 @@ export interface RenderOptions {
   edit?:boolean
   site?:Site
   image?:Site['image']
+  imageHints?:{priority:'high'|'eager'|'lazy';sizes:string}
   toneDefs?:Map<string,string>
   reference?:(mark:Mark,offset?:number)=>string
 }

@@ -1,7 +1,7 @@
 import type {BlockOptions,Escape,RenderOptions} from '../../types/blocks.ts'
 import type {Site,Entry} from '../../types/content.ts'
 import { adjacent, calendarParts, dateLabel, excerpt, isPublic, pageDate, permalink, queryPosts, postFormats } from '../site/content.ts'
-import { imageAttrs } from '../site/responsive-image.ts'
+import { imageAttrs,inlineImage } from '../site/responsive-image.ts'
 import {assigned,attached,termsFor,termBase} from '../content/taxonomies.ts'
 import {translate,monthLabel} from '../site/i18n.ts'
 
@@ -39,7 +39,7 @@ export function postRows(site:Site,posts:Entry[],options:BlockOptions,escape:Esc
     return '<a href="'+escape(permalink(site,p))+'">'+picture+'<span>'+meta+'<span>'+escape(p.title)+'</span>'+summary+'</span>'+arrow+'</a>'
   }).join('')
 }
-export function dynamicContent(site:Site,page:Entry,b:BlockOptions,{escape,mediaURL,arrow,edit}:Omit<RenderOptions,'safeURL'>) {
+export function dynamicContent(site:Site,page:Entry,b:BlockOptions,{escape,mediaURL,arrow,edit,imageHints}:Omit<RenderOptions,'safeURL'>) {
   const empty=(message:string)=>edit ? '<span class="empty-block">'+message+'</span>' : ''
   switch(b.type) {
     case 'posts':return postRows(site,queryPosts(site,b),b,escape,mediaURL,arrow) || empty('No matching posts')
@@ -54,13 +54,13 @@ export function dynamicContent(site:Site,page:Entry,b:BlockOptions,{escape,media
     case 'post-excerpt':return escape(b.automatic?excerpt(page):page.excerpt || page.description) || empty('Add an excerpt in page settings')
     case 'post-meta':return byline(site,page,b,escape) || empty('Post details')
     case 'featured-image': {
-      const image=page.featuredImage ? '<img alt="'+escape(page.imageAlt)+'" src="'+mediaURL(page.featuredImage)+'"'+imageAttrs(site.image?.(page.featuredImage))+'>' : ''
+      const image=page.featuredImage ? inlineImage(mediaURL(page.featuredImage),page.imageAlt,{escape,image:site.image,imageHints}) : ''
       if(!image) return empty('Set a featured image in page settings')
       return b.link && page.id?'<a href="'+escape(permalink(site,page))+'">'+image+'</a>':image
     }
     case 'site-title':return '<a href="/">'+escape(site.name)+'</a>'
     case 'site-tagline':return escape(site.settings?.tagline) || empty('Add a tagline in site settings')
-    case 'site-logo':return site.settings?.logo ? '<a href="/"><img loading="lazy" src="'+mediaURL(site.settings.logo)+'" alt="'+escape(site.name)+'"'+imageAttrs(site.image?.(site.settings.logo),'auto, 100vw')+'></a>' : empty('Select a site logo in settings')
+    case 'site-logo':return site.settings?.logo ? '<a href="/">'+inlineImage(mediaURL(site.settings.logo),site.name,{escape,image:site.image,imageHints})+'</a>' : empty('Select a site logo in settings')
     case 'page-list':return site.pages.filter(p=>p.type==='page' && isPublic(p)).map(p=>'<a href="'+escape(permalink(site,p))+'">'+escape(p.title)+'</a>').join('') || empty('No pages')
     case 'post-terms': {
       const key=b.taxonomy||'categories'

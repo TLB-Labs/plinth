@@ -10,7 +10,7 @@ Until a site has its first release, `/` opens the editor. Choose **Publish**, re
 
 Run `node --version` and check that the project has Node.js 24 or newer. Install dependencies with `npm ci` in the project root. For a fresh project created with `--no-install`, first run `npm install` to create the lockfile. On a Tailwind site, build the stylesheet with `npm run build:css` before `npm start`, or use `npm run dev` locally. Keep optional platform packages enabled for Sharp and esbuild. If a port is already in use, choose another port and check that a second process is not opening the same database.
 
-For hosted installations, verify the exact HTTPS origin and create an owner locally before starting with `PLINTH_ORIGIN`. Check the [hosting guide](hosting.md) for hostname, port and proxy requirements.
+For hosted installations, verify the exact HTTPS origin and create an owner locally before starting with `PLINTH_ORIGIN`. Check the [hosting guide](hosting.md) for hostname, port and proxy requirements. If the message mentions a database version, [check the release and restore procedure](backup.md#upgrade-and-roll-back). Do not lower the version number by hand. If the process runs but the site returns HTTP 503, [check Plugins](#a-plugin-prevents-startup).
 
 ## I cannot sign in
 
@@ -37,7 +37,22 @@ Check the [supported media types and sizes](../publishing/media.md). In a networ
 
 ## A plugin prevents startup
 
-**Keep the working deployment available.** A missing plugin can remove a block from an otherwise successful page. A missing plugin with saved settings can prevent startup. A broken import in an installed file can affect the whole process, including other sites on the network. Stop a proposed switch at the first unexplained difference.
+**Keep the working deployment available.** In v0.2.2 and later, an affected site can return a temporary maintenance response while its editor services and other sites stay online. Start at `/admin/plugins` on the affected site. Sign in as an administrator. Check the plugin ID, failed step and whether the draft or published release uses it. **Tools → Site health** links to the same recovery screen.
+
+| What you see | What to do |
+| --- | --- |
+| Missing module, block renderer, companion or validator | Restore the browser file, matching server companion and any helpers from the working project. Keep names and case identical. |
+| Duplicate ID | Check for both `.ts` and `.js` copies or a collision with an included plugin. Keep the intended file pair. |
+| Import or registration failure | Review the module exports, installed dependencies, routes, form choices and abilities. Reinstall from the matching lockfile. |
+| Browser build failure | Keep Node.js imports and server-only helpers in the server companion. Run the browser build again by restarting the restored project. |
+| Incompatible settings or a render failure | Restore the version that understands the saved values. Test the page that uses the block or filter before changing settings. |
+| Publication refused | The old release and latest saved draft remain. Keep a copy of unsaved edits. Resolve the reported check, review the draft and publish again when ready. Plinth never retries the publication for you. |
+
+If the site cannot rebuild its committed pages at startup, it has no stored HTML to fall back on. Visitors receive a non-cacheable HTTP 503 with a one-minute retry suggestion. A running site may continue using previously rendered pages after a failed feed refresh until the next scheduled change. If a profile or permissions change invalidates those pages, Plinth withdraws them on a failed rebuild. Check [readiness](health.md#traffic-checks) for the affected hostname.
+
+Search results and password prompts are rendered on demand. If a plugin fails while rendering one of these views, that view returns HTTP 503 until Plinth rebuilds the release. Other prepared pages stay available. Check the failing view again after repair, even when the readiness check passes.
+
+### Restore the plugin
 
 1. On the working site, record which plugins are active, their saved settings and a representative public URL for each. Choose something you can recognise, such as a studio note with its exact copy or the reading-time label on an article. Record an unpublished edit separately.
 2. Prepare a separate project with the intended lockfile, themes, browser modules and any `.server.ts` or `.server.js` companions. Compare them with the working project and the inert files under `extensions/` in a [fresh restore](backup.md#restore-to-a-new-location). Include helper files and dependencies from the project. Plinth never installs code from the backup automatically.
@@ -47,18 +62,27 @@ Check the [supported media types and sizes](../publishing/media.md). In a networ
 PLINTH_DATA=/path/to/studio-restored PORT=4091 npm start
 ```
 
-4. Check the public page while signed out. A 200 response alone can hide missing content. Compare the actual block text, appearance and behaviour, then sign in and check the plugin list, settings, draft, media and [Site health](health.md). Restart and repeat for each site before opening traffic.
+4. Check `/api/ready` and the public page while signed out. Compare the actual block text, appearance and behaviour, then sign in and check the plugin list, settings, draft, media and [Site health](health.md). Restart and repeat for each site before opening traffic. Check the server files manually on the first upgrade from v0.2.0 or v0.2.1. Those versions did not record which companions or validators were present.
 5. If the check fails, stop the candidate. Restore the trusted files under their original names and retry with a fresh copy. Stay on the prior installation until the checks pass. If you have already switched, follow [rollback](hosting.md#rollback). Run only one writer per data directory.
 
 ### When safe mode helps
 
-If a module is present but its code fails, stop the rehearsal server and try the same restored copy with module execution disabled.
+If the draft cannot open or you intend to retire a broken plugin, stop the rehearsal server. Start the same restored copy with operator and included plugin modules disabled. This switch affects every site in the process.
 
 ```sh
 PLINTH_DATA=/path/to/studio-restored PORT=4091 PLINTH_SAFE_MODE=1 npm start
 ```
 
-Safe mode substitutes placeholders for the modules it discovers. It cannot supply a missing filename, restore dependencies or guarantee that saved settings will validate. Keep the copy away from visitors. Do not publish the reduced output. Stop the process, restore the correct files and repeat the normal startup and page checks with safe mode unset.
+Open `/admin/plugins`. Use **Download draft** for a JSON copy of the current content and settings. Keep a full [backup](backup.md) as well. Safe mode disables publication. To keep the plugin, stop here, restore its files and restart with `PLINTH_SAFE_MODE` unset. A healthy restart rebuilds the last published release and leaves the newer draft unpublished.
+
+### Retire a plugin from a broken draft
+
+1. Back up the site and sign in to **Plugins** in safe mode. Choose **Review removal** beside the exact plugin ID.
+2. Review the activation, settings, blocks, shortcodes and reusable designs listed for removal. Built-in shortcodes such as `[search]` stay in place even if a project plugin has the same name. If a pattern would become empty it is removed too. Cancel to keep everything.
+3. To proceed, type the plugin ID exactly and choose **Remove from draft**. If another administrator changed the draft, reload and review the new list. The action changes only the current draft. It leaves previous releases, project files and stored form responses in place.
+4. Restart normally and inspect the changed entries, templates, menus and links. Restore any other required plugins. If the previous release still depends on a missing plugin, visitors continue to see maintenance until you repair it or explicitly publish the reviewed site. Publish the **whole site** to change the active plugin list. Check readiness and the affected pages before reopening traffic.
+
+Keep the server account and project files under trusted operator control. A plugin can run code with the server’s privileges. Safe mode does not undo changes a module made while it was running.
 
 ## Gather details for a report
 

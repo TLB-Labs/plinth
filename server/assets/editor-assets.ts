@@ -6,7 +6,7 @@ import {build,stop} from 'esbuild'
 
 // Bundle browser entry points once per process. Platform plugins stay separate
 // so a site can add or disable them independently of the editor.
-export async function editorScripts(root:string,entries:Record<string,string>) {
+export async function editorScripts(root:string,entries:Record<string,string>,failed?:(id:string)=>void) {
   try {
     const pluginEntries=Object.fromEntries(Object.entries(entries).filter(([key])=>key.startsWith('plugins/')))
     const readerEntries=Object.fromEntries(Object.entries(entries).filter(([key])=>!key.startsWith('plugins/')))
@@ -15,18 +15,27 @@ export async function editorScripts(root:string,entries:Record<string,string>) {
       minify:true,charset:'utf8',outdir:'.',write:false
     })
     // A visitor can load just one plugin without an import map or the admin bundle.
-    if(Object.keys(pluginEntries).length) {
+    async function bundlePlugins(entryPoints:Record<string,string>) {
       const plugins=await build({
-        absWorkingDir:root,entryPoints:pluginEntries,bundle:true,format:'esm',target:'es2022',platform:'browser',
+        absWorkingDir:root,entryPoints,bundle:true,format:'esm',target:'es2022',platform:'browser',
         splitting:true,chunkNames:'plugins/chunks/[hash]',
         minify:true,charset:'utf8',outdir:'.',write:false,logLevel:'silent',
         plugins:[{name:'browser-plugins',setup(build) {
           build.onLoad({filter:/\.server\.[cm]?[jt]sx?$/i},()=>({errors:[{text:'Browser plugins cannot import server companions'}]}))
         }}]
       })
-      for(const file of plugins.outputFiles) {
-        if(!file.path.endsWith('.js'))throw Error('Place plugin styles in the site theme')
-        modules.outputFiles.push(file)
+      if(plugins.outputFiles.some(file=>!file.path.endsWith('.js'))) throw Error('Place plugin styles in the site theme')
+      modules.outputFiles.push(...plugins.outputFiles)
+    }
+    if(Object.keys(pluginEntries).length) {
+      try {await bundlePlugins(pluginEntries)}
+      catch(error) {
+        if(!failed) throw error
+        // Only pay for individual builds when the shared build fails.
+        for(const [key,path] of Object.entries(pluginEntries)) {
+          try {await bundlePlugins({[key]:path})}
+          catch {failed(key.slice('plugins/'.length))}
+        }
       }
     }
     const result=await build({

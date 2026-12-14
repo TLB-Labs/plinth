@@ -1,5 +1,7 @@
 import type {DB,Entry,Site,SiteSettings,User,Block,Pattern,Publication,Extensions,SiteSetup} from '../types.ts'
 import type {Package} from '../../types/extensions.ts'
+import type {PluginIssue,PluginRecovery} from '../../types/admin.ts'
+import {PluginFailure} from '../extensions/plugin-recovery.ts'
 import {select} from '../sqlite.ts'
 import {localMedia} from '../../public/blocks/blocks.ts'
 import {validLoop} from '../../public/blocks/loop.ts'
@@ -428,22 +430,64 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     }
   }
   const prepareReaderIDs=readerIDs(db,live,draft)
-  let published:P|null=null, timer:NodeJS.Timeout|undefined, refreshCount=0
-  function refresh() {
+  const recovery=extensions.recovery
+  recovery?.record(draft,live)
+  let issues=recovery?.inspect(draft,live)||[]
+  let refreshFailure:PluginIssue|undefined
+  let published:P|null=null, timer:NodeJS.Timeout|undefined, refreshCount=0, nextRefresh:number|null=null
+  function refresh(allowPrevious=true) {
     refreshCount++
     const previous=published
-    const result=live ? compile(live,{previous}) : null
-    check(!(result instanceof Promise),'Expected a synchronous publication refresh',500)
-    published=result
+    try {
+      if(live) recovery?.requireActive(live)
+      const result=live ? compile(live,{previous}) : null
+      check(!(result instanceof Promise),'Expected a synchronous publication refresh',500)
+      published=result
+      refreshFailure=undefined
+    } catch(error) {
+      // A profile or permissions change invalidates the old bytes immediately.
+      // A feed refresh can retain them only until the next scheduled transition.
+      if(!allowPrevious || previous?.next && previous.next<=Date.now()) published=null
+      refreshFailure=error instanceof PluginFailure?{id:error.id,phase:error.phase,live:true}:
+        {id:'',phase:'release rendering',live:true}
+      schedule()
+      return
+    }
     schedule()
     if(previous?.next && previous.next<=Date.now()) extensions.pingbacks?.published(published,previous)
   }
   function schedule() {
     clearTimeout(timer)
-    const next=published?.next
-    if(next) timer=setTimeout(refresh,Math.min(2147483000,Math.max(1,next-Date.now()))).unref()
+    nextRefresh=published?.next??null
+    if(!published && live && refreshFailure) {
+      const now=Date.now()
+      for(const page of live.pages) {
+        const time=page.publishAt && publishable(page) && Date.parse(page.publishAt)
+        if(time && time>now && (!nextRefresh || time<nextRefresh)) nextRefresh=time
+      }
+    }
+    if(nextRefresh) timer=setTimeout(refresh,Math.min(2147483000,Math.max(1,nextRefresh-Date.now()))).unref()
   }
   refresh()
+  function diagnostics():PluginRecovery|undefined {
+    const failure=refreshFailure || published?.renderFailure
+    if(!issues.length && !failure) return
+    const list=issues.slice()
+    if(failure) {
+      const index=list.findIndex(i=>i.id===failure.id && i.phase===failure.phase)
+      if(index<0) list.push(failure)
+      else list[index]={...list[index],...failure}
+    }
+    return {status:failure?published?'retained':'maintenance':'ready',issues:list}
+  }
+  function removePlugin(user:User,input:Record<string,unknown>) {
+    requirePermission(user,'admin')
+    const {id,version:reviewed,confirm}=input
+    check(recovery && typeof id==='string' && issues.some(issue=>issue.id===id && issue.draft),'Choose a plugin in the recovery list.')
+    check(reviewed===version,'The draft changed. Review the removal again.',409)
+    check(confirm===id,'Type the plugin ID to confirm removal.')
+    return saveChange(user,{site:recovery.remove(draft,id),version},false,undefined,true)
+  }
   function releases(user:User) {return can(user,'site') ? history.all() : []}
   function styleHistory(user:User) {
     requirePermission(user,'admin')
@@ -573,8 +617,13 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
   function save(user:User,input:SaveInput,publish?:false,beforeCommit?:()=>void):SaveResult
   function save(user:User,input:SaveInput,publish:boolean,beforeCommit?:()=>void):SaveResult|Promise<SaveResult>
   function save(user:User,input:SaveInput,publish=false,beforeCommit?:()=>void) {
+    return saveChange(user,input,publish,beforeCommit,false)
+  }
+  function saveChange(user:User,input:SaveInput,publish:boolean,beforeCommit:(()=>void)|undefined,removing:boolean) {
     requirePermission(user,'write')
     check(input?.version===version,'A newer draft exists. Reload before editing further.',409)
+    check(!publish || !recovery?.safeMode,'Restart outside safe mode and review the draft before publishing.',422)
+    check(removing || !issues.some(issue=>issue.draft),'A draft plugin needs repair. Ask an administrator to review Plugins.',422)
     check(!(input.site && input.patch),'Submit one draft or a set of changes')
     // Changing settings, type definitions, patterns or packages requires rechecking every tree.
     const unchanged=draftChecked && input.patch && input.patch.metadata===undefined ? new Set<Entry>() : null
@@ -609,7 +658,14 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       if(publish && (!input.pageId || input.pageId===p.id) && publishable(p)) p.publishedAt ||= p.publishAt || time
       if(p.visibility==='password') check(validID(p.passwordId) && db.prepare('SELECT 1 FROM protections WHERE id=?').get(p.passwordId),'Set the page password first')
     }
-    validate(next,extensions,unchanged)
+    if(removing) {
+      // Only the server-generated removal can preserve other unavailable blocks.
+      const stubs=Object.fromEntries(issues.filter(i=>i.draft).map(i=>[i.id,{render:()=>''}]))
+      validate(next,{...extensions,plugins:{...extensions.plugins,...stubs}})
+    } else {
+      validate(next,extensions,unchanged)
+      recovery?.requireActive(next)
+    }
     detachUnmatched(changedTrees(next,unchanged))
     for(const item of next.templates||[]) {
       const old=draft.templates?.find(t=>t.id===item.id)
@@ -626,7 +682,10 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       }
     }
     extensions.hooks?.validate(next,'validateDraft',user)
-    if(release) extensions.hooks?.validate(release,'validatePublication',user)
+    if(release) {
+      recovery?.requireActive(release)
+      extensions.hooks?.validate(release,'validatePublication',user)
+    }
     const content=JSON.stringify(next)
     check(Buffer.byteLength(content)<32*1024*1024,'The draft exceeds the site storage limit',413)
     const generation=refreshCount
@@ -662,6 +721,9 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
           const name=key==='categories'?'category':key==='tags'?'post_tag':key
           for(const term of old) if(!slugs.has(term.slug)) retireTerm.run('term:'+name,term.slug)
         }
+        if(recovery && (!equal(draft.plugins,next.plugins) || release && !equal(live?.plugins,release.plugins))) {
+          recovery.record(next,release||live)
+        }
         db.exec('COMMIT')
       } catch(err) {db.exec('ROLLBACK');throw err}
       draft=next
@@ -674,9 +736,11 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
         releaseChecked=true
         const previous=published
         published=compiled??null
+        refreshFailure=undefined
         schedule()
         extensions.pingbacks?.published(published,previous)
       }
+      if(recovery && (removing || issues.length && release)) issues=recovery.inspect(draft,live)
       extensions.hooks?.committed(draft,release,prior,user,version)
       return {version,releases:releases(user),time}
     }
@@ -708,11 +772,12 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     db.prepare('INSERT INTO protections VALUES (?,?)').run(id,hash)
     return id
   }
-  return {state,save,checkBlocks,release,releaseHistory,packageHistory,styleHistory,revisions,addProtection,refresh,
+  return {state,save,checkBlocks,release,releaseHistory,packageHistory,styleHistory,revisions,addProtection,refresh,diagnostics,removePlugin,
     nextSlug:(title:string)=>nextSlug(draft,title),
     movedPath(path:string){const id=moved.get(path);return id && published?.paths?.get(id)},
     editing(id:string){return {page:draft.pages.find(p=>p.id===id) || draft.templates?.find(t=>t.id===id),version}},
     protection:(id:string)=>select(db,'SELECT hash FROM protections WHERE id=?',{hash:'text'}).get(id)?.hash,
-    published(){if(published?.next && Date.now()>=published.next) refresh();return published},
+    published(){if(nextRefresh && Date.now()>=nextRefresh) refresh();return published},
+    ready(){return !live || !!published},
     close(){clearTimeout(timer)}}
 }

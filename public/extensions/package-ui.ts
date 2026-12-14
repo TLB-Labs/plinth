@@ -351,11 +351,57 @@ async function reviewResponses(key:string,title:string) {
   } catch(error) {notify(error,true)}
 }
 
+function recoveryPanel({recovery,safeMode,site}:EditorState) {
+  if(!recovery) return ''
+  const {status,issues}=recovery
+  const title=status==='maintenance'?'Visitors see a maintenance message':status==='retained'?'Serving the last valid pages':'Plugin recovery'
+  const repair=safeMode?'Safe mode is on. Restore the matching project files and restart normally. If you intend to retire a plugin, review everything it uses before removing it from the draft.':
+    'Restore the matching plugin files and restart Plinth. To retire a plugin, back up this site and restart in safe mode.'
+  return '<section class="m-card plugin-recovery" aria-label="Plugin recovery"><div class="setting-row"><span class="setting-icon">'+icon('alert-triangle',22)+'</span>'+
+    '<div><strong role="status">'+title+'</strong><small>'+repair+'</small><small>Saved content and earlier releases are preserved. No changes will publish automatically.</small></div>'+
+    '<a class="mb" href="/api/transfer/json" download>Download draft</a></div>'+
+    issues.map((issue,index)=>{
+      const {id,phase,live,draft}=issue
+      const use=[live?'Published site':'',draft?'Draft':''].filter(Boolean).join(' and ') || 'Unused on this site'
+      const retired=live && id && !draft && !site.plugins.includes(id)
+      return '<div class="setting-row"><div><strong>'+esc(id||'Site')+'</strong><small>'+esc(phase)+' · '+use+'</small>'+
+        (retired?'<small>The draft no longer uses this plugin. In normal mode, review the draft and publish the whole site to retire it.</small>':'')+'</div>'+
+        (safeMode && draft?action('review-removal:'+index,'Review removal of '+id,'trash-2','red'):'')+'</div>'
+    }).join('')+'</section>'
+}
+
+function reviewRemoval(current:EditorState,index:number) {
+  const issue=current.recovery?.issues[index]
+  if(!issue?.draft) return
+  const {id,draft}=issue
+  const details=draft.locations.length?'<p>Blocks and shortcodes to remove</p><ul>'+draft.locations.map(label=>'<li>'+esc(label)+'</li>').join('')+'</ul>':'<p>No blocks or shortcodes to remove.</p>'
+  modal('Remove '+id+' from the draft?',
+    '<p>This removes '+(draft.active?'the activation and ':'')+draft.settings+' saved setting'+(draft.settings===1?'':'s')+'. Earlier releases, inbox responses and project files stay in place.</p>'+
+    details+'<p>Save a backup first. Restart normally and review the draft before publishing.</p>'+
+    input('confirm','Type '+id+' to confirm removal','','required autocomplete="off"'), 'Remove from draft',async values=>{
+      await api('plugin-recovery',{id,confirm:values.confirm,version:current.version})
+      location.reload()
+    },{danger:true})
+}
+
 export async function pluginScreen(root:HTMLElement,current:EditorState,commit:Commit) {
   include('package-ui')
   const {site}=current
+  const recovery=recoveryPanel(current)
+  const showInbox=new URLSearchParams(location.search).get('responses')==='PlinthForms' && current.formPlugins?.includes('PlinthForms')
+  if(recovery && (current.safeMode || current.recovery?.issues.some(i=>i.draft || i.live))) {
+    // Recovery must work before loading any of the affected browser code.
+    root.innerHTML=heading(t('Plugins'))+recovery
+    if(showInbox) void reviewResponses('PlinthForms','Plinth Forms')
+    root.onclick=e=>{
+      const command=e.target instanceof Element && e.target.closest<HTMLElement>('[data-do]')?.dataset.do
+      if(command && command.startsWith('review-removal:')) reviewRemoval(current,Number(command.split(':')[1]))
+    }
+    return
+  }
   const {plugins}=resolveExtensions(site,{plugins:await loadPlugins(current.plugins),themes:current.themes})
   root.innerHTML=heading(t('Plugins'),action('add-package',t('Install plugin'),'plus','primary'))+
+    recovery+
     (current.safeMode?'<p class="template-intro" role="status">Safe mode is active. Operator plugins are offline. Their saved settings and blocks are still in the draft.</p>':'')+
     '<section class="m-card">'+Object.entries(plugins).map(([key,plugin])=>{
     const on=site.plugins.includes(key)
@@ -367,7 +413,7 @@ export async function pluginScreen(root:HTMLElement,current:EditorState,commit:C
       (pkg?controls(pkg,on):'')+(plugin.settings?.length?action('configure:'+key,t('Configure {title}',{title:plugin.title||key}),'settings-2','flat icon-only'):'')+
       action('plugin:'+key,t(on?'Deactivate':'Activate'),on?'toggle-right':'toggle-left',on?'':'primary')+'</div></div>'
   }).join('')+'</section><p class="m-caption">'+t('Activating or deactivating changes the draft. Publish the site to update live pages.')+'</p>'
-  if(new URLSearchParams(location.search).get('responses')==='PlinthForms' && current.formPlugins?.includes('PlinthForms')) {
+  if(showInbox) {
     void reviewResponses('PlinthForms',plugins.PlinthForms.title||'Plinth Forms')
   }
   root.onclick=async e=>{

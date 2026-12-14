@@ -14,6 +14,7 @@ import { can, passwordHash } from '../admin/accounts.ts'
 import {attemptWindow} from '../admin/attempts.ts'
 import { check } from './content-store.ts'
 import { resolveExtensions } from '../../public/extensions/extensions.ts'
+import {guardRendering,PluginFailure} from '../extensions/plugin-recovery.ts'
 import { splitEntry,partURL,partNavigation } from '../../public/blocks/story.ts'
 import { archiveLayout, missingSlot, isTemplate, sampleContext } from '../../public/design/layouts.ts'
 import { translate,monthLabel } from '../../public/site/i18n.ts'
@@ -172,7 +173,10 @@ function independent(blocks:Block[]):boolean {
 }
 
 function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,accounts,origin,discussion,previous,hooks,assetRoot,bodyEdit,safeMode}:CompileOptions):Generator<void,Publication> {
-  const {plugins,themes}=resolveExtensions(release,{plugins:nativePlugins,themes:nativeThemes})
+  // Inactive settings stay in the stored release for repair. They are not render inputs.
+  const pluginSettings=release.pluginSettings && Object.fromEntries(Object.entries(release.pluginSettings).filter(([id])=>release.plugins.includes(id)))
+  const {plugins,themes}=resolveExtensions({...release,pluginSettings},{plugins:nativePlugins,themes:nativeThemes})
+  for(const id of release.plugins) if(nativePlugins[id]) plugins[id]=guardRendering(id,nativePlugins[id])
   for(const template of release.templates||[]) {
     const error=template.enabled && missingSlot(template)
     check(!error,error || undefined)
@@ -365,8 +369,26 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
       '<button type="submit">'+t('Open page')+'</button></form>'
     return frame({title:t('Password required')},body,permalink(release,page),true)
   }
+  // Dynamic pages run after publication. Don't retry a failed renderer for each
+  // visitor or withdraw the static pages that already compiled successfully.
+  let renderFailure:Publication['renderFailure']
+  function dynamic<Args extends unknown[]>(render:(...args:Args)=>string) {
+    let failure:PluginFailure|undefined
+    return (...args:Args)=>{
+      if(failure) throw failure
+      try {return render(...args)}
+      catch(error) {
+        if(error instanceof PluginFailure) {
+          failure=error
+          renderFailure={id:error.id,phase:error.phase,live:true}
+        }
+        throw error
+      }
+    }
+  }
   previous=null
-  return {files,guarded,paths,next,search,matches,notFound,prompt,site,resolve:routes.resolve,apiLink:'<'+apiRoot+'>; rel="https://api.w.org/"'}
+  return {files,guarded,paths,next,search:dynamic(search),matches,notFound,prompt:dynamic(prompt),site,resolve:routes.resolve,
+    get renderFailure(){return renderFailure},apiLink:'<'+apiRoot+'>; rel="https://api.w.org/"'}
 }
 
 export function pageAccess(store:Store,accounts:Pick<Accounts,'current'>,secure=false) {

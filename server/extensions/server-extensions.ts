@@ -6,6 +6,8 @@ import {check} from '../content/content-store.ts'
 import {fieldValues} from '../../public/extensions/extensions.ts'
 import {permalink,textContent,excerpt} from '../../public/site/content.ts'
 import {escape} from '../../public/site/render.ts'
+import {safeName,validateRoutes} from './plugin-registration.ts'
+import {PluginFailure,renderPlugin} from './plugin-recovery.ts'
 
 export interface ExtensionContext {
   id:string
@@ -43,8 +45,6 @@ export type ServerPlugin=Partial<Record<Validation,(c:ExtensionContext & {site:S
     filterHTML?:(html:string,c:ExtensionContext & {path:string;entry:Partial<Entry>;text:()=>string})=>string
   }
 
-const safeName=(value:unknown)=>typeof value==='string' && /^[a-zA-Z0-9][\w.-]{0,90}$/.test(value)
-
 // Operator-installed modules only. JSON packages have no server code or routes.
 export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>,plugins:Plugins) {
   db.exec('CREATE TABLE IF NOT EXISTS plugin_options (plugin TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(plugin,key))')
@@ -58,10 +58,7 @@ export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>
     for(const [key,ability] of Object.entries(plugin.abilities||{})) {
       if(ability?.showInRest===true) abilities.push({namespace:id,key,ability})
     }
-    for(const [name,route] of Object.entries(plugin.routes||{})) {
-      check(safeName(name) && !name.includes('.') && ['GET','POST'].includes(route?.method) && ['public','write','site','admin'].includes(route.permission) &&
-        (route.permission!=='public' || route.method==='GET') && typeof route.handle==='function','Invalid server route for '+id)
-    }
+    validateRoutes(id,plugin.routes)
   }
   const active=(site:Site|null|undefined)=>(site?.plugins||[]).filter(id=>Object.hasOwn(installed,id))
   function context(site:Site,id:string):ExtensionContext {
@@ -88,7 +85,14 @@ export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>
     for(const id of active(site)) {
       const fn=installed[id][hook]
       if(!fn) continue
-      const message=fn({...context(site,id),actorId:user.id,site:structuredClone(site)})
+      let message
+      try {
+        message=fn({...context(site,id),actorId:user.id,site:structuredClone(site)})
+        if(message instanceof Promise) {
+          void message.catch(()=>{})
+          throw Error('Use synchronous validators.')
+        }
+      } catch {throw new PluginFailure(id,hook==='validateDraft'?'draft validation':'publication validation')}
       check(message==null || message===true,id+': '+(typeof message==='string'?message:'The extension declined this change.'),422)
     }
   }
@@ -121,8 +125,7 @@ export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>
       for(const {id,fn,base} of filters) {
         const entry={id:page.id,title:page.title,type:page.type,slug:page.slug,visibility:page.visibility || 'public'}
         if(!fn) continue
-        html=fn(html,{...base,path,entry,text:()=>textContent(page)})
-        check(typeof html==='string',id+' must return HTML synchronously.',422)
+        html=renderPlugin(id,'HTML filtering',()=>fn(html,{...base,path,entry,text:()=>textContent(page)}))
       }
       return html
     }

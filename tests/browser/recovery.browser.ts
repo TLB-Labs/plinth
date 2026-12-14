@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import test from 'node:test'
+import {chromium} from 'playwright'
+import {createCMS} from '../../server.ts'
+import {block} from '../../public/blocks/model.ts'
+import type {EditorState} from '../../types/admin.ts'
+import {port} from '../helpers/http.ts'
+
+test('an owner can sign in, download the intact draft and review a dependency before removing it in safe mode',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'plinth-recovery-'))
+  const server=createCMS(dir,{starter:'blank'})
+  const owner={email:'recovery@example.test',name:'Site owner',password:'local recovery test password'}
+  try {
+    await new Promise<void>(done=>server.listen(0,'127.0.0.1',done))
+    const origin='http://127.0.0.1:'+port(server)
+    const write=(action:string,body:object)=>fetch(origin+'/api/'+action,{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify(body)})
+    const {site,version}:EditorState=await (await fetch(origin+'/api/site')).json()
+    site.plugins=['Quote']
+    site.pluginSettings={Quote:{caption:'Private setting'}}
+    site.pages[0].children=[block('paragraph',{text:'Keep me'}),block('plugin-Quote',{text:'Original quotation'})]
+    assert.equal((await write('publish',{site,version})).status,200)
+    assert.equal((await write('account/setup',owner)).status,201)
+  } finally {
+    await new Promise<void>(done=>server.close(()=>done()))
+  }
+  const child=spawn(process.execPath,['server.ts'],{env:{...process.env,PLINTH_DATA:dir,PLINTH_SAFE_MODE:'1',PORT:'0'}})
+  const done=once(child,'exit')
+  t.after(async()=>{child.kill();await done;rmSync(dir,{recursive:true,force:true})})
+  const [line]=await Promise.race([once(child.stdout,'data'),done])
+  const origin=String(line).match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+  assert.ok(origin)
+  assert.equal((await fetch(origin+'/api/live')).status,200)
+  assert.equal((await fetch(origin+'/api/ready')).status,503)
+  assert.equal((await fetch(origin+'/api/site')).status,401)
+  const browser=await chromium.launch()
+  t.after(()=>browser.close())
+  const page=await browser.newPage({viewport:{width:390,height:844}})
+  const errors:string[]=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  page.setDefaultTimeout(7000)
+  await page.goto(origin+'/admin/plugins')
+  await page.getByLabel('Email address').fill(owner.email)
+  await page.getByLabel('Password',{exact:true}).fill(owner.password)
+  await page.getByRole('button',{name:'Sign in',exact:true}).click()
+  const panel=page.getByRole('region',{name:'Plugin recovery'})
+  await panel.getByText('Visitors see a maintenance message').waitFor()
+  assert.match(await panel.innerText(),/safe mode/i)
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+  const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'Download draft'}).click()])
+  const saved:Pick<EditorState,'site'>=JSON.parse(readFileSync(await file.path(),'utf8'))
+  assert.equal(saved.site.pluginSettings?.Quote.caption,'Private setting')
+  assert.equal(saved.site.pages[0].children[1].text,'Original quotation')
+  await panel.getByRole('button',{name:'Review removal of Quote'}).click()
+  const dialog=page.getByRole('dialog',{name:'Remove Quote from the draft?'})
+  assert.match(await dialog.innerText(),/Home.*1/)
+  await dialog.getByLabel('Type Quote to confirm removal').fill('Wrong')
+  await dialog.getByRole('button',{name:'Remove from draft'}).click()
+  await dialog.getByRole('alert').getByText(/Type the plugin ID/).waitFor()
+  await dialog.getByLabel('Type Quote to confirm removal').fill('Quote')
+  await Promise.all([page.waitForEvent('load'),dialog.getByRole('button',{name:'Remove from draft'}).click()])
+  await panel.getByText(/safe mode · Published site$/i).waitFor()
+  const state:EditorState=await (await page.request.get(origin+'/api/site')).json()
+  assert.equal(state.version,2)
+  assert.deepEqual(state.site.plugins,[])
+  assert.equal(state.site.pages[0].children[0].text,'Keep me')
+  assert.equal(state.site.pages[0].children.length,1)
+  assert.equal((await fetch(origin)).status,503)
+  assert.deepEqual(errors,[])
+})

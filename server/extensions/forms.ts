@@ -2,10 +2,10 @@ import type {DB,Input,Request,Site} from '../types.ts'
 import type {ServerPlugin} from './server-extensions.ts'
 import {check} from '../input.ts'
 import {requestAddress} from '../api/request-origin.ts'
+import {validateChoices} from './plugin-registration.ts'
 import {select} from '../sqlite.ts'
 import {allowSubmission,type Submission} from '../content/discussion.ts'
 import {createFormVerifier} from '../../plugins/official/forms/verify.ts'
-import plinthForms,{publishedAnswers} from '../../plugins/official/PlinthForms.server.ts'
 
 // Operator plugins may only store choices declared by their server companion.
 // The built-in form resolves its own field contract from the public release.
@@ -13,14 +13,8 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
   const recent:Submission[]=[]
   const verify=createFormVerifier()
   const plugins=Object.keys(modules).filter(id=>modules[id].formChoices)
-  for(const id of plugins) {
-    const fields=Object.entries(modules[id].formChoices!)
-    check(fields.length>0 && fields.length<=20 && fields.every(([label,options])=>
-      label.trim() && label.length<=100 && !['constructor','prototype','__proto__'].includes(label) &&
-      Array.isArray(options) && options.length>0 && options.every(value=>typeof value==='string' && value.trim() && value.length<=180)),
-    'Invalid form choices for '+id)
-  }
-  if(modules.PlinthForms===plinthForms) plugins.push('PlinthForms')
+  for(const id of plugins) validateChoices(id,modules[id].formChoices!)
+  if(modules.PlinthForms?.validatePublication) plugins.push('PlinthForms')
   function table() {
     db.exec('CREATE TABLE IF NOT EXISTS form_responses (id INTEGER PRIMARY KEY AUTOINCREMENT, plugin TEXT NOT NULL, created TEXT NOT NULL, answers TEXT NOT NULL)')
   }
@@ -37,9 +31,12 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
     check(req.headers['content-type']?.split(';')[0].trim().toLowerCase()==='application/json','Send JSON.',415)
     check(allowSubmission(recent,requestAddress(req)),'Try again in a minute.',429)
     const input=await body()
+    // Keep an unavailable optional companion out of shared server startup.
+    const forms=id==='PlinthForms'?await import('../../plugins/official/PlinthForms.server.ts'):null
     const site=active(id)
     let answers
-    if(modules[id]===plinthForms) {
+    if(forms) {
+      const {publishedAnswers}=forms
       const {pairs,spam}=publishedAnswers(site,input)
       if(spam==='local') check(!Object.hasOwn(input,'challenge'),'Unexpected form fields.')
       else {
@@ -60,7 +57,7 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
     const added=db.prepare('INSERT INTO form_responses(plugin,created,answers) SELECT ?,?,? WHERE (SELECT count(*) FROM form_responses WHERE plugin=?) < 100')
       .run(id,new Date().toISOString(),encoded,id)
     check(added.changes,'This form is full. Please try again later.',409)
-    if(modules[id]===plinthForms) notifyForms?.()
+    if(forms) notifyForms?.()
     return {received:true}
   }
   function inbox(id:string,input?:Input) {

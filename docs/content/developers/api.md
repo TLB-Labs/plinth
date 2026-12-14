@@ -4,6 +4,8 @@ Start with `GET /api/v1` for route discovery. Paths below are relative to that r
 
 Use the [abilities catalog](abilities.md) to discover operations by role and inspect their JSON input and output schemas. This includes authorized draft creation and actions from published operator plugins.
 
+For availability checks use [`/api/live` and `/api/ready`](../operations/health.md#traffic-checks) on the site's own host. Both paths sit outside `/api/v1`. A site in maintenance returns HTTP 503 for visitor requests and the public API. Keep unpublished edits locally until you have checked the draft version again. Never automatically retry a failed publication.
+
 Visitor submissions to [Plinth Forms](../plugins/forms.md) and [fixed-choice forms](extensions.md#collect-a-fixed-set-of-choices) use a separate same-origin endpoint at `/api/forms/{plugin}`. This route is outside the versioned REST API. Review and delete responses in **Plugins → Responses** as an administrator.
 
 For existing WordPress clients, see [WordPress REST routes](../wordpress/wp-rest.md) and the [optional XML-RPC publishing endpoint](../wordpress/xmlrpc.md).

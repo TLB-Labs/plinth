@@ -121,6 +121,43 @@ test('site provisioning reserves a canonical address, validates owners and leave
   assert.equal((await root('/api/site',cookie,undefined,{host:'localhost:'+port})).canNetwork,true)
 })
 
+test('a missing project plugin puts only the dependent network site into maintenance',async t=>{
+  const {plugins}=await import('../../server/extensions/installed.ts')
+  const plugin=plugins.Quote
+  t.after(()=>{plugins.Quote=plugin})
+  const first=await network(t)
+  const {cookie}=await first.root('/api/account/setup',null,primary)
+  for(const slug of [studio.slug,'other']) {
+    assert.equal((await first.root('/api/network',cookie,{...studio,slug})).status,201)
+    const siteRequest=first.at(slug)
+    const login=await siteRequest('/api/account/login',null,owner)
+    const {site,version}=await siteRequest('/api/site',login.cookie)
+    site.name=slug
+    site.plugins=slug===studio.slug?['Quote']:[]
+    assert.equal((await siteRequest('/api/publish',login.cookie,{site,version})).status,200)
+  }
+  await first.close()
+  delete plugins.Quote
+  const second=await network(t,first.dir)
+  const other=second.at('other')
+  assert.equal((await second.child('/api/live')).status,200)
+  assert.equal((await second.child('/api/ready')).status,503)
+  assert.equal((await second.child('/')).status,503)
+  assert.equal((await second.child('/wp-json/')).status,503)
+  assert.equal((await second.child('/api/site')).status,401)
+  const {cookie:session}=await second.child('/api/account/login',null,owner)
+  const {recovery}=await second.child('/api/site',session)
+  assert.equal(recovery?.status,'maintenance')
+  assert.equal(recovery?.issues[0]?.id,'Quote')
+  assert.equal((await other('/api/ready')).status,200)
+  assert.equal((await other('/')).status,200)
+  await second.close()
+  plugins.Quote=plugin
+  const repaired=await network(t,first.dir)
+  assert.equal((await repaired.child('/')).status,200)
+  assert.equal((await repaired.at('other')('/')).status,200)
+})
+
 test('child sites have distinct credentials, uploads and publications across suspension and restarts',async t=>{
   const {root,child,port,at,dir,close} = await network(t)
   const {cookie} = await root('/api/account/setup',null,primary)

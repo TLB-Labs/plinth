@@ -3,11 +3,13 @@ import type {Extensions as Registry} from '../types/extensions.ts'
 import type {Block} from '../types/blocks.ts'
 import type {Site,Entry} from '../types/content.ts'
 import type {Font} from '../types/design.ts'
+import type {PluginIssue} from '../types/admin.ts'
 import type {createAccounts} from './admin/accounts.ts'
 import type {createContentStore} from './content/content-store.ts'
 import type {createDiscussion} from './content/discussion.ts'
 import type {createMedia} from './media/media.ts'
 import type {createServerExtensions} from './extensions/server-extensions.ts'
+import type {createPluginRecovery} from './extensions/plugin-recovery.ts'
 import type {createPingbacks} from './connections/pingbacks.ts'
 import type {createPackageUpdates} from './extensions/package-updates.ts'
 
@@ -30,6 +32,7 @@ export type Extensions=Registry & {
   fonts?:()=>Font[]
   validateBlock?:(block:Block,mediaURL:(path:unknown)=>string)=>boolean
   hooks?:ReturnType<typeof createServerExtensions>
+  recovery?:ReturnType<typeof createPluginRecovery>
   pingbacks?:ReturnType<typeof createPingbacks>
   catalog?:ReturnType<typeof createPackageUpdates>['catalog']
 }
@@ -43,6 +46,7 @@ export interface PreparedFile {
   immutable?:boolean
 }
 export interface Publication {
+  renderFailure?:PluginIssue
   site:Site
   files:Map<string,PreparedFile>
   guarded:Map<string,{page:Entry;html:PreparedFile}>

@@ -166,7 +166,7 @@ export function createPrivacy(db:DB,accounts?:Pick<Accounts,'current'|'limitOutg
       }
       db.exec('COMMIT')
     } catch (error) {db.exec('ROLLBACK');throw error}
-    if (action==='erase' && 'profileChanged' in result && result.profileChanged) store.refresh()
+    if (action==='erase' && 'profileChanged' in result && result.profileChanged) store.refresh(false)
     if (action==='export') res.setHeader('Content-Disposition','attachment; filename="plinth-personal-data.json"')
     send(200,result)
   }

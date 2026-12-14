@@ -626,6 +626,81 @@ test('server-only native plugins publish scoped routes without exposing modules,
   assert.deepEqual((await (await get('/api/v1')).json()).extensions,[])
 })
 
+test('a missing active block never turns a committed page into a partial success on restart',async t=>{
+  const {plugins}=await import('../../server/extensions/installed.ts')
+  const original=plugins.Quote
+  t.after(()=>{plugins.Quote=original})
+  const {get,post,close,dir}=await start(t)
+  const {site}:EditorState=await (await get('/api/site')).json()
+  site.pages[0].children.push(block('plugin-Quote',{text:'Restore this quotation'}))
+  assert.equal((await post('publish',{site,version:0})).status,200)
+  assert.match(await (await get('/')).text(),/Restore this quotation/)
+  await close()
+  delete plugins.Quote
+  const standby=await start(t,dir)
+  const home=await standby.get('/')
+  assert.equal(home.status,503)
+  assert.equal(home.headers.get('cache-control'),'no-store')
+  assert.ok(home.headers.get('retry-after'))
+  assert.doesNotMatch(await home.text(),/Quote|quotation|plugins\//)
+  assert.equal((await standby.get('/api/ready')).status,503)
+  assert.equal((await standby.get('/admin/plugins')).status,200)
+  const state:EditorState=await (await standby.get('/api/site')).json()
+  assert.deepEqual(state.site.pages[0].children.at(-1),site.pages[0].children.at(-1))
+  assert.equal(state.version,1)
+  await standby.close()
+  plugins.Quote=original
+  const repaired=await start(t,dir)
+  assert.equal((await repaired.get('/api/ready')).status,200)
+  assert.match(await (await repaired.get('/')).text(),/Restore this quotation/)
+})
+
+test('a visitor rendering error hides the plugin name, keeps valid static pages and reports the phase privately',async t=>{
+  const {serverPlugins}=await import('../../server/extensions/installed.ts')
+  let calls=0
+  serverPlugins.Quote={filterHTML(html,{path}) {
+    if(path==='/search') {calls++;throw Error('private source details')}
+    return html
+  }}
+  t.after(()=>{delete serverPlugins.Quote})
+  const {get,post}=await start(t)
+  const {site}:EditorState=await (await get('/api/site')).json()
+  assert.equal((await post('publish',{site,version:0})).status,200)
+  for(const path of ['/search?q=one','/search?q=two']) {
+    const result=await get(path)
+    assert.equal(result.status,503)
+    assert.equal(result.headers.get('cache-control'),'no-store')
+    assert.ok(result.headers.get('retry-after'))
+    assert.doesNotMatch(await result.text(),/private|Quote|filter/i)
+  }
+  assert.equal(calls,1)
+  assert.equal((await get('/')).status,200)
+  const state:EditorState=await (await get('/api/site')).json()
+  assert.equal(state.recovery?.issues[0].id,'Quote')
+  assert.equal(state.recovery?.issues[0].phase,'HTML filtering')
+})
+
+test('a failed password prompt keeps private diagnostics out of unlock responses with query strings',async t=>{
+  const {serverPlugins}=await import('../../server/extensions/installed.ts')
+  let broken=false
+  serverPlugins.Quote={filterHTML(html) {
+    if(broken) throw Error('private source details')
+    return html
+  }}
+  t.after(()=>{delete serverPlugins.Quote})
+  const {get,post,origin}=await start(t)
+  const {site}:EditorState=await (await get('/api/site')).json()
+  const p=required(site.pages.find(p=>p.type==='post'))
+  const {id}:{id:string}=await (await post('protection',{password:'memorable local preview'})).json()
+  Object.assign(p,{visibility:'password',passwordId:id})
+  assert.equal((await post('publish',{site,version:0})).status,200)
+  broken=true
+  const result=await fetch(origin+'/api/unlock?from=page',{method:'POST',headers:{origin},body:new URLSearchParams({id:p.id,password:'wrong'})})
+  assert.equal(result.status,503)
+  assert.doesNotMatch(await result.text(),/private|Quote|filter/i)
+  assert.equal((await get('/')).status,200)
+})
+
 test('safe mode can reopen a site without executing operator modules or losing their saved values',async t=>{
   const {dir,get,post,close}=await start(t)
   const {site}:EditorState=await (await get('/api/site')).json()

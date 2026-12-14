@@ -150,6 +150,13 @@ export function createHealth({db,store,uploads}:{db:DB;store:Store;uploads:strin
     function add(id:string,level:Level,title:string,detail:string,href:string,label:string,examples:Source[]=[]) {
       checks.push({id,level,title,detail,href,label,examples})
     }
+    const recovery=store.diagnostics()
+    if(recovery) {
+      const status=recovery.status==='maintenance'?'The published site is temporarily unavailable.':
+        recovery.status==='retained'?'The last valid output is still in use.':'Check the affected plugins before editing.'
+      const list=recovery.issues.map(i=>(i.id || 'Site')+' ('+i.phase+')')
+      add('plugins',recovery.status==='maintenance'?'issue':'review','Plugin recovery',status+' '+list.join(', '),'/admin/plugins','Plugins')
+    }
     const owner = db.prepare('SELECT 1 FROM accounts WHERE owner=1 AND disabled=0').get()
     add('owner',owner?'ok':process.env.PLINTH_PASSWORD?'review':'issue','Administrator access',
       owner?'An active owner account is configured.':process.env.PLINTH_PASSWORD?

@@ -30,7 +30,8 @@ import { createPackageUpdates } from './server/extensions/package-updates.ts'
 import { createXMLRPC } from './server/wordpress/xmlrpc/xmlrpc.ts'
 import { createWPRest } from './server/wordpress/rest/wp-rest.ts'
 import { files, asset, editorRoot, assetRoot, management } from './server/assets/browser.ts'
-import { plugins, serverPlugins, themes, safeMode } from './server/extensions/installed.ts'
+import { plugins, serverPlugins, themes, safeMode, pluginFailures } from './server/extensions/installed.ts'
+import {createPluginRecovery,PluginFailure} from './server/extensions/plugin-recovery.ts'
 import { createServerExtensions } from './server/extensions/server-extensions.ts'
 import { createForms } from './server/extensions/forms.ts'
 import { formSiteKey } from './plugins/official/forms/verify.ts'
@@ -99,7 +100,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
     mkdirSync(uploads,{recursive:true,mode:0o700})
     db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
   } catch (error) { db.close(); throw error }
-  const accounts:Accounts=createAccounts(db,()=>store.published()?.site.settings?.registration===true,()=>store.refresh(),()=>store,
+  const accounts:Accounts=createAccounts(db,()=>store.published()?.site.settings?.registration===true,()=>store.refresh(false),()=>store,
     {mail,networkIssuer:options.networkIssuer,settings:()=>store.published()?.site.settings})
   if(endpoint?.protocol==='https:' && !accounts.byId('local')?.owner) {
     db.close()
@@ -109,7 +110,8 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   const media=createMedia(db,uploads,options.mediaPolicy,options.starter!=='blank')
   const fonts=createFonts(db)
   const hooks=createServerExtensions(db,serverPlugins,plugins)
-  const extensions:Extensions={plugins,themes,hooks,validateBlock:validBlock,fonts:fonts.list}
+  const recovery=createPluginRecovery(db,plugins,serverPlugins,pluginFailures,safeMode)
+  const extensions:Extensions={plugins,themes,hooks,recovery,validateBlock:validBlock,fonts:fonts.list}
   let origin=options.origin || ''
   const discussion=createDiscussion(db,accounts,()=>store.published()?.site,accounts.notifyModeration)
   const store:Store=createContentStore(db,accounts,extensions,(site,mode)=>origin?
@@ -147,6 +149,10 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
       res.writeHead(302,{Location:location,'Cache-Control':'no-store'})
       res.end()
     }
+    const unavailable=()=>{
+      res.setHeader('Retry-After','60')
+      return send(503,'This page is temporarily unavailable. Please try again in a minute.','text/plain; charset=utf-8')
+    }
     try {
       check(incoming.url && incoming.method,'Invalid HTTP request')
       const req:Request=Object.assign(incoming,{url:incoming.url,method:incoming.method})
@@ -171,8 +177,19 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         return send(404,null,'text/plain')
       }
       req.plinthOrigin=options.origin || 'http://'+host
-      if(path==='/wp-json' || path.startsWith('/wp-json/')) return await wpRest(req,res,send,body)
+      if(read && path==='/api/live') return send(200,{running:true})
       const live=store.published()
+      if(read && path==='/api/ready') {
+        const ready=store.ready()
+        if(!ready) res.setHeader('Retry-After','60')
+        return send(ready?200:503,{ready})
+      }
+      if(!live && !store.ready() && !(path==='/admin' || path.startsWith('/admin/') || path.startsWith('/icons/') ||
+        path.startsWith('/uploads/') || path.startsWith('/fonts/') || files.has(path) ||
+        path.startsWith('/api/') && !/^\/api\/(v1|forms|pingback|unlock)(\/|$)/.test(path))) {
+        return unavailable()
+      }
+      if(path==='/wp-json' || path.startsWith('/wp-json/')) return await wpRest(req,res,send,body)
       if(read && live) {
         const file=live.files.get(path)
         if(req.url.length!==rawPath.length || !file && !path.includes('.')) {
@@ -254,6 +271,15 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         check(sameOrigin || (user.application && !req.headers.origin && path.startsWith('/api/v1/')),'Only same-origin editor requests are allowed',403)
       }
       if(network && (path==='/api/network'||path.startsWith('/api/network/'))) return await network.handle(req,res,send,body,user)
+      if(path==='/api/plugin-recovery') {
+        requirePermission(user,'admin')
+        check(req.method==='POST','Use POST.',405)
+        const input=await json(req,1024)
+        const active=accounts.current(req)
+        requirePermission(active,'admin')
+        check(active.id===user.id,'Sign in again to continue.',401)
+        return send(200,await store.removePlugin(active,input))
+      }
       if(path==='/api/page-counts') {
         requirePermission(user,'admin')
         if(req.method==='GET') return send(200,pageCounts.report(live))
@@ -317,6 +343,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
       }
       if(read) {
         if(path==='/admin/preview') {
+          check(!store.diagnostics()?.issues.some(i=>i.draft),'A draft plugin needs repair before preview.',422)
           res.setHeader('X-Robots-Tag','noindex, nofollow')
           res.setHeader('Referrer-Policy','no-referrer')
           const html=previewPage(store.state(user).site,new URL(req.url,req.plinthOrigin).searchParams,user,
@@ -331,6 +358,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         }
         if(path==='/admin') {
           if(!can(user,'write')) return redirect('/admin/people')
+          if(store.diagnostics()?.issues.some(i=>i.draft)) return redirect(can(user,'admin')?'/admin/plugins':'/admin/dashboard')
           if(!can(user,'site') && !store.state(user).site.pages.some(p=>!p.trashedAt)) return redirect('/admin/posts')
           return serve(req,res,send,file!)
         }
@@ -348,6 +376,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
             if(local) authors.push(local)
           }
           const result=state.view?{...common,authors}:{...common,safeMode,mailEnabled:!!mail,fonts:fonts.list(),authors,themes,plugins:Object.keys(plugins),
+            recovery:can(user,'admin')?store.diagnostics():undefined,
             formPlugins:forms.plugins.length && can(user,'admin')?forms.plugins:undefined,
             pingbacks:pingbacks && can(user,'admin')?pingbacks.status():undefined}
           const key=!state.view?accounts.recoveryKey(req):undefined
@@ -420,6 +449,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
       send(404,{error:'Not found'})
     } catch(err) {
       if(res.headersSent) return res.destroy()
+      if(err instanceof PluginFailure && (incoming.method==='GET' || incoming.method==='HEAD' || incoming.url?.split('?')[0]==='/api/unlock')) return unavailable()
       const status=record(err) && err.code==='ENOENT'?404:errorStatus(err)
       if(status===500) console.error(err)
       send(status,{error:errorStatus(err,0)?message(err):status===404?'Not found':'Could not complete request'})

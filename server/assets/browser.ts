@@ -4,7 +4,7 @@ import {readFileSync,readdirSync} from 'node:fs'
 import {basename,join,extname,relative,resolve,sep} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import type {PreparedFile} from '../types.ts'
-import {plugins,safeMode,browserPlugins} from '../extensions/installed.ts'
+import {plugins,serverPlugins,safeMode,browserPlugins,pluginFailures} from '../extensions/installed.ts'
 import {prepare} from '../content/publication.ts'
 import {publicStyles} from '../../public/site/render.ts'
 import {editorScripts,screenIcons} from './editor-assets.ts'
@@ -31,7 +31,12 @@ for(const file of readdirSync(join(root,'public'),{recursive:true,encoding:'utf8
     entries[key]=join('public',file)
   }
 }
-const {modules,bundles,preload}=await editorScripts(root,entries)
+const {modules,bundles,preload}=await editorScripts(root,entries,id=>{
+  pluginFailures.set(id,'browser build')
+  delete plugins[id]
+  delete serverPlugins[id]
+  delete browserPlugins['plugins/'+id]
+})
 for(const file of modules) {
   const url='/'+relative(root,file.path).split(sep).join('/')
   const source=url.startsWith('/plugins/')?file.text:file.text.replace(/((?:from\s*|import\s*\(?\s*)["'])(?:\.\.\/[\w-]+\/|\.\/)([\w-]+)\.[jt]s(["'])/g,'$1./$2.js$3')

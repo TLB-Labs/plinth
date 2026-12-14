@@ -4,6 +4,19 @@ In **Tools → Site health**, select **Run checks**. Results describe this site 
 
 The read-only `GET /api/health` endpoint requires administrator access. Application passwords cannot use it. In local setup mode the report warns when the site has no owner. **Copy system info** copies only Plinth, Node.js and SQLite versions, the database journal mode, counts and sizes. It omits example paths, personal information, site addresses, plugin values and filesystem locations.
 
+## Traffic checks
+
+From v0.2.2, use these read-only checks on each site's own address. Neither requires sign-in. They return no account, plugin or filesystem details.
+
+| Request | How to read the result |
+| --- | --- |
+| `GET /api/live` | HTTP 200 with `{"running":true}` means the process can answer on this host. |
+| `GET /api/ready` | HTTP 200 with `{"ready":true}` means the site can serve its current output. HTTP 503 with `{"ready":false}` means to keep visitor traffic off this site and check **Plugins**. |
+
+Use the second check for traffic routing. Keep a private way for the operator to sign in during maintenance. An unpublished site can be ready for setup. After a failed refresh, a site can remain ready while its last valid pages are safe to serve. Verify an actual page before switching traffic.
+
+When **Site health** reports **Plugin recovery**, follow the link to **Plugins**. Identify the plugin, the failed step and whether it affects the draft or the published site. Follow the [recovery guide](troubleshooting.md#a-plugin-prevents-startup). A plugin that no site uses can appear here without interrupting traffic.
+
 ## Sign-in security
 
 Open **Tools → Sign-in security** at `/admin/tools#security` in v0.2.0 or later. Choose **Refresh** to review this site. The read-only `GET /api/account/security` endpoint is for browser administrators, including the local administrator before owner setup. It returns counts and configuration flags without names, addresses or credentials.

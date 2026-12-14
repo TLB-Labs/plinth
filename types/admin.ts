@@ -52,7 +52,18 @@ export interface PageCounts {
 export interface PublishedPage extends Pick<Entry,'id'|'updatedAt'|'publishAt'|'visibility'> {url:string}
 export type CommentCounts=Record<'all'|'pending'|'approved'|'spam'|'trash',number>
 export type Commit=(site:Site,options?:{message?:string,stay?:boolean,publish?:boolean,pageId?:string})=>Promise<void>
+export interface PluginIssue {
+  id:string
+  phase:string
+  live?:boolean
+  draft?:{active:boolean;settings:number;locations:string[]}
+}
+export interface PluginRecovery {
+  status:'ready'|'maintenance'|'retained'
+  issues:PluginIssue[]
+}
 export interface EditorState {
+  recovery?:PluginRecovery
   catalog?:PackageCatalog
   site:Site
   version:number

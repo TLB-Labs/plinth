@@ -54,6 +54,14 @@ These interfaces describe data used by the program. HTTP payloads, uploaded pack
 4. The store checks the draft version and permissions again before committing. A competing save can cause a conflict. The previous published copy stays available if the new release fails.
 5. After the transaction commits, the new in-memory release becomes current. A restart reconstructs it from SQLite. Scheduled content can trigger a refresh when its release time arrives.
 
+### Rebuild and recovery
+
+On restart, Plinth compiles the last committed release. Ordinary publication builds a candidate before replacing the live pages. A failed validation or render keeps the saved draft and release in place. After a version conflict the publisher reviews the intervening changes before deciding whether to publish again.
+
+The process discovers project and included modules once. A failed browser build falls back to separate plugin builds to identify the bad module. Each site checks its own active IDs, required companions and validators. Check [plugin recovery](../operations/troubleshooting.md#a-plugin-prevents-startup) for the repair workflow.
+
+A failed refresh keeps only valid output. The store rechecks scheduled visibility at the next transition. A failed rebuild after a profile or permissions change withdraws the old pages immediately. There is no persisted HTML snapshot to serve on a cold start. [Traffic checks](../operations/health.md#traffic-checks) let the host distinguish a running process from a site in maintenance.
+
 ## Serving a visitor
 
 For an ordinary page, the request path selects a prepared file. The server uses its content type, compressed representation and ETag to answer the browser. A matching conditional request can finish with a 304 response. Published pages do not load the editing application.

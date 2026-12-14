@@ -88,6 +88,6 @@ export default {
 } satisfies ServerPlugin
 ```
 
-Only trusted operator modules can register schemas. The server uses [Ajv](https://ajv.js.org/guide/getting-started.html) in strict mode with synchronous JSON Schema draft-07 object schemas and `additionalProperties: false`. Invalid definitions prevent normal startup. Fix the plugin or use safe mode. Handlers can be asynchronous and receive the validated input, actor ID and role, released plugin settings, public entries, escaping and plugin option helpers.
+Only trusted operator modules can register schemas. The server uses [Ajv](https://ajv.js.org/guide/getting-started.html) in strict mode with synchronous JSON Schema draft-07 object schemas and `additionalProperties: false`. In v0.2.2 and later an invalid public definition stops that plugin from registering. Check [plugin recovery](../operations/troubleshooting.md#a-plugin-prevents-startup) and fix the module. Handlers can be asynchronous and receive the validated input, actor ID and role, released plugin settings, public entries, escaping and plugin option helpers.
 
 Only writable actions receive `setOption`. Changes through this helper are staged until the handler returns, the same user and publication are confirmed, and the serialized result passes its schema. The staged options then commit together. A schema error leaves them untouched. The transaction covers only those options. Operator code has full server privileges, and external effects performed by a handler cannot be rolled back by Plinth.

@@ -4,6 +4,8 @@ Start Plinth as usual. Create a primary owner in [People](accounts.md), then ope
 
 The dashboard follows the site and user management model in [WordPress Network Admin](https://developer.wordpress.org/advanced-administration/multisite/admin/). Plinth keeps a separate set of accounts on each site. Creating the same person on two sites gives them two independent memberships.
 
+Check [readiness](../operations/health.md#traffic-checks) on each site’s own address after an update. A site that cannot rebuild its published pages can return HTTP 503 while another site on the same server remains available. Open **Plugins** on the affected site to [review the failure](../operations/troubleshooting.md#a-plugin-prevents-startup). Safe mode affects the whole process. Rehearse recovery on a separate copy.
+
 ## Create a site
 
 1. Choose **Create site**. Enter a site name and a permanent local address, or choose an approved address on a hosted network. Site keys use up to 63 lowercase letters, digits and single hyphens, starting and ending with a letter or digit.

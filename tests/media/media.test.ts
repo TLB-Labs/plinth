@@ -8,7 +8,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createMedia } from '../../server/media/media.ts'
@@ -134,6 +134,27 @@ test('Trash preserves URLs and only unreferenced uploads can be permanently dele
   }
   assert.equal((await purge()).status,200)
   assert.equal((await request(src)).status,404)
+  assert.equal((await list('trash=1')).total,0)
+})
+
+test('missing originals retain deletion protections and other filesystem failures leave the record in Trash',async t=>{
+  const {dir,db,post,request,list} = await start(t)
+  const {src,id} = await (await post('uploads',gif)).json()
+  const file = join(dir,src.slice('/uploads/'.length))
+  const purge = () => request('/api/media/'+id,{method:'DELETE'})
+  unlinkSync(file)
+  assert.equal((await purge()).status,409)
+  await post('media/'+id+'/trash')
+  for (const table of ['site','releases','revisions']) {
+    db.prepare('INSERT INTO '+table+' VALUES (?)').run(JSON.stringify({src}))
+    assert.equal((await purge()).status,409)
+    db.exec('DELETE FROM '+table)
+  }
+  mkdirSync(file)
+  assert.equal((await purge()).status,500)
+  assert.equal((await list('trash=1')).items[0].id,id)
+  rmSync(file,{recursive:true})
+  assert.equal((await purge()).status,200)
   assert.equal((await list('trash=1')).total,0)
 })
 

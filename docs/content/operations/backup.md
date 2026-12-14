@@ -14,13 +14,21 @@ The source defaults to the project's `data/` directory. For a custom location, s
 PLINTH_DATA=/path/to/studio npm run backup -- create /path/to/backups/studio-copy
 ```
 
-The site can stay online. SQLite's online backup captures the committed database, including the current draft, releases, revisions, settings, accounts, password hashes, discussion, media metadata and any extensions stored in SQLite. The command copies original uploads listed in that snapshot, including Trash. Avoid permanently deleting uploads or changing installed extensions during the copy. If a referenced file disappears or has the wrong size, the command fails. Retry with a fresh destination.
+The site can stay online. SQLite's online backup captures the committed database, including the current draft, releases, revisions, settings, accounts, password hashes, discussion, media metadata and any extensions stored in SQLite. The command copies original uploads listed in that snapshot, including Trash. Avoid permanently deleting uploads or changing installed extensions during the copy. If an original is missing or has the wrong size, the command fails.
 
 For a [network](../admin/network.md#storage-and-recovery), the primary snapshot includes the child site registry. Take a separate snapshot of each child's data, including suspended sites. Preserve the site keys and origin mapping. Pause writes across all sites when you need a matching set for an upgrade.
 
 Keep the entire directory together. The snapshot contains personal data and private content. Files are owner-only on POSIX systems. The backup is **unencrypted**. Keep an encrypted copy on separate storage with restricted access. SHA-256 checks detect accidental changes. They do not establish who created a backup. Restore only trusted snapshots.
 
 Keep the matching project files, lockfile, operator code, configuration and runtime version separately. Choose a backup interval based on how much work you can afford to lose. Check the command's exit status, keep multiple generations and regularly test a restore from the stored copy.
+
+## Repair missing originals
+
+A failed backup can list missing originals by path under the data directory and by their names in Media. Check that the correct storage is mounted and readable before changing the library. Resolve permission, disk space or file size errors and retry the command to check for any remaining losses.
+
+1. Restore referenced originals first. Recover the original bytes from a trusted copy at the exact listed `uploads/` path. Uploading a replacement through the library creates a different URL.
+2. For a file you no longer need, find its name in **Media library** or **Trash**. Use **Copy URL** to confirm the path, especially when names repeat. Move the item to Trash and check [File usage](../publishing/media.md#check-file-usage). Choose **Delete permanently** only for an unreferenced item. A saved release, revision, profile or previous package can still block deletion.
+3. Create a fresh snapshot, check for a successful exit and [restore it in a separate directory](#restore-to-a-new-location). Verify the recovered files at their original URLs. Keep your last good backup until the test succeeds.
 
 ## Authenticator key
 

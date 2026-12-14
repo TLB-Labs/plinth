@@ -3,7 +3,7 @@ import type {User,EditorState} from '../../types/admin.ts'
 import type {NetworkSite,Invitation} from '../../public/admin/network.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, symlinkSync } from 'node:fs'
 import { request } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
@@ -102,6 +102,9 @@ test('site provisioning reserves a canonical address, validates owners and leave
   assert.ok(existsSync(join(existing,'keep')))
   const attempts = await Promise.all([root('/api/network',cookie,studio),root('/api/network',cookie,studio)])
   assert.deepEqual(attempts.map(r=>r.status).sort(),[201,409])
+  if (process.platform!=='win32') for (const suffix of ['','-wal','-shm']) {
+    assert.equal(statSync(join(dir,'sites',studio.slug,'plinth.sqlite'+suffix)).mode & 0o777,0o600)
+  }
   const {sites,bytes} = await root('/api/network',cookie)
   assert.equal(sites.length,1)
   assert.equal(sites[0].name,studio.name)

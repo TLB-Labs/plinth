@@ -1,5 +1,14 @@
-import type {DatabaseSync, SQLInputValue, SQLOutputValue} from 'node:sqlite'
+import {DatabaseSync, type SQLInputValue, type SQLOutputValue} from 'node:sqlite'
+import {closeSync, openSync} from 'node:fs'
+import {record} from './input.ts'
 import type {Role,MediaKind} from '../types/admin.ts'
+
+export function openDatabase(path:string) {
+  // SQLite derives journal permissions from the database. Reserve it privately before its first write.
+  try { closeSync(openSync(path,'wx',0o600)) }
+  catch (error) { if (!record(error) || error.code!=='EEXIST') throw error }
+  return new DatabaseSync(path)
+}
 
 type Column = 'text'|'number'|'blob'|'role'|'mediaKind'
 export type Schema = Record<string,Column|`${Column}?`>

@@ -1,5 +1,5 @@
 import type {Request,Response,Send,Body,DB,Accounts,User,Input,MediaPolicy} from '../types.ts'
-import {select,type Row} from '../sqlite.ts'
+import {openDatabase,select,type Row} from '../sqlite.ts'
 import {record} from '../input.ts'
 import type {createCMS as CMS} from '../../server.ts'
 import { createHmac, randomBytes, randomUUID } from 'node:crypto'
@@ -207,7 +207,7 @@ export function createNetwork({db,dir,accounts,createCMS,origin,origins}:Network
     }
     try {
       const ownerId = randomUUID()
-      const child = new DatabaseSync(join(folder,'plinth.sqlite'))
+      const child = openDatabase(join(folder,'plinth.sqlite'))
       try {
         createAccounts(child)
         child.prepare("INSERT INTO accounts (id,name,email,password,role,owner) VALUES (?,?,?,?,'administrator',1)")

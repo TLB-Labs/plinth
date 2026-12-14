@@ -22,7 +22,7 @@ Plinth binds to `127.0.0.1`. Start one server per data directory. The default ed
 | `PLINTH_RECAPTCHA_SITE_KEY`, `PLINTH_RECAPTCHA_SECRET` | Optional reCAPTCHA v2 checkbox verification for Forms. |
 | `PLINTH_HCAPTCHA_SITE_KEY`, `PLINTH_HCAPTCHA_SECRET` | Optional hCaptcha verification for Forms. |
 
-Use a dedicated, unprivileged service account. Point `PLINTH_DATA` at an absolute path on persistent local storage outside the deployment directory and any static file server. Restrict the directory to the service account, for example with mode `0700` on Linux. The service needs write access there. Keep application code, plugins and themes read-only for that account.
+Use a dedicated, unprivileged service account. Point `PLINTH_DATA` at an absolute path on persistent local storage outside the deployment directory and any static file server. Restrict the directory to the service account, for example with mode `0700` on Linux. The service needs write access there. Check [data permissions](health.md#data-permissions) on existing sites after an upgrade. Keep application code, plugins and themes read-only for that account.
 
 The directory contains `plinth.sqlite`, SQLite write-ahead log files and `uploads/`. If anyone uses two-step sign-in, protect and [back up the site’s authenticator key](backup.md#authenticator-key) separately. The [site network](../admin/network.md) stores additional sites under `sites/`. Each site needs its own [backup](backup.md). Monitor available space for uploads, generated image sizes, database growth and backups.
 

@@ -7,7 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createCMS } from '../../server.ts'
@@ -80,6 +80,19 @@ test('only a signed-in administrator can read the report on a configured site',a
   assert.ok(result.info.databaseBytes>0)
   db.exec('UPDATE site SET version=version+1')
   assert.equal((await report()).checks.database.level,'issue')
+})
+
+test('Site health warns about shared data and database permissions without changing them',{skip:process.platform==='win32'},async t=>{
+  const {dir,report}=await setup(t)
+  const file=join(dir,'plinth.sqlite')
+  assert.equal((await report()).checks.permissions.level,'ok')
+  for (const [path,mode] of [[dir,0o750],[file,0o644]] as const) {
+    chmodSync(path,mode)
+    assert.equal((await report()).checks.permissions.level,'review')
+    assert.equal(statSync(path).mode & 0o777,mode)
+    chmodSync(path,path===dir?0o700:0o600)
+  }
+  assert.equal((await report()).checks.permissions.level,'ok')
 })
 
 test('reports draft problems and release counts without disclosing content or link parameters',async t=>{

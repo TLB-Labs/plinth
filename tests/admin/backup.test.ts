@@ -3,7 +3,8 @@ import type {TestContext} from 'node:test'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, statSync, symlinkSync, unlinkSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, statSync, symlinkSync, unlinkSync } from 'node:fs'
+import { open } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -34,7 +35,8 @@ async function listen(t:TestContext,dir:string) {
     return json
   }
   const get = (path:string,auth=headers)=>fetch(origin+path,{headers:auth})
-  return {get,post,credentials:()=>headers}
+  const purge = (id:number)=>fetch(origin+'/api/media/'+id,{method:'DELETE',headers:{...headers,origin,'x-plinth':'editor'}})
+  return {get,post,purge,credentials:()=>headers}
 }
 
 async function fixture(t:TestContext) {
@@ -45,6 +47,27 @@ async function fixture(t:TestContext) {
   const upload = await original.post('uploads?name=original.webp',image)
   return {root,data,backup,target,original,upload}
 }
+
+test('new SQLite databases and sidecars are private even in existing shared directories',{skip:process.platform==='win32'},async t=>{
+  const root=mkdtempSync(join(tmpdir(),'plinth-modes-'))
+  const shared=join(root,'shared'), fresh=join(root,'fresh'), legacy=join(root,'legacy')
+  mkdirSync(shared)
+  chmodSync(shared,0o755)
+  mkdirSync(legacy)
+  const existing=join(legacy,'plinth.sqlite')
+  writeFileSync(existing,'')
+  chmodSync(existing,0o640)
+  for (const dir of [fresh,shared,legacy]) await listen(t,dir)
+  t.after(()=>rmSync(root,{recursive:true}))
+  assert.equal(statSync(existing).mode & 0o777,0o640)
+  assert.equal(statSync(fresh).mode & 0o777,0o700)
+  assert.equal(statSync(shared).mode & 0o777,0o755)
+  for (const dir of [fresh,shared]) {
+    for (const suffix of ['','-wal','-shm']) {
+      assert.equal(statSync(join(dir,'plinth.sqlite'+suffix)).mode & 0o777,0o600,dir+suffix)
+    }
+  }
+})
 
 test('CLI snapshots an open WAL site, restores the release, draft, history, media, comments and accounts with revoked credentials',async t=>{
   const {data,backup,target,original,upload} = await fixture(t)
@@ -195,6 +218,63 @@ test('a snapshot must contain a readable draft and latest release and consistent
     await assert.rejects(createBackup(data,backup),/draft/)
     assert.equal(existsSync(backup),false)
   } finally { db.close() }
+})
+
+test('backup reports every missing original and succeeds after restoring used files and purging unused records',async t=>{
+  const {data,backup,target,original,upload} = await fixture(t)
+  const lost = await original.post('uploads?name=unused.webp',image)
+  const {site}:EditorState = await (await original.get('/api/site')).json()
+  site.pages[0].featuredImage=upload.src
+  await original.post('publish',{site,version:0})
+  await original.post('media/'+upload.id+'/trash',{})
+  for (const item of [upload,lost]) unlinkSync(join(data,item.src))
+  const failure=spawnSync(process.execPath,[cli,'create',backup],{encoding:'utf8',env:{...process.env,PLINTH_DATA:data}})
+  assert.equal(failure.status,1)
+  assert.equal(existsSync(backup),false)
+  assert.match(failure.stderr,/missing originals/i)
+  for (const item of [upload,lost]) {
+    assert.ok(failure.stderr.includes(item.src.slice(1)),failure.stderr)
+    assert.ok(failure.stderr.includes(item.name),failure.stderr)
+  }
+  assert.match(failure.stderr,/restore.*referenced/i)
+  assert.equal((await original.purge(upload.id)).status,409)
+  assert.equal((await original.purge(lost.id)).status,409)
+  await original.post('media/'+lost.id+'/trash',{})
+  assert.equal((await original.purge(lost.id)).status,200)
+  await assert.rejects(createBackup(data,backup),{code:'ENOENT'})
+  writeFileSync(join(data,upload.src),image)
+  await createBackup(data,backup)
+  await restoreBackup(backup,target)
+  const restored=await listen(t,target)
+  assert.equal((await restored.get('/api/media/'+lost.id)).status,404)
+  assert.deepEqual(Buffer.from(await (await restored.get(upload.src)).arrayBuffer()),image)
+  assert.equal((await restored.purge(upload.id)).status,409)
+})
+
+test('backup preserves permission errors when another original is missing',{skip:process.platform==='win32'||process.getuid?.()===0},async t=>{
+  const {data,backup,original,upload} = await fixture(t)
+  const other = await original.post('uploads?name=other.webp',image)
+  const [missing,unreadable] = [upload.src,other.src].sort()
+  unlinkSync(join(data,missing))
+  chmodSync(join(data,unreadable),0)
+  await assert.rejects(createBackup(data,backup),{code:'EACCES'})
+  assert.equal(existsSync(backup),false)
+})
+
+test('a missing uploads directory reports the affected originals',async t=>{
+  const {data,backup,upload} = await fixture(t)
+  rmSync(join(data,'uploads'),{recursive:true})
+  await assert.rejects(createBackup(data,backup),(error:Error)=>error.message.includes(upload.src.slice(1)))
+  assert.equal(existsSync(backup),false)
+})
+
+test('a full backup volume fails the copy and removes its incomplete destination',async t=>{
+  const {data,backup,upload} = await fixture(t)
+  const file=await open(join(data,upload.src))
+  await file.close()
+  t.mock.method(Object.getPrototypeOf(file),'writeFile',async()=>{throw Object.assign(Error('Disk full'),{code:'ENOSPC'})})
+  await assert.rejects(createBackup(data,backup),{code:'ENOSPC'})
+  assert.equal(existsSync(backup),false)
 })
 
 test('refuses source links and missing database-listed uploads and cleans up incomplete copies',async t=>{

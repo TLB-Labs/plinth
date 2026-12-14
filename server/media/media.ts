@@ -501,7 +501,8 @@ export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,
     const [used] = references(item)
     check(!used, 'This file is still referenced by ' + used + '. Leave it in Trash to keep the URL working.',409)
     sizes.remove(item)
-    unlinkSync(join(uploads,item.src.slice(9)))
+    try { unlinkSync(join(uploads,item.src.slice(9))) }
+    catch (error) { if (!record(error) || error.code!=='ENOENT') throw error }
     db.prepare('DELETE FROM media WHERE id=?').run(item.id)
   }
 

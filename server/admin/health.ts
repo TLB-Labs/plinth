@@ -2,9 +2,9 @@ import type {DB,Store,Publication,Site,Entry,Block,User} from '../types.ts'
 import type {PluginPackage,PluginField} from '../../types/extensions.ts'
 import {select} from '../sqlite.ts'
 import {coreRoot,source} from '../paths.ts'
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { lstat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { requirePermission } from './accounts.ts'
 import { check } from '../content/content-store.ts'
@@ -169,6 +169,15 @@ export function createHealth({db,store,uploads}:{db:DB;store:Store;uploads:strin
         small?'The saved draft version matches and SQLite’s quick check passed.':
         'The draft version matches. Use the backup command for an integrity check on this larger database.',
       '#backup-guide','Backup guide')
+    if (process.platform!=='win32') {
+      const dir=dirname(uploads), file=join(dir,'plinth.sqlite')
+      const shared=[dir,file,file+'-wal',file+'-shm',file+'-journal'].some(path=>
+        ((statSync(path,{throwIfNoEntry:false})?.mode || 0) & 0o077)!==0)
+      add('permissions',shared?'review':'ok','Data permissions',shared?
+        'Ask the operator to restrict the data directory and SQLite files to the server account. Use 0700 for the directory and 0600 for files.':
+        'The data directory and SQLite file modes grant no group or other access.',
+        '#backup-guide','Backup guide')
+    }
     const integrity=source?{level:'info' as const,detail:'Source checkout. Release file checks require a packaged Plinth runtime.'}:
       await (await import('./integrity.ts')).checkRelease(coreRoot,version)
     add('integrity',integrity.level,'Release files',integrity.detail,'/admin/tools#backup-guide','Back up and restore')

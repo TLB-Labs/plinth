@@ -1,6 +1,6 @@
 import { backup, DatabaseSync } from 'node:sqlite'
 import { createHash } from 'node:crypto'
-import { chmod, constants, lstat, mkdir, open, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import { constants, lstat, mkdir, open, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -83,32 +83,49 @@ function inspectSnapshot(path:string,revoke:boolean) {
     const release = db.prepare("SELECT CASE WHEN json_valid(content) THEN json_type(content,'$.pages') END AS pages FROM releases ORDER BY id DESC LIMIT 1").get()
     check(draft?.pages==='array','Missing or invalid Plinth draft.')
     check(!release || release.pages==='array','Invalid latest Plinth release.')
-    const files = new Map<string,number>()
-    for (const {src,size} of db.prepare('SELECT src,size FROM media WHERE starter=0 ORDER BY src').iterate()) {
+    const files = new Map<string,{size:number;name:string}>()
+    for (const {src,size,name} of db.prepare('SELECT src,size,name FROM media WHERE starter=0 ORDER BY src').iterate()) {
       check(typeof src==='string' && src.startsWith('/') && uploadName.test(src.slice(1)),'Unsafe media path in database.')
       check(typeof size==='number' && Number.isSafeInteger(size) && size>=0,'Invalid media size in database.')
-      files.set(src.slice(1),size)
+      files.set(src.slice(1),{size,name:typeof name==='string'?name:''})
     }
     return files
   } finally { db.close() }
 }
 
+function missingOriginals(uploads:Map<string,{name:string}>) {
+  const paths=Array.from(uploads,([path,{name}])=>path+' '+JSON.stringify(name))
+  return Object.assign(Error('Backup failed. Missing originals:\n'+paths.join('\n')+
+    '\nRestore referenced originals at their listed paths. Only unreferenced items can be permanently deleted from Media Trash.'),{code:'ENOENT'})
+}
+
 export async function createBackup(data:string,destination:string) {
   await directory(data)
-  await directory(join(data,'uploads'))
+  const missingFolder = await directory(join(data,'uploads')).catch(error=>{
+    if (!record(error) || error.code!=='ENOENT') throw error
+    return error
+  })
   await regular(join(data,database))
   await createDirectory(destination,async()=>{
     const copy = join(destination,database)
+    await (await open(copy,'wx',0o600)).close()
     const live = new DatabaseSync(join(data,database),{readOnly:true})
     try { await backup(live,copy) } finally { live.close() }
-    await chmod(copy,0o600)
     const uploads = inspectSnapshot(copy,true)
+    if (missingFolder) throw uploads.size ? missingOriginals(uploads) : missingFolder
     const files = [{path:database,...await checksum(copy)}]
-    for (const [path,size] of uploads) {
-      const info = await checksum(join(data,path),join(destination,path))
-      check(info.size===size,'Media size mismatch: '+path)
-      files.push({path,...info})
+    for (const [path,{size}] of uploads) {
+      const source = join(data,path)
+      try {
+        const info = await checksum(source,join(destination,path))
+        check(info.size===size,'Media size mismatch: '+path)
+        files.push({path,...info})
+        uploads.delete(path)
+      } catch (error) {
+        if (!record(error) || error.code!=='ENOENT' || error.path!==source) throw error
+      }
     }
+    if (uploads.size) throw missingOriginals(uploads)
     for (const folder of ['plugins','themes']) {
       const dir = join(projectRoot,folder)
       await directory(dir)
@@ -166,7 +183,7 @@ export async function restoreBackup(source:string,destination:string) {
     const uploads = inspectSnapshot(join(destination,database),false)
     for (const {path,size} of files) {
       if (!uploadName.test(path)) continue
-      check(uploads.get(path)===size,'Media does not match database: '+path)
+      check(uploads.get(path)?.size===size,'Media does not match database: '+path)
       uploads.delete(path)
     }
     check(!uploads.size,'Missing media files referenced by database.')

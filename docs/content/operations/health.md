@@ -15,6 +15,12 @@ Open **Tools → Sign-in security** at `/admin/tools#security` in v0.2.0 or late
 
 Counters start with this site’s server process and reset on restart. They provide aggregate indicators without a persistent audit trail. Passwords and second factors have separate limits of six failed or pending checks per account and thirty per site in a rolling minute. Requests over the limit receive HTTP 429. Wait a minute before retrying. Use a single Plinth process per site and apply additional request limits at the trusted hosting proxy.
 
+## Data permissions
+
+On POSIX systems, **Site health** flags group or other access to the data directory, the database or its SQLite journal files. Plinth creates a new data directory with mode `0700` and new databases with mode `0600`, including in an existing directory. SQLite derives journal permissions from the database. Plinth leaves existing permissions in place.
+
+If you see a warning, have the operator check ownership and permissions for the site. Stop Plinth before correcting them. Restrict the data directory to the server account (`0700`) and `plinth.sqlite` and any adjacent `-wal`, `-shm` or `-journal` files to `0600`. Keep those files together. Restart and run the checks again. The check reads mode bits only. Review any additional access controls on the host separately.
+
 ## Release files
 
 On a packaged installation of v0.2.0 or later, **Run checks** compares the installed Plinth runtime and bundled plugins with the local SHA-256 inventory generated when the package was built. The inventory is `plinth-integrity.json` in the runtime package. A source checkout has no release baseline, so the report skips this check. It runs only when an administrator requests Site health.

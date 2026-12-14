@@ -108,6 +108,8 @@ Back up the SQLite database and its adjacent `uploads/` directory together. The 
 
 Permanent deletion removes the original and its local cached sizes. It requires a trashed upload with no URL references in the stored draft, saved releases, revisions, previous extension packages or profile pictures. Starter images cannot be deleted. Plinth cannot check links on other sites or in unsaved edits. Previously cached copies may remain available.
 
+If an original has gone missing, **Restore** in Trash only returns the record to the library. Ask the operator to [recover referenced originals](../operations/backup.md#repair-missing-originals) at the same URLs. For an unreferenced file you no longer need, move it to Trash and choose **Delete permanently** to remove the record even if the original is already gone.
+
 ## HTTP interface
 
 The editor sends one raw file per `POST /api/uploads?name=...` request. The name is optional. The response includes `src` and the library record. Public `GET` and `HEAD /uploads/<filename>` support single byte ranges.

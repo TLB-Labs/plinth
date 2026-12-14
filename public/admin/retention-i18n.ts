@@ -1,0 +1,38 @@
+import {adminLanguage,translateAdmin} from './admin-i18n.ts'
+
+const messages:Record<string,string[]>={
+  'Storage and retention':['Stockage et conservation','Almacenamiento y conservación','Speicher und Aufbewahrung'],
+  'Current draft':['Brouillon actuel','Borrador actual','Aktueller Entwurf'],
+  'Releases':['Publications','Publicaciones','Veröffentlichungen'],
+  'Entry revisions':['Révisions des contenus','Revisiones de contenido','Inhaltsrevisionen'],
+  'Style history':['Historique des styles','Historial de estilos','Stilverlauf'],
+  'Package rollbacks':['Versions précédentes des paquets','Versiones anteriores de paquetes','Frühere Paketversionen'],
+  'Form responses':['Réponses aux formulaires','Respuestas de formularios','Formularantworten'],
+  'Active originals':['Originaux actifs','Originales activos','Aktive Originale'],
+  'Trashed originals':['Originaux à la corbeille','Originales en la papelera','Originale im Papierkorb'],
+  'Releases to keep':['Publications à conserver','Publicaciones a conservar','Veröffentlichungen behalten'],
+  'Revisions to keep per entry':['Révisions par contenu à conserver','Revisiones a conservar por entrada','Revisionen pro Eintrag behalten'],
+  'Days of responses to keep':['Durée de conservation des réponses en jours','Días de respuestas a conservar','Antworten aufbewahren (Tage)'],
+  'Release':['Publication','Publicación','Veröffentlichung'],
+  'Revision':['Révision','Revisión','Revision'],
+  'Response':['Réponse','Respuesta','Antwort'],
+  'Keep all':['Tout conserver','Conservar todo','Alle behalten'],
+  'Preview cleanup':['Prévisualiser le nettoyage','Vista previa de la limpieza','Bereinigung prüfen'],
+  'Records to delete':['Éléments à supprimer','Registros a eliminar','Zu löschende Einträge'],
+  'Show more':['Afficher plus','Mostrar más','Mehr anzeigen'],
+  'Delete listed records':['Supprimer les éléments indiqués','Eliminar los registros indicados','Aufgelistete Einträge löschen'],
+  'Checking storage…':['Vérification du stockage…','Comprobando el almacenamiento…','Speicher wird geprüft…'],
+  'Deleting listed records…':['Suppression en cours…','Eliminando registros…','Einträge werden gelöscht…'],
+  'No records selected for deletion.':['Aucun élément à supprimer.','No hay registros para eliminar.','Keine Einträge zum Löschen ausgewählt.'],
+  'Storage or policy changed. Preview cleanup again.':['Les données ou les règles ont changé. Relancez la prévisualisation.','Han cambiado los datos o las reglas. Vuelve a generar la vista previa.','Daten oder Regeln haben sich geändert. Bitte erneut prüfen.'],
+  'Review 1 record · {size}. Nothing has been deleted.':['Vérifiez 1 élément · {size}. Rien n’a été supprimé.','Revisa 1 registro · {size}. No se ha eliminado nada.','1 Eintrag prüfen · {size}. Es wurde nichts gelöscht.'],
+  'Deleted 1 record. No future cleanup is scheduled.':['1 élément supprimé. Aucun nettoyage planifié.','1 registro eliminado. No hay otra limpieza programada.','1 Eintrag gelöscht. Keine weitere Bereinigung geplant.'],
+  'Review {count} records · {size}. Nothing has been deleted.':['Vérifiez les éléments ({count}) · {size}. Rien n’a été supprimé.','Revisa los registros ({count}) · {size}. No se ha eliminado nada.','Einträge prüfen ({count}) · {size}. Es wurde nichts gelöscht.'],
+  'Includes responses from all inboxes before {date} at 00:00 UTC.':['Inclut les réponses de toutes les boîtes reçues avant le {date} à 00:00 UTC.','Incluye todas las respuestas recibidas antes del {date} a las 00:00 UTC.','Enthält Antworten aus allen Postfächern vor dem {date} um 00:00 UTC.'],
+  'Check your backup first. Deleting history and responses cannot be undone.':['Vérifiez votre sauvegarde. La suppression est définitive.','Comprueba la copia de seguridad. El borrado es irreversible.','Prüfe zuerst dein Backup. Das Löschen ist endgültig.'],
+  'I have reviewed these records and approve their permanent deletion.':['J’ai vérifié ces éléments et j’autorise leur suppression définitive.','He revisado estos registros y autorizo su eliminación permanente.','Ich habe die Einträge geprüft und stimme der endgültigen Löschung zu.'],
+  'Deleted {count} records. No future cleanup is scheduled.':['Éléments supprimés : {count}. Aucun nettoyage planifié.','Registros eliminados: {count}. No hay otra limpieza programada.','Gelöschte Einträge: {count}. Keine weitere Bereinigung geplant.'],
+  'Leave fields blank to keep everything. Preview a one-time cleanup. The live release, draft and media stay.':['Laissez les champs vides pour tout conserver. Prévisualisez un nettoyage ponctuel. La version en ligne, le brouillon et les médias sont conservés.','Deja los campos vacíos para conservarlo todo. Revisa una limpieza puntual. Se mantienen la versión publicada, el borrador y los medios.','Leere Felder behalten alles. Prüfe eine einmalige Bereinigung. Live-Version, Entwurf und Medien bleiben erhalten.'],
+  'Database {allocated} · {reusable} reusable. Totals show stored content sizes. Cleanup may leave the file size unchanged.':['Base de données {allocated} · {reusable} réutilisables. Les totaux mesurent les contenus stockés. Le fichier peut garder sa taille après nettoyage.','Base de datos {allocated} · {reusable} reutilizables. Los totales miden los contenidos almacenados. La limpieza puede no reducir el archivo.','Datenbank {allocated} · {reusable} wiederverwendbar. Die Summen zeigen gespeicherte Inhalte. Die Dateigröße kann nach der Bereinigung gleich bleiben.']
+}
+export const t=(key:string,values?:Record<string,string|number>)=>translateAdmin(adminLanguage(),key,values,messages)

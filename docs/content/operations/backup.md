@@ -61,9 +61,11 @@ A site without an owner account still needs its original access configuration, s
 
 Before upgrading, pause writes and take a matching set of snapshots and [authenticator keys](#authenticator-key). Keep the original installation, including its plugins and configuration. Rehearse the upgrade on a [separate restore](#restore-to-a-new-location) and leave the snapshots untouched.
 
-Plinth v0.2.2 recognizes databases from v0.2.0 and v0.2.1. It upgrades each database automatically on first startup. Visit each network child during rehearsal. A membership change from the primary site can also upgrade a child before its first visit. Restart and check sign-in, the draft, published pages, plugin settings and original uploads again.
+Plinth v0.3.0 uses the same schema as v0.2.2. It recognizes databases from v0.2.0 and v0.2.1. It upgrades each database automatically on first startup. Visit each network child during rehearsal. A membership change from the primary site can also upgrade a child before its first visit. Restart and check sign-in, the draft, published pages, plugin settings and original uploads again.
 
 If Plinth reports an unsupported database schema, use a release that understands that database. Do not change its version number. Earlier releases such as v0.2.0 and v0.2.1 have no such check and can write to an upgraded database.
+
+[History cleanup](limits.md#storage-and-retention) changes the working database. Earlier backups still contain the releases, revisions and form responses present when you made them. Verify a separate restore before confirming cleanup and make a fresh backup afterwards.
 
 To roll back, stop the candidate and restore the **pre-upgrade** snapshots to fresh directories using the original installation. Put each original key beside its matching database. Check the restored sites with the original application before returning traffic to them. Changes made after the snapshots will be absent. Keep the newer data separately if you need to recover those changes.
 

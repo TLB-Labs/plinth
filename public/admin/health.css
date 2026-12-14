@@ -33,3 +33,17 @@
 .sh-tool [data-security]>.sh-check {border-top:1px solid var(--line);padding-top:14px}
 .sh-tool [data-security]>p {margin-bottom:14px}
 @container(max-width:640px){.sh-security {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.sh-policy,.sh-storage {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px}
+.sh-storage {grid-template-columns:repeat(auto-fit,minmax(min(100%,172px),1fr));margin:0}
+.sh-storage div {background:var(--light);border-radius:9px;padding:11px 13px}
+.sh-storage dt {font-weight:550;font-size:13px;overflow-wrap:anywhere}
+.sh-storage dd {margin:5px 0 0;color:var(--muted);font-variant-numeric:tabular-nums}
+.sh-retention {display:grid;gap:12px;min-width:0}
+.sh-retention:empty {display:none}
+.sh-retention ul {margin:0;list-style:none;padding:0;max-height:260px;overflow:auto;scrollbar-gutter:stable}
+.sh-retention li {display:flex;gap:7px 12px;justify-content:space-between;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+.sh-retention small {font-variant-numeric:tabular-nums}
+.sh-retention .mb {justify-self:start;white-space:normal}
+.sh-retention .m-flag {align-items:flex-start}
+#retention {scroll-margin-top:20px}

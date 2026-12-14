@@ -126,6 +126,9 @@ const messages={
   "Site restored.":["Site rétabli.","Sitio restaurado.","Website wiederhergestellt."],
 
   // Privacy requests
+  "Form responses to review separately ({count})":["Réponses à examiner séparément ({count})","Respuestas para revisar por separado ({count})","Separat zu prüfende Formularantworten ({count})"],
+  "An answer mentions this address. Verify who submitted each response before sharing or deleting it. This request leaves the answers out of the export and keeps them in the inbox.":["Une réponse mentionne cette adresse. Vérifiez qui a envoyé chaque réponse avant de la partager ou de la supprimer. Cette demande exclut les réponses de l’export et les conserve dans la boîte de réception.","Una respuesta menciona esta dirección. Verifica quién envió cada respuesta antes de compartirla o eliminarla. La solicitud excluye las respuestas de la exportación y las conserva en la bandeja de entrada.","Eine Antwort erwähnt diese Adresse. Prüfe vor dem Teilen oder Löschen, von wem jede Antwort stammt. Diese Anfrage schließt die Antworten vom Export aus und belässt sie im Posteingang."],
+  "Review responses in Plugins":["Vérifier les réponses dans Extensions","Revisar las respuestas en Plugins","Antworten unter Plugins prüfen"],
   "Account":["Compte","Cuenta","Konto"],
   "Yes":["Oui","Sí","Ja"],
   "No":["Non","No","Nein"],

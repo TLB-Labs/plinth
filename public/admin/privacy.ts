@@ -60,7 +60,8 @@ export function bindPrivacySettings(form:HTMLFormElement,site:Site,commit:(site:
 }
 
 type RequestRow={id:string,email:string,action:string,verified:number|null,expires:number}
-export type PrivacyPreview={counts:Record<string,number>,account:boolean,action:string,retained?:string,email:string,stamp:string}
+export type PrivacyPreview={counts:Record<string,number>,account:boolean,action:string,retained?:string,email:string,stamp:string,
+  formMatches:{id:number,plugin:string,created:string}[]}
 async function request<T=unknown>(path='',data?:object):Promise<T> {
   const response = await fetch('/api/privacy'+path,data ? {
     method:'POST',headers:{'X-Plinth':'editor','Content-Type':'application/json'},
@@ -97,13 +98,17 @@ async function verify(root:HTMLElement) {
 const text=(key:string,values?:Record<string,string|number>)=>esc(t(key,values))
 
 function review(preview:PrivacyPreview) {
-  const {counts,account,action,retained,email} = preview
+  const {counts,account,action,retained,email,formMatches} = preview
   const erase = action==='erase'
   const rows = {comments:'Comments',notes:'Editorial notes',mentions:'Note mentions',readNotes:'Read notes',reactions:'Reactions',entries:'Attributed entries',
     applications:'Application passwords',sessions:'Sessions',links:'Invitations or reset links'}
   return `<div class="pv-review"><strong>${esc(email)}</strong>
     <dl><div><dt>${text('Account')}</dt><dd>${text(account?'Yes':'No')}</dd></div>
     ${Object.entries(rows).map(([key,label])=>`<div><dt>${text(label)}</dt><dd>${numberLabel(adminLanguage(),counts[key])}</dd></div>`).join('')}</dl>
+    ${formMatches.length?`<details><summary>${text('Form responses to review separately ({count})',{count:formMatches.length})}</summary>
+      <p>${text('An answer mentions this address. Verify who submitted each response before sharing or deleting it. This request leaves the answers out of the export and keeps them in the inbox.')}</p>
+      <ul>${formMatches.map(row=>`<li>${esc(row.plugin)} #${row.id} · ${esc(new Date(row.created).toLocaleString(adminLanguage()))}</li>`).join('')}</ul>
+      <a href="/admin/plugins${formMatches.some(row=>row.plugin==='PlinthForms')?'?responses=PlinthForms':''}">${text('Review responses in Plugins')}</a></details>`:''}
     ${erase ? `<p>${text('Matching comments and notes will lose their author and text. Reactions and invitations to this address will be removed.')}</p>
       ${account ? `<p>${retained ? esc(retained)+' '+text('Its profile and sign-in access will remain.') :
         text('The account will be anonymized and disabled. Sessions, application passwords and account links will be revoked.')}</p>` : ''}

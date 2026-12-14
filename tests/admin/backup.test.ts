@@ -50,6 +50,98 @@ async function fixture(t:TestContext) {
   return {root,data,backup,target,original,upload}
 }
 
+test('retention previews exact records, keeps live and retained references, and restores either side of approval',async t=>{
+  const {root,data,backup,target,original,upload}=await fixture(t)
+  const {post,get,purge}=original
+  const {site}:EditorState=await (await get('/api/site')).json()
+  const home=site.pages[0]
+  home.title='First edition'
+  home.featuredImage=upload.src
+  await post('publish',{site,version:0})
+  home.title='Live edition'
+  delete home.featuredImage
+  await post('publish',{site,version:1})
+  home.title='Draft edition'
+  await post('draft',{site,version:2})
+  await post('media/'+upload.id+'/trash',{})
+  const review=async (instance:typeof original)=>instance.post('retention',{policy:{}})
+  const empty=await review(original)
+  assert.equal(empty.storage.releases.count,2)
+  assert.equal(empty.storage.revisions.count,3)
+  assert.equal(empty.storage.trash.bytes,image.length)
+  assert.equal(empty.storage.responses.count,0)
+  assert.deepEqual(empty.candidates,[])
+  assert.equal((await purge(upload.id)).status,409)
+  await createBackup(data,backup)
+  const policy={keepReleases:1,keepRevisions:2}
+  const preview=await post('retention',{policy})
+  assert.deepEqual(preview.candidates.map(({kind,id}:{kind:string,id:number})=>[kind,id]),[['release',1],['revision',1]])
+  assert.equal(preview.candidates[1].pageId,home.id)
+  assert.doesNotMatch(JSON.stringify(preview),/First edition|Draft edition|Live edition/)
+  assert.deepEqual((await review(original)).storage,empty.storage)
+  await assert.rejects(post('retention',{policy,stamp:preview.stamp}),/confirm/i)
+  await assert.rejects(post('retention',{policy:{...policy,keepRevisions:1},confirm:true,stamp:preview.stamp}),/preview/i)
+  const pruned=await post('retention',{policy,confirm:true,stamp:preview.stamp})
+  assert.equal(pruned.removed,2)
+  assert.equal((await purge(upload.id)).status,409,'retained revision protects upload')
+  await assert.rejects(post('retention',{policy,confirm:true,stamp:preview.stamp}),/preview/i)
+  const next={keepRevisions:1}
+  const latest=await post('retention',{policy:next})
+  assert.deepEqual(latest.candidates.map(({id}:{id:number})=>id),[2])
+  await post('retention',{policy:next,stamp:latest.stamp,confirm:true})
+  assert.equal((await review(original)).storage.revisions.count,1)
+  const after=join(root,'after')
+  await createBackup(data,after)
+  for (const [snapshot,destination,before] of [[backup,target,true],[after,join(root,'pruned'),false]] as const) {
+    await restoreBackup(snapshot,destination)
+    const restored=await listen(t,destination)
+    assert.match(await (await restored.get('/')).text(),/Live edition/)
+    const current:EditorState=await (await restored.get('/api/site')).json()
+    assert.equal(current.site.pages[0].title,'Draft edition')
+    assert.equal(current.version,3)
+    const state=await review(restored)
+    assert.equal(state.storage.releases.count,before?2:1)
+    assert.equal(state.storage.revisions.count,before?3:1)
+    assert.equal((await restored.get(upload.src)).status,200)
+    assert.equal((await restored.purge(upload.id)).status,before?409:200)
+  }
+})
+
+test('Forms expiry excludes recent responses and styles and rolls back partial deletion',async t=>{
+  const {original,data}=await fixture(t)
+  const db=openDatabase(join(data,'plinth.sqlite'))
+  t.after(()=>db.close())
+  db.exec(`CREATE TABLE IF NOT EXISTS form_responses (id INTEGER PRIMARY KEY AUTOINCREMENT, plugin TEXT NOT NULL, created TEXT NOT NULL, answers TEXT NOT NULL);
+    INSERT INTO form_responses (plugin,created,answers) VALUES ('PlinthForms','2020-01-01T00:00:00.000Z','[["Secret","Do not return"]]'),
+      ('Survey','2020-02-01T00:00:00.000Z','[]');
+    INSERT INTO revisions (pageId,content) VALUES ('@styles','{}'),('@styles','{}');
+    INSERT INTO revisions (pageId,created,content) VALUES ('a','2020-01-01','{}'),('a','2020-02-01','{}'),('b','2020-01-01','{}');`)
+  const now=new Date()
+  now.setUTCDate(now.getUTCDate()-7)
+  now.setUTCHours(0,0,0,0)
+  db.prepare("INSERT INTO form_responses(plugin,created,answers) VALUES('PlinthForms',?,'[]')").run(now.toISOString())
+  const policy={responseDays:7,keepRevisions:1}
+  const {post}=original
+  const preview=await post('retention',{policy})
+  assert.equal(preview.cutoff,now.toISOString())
+  assert.equal(preview.storage.styles.count,2)
+  assert.equal(preview.storage.responses.count,3)
+  assert.deepEqual(preview.candidates.map(({kind,id}:{kind:string;id:number})=>[kind,id]),[['revision',3],['response',1],['response',2]])
+  assert.doesNotMatch(JSON.stringify(preview),/Secret|Do not return/)
+  const approval={policy,stamp:preview.stamp,confirm:true}
+  db.exec("CREATE TRIGGER protect BEFORE DELETE ON form_responses BEGIN SELECT RAISE(IGNORE); END")
+  await assert.rejects(post('retention',approval),/preview/i)
+  assert.equal((await post('retention',{policy})).candidates.length,3)
+  db.exec('DROP TRIGGER protect')
+  await post('retention',approval)
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM revisions').get()?.count,4)
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM form_responses').get()?.count,1)
+  assert.equal(db.prepare('SELECT id FROM form_responses').get()?.id,3)
+  for(const invalid of [{keepReleases:0},{keepRevisions:-1},{responseDays:2.1},{responseDays:'2'},{unknown:1},null]) {
+    await assert.rejects(post('retention',{policy:invalid}),/policy|positive/i)
+  }
+})
+
 test('new SQLite databases and sidecars are private even in existing shared directories',{skip:process.platform==='win32'},async t=>{
   const root=mkdtempSync(join(tmpdir(),'plinth-modes-'))
   const shared=join(root,'shared'), fresh=join(root,'fresh'), legacy=join(root,'legacy')

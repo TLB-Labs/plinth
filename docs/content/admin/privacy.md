@@ -17,7 +17,7 @@ Use **Tools → Privacy** (`/admin/tools#privacy`) as a signed-in administrator.
 1. Verify the person's identity and email address independently. Enter that address and choose **Export personal data** or **Erase personal data**.
 2. Select **Create link** and share the link privately. On loopback, open it on the computer running Plinth. If the operator configured [transactional email](mail.md), you can instead choose **Delivery → Email to this address** and **Send email**. The mailer receives the link directly. A successful queue response does not guarantee delivery. If queuing fails, issue a new link. Possession of a link alone does not prove identity.
 3. The requester opens the link and selects **Confirm request**. Opening it alone does not confirm anything. The confirmation page reveals no records and cannot export or erase data.
-4. Select **Refresh requests**, then **Review**. Check the address, matching record counts and any retained account information. Download the JSON or explicitly confirm erasure. Reopen the preview if records have changed.
+4. Select **Refresh requests**, then **Review**. Check the address, matching record counts and any retained account information. If **Form responses to review separately** appears, [check those leads](#review-separately). Download the JSON or explicitly confirm erasure. Reopen the preview if records have changed.
 
 Links are single use. The entire request expires 24 hours after creation, including after confirmation. Creating another request for the same address and action replaces the previous link. **Cancel** removes an open request. Completed requests are removed, and erasure also cancels other requests for the same address or account. Expired records are cleared on the next administrator visit or action. If a download fails after generation, create a new request.
 
@@ -45,7 +45,9 @@ When [cookie consent](consent.md) is enabled, Plinth remembers the visitor's sav
 
 [Local page views](page-counts.md) use daily counts by published path. The counter has no record to look up by email or visitor. Check your hosting logs, any tag providers and any personal details in public URLs separately.
 
-Check **Plugins → Responses** for [Plinth Forms](../plugins/forms.md) and other form inboxes. The request tool does not search, export or erase these submissions. Administrators can review the answers and permanently delete selected records. Describe what you collect and how long you keep it on your policy page.
+The preview looks for the email address anywhere in stored form answers, including free text, ignoring capitalization. Each possible match shows only the plugin ID, response number and date. Another person could have mentioned the address. Follow **Review responses in Plugins** and find the number in **Plugins → Responses** for [Plinth Forms](../plugins/forms.md) or the relevant inbox. Verify who submitted the response and check for other people's details before sharing or deleting anything.
+
+The automated export excludes form responses and erasure leaves them in the inbox. Check separately for submissions that use another address or omit it. Administrators can permanently delete selected responses in the inbox. Describe what you collect and how long you keep it on your policy page.
 
 The tool does not inspect text for names or quotations, attribute uploads to people, or rewrite media, editorial content, revision history, releases, prior exports or backups. Review these separately, including imported bylines, embedded metadata, third-party integrations and information copied by others. Erasure updates current records. It cannot recall copies already distributed or guarantee physical removal from SQLite journals or storage.
 

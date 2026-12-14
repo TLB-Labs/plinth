@@ -23,7 +23,7 @@ Open [the documentation preview](http://127.0.0.1:4092/). The local preview serv
 A normal build displays **Development** beside the logo. The online handbook follows `main` and can include work ahead of a release. In a checkout of a tagged release, use that tag for a matching static build.
 
 ```sh
-PLINTH_DOCS_VERSION=v0.2.2 npm test
+PLINTH_DOCS_VERSION=v0.3.0 npm test
 ```
 
 The version appears on every guide and the home page. The release build pins the installer commands in the guides and workshops to that release. Check the upgrade example in `content/operations/hosting.md` and the repeatable install in `content/start/quickstart.md` when preparing a new version. The tests check the built download paths. GitHub Actions supplies the tag for the release ZIP. The build never reads the parent project. Unset the variable for development builds.
@@ -34,7 +34,7 @@ Copy **only the contents of `site/`** to the public folder on a static host. Kee
 
 The font, icons, screenshots, search index, workshop recordings, site previews and project kits ship with the site. Keep the [MIT notice](LICENSE) and the Inter and Lucide notices in the generated assets folder when distributing the site. External references open only when you follow their links. Links to `127.0.0.1` point to the reader’s own Plinth installation. The workshops use ports 4095 through 4098.
 
-Upload a complete build together so the guide directory and search results stay in sync. Use revalidation for HTML and the unversioned assets. Keep the source tree, dependencies, CMS database, backups and user uploads outside the public folder.
+A rebuild removes obsolete generated guide pages from `site/`. Upload a complete build together so the guide directory and search results stay in sync. Use revalidation for HTML and the unversioned assets. Keep the source tree, dependencies, CMS database, backups and user uploads outside the public folder.
 
 ## Edit the guides
 
@@ -77,6 +77,7 @@ The linked WebVTT files contain the complete scripts and timings. The cues liste
 | [Romy Park · Practice a keyboard edit](content/tutorials/romy-park.md#practice-a-keyboard-edit) | [18 cues](content/videos/romy-keyboard.vtt) | [romy-keyboard.mp4](content/videos/romy-keyboard.mp4) |
 | [Low Signal · Give festival visitors a choice](content/tutorials/low-signal.md#give-festival-visitors-a-choice) | [20 cues](content/videos/low-signal-privacy.vtt) | [low-signal-privacy.mp4](content/videos/low-signal-privacy.mp4) |
 | [Morrow · Take bakery enquiries](content/tutorials/morrow.md#take-bakery-enquiries) | [Cues 3, 18 and 19 only](content/videos/morrow-forms.vtt) | [morrow-forms.mp4](content/videos/morrow-forms.mp4) |
+| [Morrow · Review storage and keep recent responses](content/tutorials/morrow.md#review-storage-and-keep-recent-responses) | [16 cues](content/videos/morrow-retention.vtt) | [morrow-retention.mp4](content/videos/morrow-retention.mp4) |
 | [Morrow · Protect the bakery form](content/tutorials/morrow.md#protect-the-bakery-form) | [20 cues](content/videos/morrow-protection.vtt) | [morrow-protection.mp4](content/videos/morrow-protection.mp4) |
 
 When narration resumes, replace the temporary audio with Alice. Keep a short pause between sentences and align each cue with the action on screen. Retain the complete 1440×900 picture above the 88-pixel caption bar. If timings change, update the burned-in captions and WebVTT together. Check the transcript links, listen through the chapter, then run `npm run check:videos` and `npm test` in this folder. Remove the row only after the replacement passes.

@@ -62,6 +62,21 @@ export function createPrivacy(db:DB,accounts?:Pick<Accounts,'current'|'limitOutg
     return {action:row.action,expires:row.expires,confirmed:input.confirm===true}
   }
 
+  function formReview(email:string) {
+    if(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='form_responses'").get()) return []
+    const rows=select(db,'SELECT id,plugin,created,answers FROM form_responses ORDER BY id DESC',
+      {id:'number',plugin:'text',created:'text',answers:'text'})
+    const matches=[]
+    for(const {id,plugin,created,answers} of rows.iterate()) {
+      const pairs:[string,string][]=JSON.parse(answers)
+      // Plinth Forms wraps submitted values with the form, page and result labels.
+      const values=plugin==='PlinthForms' && pairs[0]?.[0]==='Form' && pairs[1]?.[0]==='Page' && pairs.at(-1)?.[0]==='Result'
+        ? pairs.slice(2,-1) : pairs
+      if(values.some(([,value])=>value.toLowerCase().includes(email))) matches.push({id,plugin,created})
+    }
+    return matches
+  }
+
   function personalData(row:PrivacyRow,actor:User) {
     const {email,accountId:id} = row
     const account = profile.get(email) || null
@@ -87,8 +102,10 @@ export function createPrivacy(db:DB,accounts?:Pick<Accounts,'current'|'limitOutg
       WHERE json_extract(p.value,'$.authorId') IN (?,?)`).all(id,account?.owner?'local':id) : []
     const data = {email,account,comments,applications,sessions,links,notes,mentions,readNotes,reactions,entries}
     const counts = Object.fromEntries(Object.entries(data).flatMap(([k,v])=>Array.isArray(v)?[[k,v.length]]:[]))
-    const stamp = createHmac('sha256',secret).update(JSON.stringify([row.id,actor.id,retained,data])).digest('hex')
-    return {data,preview:{action:row.action,email,account:!!account,retained,counts,stamp}}
+    // A mention is a lead for the administrator, never evidence of ownership.
+    const formMatches=formReview(email)
+    const stamp = createHmac('sha256',secret).update(JSON.stringify([row.id,actor.id,retained,data,formMatches])).digest('hex')
+    return {data,preview:{action:row.action,email,account:!!account,retained,counts,formMatches,stamp}}
   }
 
   function erase(row:PrivacyRow,preview:{retained:string}) {

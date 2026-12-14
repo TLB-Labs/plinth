@@ -16,6 +16,7 @@ import { createFonts } from './server/media/fonts.ts'
 import { createMedia } from './server/media/media.ts'
 import { createFeedReader } from './server/connections/feed-reader.ts'
 import { createPageCounts } from './server/admin/page-counts.ts'
+import { createRetention } from './server/admin/retention.ts'
 import { createPrivacy } from './server/admin/privacy.ts'
 import { createNetwork, networkOrigins } from './server/admin/network.ts'
 import { createHealth } from './server/admin/health.ts'
@@ -124,6 +125,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   const forms=createForms(db,serverPlugins,()=>store.published()?.site,accounts.notifyForms)
   const collaboration=createCollaboration(db,accounts,store,mail)
   const pageCounts=createPageCounts(db)
+  const retention=createRetention(db)
   const privacy=createPrivacy(db,accounts,store,mail)
   const health=createHealth({db,store,uploads})
   const access=pageAccess(store,accounts,endpoint?.protocol==='https:')
@@ -259,6 +261,15 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         check(sameOrigin || (user.application && !req.headers.origin && path.startsWith('/api/v1/')),'Only same-origin editor requests are allowed',403)
       }
       if(network && (path==='/api/network'||path.startsWith('/api/network/'))) return await network.handle(req,res,send,body,user)
+      if(path==='/api/retention') {
+        requirePermission(user,'admin')
+        check(req.method==='POST','Use POST.',405)
+        const input=await json(req,1024)
+        const active=accounts.current(req)
+        requirePermission(active,'admin')
+        check(active.id===user.id,'Sign in again to review retention.',401)
+        return send(200,retention(active,input))
+      }
       if(path==='/api/plugin-recovery') {
         requirePermission(user,'admin')
         check(req.method==='POST','Use POST.',405)

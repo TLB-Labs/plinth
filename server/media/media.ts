@@ -1,4 +1,5 @@
 import type {OutgoingHttpHeaders} from 'node:http'
+import type {MediaBlocker} from '../../types/admin.ts'
 import type {DB,Request,Response,Send,User,MediaItem,MediaPolicy,Site,SiteSettings,Entry,Block,Input} from '../types.ts'
 import {record,jsonObject} from '../input.ts'
 import {select} from '../sqlite.ts'
@@ -257,6 +258,26 @@ function metadata(input:Input) {
   return [title,field('alt',1000),field('caption',2000),field('description',4000)]
 }
 
+// Report stored field paths, never the surrounding text or arbitrary user keys.
+const mediaFields=new Set(('pages templates patterns menus settings styles packages pluginSettings children featuredImage '+
+  'items slides src source poster image model coverVideo tracks logo icon text url values fields customCSS').split(' '))
+function mediaPaths(content:string,src:string) {
+  const paths:string[]=[]
+  function visit(value:unknown,path:string) {
+    if(typeof value==='string' && value.includes(src)) paths.push(path)
+    if(Array.isArray(value)) value.forEach((item,index)=>visit(item,path+'['+index+']'))
+    else if(record(value)) {
+      for(const [index,[key,child]] of Object.entries(value).entries()) {
+        const next=mediaFields.has(key)?(path?path+'.':'')+key:path+'[#'+index+']'
+        if(key.includes(src)) paths.push(next)
+        visit(child,next)
+      }
+    }
+  }
+  visit(JSON.parse(content),'')
+  return paths
+}
+
 // Return fixed usage labels only. A link, custom field or plugin setting can
 // reference the same file without exposing the surrounding text or its value.
 function mediaLocations(tree:UsageSource,src:string,section:string) {
@@ -427,6 +448,41 @@ export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,
     return found
   }
 
+  function purgeBlockers(src:string,sources:string[]) {
+    const blockers:MediaBlocker[]=[]
+    if(sources.includes('the draft')) {
+      const {draft,version}=select(db,'SELECT draft,version FROM site LIMIT 1',{draft:'text',version:'number'}).one()
+      blockers.push({kind:'draft',version,locations:mediaPaths(draft,src)})
+    }
+    // Read matching snapshots one at a time, including history outside the dashboard's recent list.
+    if(sources.includes('the latest release') || sources.includes('a saved release')) {
+      const rows=select(db,`SELECT id,created,content,id=(SELECT max(id) FROM releases) AS latest
+        FROM releases WHERE instr(content,?) ORDER BY id DESC`,{id:'number',created:'text',content:'text',latest:'number'})
+      for(const {id,created,content,latest} of rows.iterate(src)) {
+        blockers.push({kind:'release',id,created,latest:!!latest,locations:mediaPaths(content,src)})
+      }
+    }
+    if(sources.includes('a revision')) {
+      const rows=select(db,'SELECT id,pageId,created,content FROM revisions WHERE instr(content,?) ORDER BY id DESC',
+        {id:'number',pageId:'text',created:'text?',content:'text'})
+      for(const {id,pageId,created,content} of rows.iterate(src)) {
+        blockers.push({kind:'revision',id,pageId,created,locations:mediaPaths(content,src)})
+      }
+    }
+    if(sources.includes('a previous package')) {
+      const rows=select(db,`SELECT kind,id,content,json_extract(content,'$.version') AS version
+        FROM package_history WHERE instr(content,?) ORDER BY kind,id`,{kind:'text',id:'text',version:'text',content:'text'})
+      for(const {kind,id,version,content} of rows.iterate(src)) {
+        blockers.push({kind:'package',packageKind:kind,id,version,locations:mediaPaths(content,src)})
+      }
+    }
+    if(sources.includes('a profile')) {
+      const rows=select(db,'SELECT id FROM accounts WHERE instr(avatar,?) ORDER BY id',{id:'text'})
+      for(const {id} of rows.iterate(src)) blockers.push({kind:'profile',id,locations:['avatar']})
+    }
+    return blockers
+  }
+
   function usage(item:MediaItem,user:User) {
     const sources = references(item)
     const entries = new Map<string,Reference>(), admin=can(user,'admin')
@@ -466,7 +522,8 @@ export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,
         } else entries.set(key,{id,title,trashed,template:section==='templates',kind,roles,scope:draft?'draft':'release',href:draft?href:''})
       }
     }
-    return {sources,entries:[...entries.values()]}
+    const blockers=admin && item.trashed?purgeBlockers(item.src,sources):undefined
+    return {sources,entries:[...entries.values()],blockers}
   }
 
   function bulk(input:Input) {

@@ -242,7 +242,7 @@ async function reviewResponses(key:string,title:string) {
     const body=(count?'<strong>'+esc(count)+'</strong>':'')+
       '<a class="mb" href="/api/'+esc(path)+'" download="'+esc(key)+'-responses.json">'+icon('download')+esc(t('Export responses (JSON)'))+'</a>'+
       '<p>'+t('Select only the responses you want to delete permanently.')+'</p>'+
-      rows.map(row=>'<section>'+flag(String(row.id),new Date(row.created).toLocaleString())+
+      rows.map(row=>'<section>'+flag(String(row.id),'#'+row.id+' · '+new Date(row.created).toLocaleString())+
         row.answers.map(([label,value])=>'<p><strong>'+esc(label)+'</strong> · '+esc(value)+'</p>').join('')+'</section>').join('')
     modal(t('Responses · {title}',{title}),body,t('Delete selected'),async values=>{
       const remove=Object.keys(values).map(Number)

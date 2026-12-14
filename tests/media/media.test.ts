@@ -21,12 +21,14 @@ import sharp from 'sharp'
 const image = readFileSync(new URL('../../public/images/coast.webp', import.meta.url))
 const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==','base64')
 
-async function start(t:TestContext) {
+async function start(t:TestContext,policy?:()=>MediaPolicy) {
   const dir = mkdtempSync(join(tmpdir(),'plinth-media-'))
   const db = new DatabaseSync(':memory:')
-  db.exec('CREATE TABLE site(draft TEXT); CREATE TABLE releases(content TEXT); CREATE TABLE revisions(content TEXT)')
+  db.exec(`CREATE TABLE site(draft TEXT);
+    CREATE TABLE releases(id INTEGER PRIMARY KEY,created TEXT,content TEXT);
+    CREATE TABLE revisions(id INTEGER PRIMARY KEY,pageId TEXT,created TEXT,content TEXT)`)
   writeFileSync(join(dir,'old.webp'),image)
-  let handle = createMedia(db,dir)
+  let handle = createMedia(db,dir,policy)
   const server = createServer(async (req,res) => {
     const send = (status:number,value:unknown) => {
       res.writeHead(status,{'Content-Type':'application/json'})
@@ -312,7 +314,7 @@ test('usage and unused filters protect private entries, distinguish saved histor
     pages:[{id:'p',title:'Private',featuredImage:a.src},{id:'t',title:'Deleted',trashedAt:'yesterday',link:a.src}],
     templates:[{id:'x',title:'Layout',children:[{src:a.src}]}]
   }))
-  for (const file of [d,b]) db.prepare('INSERT INTO releases VALUES(?)').run(JSON.stringify({image:file.src}))
+  for (const file of [d,b]) db.prepare('INSERT INTO releases(content) VALUES(?)').run(JSON.stringify({image:file.src}))
   const path='/api/media/'+a.id+'/usage', unused='/api/media?unused=1&month=2025-03'
   const get=async (url:string):Promise<Usage&{items:MediaItem[]}>=>(await request(url,{headers:{role:'editor'}})).json()
   for (const url of [path,unused]) {
@@ -336,6 +338,49 @@ test('usage and unused filters protect private entries, distinguish saved histor
 
 const webvtt='\ufeffWEBVTT English\r\n\r\nNOTE Recording\r\n\r\n1\r\n00:00.000 --> 00:01.000 align:start\r\nHello <i>world</i>.\r\n\r\n00:00:01.050 --> 00:00:04.000\r\nNext cue\r\n'
 
+test('only administrators see every retained record and field blocking a purge, without the underlying values',async t=>{
+  const {db,post,request}=await start(t)
+  const {id,src}=await (await post('uploads',gif)).json()
+  const path='/api/media/'+id
+  const usage=async (role='administrator'):Promise<Usage>=>(await request(path+'/usage',{headers:{role}})).json()
+  db.exec(`ALTER TABLE site ADD COLUMN version INTEGER;
+    CREATE TABLE accounts(id TEXT, email TEXT, avatar TEXT);
+    CREATE TABLE package_history(kind TEXT,id TEXT,content TEXT)`)
+  const created='2026-05-07T01:02:03.000Z'
+  const doc=JSON.stringify({pages:[{id:'post',title:'Note',featuredImage:src,children:[{type:'paragraph',text:'secret '+src}]}]})
+  db.prepare('INSERT INTO site VALUES(?,9)').run(doc)
+  for(const id of [20,30,40]) db.prepare('INSERT INTO releases(rowid,content,created) VALUES(?,?,?)').run(id,doc,created)
+  db.prepare('INSERT INTO revisions(rowid,content,pageId,created) VALUES(1,?,?,?)')
+    .run(JSON.stringify({children:[{src}],pluginSettings:{'person@example.test':{url:src}},private:'secret'}),'post',created)
+  db.prepare('INSERT INTO revisions(rowid,content,pageId,created) VALUES(2,?,?,NULL)')
+    .run(JSON.stringify({styles:{customCSS:'secret '+src}}),'@styles')
+  db.prepare('INSERT INTO package_history VALUES(?,?,?)').run('theme','blue',JSON.stringify({version:'1.0',patterns:[{children:[{src}]}]}))
+  db.prepare('INSERT INTO accounts VALUES(?,?,?)').run('account-id','person@example.test',src)
+  assert.equal((await usage()).blockers,undefined)
+  await post('media/'+id+'/trash')
+  const editor=await usage('editor')
+  assert.equal(editor.blockers,undefined)
+  assert.deepEqual(editor.sources,['the draft','the latest release','a profile','a saved release','a revision','a previous package'])
+  assert.doesNotMatch(JSON.stringify(editor),/account-id|example.test|secret/)
+  const admin=await usage()
+  const locations=['pages[0].featuredImage','pages[0].children[0].text']
+  assert.deepEqual(admin.blockers,[
+    {kind:'draft',version:9,locations},
+    ...[40,30,20].map(id=>({kind:'release',id,created,latest:id===40,locations})),
+    {kind:'revision',id:2,pageId:'@styles',created:null,locations:['styles.customCSS']},
+    {kind:'revision',id:1,pageId:'post',created,locations:['children[0].src','pluginSettings[#0].url']},
+    {kind:'package',packageKind:'theme',id:'blue',version:'1.0',locations:['patterns[0].children[0].src']},
+    {kind:'profile',id:'account-id',locations:['avatar']}
+  ])
+  assert.doesNotMatch(JSON.stringify(admin),/person@example.test|secret|\/uploads\//)
+  db.exec('DELETE FROM site; DELETE FROM releases; DELETE FROM revisions; DELETE FROM accounts')
+  assert.equal((await usage()).blockers?.length,1)
+  assert.equal((await request(path,{method:'DELETE'})).status,409)
+  db.exec('DELETE FROM package_history')
+  assert.deepEqual((await usage()).blockers,[])
+  assert.equal((await request(path,{method:'DELETE'})).status,200)
+})
+
 test('usage identifies matching draft and release locations without leaking settings or linking inaccessible screens',async t=>{
   const {db,post,request}=await start(t)
   const {src,id}=await (await post('uploads?name=detail.gif',gif)).json()
@@ -351,7 +396,7 @@ test('usage identifies matching draft and release locations without leaking sett
     menus:[{name:'Downloads',id:'main',items:[{url:src}]}]
   }
   db.prepare('INSERT INTO site VALUES(?)').run(JSON.stringify(draft))
-  db.prepare('INSERT INTO releases VALUES(?)').run(JSON.stringify({pages:[{...shared,children:[]},
+  db.prepare("INSERT INTO releases(created,content) VALUES('2026-05-07',?)").run(JSON.stringify({pages:[{...shared,children:[]},
     {id:'past',title:'Former home',type:'page',children:[{type:'image',src}]}]}))
   const path='/api/media/'+id
   const usage=async (role:string):Promise<Usage>=>(await request(path+'/usage',{headers:{role}})).json()
@@ -453,23 +498,17 @@ test('WebVTT rejects scripts, style rules, invalid bytes, missing or malformed c
   assert.deepEqual(readdirSync(dir),['old.webp'])
 })
 
-test('a network policy changed during processing rejects buffered uploads and removes pending image sizes',async t=>{
-  const dir=mkdtempSync(join(tmpdir(),'plinth-media-policy-'))
-  const db=new DatabaseSync(':memory:')
-  t.after(()=>{db.close();rmSync(dir,{recursive:true})})
-  let policy:MediaPolicy={quotaMiB:0,allowed:null}
-  const media=createMedia(db,dir,()=>policy)
-  await assert.rejects(media.uploadBuffer({name:'image.webp',bits:image},()=>{
-    assert.ok(readdirSync(join(dir,'.sizes')).length)
-    policy={quotaMiB:0,allowed:['document']}
-  }),{status:403})
-  assert.deepEqual(readdirSync(dir),['.sizes'])
+test('a network policy changed during a streamed upload rejects it and removes pending image sizes',async t=>{
+  const initial={quotaMiB:0,allowed:null}
+  const policies:MediaPolicy[]=[initial,{quotaMiB:0,allowed:['document']},initial,{quotaMiB:1,allowed:null}]
+  const {db,dir,post}=await start(t,()=>policies.shift()!)
+  assert.equal((await post('uploads?name=image.webp',image)).status,403)
   assert.deepEqual(readdirSync(join(dir,'.sizes')),[])
   const bits=Buffer.alloc(1048577)
   bits.write('%PDF-1.7\n')
-  await assert.rejects(media.uploadBuffer({name:'proof.pdf',bits},()=>{policy={quotaMiB:1,allowed:null}}),{status:413})
-  assert.equal(db.prepare('SELECT count(*) n FROM media WHERE starter=0').get()!.n,0)
-  assert.deepEqual(readdirSync(dir),['.sizes'])
+  assert.equal((await post('uploads?name=proof.pdf',bits)).status,413)
+  assert.equal(db.prepare('SELECT count(*) n FROM media WHERE starter=0').get()!.n,1)
+  assert.deepEqual(readdirSync(dir).sort(),['.sizes','old.webp'])
 })
 
 test('attachments are explicit, independent of usage and restricted to administrators and editors',async t=>{

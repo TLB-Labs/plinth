@@ -1,5 +1,5 @@
 import type {Entry} from '../../types/content.ts'
-import type {MediaItem,MediaKind} from '../../types/admin.ts'
+import type {MediaItem,MediaKind,MediaBlocker} from '../../types/admin.ts'
 import type {Labels} from '../admin/admin-i18n.ts'
 import type {Crop} from './media-crop.ts'
 import {required,errorMessage} from '../admin/manage-ui.ts'
@@ -11,7 +11,7 @@ import { centeredCrop, cropSelection } from './media-crop.ts'
 
 type Allowance={quotaMiB:number,remaining:number|null,allowed:MediaKind[]|null}
 type MediaPage={parents?:Pick<Entry,"id"|"title"|"slug"|"type">[],items:MediaItem[],total:number,page:number,pages:number,months?:string[],allowance?:Allowance}
-export type Usage={sources:string[],entries:{id:string,title:string,kind:string,href:string,scope:'draft'|'release'|'both',trashed:string|null,template:boolean,roles:string[],releaseRoles?:string[]}[]}
+export type Usage={sources:string[],blockers?:MediaBlocker[],entries:{id:string,title:string,kind:string,href:string,scope:'draft'|'release'|'both',trashed:string|null,template:boolean,roles:string[],releaseRoles?:string[]}[]}
 type Prepared={file:File,select:HTMLSelectElement,copy?:File}
 type PhotoHeader=Awaited<ReturnType<typeof inspectPhoto>>
 const formats:Record<MediaKind,string> = {
@@ -26,6 +26,21 @@ function button(action:string,key:string,symbol?:string|null,style='',values?:La
   return `<button type="button" data-ml="${action}" class="${style}" aria-label="${label}" title="${label}">${symbol ? icon(symbol) : ''}${style === 'ml-icon' ? '' : label}</button>`
 }
 const date = (value:string) => new Date(value).toLocaleDateString(mediaLocale(),{day:'numeric',month:'short',year:'numeric'})
+function blockerList(blockers:MediaBlocker[]) {
+  if (!blockers.length) return ''
+  const title=h('References blocking deletion ({count})',{count:blockers.length})
+  const list=blockers.map(row=>{
+    const label=row.kind==='draft'?h('Saved draft · version {version}',{version:row.version}):
+      row.kind==='release'?h(row.latest?'Latest release':'Release')+' #'+row.id:
+      row.kind==='revision'?h('Revision')+' #'+row.id+' · '+esc(row.pageId):
+      row.kind==='package'?h('Previous package')+' · '+esc(row.packageKind+'/'+row.id+' · '+row.version):
+      h('Profile')+' · '+esc(row.id)
+    const when='created' in row && row.created?' · '+esc(new Date(row.created).toLocaleString(mediaLocale())):''
+    return `<li>${label}${when}<small>${row.locations.map(path=>esc(path)).join('<br>')}</small></li>`
+  }).join('')
+  return `<details><summary>${title}</summary><ul tabindex="0" aria-label="${title}">${list}</ul>
+    <a href="/admin/tools#retention">${h('Storage and retention')}</a></details>`
+}
 const dimensions = (item:Pick<MediaItem,'width'|'height'>) => item.width ? item.width + ' × ' + item.height : ''
 const format = (item:MediaItem) => item.src.split('.').pop()!.toUpperCase()
 const upload = (file:File) => request<MediaItem>('uploads?name=' + encodeURIComponent(file.name),'POST',file)
@@ -690,7 +705,7 @@ function details(item:MediaItem,readOnly:boolean,parents:Map<string,string>,refr
   const usage = $('.ml-usage'), purge = dialog.querySelector<HTMLButtonElement>('[data-ml=delete]')
   let protectedFile = true
   if (purge) purge.disabled = true
-  request<Usage>('media/' + item.id + '/usage').then(({sources,entries})=>{
+  request<Usage>('media/' + item.id + '/usage').then(({sources,entries,blockers=[]})=>{
     protectedFile = sources.length > 0
     if (purge) purge.disabled = protectedFile
     const links = entries.map(entry=>{
@@ -705,7 +720,8 @@ function details(item:MediaItem,readOnly:boolean,parents:Map<string,string>,refr
       h('Referenced by {sources}.',{sources:new Intl.ListFormat(mediaLocale()).format(sources.map(source=>mt(source)))}) + (purge ? ' '+h('Permanent deletion is blocked.') : '') :
       h(purge ? 'No references in the saved draft, profiles, releases or revisions.' : 'No references in the saved draft, latest release or profiles.')) +
       '</p>' + (links ? `<ul tabindex="0" aria-label="${h('File usage')}">${links}</ul>` : '') +
-      (entries.some(entry=>entry.scope==='release')?`<p>${h('Latest release only means this reference is absent or different in the saved draft. Publishing updates the release.')}</p>`:'')
+      (entries.some(entry=>entry.scope==='release')?`<p>${h('Latest release only means this reference is absent or different in the saved draft. Publishing updates the release.')}</p>`:'') +
+      blockerList(blockers)
   }).catch(error=>{usage.textContent = mt('Could not check usage.') + ' ' + errorMessage(error)})
   async function update(action?:string) {
     if (action === 'delete' && !confirm(mt('Delete this file permanently? Links outside Plinth may stop working.'))) return

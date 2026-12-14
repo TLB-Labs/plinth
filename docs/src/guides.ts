@@ -129,6 +129,7 @@ export const sections:Section[]=[
     pages:[
       ['hosting','Hosting and storage'],
       ['health','Site health'],
+      ['limits','Storage and limits'],
       ['transfer','Content transfer'],
       ['performance','Measuring performance'],
       ['backup','Back up and restore'],

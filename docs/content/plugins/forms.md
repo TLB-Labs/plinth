@@ -71,7 +71,9 @@ In v0.2.2 and later, check the shared count when you open the inbox. From 90 res
 
 Deactivate the plugin and publish the site to stop collection across the site. Existing responses remain available for review.
 
-Request only information you need. Put a link to the site's [privacy policy](../admin/privacy.md) beside the form and explain your retention period. Review form responses separately for privacy requests. The privacy tool does not search the inbox, and database [backups](../operations/backup.md) can retain earlier responses.
+Request only information you need. Put a link to the site's [privacy policy](../admin/privacy.md) beside the form and explain your retention period. Review form responses separately for privacy requests. For verified requests, a possible email match shows the plugin, response number and date. Find that number in the inbox and check ownership separately. A mention in an answer is insufficient to include it in an automatic export or erasure. Database [backups](../operations/backup.md) can retain earlier responses.
+
+To review older submissions together, use [Tools → Storage and retention](../operations/limits.md#storage-and-retention). The date applies to **every plugin inbox**. Check the plugin names and response numbers before confirming. Leave the days field blank to keep every response.
 
 ## Email the owner
 

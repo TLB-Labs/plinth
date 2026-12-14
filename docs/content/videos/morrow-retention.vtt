@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.428
+Can we remove an old release and keep Saturday’s sample response?
+
+00:00:04.428 --> 00:00:08.893
+On a practice copy, open Tools and find Storage and retention.
+
+00:00:08.893 --> 00:00:12.667
+Leave all three fields blank and choose Preview cleanup.
+
+00:00:12.667 --> 00:00:17.858
+We have two releases and one form response. Nothing is marked for deletion.
+
+00:00:17.858 --> 00:00:22.805
+Back up the site and test a restore in a separate folder. We’ve done that here.
+
+00:00:22.805 --> 00:00:27.202
+Check what you need to keep. Export any responses you still need.
+
+00:00:27.202 --> 00:00:32.372
+Keep one release, the latest edition. Leave revisions blank to keep them all.
+
+00:00:32.372 --> 00:00:36.738
+Enter seven for days of responses. Preview the new choices.
+
+00:00:36.738 --> 00:00:41.703
+Check the cutoff. Only earlier responses from any inbox can be removed.
+
+00:00:41.703 --> 00:00:47.277
+We keep today and the previous seven full UTC days. Our new response stays.
+
+00:00:47.277 --> 00:00:52.318
+Check each ID, date and size. Only release number one is on the list.
+
+00:00:52.318 --> 00:00:57.733
+On this disposable copy, tick the confirmation and choose Delete listed records.
+
+00:00:57.733 --> 00:01:02.575
+One release and one response remain. No future cleanup is scheduled.
+
+00:01:02.575 --> 00:01:07.007
+The original photographs stay in Media. Review those separately.
+
+00:01:07.007 --> 00:01:11.847
+In Plugins, open Responses beside Plinth Forms.
+
+00:01:11.847 --> 00:01:16.292
+There’s our sample response for Saturday’s eleven o’clock tray.

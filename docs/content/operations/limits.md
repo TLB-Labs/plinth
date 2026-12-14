@@ -1,0 +1,30 @@
+# Storage and limits
+
+Each site has its own SQLite database and uploads. The space a site needs depends on the size of the draft, the number of saved versions, the originals and generated images. Test a representative site on the host where you plan to run it.
+
+## Storage and retention
+
+Administrators can open **Tools → Storage and retention**. Choose **Preview cleanup** with all fields blank for a read-only overview. The totals show the stored bytes for the draft, releases, revisions, style history, package rollbacks, form answers and active or trashed upload originals. They exclude generated variants, logs and separate backups. The database allocation also includes indexes, internal records and reusable space. Deleting records can free space for SQLite to reuse without shrinking its file.
+
+1. [Create a backup and verify a restore](backup.md) in a separate directory. Review any requirements to keep history or responses. Export any [inbox responses](../plugins/forms.md#review-and-remove-responses) you still need.
+2. Leave each category blank to keep everything in it. Set **Releases to keep** to retain the most recent releases, including the one serving visitors. **Revisions to keep per entry** treats each page, post and template separately. Both counts start at one. The draft and the live site always stay.
+3. **Days of responses to keep** applies across all form inboxes on this site. A value of 7 keeps today and the previous seven complete UTC days. Only submissions strictly before the cutoff shown can be removed. Response text stays private.
+4. Select **Preview cleanup**. Review each proposed removal by ID, time and size. Revision rows include the entry ID and response rows identify the plugin. Check that the cutoff fits your policy. Changing a value clears the preview.
+5. Confirm the reviewed list and choose **Delete listed records** only when ready. If the data has changed, preview again. Cleanup runs once. Nothing schedules future deletion or removes files from Media.
+6. Check the live page, the draft, [history](../publishing/revisions.md) and inbox. Inspect [trashed media](../publishing/media.md) again. Drafts, retained releases, revisions, profile pictures and package rollbacks can still require an original. Purge a file separately only when it has no remaining references.
+
+A backup taken before cleanup still contains the removed records. Protect and expire backups separately. If you restore one, review any requests to remove personal data before putting it back in service.
+
+Practice on the [Morrow Bakehouse workshop](../tutorials/morrow.md#review-storage-and-keep-recent-responses). The video follows one submission through a cleanup on a disposable copy.
+
+## Working limits
+
+| Area | Limit and behaviour |
+| --- | --- |
+| Whole draft | Under 32 MiB of UTF-8 JSON across the site. Check the draft size before a large expansion. A single post count cannot predict the size. |
+| [Draft transfer](transfer.md) | Up to 34 MiB per Plinth JSON file. The resulting draft still has to fit. |
+| [Media](../publishing/media.md) | Images up to 8 MiB, audio 64 MiB, video 128 MiB, PDF 32 MiB, WebVTT 256 KiB and GLB 16 MiB. [Network settings](../admin/network.md) and a reverse proxy may restrict uploads further. |
+| [Saved versions](../publishing/revisions.md) | The editor lists up to 100 revisions per entry. Published history is paged in groups of 30. These are display limits. Global style history separately keeps up to 30 snapshots. |
+| [Form responses](../plugins/forms.md#review-and-remove-responses) | Each plugin inbox holds 100 responses across its forms. The dashboard warns at 90 for Plinth Forms. A full inbox refuses new submissions. |
+
+Allow space for a second copy while backing up or testing an upgrade. Use [Site health](health.md) to investigate missing originals and [measure publishing and delivery](performance.md) with your own content.

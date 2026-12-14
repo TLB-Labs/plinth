@@ -21,6 +21,13 @@ export interface User extends Author {
   application?:boolean
 }
 export type MediaKind='image'|'audio'|'video'|'document'|'track'|'model'
+export type MediaBlocker={locations:string[]} & (
+  {kind:'draft';version:number} |
+  {kind:'release';id:number;created:string;latest:boolean} |
+  {kind:'revision';id:number;pageId:string;created:string|null} |
+  {kind:'package';packageKind:string;id:string;version:string} |
+  {kind:'profile';id:string}
+)
 export interface ImageSize {
   src:string
   size:number

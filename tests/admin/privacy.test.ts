@@ -136,6 +136,38 @@ test('portable export requires review and includes only the subject’s own data
   assert.equal(db.prepare('SELECT count(*) AS count FROM privacy_requests').get()!.count,0)
 })
 
+test('email mentions are private form review leads only, never exported or erased automatically',async t=>{
+  const {api,confirm,db}=await setup(t)
+  assert.deepEqual((await confirm('export')).formMatches,[])
+  db.exec('CREATE TABLE form_responses(id INTEGER PRIMARY KEY, plugin TEXT, created TEXT, answers TEXT)')
+  const created='2026-05-07T01:02:03.000Z'
+  function save(id:number,label:string,value:string) {
+    db.prepare('INSERT INTO form_responses VALUES(?,?,?,?)').run(id,'PlinthForms',created,
+      JSON.stringify([['Form','Secret form'],['Page','Secret page'],[label,value],['Result','Secret result']]))
+  }
+  save(1,'Email',email.toUpperCase())
+  save(2,'Message','Ask '+email+' for secret details.')
+  save(3,'Contact '+email,'A different answer')
+  save(4,'Message','unrelated@example.test')
+  const preview=await confirm('export')
+  assert.deepEqual(preview.formMatches,[2,1].map(id=>({id,plugin:'PlinthForms',created})))
+  assert.doesNotMatch(JSON.stringify(preview),/secret|unrelated|different answer|Message/i)
+  assert.equal((await api('/'+preview.id+'/preview',undefined,'another')).status,403)
+  const exported=await api('/'+preview.id+'/export',{stamp:preview.stamp,confirm:true})
+  assert.equal(exported.status,200)
+  assert.doesNotMatch(JSON.stringify(exported.result),/formMatches|PlinthForms|Secret form|secret details/)
+  const erase=await confirm('erase')
+  assert.deepEqual(erase.formMatches,preview.formMatches)
+  save(5,'Message','New question from '+email)
+  assert.equal((await api('/'+erase.id+'/erase',{stamp:erase.stamp,confirm:true})).status,409)
+  const next=(await api<PrivacyPreview>('/'+erase.id+'/preview')).result
+  assert.equal(next.formMatches.length,3)
+  const rows=()=>db.prepare('SELECT * FROM form_responses ORDER BY id').all()
+  const before=rows()
+  assert.equal((await api('/'+erase.id+'/erase',{stamp:next.stamp,confirm:true})).status,200)
+  assert.deepEqual(rows(),before)
+})
+
 test('erasure rejects stale previews and preserves content, replies and other users while revoking access',async t=>{
   const {api,call,confirm,db,page}=await setup(t)
   const original=(await call<EditorState>('/api/site')).result

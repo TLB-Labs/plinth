@@ -187,6 +187,21 @@ Choose **Cloudflare Turnstile**, wait for **Saved** and review the text around t
 
 If the widget won’t load, see [Test the form](../plugins/forms.md#test-the-form). To stop using the provider, change the block back to local checks and publish before removing its keys.
 
+## Review storage and keep recent responses
+
+[Review storage and keep recent responses](../videos/morrow-retention.mp4)
+
+Can you remove the bakery’s first release and keep the new Saturday collection choice? Use a disposable local copy after [Take bakery enquiries](#take-bakery-enquiries). The video starts with two releases, one before the form and one after. If you removed the sample, send **Focaccia → 11 am** once from the published **Visit us** page.
+
+1. As an administrator, open **Tools → Storage and retention**. Leave all three fields blank and choose **Preview cleanup**. Check **Releases** and **Form responses**. The message **No records selected for deletion** means you’re just checking storage.
+2. [Back up the site and test a restore in a separate directory](../operations/backup.md). Check what you need to keep and [export any responses you still need](../plugins/forms.md#review-and-remove-responses). Stop at the preview if you haven’t verified the backup.
+3. Set **Releases to keep** to `1` for the latest edition. Leave **Revisions to keep per entry** blank to keep every revision. Enter `7` in **Days of responses to keep** and choose **Preview cleanup** again.
+4. Check the cutoff for all form inboxes. Plinth keeps today and the previous seven complete UTC days. Only responses received before the displayed cutoff can appear on the list. Check each ID, time and size. In the video, only **Release #1** appears. If you see anything unexpected, stop and review your choices.
+5. On the disposable copy, tick **I have reviewed these records and approve their permanent deletion** and choose **Delete listed records**. If the data changes, preview again. Check that one release remains and the response count is unchanged.
+6. Open **Plugins → Responses** beside **Plinth Forms**. Check for **Focaccia** and **11 am**. Look at the live **Visit us** page, the draft and its [revision history](../publishing/revisions.md).
+
+[Cleanup](../operations/limits.md#storage-and-retention) runs once. It leaves the draft, live site and photographs in place. Review [trashed media](../publishing/media.md) separately. Protect the backup because it still contains the old release.
+
 ## Copy the layouts
 
 Start with **Home frame** for practice. **Home** contains the complete page for comparison. **Bake list** and **Visit us** leave room for a shared header and footer. Copy only one layout at a time.

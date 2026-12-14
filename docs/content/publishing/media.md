@@ -24,11 +24,13 @@ Moving a file to Trash preserves its assignment. Restore it before making change
 
 ## Check file usage
 
-Administrators and editors can open **File usage** in a file’s details to compare its saved draft and latest release references. Entries identify uses such as featured images, gallery items, video posters, text tracks and backgrounds. Site templates, patterns, navigation menus, settings and installed packages appear when they reference a file. Links open the saved draft or management screen when your role can access it. Trashed entries link to the content Trash. Profile references never identify the person.
+Administrators and editors can open **File usage** in a file’s details to compare its saved draft and latest release references. Entries identify uses such as featured images, gallery items, video posters, text tracks and backgrounds. Site templates, patterns, navigation menus, settings and installed packages appear when they reference a file. Links open the saved draft or management screen when your role can access it. Trashed entries link to the content Trash. Editors see a general indication when a profile picture uses the file.
 
 **Latest release only** means the saved draft no longer has that reference or the entry has changed. A release can contain private, scheduled or inactive material, so inclusion does not imply public visibility. Check the saved draft and publish your changes to update the release.
 
 **Unused** finds uploads with no references in the saved draft, latest release or profile pictures. Earlier releases, revisions and previous packages can still prevent permanent deletion. Trash keeps existing URLs working. The checks look for stored file paths, including links in text. They cannot detect external sites using a file or edits that have not been saved. Starter images are excluded from the date and unused filters.
+
+In **Trash**, an administrator can open a file and expand **References blocking deletion**. Each record identifies the draft version, release number, revision number and page ID, previous package and version, or profile account ID. Releases and revisions include their recorded dates when available. A path such as `pages[0].children[1].src` points to the second block on the first page. A position such as `[#0]` hides a custom field name. The list omits surrounding text and email addresses. Compare the record numbers with [Tools → Storage and retention](../operations/limits.md#storage-and-retention) before deciding which history to keep.
 
 Choose **Bulk select**, then select individual uploads or **Select page**. Selections carry across pages until you change a filter, search or cancel. Move up to 500 uploads to Trash together, or open Trash to restore a selection. A stale selection cancels the entire operation. Permanent deletion is available only for individual files.
 
@@ -118,6 +120,7 @@ The editor sends one raw file per `POST /api/uploads?name=...` request. The name
 
 - `GET /api/media` takes optional `q`, `kind` (image, video, audio, document, track or model), `page` (one-based), `trash=1` and `month=YYYY-MM`. It returns `items`, `total`, `page` and `pages`. Add `months=1` to include available upload months.
 - Editors and administrators can request `attachments=1` for each upload’s `attachedTo` value and `parents=1` for available entries. Filter by `attachedTo=<entry-id>` or use `attachedTo=` for unattached uploads. They can also filter with `unused=1`, fetch `GET /api/media/<id>/usage` for sources and entries, and send `POST /api/media/bulk` with `{"ids":[1,2],"action":"trash"}` or action `restore`.
+- Only administrators checking a file in Trash receive the `blockers` list in the usage response. Each item includes a `kind`, the record identifiers and the matching field paths in `locations`.
 - `GET /api/media/<id>` returns one record. Image records include a `variants` array with `src`, `width` and `height` for each smaller image. POST to the same URL with JSON fields `title`, `alt`, `caption` and `description` to save its details. To change an active upload’s assignment, include both `previousAttachment` and `attachedTo` as entry IDs. Use an empty string for an unassigned value.
 - POST to `/api/media/<id>/trash` or `/api/media/<id>/restore`. DELETE at `/api/media/<id>` permanently removes an eligible file.
 

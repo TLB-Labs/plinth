@@ -57,6 +57,32 @@ async function setup(t:TestContext,starter?:'blank'|'studio') {
   return {dir,db,request,origin,report,save,...state}
 }
 
+test('cleanup requires the same administrator and a fresh review after a save',async t=>{
+  const {db,request,origin,site,save}=await setup(t)
+  const path='/api/retention',policy={keepReleases:1}
+  assert.equal((await request(path,{policy},'')).status,401)
+  assert.equal((await request(path,{policy},'plinth_owner=other')).status,403)
+  assert.equal((await request(path)).status,405)
+  const headers={cookie:'plinth_owner=owner',origin:'https://other.test','x-plinth':'editor'}
+  assert.equal((await fetch(origin+path,{method:'POST',headers,body:JSON.stringify({policy})})).status,403)
+  await save(site,0,'/api/publish')
+  site.pages[0].title='Updated'
+  await save(site,1,'/api/publish')
+  const preview=await request(path,{policy})
+  assert.equal(preview.status,200)
+  assert.equal(preview.headers.get('cache-control'),'no-store')
+  const {stamp}=await preview.json()
+  const approval={policy,stamp,confirm:true}
+  db.exec("UPDATE accounts SET role='administrator' WHERE id='other'")
+  // Changing roles revokes earlier sessions.
+  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash('second'),'other',Date.now()+60000)
+  assert.equal((await request(path,approval,'plinth_owner=second')).status,409)
+  site.pages[0].title='Changed while reviewing'
+  await save(site,2)
+  assert.equal((await request(path,approval)).status,409)
+  assert.equal(db.prepare('SELECT count(*) AS n FROM releases').get()?.n,2)
+})
+
 test('only a signed-in administrator can read the report on a configured site',async t=>{
   const {db,request,origin,report,site}=await setup(t)
   assert.equal((await request(undefined,null,'')).status,401)

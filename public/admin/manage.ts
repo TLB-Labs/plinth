@@ -377,9 +377,11 @@ async function draw() {
       include('transfer')
       include('privacy')
       include('health')
-      root.innerHTML='<div id="transfer"></div><div id="privacy"></div><div id="backups"></div>'
+      root.innerHTML='<div id="transfer"></div><div id="privacy"></div><div id="retention"></div><div id="backups"></div>'
       await (await import('./transfer.ts')).mountTransfer(required(document,'#transfer'),refresh)
       await (await import('./privacy.ts')).mountPrivacy(required(document,'#privacy'),current.canPrivacy)
+      const {mountRetention}=await import('./retention.ts')
+      mountRetention(required(document,'#retention'))
       await (await import('./health.ts')).mountHealth(required(document,'#backups'))
       if(location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
       return

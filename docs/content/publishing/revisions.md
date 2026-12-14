@@ -9,6 +9,8 @@ Open **History → Page revisions** in the visual editor, or **Template revision
 - The comparison matches nested blocks by ID. It shows changes to wording, settings, entry fields, block order, additions and removals. Long fields may be highlighted as a whole. Password references stay hidden.
 - **Restore to draft** always restores the first selection. In the visual editor, use **Undo** or **Redo** to revisit the change. Restoring creates a draft change. Publishing remains a separate action.
 
+Older records can remain in storage after they leave the list. Administrators can [preview a one-time cleanup](../operations/limits.md#storage-and-retention). This can permanently remove older revisions and releases. Review media references and verify your backup first.
+
 ## Compare whole-site releases
 
 Administrators can open **History → Published versions** and choose **Compare** beside a recent version or **Browse all releases**. Each release has a version number and publication date in the site's time zone. Releases don't record the publisher.

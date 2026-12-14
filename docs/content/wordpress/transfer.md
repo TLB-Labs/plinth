@@ -7,11 +7,13 @@ Administrators can open **Tools** at `/admin/tools` to download or import the cu
 3. Preview the counts, entries and privacy warnings. For WordPress XML, open **WordPress import options** to change mappings and select **Update preview**. Optionally [match and upload originals](#local-wordpress-originals). Review the refreshed preview, check the confirmation box and apply the import.
 4. Review the saved draft, links, media, dates, authors and visibility in the editor. Publish separately when ready.
 
-**Merge** keeps the current settings and skips entries with existing slugs or matching Plinth IDs. Native merges also add missing terms, content types, field names and compatible taxonomy definitions. Shared taxonomies keep the destination’s labels and existing terms. Matching hierarchies gain missing terms and content type associations. If one definition is flat and the other hierarchical, the preview lists the conflict and imported entries lose those assignments. **Replace** accepts Plinth JSON only and replaces the entire draft including settings. Neither mode changes the published release. If the draft changes, preview the file again.
+**Merge** keeps the current settings. WordPress XML supports merge only. Resolve any [WordPress import conflicts](#wordpress-import-conflicts) before uploading originals. **Replace** accepts Plinth JSON only and replaces the entire draft including settings. Neither mode changes the published release. If the draft changes, preview the file again.
 
 ## Plinth JSON
 
 The export carries the site's draft, including editable blocks, settings, terms and media references. It excludes uploaded binaries, accounts, passwords, release history and revisions. Use the same installed themes and plugins at the destination. Restore referenced uploads separately.
+
+**Merge** skips entries with matching Plinth IDs or existing slugs. New child pages use the matching destination parent. Native merges add missing terms, content types, field names and compatible taxonomy definitions. Shared taxonomies keep the destination’s labels and existing terms. Matching hierarchies gain missing terms and content type associations. If one definition is flat and the other hierarchical, the preview lists the conflict and imported entries lose those assignments.
 
 **Replace** keeps imported [cookie categories and services](../admin/consent.md) as editable content, removes the imported Tag Manager container ID and switches consent and [page counts](../admin/page-counts.md) off in the draft. Review the policy, settings and tags before publishing. The JSON file does not carry page totals or individual visitors’ choices.
 
@@ -21,10 +23,18 @@ Entries whose author is missing become drafts assigned to the importer. The publ
 
 Import accepts WXR 1.x. It never fetches files, runs shortcodes, creates users or publishes a release. It rejects XML document types and custom entity declarations. Each content body is limited to 1 MiB and each file to 10,000 items. The resulting draft must fit the 32 MiB site limit.
 
+### WordPress import conflicts
+
+Plinth keeps a previously imported entry when the export’s site address and positive WordPress ID identify it uniquely, even after a slug change. A slug alone cannot establish that match. Unsupported types, unselected custom types and auto-drafts are skipped.
+
+Plinth requires a unique slug across all entries. WordPress can use `team` for both `/services/team/` and `/careers/team/`, or `news` for both a page and a post. Either case blocks the whole merge. A slug already taken in the draft, a reserved slug, a repeated WordPress ID or a repeated source URL can also block it.
+
+**WordPress import blocked** lists conflicts separately from the first 20 entries. Check the source titles, IDs and paths, affected children, content links and menu links. Give conflicting entries distinct slugs in a copy of the source site, check their links and export again. If a custom type is unnecessary, skip it and choose **Update preview**. A blocked import saves no draft, menus or comments and offers no uploads. Files already uploaded remain in **Media** with public URLs.
+
 ### What transfers
 
 - Posts and pages retain ordinary statuses, post formats, dates, excerpts, sticky flags, categories, tags and parent pages when available. Passwords are discarded and passworded entries become private drafts. Private and trashed entries do not add taxonomy terms to public archives.
-- Where a source site address is available, the importer remembers a site-specific WordPress post ID. Reimporting skips that entry even when its slug has changed. Existing slugs also win. Recognized source links and numeric post links are rewritten to Plinth paths, including links to matched entries and simple HTML anchors. Check unresolved links, redirects and references to skipped content.
+- Recognized source links and numeric post links are rewritten to Plinth paths, including links to previously imported entries and simple HTML anchors. Check unresolved links, redirects and references to skipped content.
 - Headings, paragraphs, quotes, preformatted text, inline formatting and links become editable blocks. Subscript and superscript retain their formatting. Links can retain a new-tab target. Review plugin markup and unrecognized shortcodes separately.
 
 ### Block layouts

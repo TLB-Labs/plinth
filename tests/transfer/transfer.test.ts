@@ -15,7 +15,7 @@ import { matchOriginals } from '../../public/admin/transfer.ts'
 const wxr = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:wp="http://wordpress.org/export/1.2/" xmlns:content="http://purl.org/rss/1.0/modules/content/"
  xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/">
-<channel><wp:wxr_version>1.2</wp:wxr_version>
+<channel><wp:wxr_version>1.2</wp:wxr_version><wp:base_blog_url>https://old.test</wp:base_blog_url>
 <wp:author><wp:author_login>joy</wp:author_login><wp:author_display_name>Joy &amp; Sam</wp:author_display_name></wp:author>
 <item><title><![CDATA[A <title>]]></title><wp:post_id>123</wp:post_id>
 <wp:post_type>post</wp:post_type><wp:post_name>first-story</wp:post_name><wp:status>publish</wp:status>
@@ -29,15 +29,15 @@ const wxr = `<?xml version="1.0" encoding="UTF-8"?>
 <wp:postmeta><wp:meta_key>ignored</wp:meta_key><wp:meta_value>ignored</wp:meta_value></wp:postmeta></item>
 <item><title>Parent</title><wp:post_type>page</wp:post_type><wp:post_id>1</wp:post_id><wp:status>private</wp:status></item>
 <item><title>Child</title><wp:post_type>page</wp:post_type><wp:post_parent>1</wp:post_parent><wp:post_id>2</wp:post_id><wp:status>draft</wp:status></item>
-<item><title>Secret</title><wp:post_type>post</wp:post_type><wp:status>publish</wp:status><wp:post_password>plaintext</wp:post_password></item>
-<item><title>Studio</title><wp:post_type>page</wp:post_type></item><item><wp:post_type>attachment</wp:post_type></item>
+<item><title>Secret</title><wp:post_id>3</wp:post_id><wp:post_type>post</wp:post_type><wp:status>publish</wp:status><wp:post_password>plaintext</wp:post_password></item>
+<item><wp:post_type>attachment</wp:post_type></item>
 </channel></rss>`
 
 type Target=Awaited<ReturnType<typeof setup>>
 type Preview=ImportReport & {token:string}
 type PatternResult={pattern:Pattern,report:Pick<ImportReport,'matched'|'unmatched'|'unsupportedBlocks'>,error?:string}
 type WPPatternResult=Omit<PatternResult,'pattern'> & {pattern:{title:string,content:string,__file:'wp_block',syncStatus:string}}
-async function setup(t:TestContext) {
+async function setup(t:TestContext,starter:'blank'|'studio'='blank') {
   const db = new DatabaseSync(':memory:')
   const user:User = {id:'local',role:'administrator',name:'Owner'}
   const users:User[]=[user,{id:'jules',name:'Jules',role:'author'}]
@@ -46,7 +46,7 @@ async function setup(t:TestContext) {
     return person?{...person,email:'',avatar:'',bio:'',url:''}:null
   },listAuthors:()=>users}
   const extensions = {plugins:{Quote:{}},themes:{Forma:''},validateBlock:validBlock}
-  const store = createContentStore(db,accounts,extensions,site=>({site}))
+  const store = createContentStore(db,accounts,extensions,site=>({site}),{starter})
   createDiscussion(db,{},()=>store.published()?.site)
   db.exec('CREATE TABLE media(src TEXT PRIMARY KEY,name TEXT,kind TEXT,trashed INTEGER,starter INTEGER)')
   const transfer = createTransfer(store,accounts,extensions,db)
@@ -82,7 +82,7 @@ test('WXR preview, editable text ranges, attribution, taxonomy, hierarchy, priva
   const before = state()
   const result = await preview(wxr)
   assert.equal(result.added,4,result.error)
-  assert.equal(result.skipped,1)
+  assert.equal(result.skipped,0)
   assert.equal(result.unsupported,1)
   assert.equal(result.protected,1)
   assert.deepEqual(state(),before)
@@ -112,7 +112,9 @@ test('WXR preview, editable text ranges, attribution, taxonomy, hierarchy, priva
   assert.deepEqual(paragraph.marks.map(m=>[m.type,m.start,m.end]),[['italic',6,11],['bold',6,11],['link',13,17]])
   assert.equal(blocks.find(b=>b.type==='list')?.text,'One\nTwo')
   assert.equal(blocks.find(b=>b.type==='link')?.url,'https://example.org/photo.jpg')
-  assert.equal((await preview(wxr)).added,0)
+  const repeat=await preview(wxr)
+  assert.equal(repeat.added,0)
+  assert.equal(repeat.skipped,4)
   const xml = await (await call('wxr')).text()
   assert.match(xml,/wp:wxr_version>1.2/)
   assert.match(xml,/Joy &amp; Sam|Joy & Sam/)
@@ -142,7 +144,7 @@ test('strict XML and administrator checks, preview binding and stale draft rejec
 })
 
 test('native draft merge and confirmed replacement preserve live content and downgrade missing permissions',async t=>{
-  const {call,preview,apply,state,publish,db} = await setup(t)
+  const {call,preview,apply,state,publish,db} = await setup(t,'studio')
   publish()
   const live = db.prepare('SELECT * FROM releases').all()
   const data:{site:Site} = await (await call('json')).json()
@@ -179,8 +181,25 @@ test('native draft merge and confirmed replacement preserve live content and dow
   assert.equal(site.pages[2].draft,true)
 })
 
+test('native merge keeps existing parents matched by Plinth ID or slug when adding children',async t=>{
+  const {call,preview,apply,state}=await setup(t,'studio')
+  const data:{site:Site}=await (await call('json')).json()
+  const [projects,studio]=data.site.pages.slice(1,3)
+  const ids=[projects.id,studio.id]
+  projects.slug='new-projects'
+  studio.id='imported-studio'
+  data.site.pages.push(...[projects,studio].map((parent,i)=>({
+    id:'child-'+i,type:'page',title:'Child '+i,slug:'child-'+i,parentId:parent.id,children:[]
+  })))
+  const file=JSON.stringify(data)
+  const plan=await preview(file)
+  assert.equal(plan.added,2,plan.error)
+  assert.equal((await apply(file,plan.token)).status,200)
+  assert.deepEqual(state().site.pages.slice(-2).map(p=>p.parentId),ids)
+})
+
 test('invalid draft and a failing SQLite write leave the previous state intact',async t=>{
-  const {call,preview,apply,state,db} = await setup(t)
+  const {call,preview,apply,state,db} = await setup(t,'studio')
   const before = state()
   const data:{site:Site} = await (await call('json')).json()
   data.site.pages[1].slug='admin'
@@ -237,14 +256,14 @@ test('WordPress preview binds mappings, resolves local attachments, preserves so
   const {db,preview,apply,state}=await setup(t)
   seed(db)
   const initial=await preview(migration)
-  assert.equal(initial.added,2,initial.error)
+  assert.equal(initial.added,3,initial.error)
   assert.equal(initial.comments,0)
   assert.deepEqual(initial.mapping?.authors,['Writer One'])
   assert.deepEqual(initial.mapping?.fields,['edition'])
   assert.deepEqual(initial.mapping?.types,['book'])
   assert.deepEqual(initial.mapping?.taxonomies,['genre'])
   const plan=await preview(migration,'merge',choices)
-  assert.equal(plan.added,3,plan.error)
+  assert.equal(plan.added,4,plan.error)
   assert.equal(plan.customFields,1)
   assert.equal(plan.held,1)
   assert.equal(plan.rewritten,2)
@@ -256,11 +275,11 @@ test('WordPress preview binds mappings, resolves local attachments, preserves so
   assert.equal(db.prepare('SELECT count(*) AS n FROM comments').get()!.n,0)
   assert.equal((await apply(migration,plan.token,'merge',choices)).status,200)
   const {site}=state()
-  const [post,book,team]=site.pages.slice(-3)
+  const [post,book,studio,team]=site.pages.slice(-4)
   assert.equal(post.authorId,'jules')
   assert.equal(post.featuredImage,'/uploads/front.jpg')
   assert.equal(post.imageAlt,'Book cover')
-  assert.equal(team.parentId,site.pages.find(p=>p.slug==='studio')?.id)
+  assert.equal(team.parentId,studio.id)
   assert.equal(book.fields?.edition,'Illustrated')
   assert.equal(book.draft,true)
   assert.deepEqual(book.tags,['genre-classic'])
@@ -324,7 +343,7 @@ test('classic gallery IDs and WordPress document, audio and video blocks reuse o
     <p><a href="https://old.test/books/`)
   const options={filenames:true}
   const plan=await preview(file,'merge',options)
-  assert.equal(plan.added,2,plan.error)
+  assert.equal(plan.added,3,plan.error)
   assert.equal((await apply(file,plan.token,'merge',options)).status,200)
   const content=state().site.pages.find(p=>p.slug==='interview')?.children[0].children
   assert.ok(content)
@@ -554,7 +573,7 @@ const wpBody=(html:string)=>wxr.replace(/<content:encoded>[\s\S]*?<\/content:enc
 const importedBody=(target:Target)=>target.state().site.pages.find(p=>p.slug==='first-story')!.children[0].children!
 
 test('footnotes stay editable in JSON and export linked references in WordPress content without interpreting arbitrary HTML',async t=>{
-  const source=await setup(t)
+  const source=await setup(t,'studio')
   const {site}=source.state()
   const post=site.pages.find(p=>p.type==='post')
   assert.ok(post)
@@ -935,13 +954,114 @@ const customItem=(id:number,parent:number,url:string,label='Visit')=>menuItem(id
 const menuFile=(rows:string)=>`<rss><channel><wp:wxr_version>1.2</wp:wxr_version><wp:base_blog_url>https://old.test</wp:base_blog_url>
   <wp:term><wp:term_id>20</wp:term_id><wp:term_taxonomy>nav_menu</wp:term_taxonomy><wp:term_slug>main</wp:term_slug><wp:term_name>Studio menu</wp:term_name></wp:term>
   ${rows}</channel></rss>`
+
+const wpPage=(id:number,title:string,path:string,parent=0,body='')=>`<item><title>${title}</title>
+  <wp:post_type>page</wp:post_type><wp:post_id>${id}</wp:post_id><wp:post_parent>${parent}</wp:post_parent>
+  <wp:status>publish</wp:status><wp:post_name>${path.split('/').at(-1)}</wp:post_name>
+  <link>https://old.test/${path}/</link><content:encoded><![CDATA[${body}]]></content:encoded></item>`
+const teamPages=wpPage(1,'Services','services')+wpPage(2,'Careers','careers')+
+  wpPage(3,'Services team','services/team',1)+wpPage(4,'Careers team','careers/team',2)+
+  wpPage(5,'Openings','careers/team/openings',4)+wpPage(6,'Directory','directory',0,'<p><a href="/careers/team/">Team</a></p>')
+
+test('WXR blocks distinct Team pages before a child or link can be redirected to the wrong parent',async t=>{
+  const {preview,apply,state,db}=await setup(t)
+  const before=state()
+  const file=menuFile(teamPages)
+  const plan=await preview(file)
+  assert.equal(plan.added,0,JSON.stringify(plan.entries))
+  assert.equal(plan.token,undefined)
+  assert.match(JSON.stringify(plan.blocked),/Services team.*services\/team.*Careers team.*careers\/team/)
+  assert.match(JSON.stringify(plan.blocked?.children),/Openings/)
+  assert.match(JSON.stringify(plan.blocked?.links),/Directory/)
+  const response=await apply(file,'direct')
+  assert.equal(response.status,409)
+  assert.match((await response.json()).error,/conflict/i)
+  assert.deepEqual(state(),before)
+  assert.deepEqual(db.prepare('SELECT * FROM comments').all(),[])
+})
+
+test('all conflicting WXR sources, descendants, links and menus appear before media or confirmation',async t=>{
+  const {preview,apply,state,db}=await setup(t)
+  const before=state()
+  const first=Array.from({length:21},(_,i)=>wpPage(100+i,'Page '+i,'page-'+i)).join('')
+  const extra=wpPage(7,'Job details','careers/team/openings/details',5,
+    '<p><a href="/?page_id=3">Services</a> <a href="/?p=4">Careers</a></p><img class="wp-image-40" src="/photo.jpg">')
+    .replace('</item>','<wp:comment><wp:comment_approved>1</wp:comment_approved><wp:comment_content>Comment</wp:comment_content>'+
+      '<wp:comment_date_gmt>2024-01-01 12:00:00</wp:comment_date_gmt></wp:comment></item>')
+  const file=menuFile(first+extra+teamPages+wpPage(8,'News page','news')+
+    wpPage(9,'News post','2024/news').replace('>page<','>post<')+
+    menuItem(10,1,0,'Services menu','post_type','page',3)+customItem(11,0,'/careers/team/','Careers menu')+
+    navigationRecord(12,navigationLink({kind:'post-type',type:'page',id:4,label:'Team block link'})+
+      navigationLink({url:'/careers/team/openings/',label:'Openings block link'}))+
+    '<item><wp:post_type>attachment</wp:post_type><wp:status>inherit</wp:status><wp:post_id>40</wp:post_id>'+
+    '<wp:attachment_url>https://old.test/photo.jpg</wp:attachment_url></item>')
+  const opts={menus:true,comments:true}
+  const plan=await preview(file,'merge',opts)
+  assert.ok(plan.blocked)
+  assert.equal(plan.blocked.conflicts.length,2)
+  assert.match(JSON.stringify(plan.blocked.conflicts[1]),/News page.*News post/)
+  assert.match(plan.blocked.children.join(' '),/Openings.*Job details/)
+  assert.match(plan.blocked.links.join(' '),/Job details.*#3.*Job details.*#4.*Directory.*careers\/team/)
+  assert.match(plan.blocked.menus.join(' '),/Services menu.*Careers menu.*Team block link.*Openings block link/)
+  assert.deepEqual((await preview(file)).blocked,plan.blocked)
+  assert.deepEqual(plan.originals,[])
+  assert.equal(plan.token,undefined)
+  assert.equal((await apply(file,'direct','merge',opts)).status,409)
+  assert.deepEqual(state(),before)
+  assert.deepEqual(db.prepare('SELECT * FROM comments').all(),[])
+})
+
+test('a repeat uses its source and ID after a rename, while unverified matches block the merge',async t=>{
+  const {preview,apply,state,save}=await setup(t,'studio')
+  const row=wpPage(4,'Careers team','careers/team')
+  const file=menuFile(row)
+  assert.equal((await apply(file,(await preview(file)).token)).status,200)
+  const {site}=state(),team=site.pages.at(-1)!
+  team.slug='our-team'
+  save(site)
+  const repeat=menuFile(row+wpPage(5,'Openings','careers/team/openings',4,'<p><a href="/careers/team/">Our team</a></p>'))
+  const plan=await preview(repeat)
+  assert.equal(plan.skipped,1)
+  assert.equal(plan.added,1)
+  assert.equal((await apply(repeat,plan.token)).status,200)
+  const child=state().site.pages.at(-1)!
+  assert.equal(child.parentId,team.id)
+  assert.equal(child.children[0].children?.at(-1)?.marks?.[0].href,'/our-team')
+  const occupied=menuFile(wpPage(4,'Other team','our-team'))
+  for(const source of [occupied.replaceAll('old.test','other.test'),occupied.replace('>4</wp:post_id>','>0</wp:post_id>'),
+    occupied.replace('<wp:base_blog_url>https://old.test</wp:base_blog_url>',''),
+    occupied.replace('>4</wp:post_id>','>7</wp:post_id>'),
+    occupied.replace('<wp:post_id>4</wp:post_id>','')]) {
+    const blocked=await preview(source)
+    assert.match(JSON.stringify(blocked.blocked),/Careers team.*Other team/)
+    assert.equal(blocked.token,undefined)
+  }
+  const existing=await preview(menuFile(wpPage(6,'WordPress studio','studio')))
+  assert.match(JSON.stringify(existing.blocked),/Studio.*WordPress studio/)
+  assert.equal((await preview(repeat)).skipped,2)
+})
+
+test('ambiguous WordPress destinations and reserved slugs cannot accept an import',async t=>{
+  const {preview,apply,state,save}=await setup(t)
+  const row=wpPage(4,'Team','team')
+  const file=menuFile(row)
+  assert.equal((await apply(file,(await preview(file)).token)).status,200)
+  const {site}=state()
+  site.pages.push({type:'page',slug:'team-copy',title:'Other team',id:'copy',wordpressId:site.pages.at(-1)!.wordpressId,children:[]})
+  save(site)
+  assert.match((await preview(file)).blocked!.conflicts[0].reason,/Multiple draft entries/)
+  assert.match((await preview(menuFile(wpPage(5,'Admin','admin')))).blocked!.conflicts[0].reason,/reserved/)
+  const duplicate=menuFile(wpPage(6,'One','one')+wpPage(7,'Two','two').replace('/two/','/one/'))
+  assert.match((await preview(duplicate)).blocked!.conflicts[0].reason,/Repeated source URL/)
+})
+
 const menusFixture=menuFile(`
   <wp:category><wp:term_id>5</wp:term_id><wp:category_nicename>updates</wp:category_nicename><wp:cat_name>Updates</wp:cat_name></wp:category>
   <wp:term><wp:term_id>7</wp:term_id><wp:term_taxonomy>genre</wp:term_taxonomy><wp:term_slug>modern</wp:term_slug><wp:term_name>Modern</wp:term_name></wp:term>
   <item><wp:post_id>1</wp:post_id><wp:post_type>post</wp:post_type><title>Entry</title><link>https://old.test/2020/story/</link>
   <wp:status>publish</wp:status><category domain="category" nicename="updates">Updates</category><category domain="genre" nicename="modern">Modern</category></item>
   <item><wp:post_id>2</wp:post_id><wp:post_type>page</wp:post_type><title>Locked</title><link>https://old.test/locked</link><wp:status>private</wp:status></item>
-  <item><wp:post_id>3</wp:post_id><wp:post_type>page</wp:post_type><title>Studio</title><wp:status>publish</wp:status></item>
+  <item><wp:post_id>3</wp:post_id><wp:post_type>page</wp:post_type><title>Studio</title><wp:status>draft</wp:status></item>
   <item><wp:post_id>4</wp:post_id><wp:post_type>wp_navigation</wp:post_type><title>Unsupported</title></item>
   <item><wp:post_id>8</wp:post_id><wp:post_type>page</wp:post_type><title>Read me</title><wp:status>publish</wp:status></item>
   ${menuItem(12,2,11,'','taxonomy','category',5)}
@@ -1009,10 +1129,10 @@ test('classic menu-only imports skip duplicate IDs, siblings, cycles, missing pa
   const ambiguous=menusFixture.replace('<wp:post_id>2</wp:post_id>','<wp:post_id>1</wp:post_id>')
     .replace('Studio menu','Ambiguous')
   const result=await preview(ambiguous,'merge',opts)
-  assert.equal(result.menuLinks,2)
+  assert.match(result.blocked!.conflicts[0].reason,/WordPress ID 1/)
   const conflict=menusFixture.replace('<title>Locked</title>','<title>Entry</title>').replace('Studio menu','Conflicting')
   const hidden=await preview(conflict,'merge',opts)
-  assert.equal(hidden.menuLinks,5)
+  assert.match(hidden.blocked!.conflicts[0].reason,/slug .entry/)
 })
 
 test('WXR classic menus round-trip through stable WordPress relations and respect export filters',async t=>{
@@ -1318,6 +1438,8 @@ test('block-theme navigation imports on opt-in with safe nested links and refere
 
 test('protected navigation, skipped destinations, ambiguous records and missing references cannot attach to local menus',async t=>{
   const {preview,apply,state}=await setup(t)
+  const previous=reusableFile(reusableItem(16,'','page','publish','<wp:post_name>studio</wp:post_name>'))
+  assert.equal((await apply(previous,(await preview(previous)).token)).status,200)
   const opts={menus:true},hidden=navigationLink({url:'https://secret.example/hidden',label:'Sensitive'})
   const menu=submenu({kind:'post-type',type:'page',id:15,url:'https://example.org',label:'Sensitive'},hidden)+
     navigationLink({kind:'post-type',type:'page',id:16,url:'https://example.org'})+

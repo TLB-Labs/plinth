@@ -186,6 +186,10 @@ export function createTransfer(store:TransferStore,accounts:TransferAccounts,ext
     try {
       if (xml) beforeCommit=fromWordPress(source,site,user,report,accounts,db,options)
       else next = importNative(source,site,mode,user,accounts,store,report)
+      if(report.blocked) {
+        check(action==='preview','Resolve the WordPress import conflicts and preview again.',409)
+        return send(200,{...report,version})
+      }
       validate(next,extensions)
       check(Buffer.byteLength(JSON.stringify(next))<32*1024*1024,'The resulting draft exceeds 32 MiB.',413)
     } catch (error) {

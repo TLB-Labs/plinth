@@ -37,6 +37,17 @@ function choices({mapping:m}:ImportReport,options:Options) {
 }
 
 function summary(report:ImportReport,options:Options) {
+  if(report.blocked) {
+    const {conflicts,children,links,menus}=report.blocked
+    const list=(heading:string,items:string[])=>items.length?
+      `<h3>${esc(heading)}</h3><ul>${items.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:''
+    return `<p class="tr-warning" role="alert"><strong>WordPress import blocked.</strong> No entries, comments or menus were saved.
+      Files already uploaded remain in Media.</p>
+      <p>Plinth needs a unique slug for each entry, even under different parents or across content types.
+      Resolve the conflicts in the source or change the selection, then preview again.</p>
+      ${conflicts.map(({reason,sources})=>list(reason,sources)).join('')}
+      ${list('Affected child pages',children)}${list('Affected content links',links)}${list('Affected menu links',menus)}`
+  }
   const {added,skipped,unsupported,protected:locked,reassigned,replaced,terms,entries,format} = report
   const assignments=Object.entries(options.authors || {}).filter(([,id])=>id).map(([i,id])=>
     report.mapping?.authors[Number(i)]+' → '+report.mapping?.users.find(u=>u.id===id)?.name)
@@ -66,7 +77,7 @@ function summary(report:ImportReport,options:Options) {
     report.mapping?.commentCount && `${count(report.comments,'comment','comments')} pending and ${report.mapping.commentCount-(report.comments || 0)} skipped. ${count(report.flattened,'reply','replies')} moved to the top thread. Names, contact details and links to user accounts are discarded. Review the text before approving.`
   ].filter(Boolean)
   return `<h3>${esc(format)} preview</h3>
-    <p>${count(added,'entry','entries')} to import · ${count(skipped,'conflict','conflicts')} skipped${terms ? ' · '+count(terms,'term or schema change','term or schema changes') : ''}</p>
+    <p>${count(added,'entry','entries')} to import · ${report.mapping?count(skipped,'previously imported entry','previously imported entries'):count(skipped,'conflict','conflicts')} skipped${terms ? ' · '+count(terms,'term or schema change','term or schema changes') : ''}</p>
     ${report.mapping?`<p>${count(report.rewritten,'internal link','internal links')} updated · ${count(report.customFields,'field','fields')} copied · ${count(report.matched,'local media reference','local media references')}. Importing the draft creates no additional media files. Shortcodes and plugin layouts may need editing.</p>`:''}
     ${report.menus?.length?`<p>${count(report.menuLinks,'link','links')} in new menus · ${esc(report.menus.join(' · '))}. The primary menu stays unchanged. Check links in Navigation before publishing.</p>`:''}
     ${report.menuReferences?`<p>${count(report.menuReferences,'navigation block','navigation blocks')} linked to new menus. These menus can appear when you publish the imported content.</p>`:''}
@@ -345,8 +356,9 @@ export function mountTransfer(root:HTMLElement,onImported?:(result:ImportReport)
         return
       }
       notice.textContent = ''
-      preview.innerHTML = choices(result,options)+(result.originals?.length?'<div class="tr-local"></div>':'')+'<div class="tr-plan">'+summary(result,options)+'</div>'
-      if(result.originals?.length) originalsPanel($('.tr-local'),result.originals,local,upload)
+      const originals=result.blocked?undefined:result.originals
+      preview.innerHTML = choices(result,options)+(originals?.length?'<div class="tr-local"></div>':'')+'<div class="tr-plan">'+summary(result,options)+'</div>'
+      if(originals?.length) originalsPanel($('.tr-local'),originals,local,upload)
       if(result.mapping) {
         $('.tr-options').onchange=event=>{
           const control=event.target

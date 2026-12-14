@@ -9,6 +9,7 @@ export type Mapping={
 export type MappingKey='authors'|'types'|'taxonomies'
 export type Options=Partial<Record<MappingKey|'originals',Record<string,string>>> & {menus?:boolean,comments?:boolean,filenames?:boolean,fields?:string[]}
 export type ImportReport={
+  blocked?:{conflicts:{reason:string,sources:string[]}[],children:string[],links:string[],menus:string[]}
   error?:string,format:string,mode:string,token?:string,version?:number,added:number,skipped:number,unsupported:number,protected:number,reassigned:number,replaced:number,terms:number,
   entries:{title:string,type:string,url:string,slug:string,authorId?:string}[],originals?:Original[],mapping?:Mapping,files?:{name:string,src:string}[],
   menus?:string[],createdTypes?:string[],createdTaxonomies?:string[],conflicts?:string[],homeReassigned?:boolean,

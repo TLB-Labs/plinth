@@ -19,7 +19,7 @@ Export content with WordPress Tools → Export. Keep a separate copy of the orig
 
 In **Tools**, select the WordPress XML file. Preview the proposed changes. Start with a small export containing a normal article, a gallery and a page with nested blocks.
 
-- Review content type, author and taxonomy mapping. Check how existing slugs will be handled.
+- Review content type, author and taxonomy mapping. Resolve [WordPress import conflicts](transfer.md#wordpress-import-conflicts) before uploading files. Even under different parents or across different types, entries need distinct slugs. Review affected children and links, then preview again. Earlier uploads stay in **Media**.
 - Choose whether to import classic or [block-theme navigation](transfer.md#navigation-menus). Imported menus start inactive. Inspect the warnings for promoted links and skipped destinations.
 - [Match local originals](transfer.md#local-wordpress-originals) before you confirm. Uploading selected files gives them public URLs immediately.
 - Review [comment import](transfer.md#wordpress-wxr) before enabling it. Imported comments need moderation.

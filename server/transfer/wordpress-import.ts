@@ -28,9 +28,10 @@ type WXRRow={
   comments:WXRFields[]
 }
 type WXRTerm={id:string;name:string;parent?:string;description?:string}
-type WXRReport=Required<Omit<ImportReport,'token'|'version'|'error'|'conflicts'|'homeReassigned'>>
+type WXRReport=Required<Omit<ImportReport,'token'|'version'|'error'|'conflicts'|'blocked'|'homeReassigned'>>
 type ImportedComment={id:string;pageId:string;text:string;created:string;parent:string;parentId?:string}
 type PendingEntry={page:Entry;row:WXRRow;link?:string}
+type Selection={row:WXRRow;type:string;path:string;wordpressId:string;existing?:Entry[];link?:string}
 
 // Read only WXR record fields, never plugin code, private comment metadata or XML declarations.
 function parseWXR(source:string) {
@@ -208,10 +209,10 @@ function localMedia(db:DB,items:WXRRow[],report:MediaReport,options:Options) {
   return media
 }
 
-function importMenus(site:Site,items:WXRRow[],terms:Map<string,WXRTerm>,origin:URL|undefined,
-  pages:Map<string,Entry>,links:Map<string,Entry>,pending:PendingEntry[],archives:Map<string,MenuTarget>,report:WXRReport) {
-  const names=new Set((site.menus || []).map(m=>m.name.trim().toLowerCase()))
-  const menus=new Map<string,Menu>()
+const linkKey=(url:URL)=>url.origin+url.pathname.replace(/\/$/,'')+url.search
+const linkId=(url:URL)=>url.searchParams.get('p') || url.searchParams.get('page_id')
+
+function menuGroups(items:WXRRow[],terms:Map<string,WXRTerm>,report:WXRReport) {
   const groups=new Map<string|WXRRow,{name:string;children:MenuRows;source?:string;promoted?:number}>()
   const ids=new Set<string>(), duplicates=new Set<string>()
   for(const row of items) {
@@ -241,7 +242,15 @@ function importMenus(site:Site,items:WXRRow[],terms:Map<string,WXRTerm>,origin:U
     const group=navigationGroup(row.fields['content:encoded'] || '',report)
     if(group) groups.set(row,{...group,source,name:plain(row.fields.title).slice(0,100).trim()})
   }
-  // The general link map also resolves conflicts to existing entries. Menus
+  return {groups,duplicates}
+}
+
+function importMenus(site:Site,items:WXRRow[],terms:Map<string,WXRTerm>,origin:URL|undefined,
+  pages:Map<string,Entry>,links:Map<string,Entry>,pending:PendingEntry[],archives:Map<string,MenuTarget>,report:WXRReport) {
+  const names=new Set((site.menus || []).map(m=>m.name.trim().toLowerCase()))
+  const menus=new Map<string,Menu>()
+  const {groups,duplicates}=menuGroups(items,terms,report)
+  // The general link map also resolves verified repeats to existing entries. Menus
   // must match a newly imported public row by its own ID or original URL.
   const visible=new Map<Entry,{id:string;link?:string}>()
   for(const {page,row,link} of pending) {
@@ -260,8 +269,8 @@ function importMenus(site:Site,items:WXRRow[],terms:Map<string,WXRTerm>,origin:U
     if(type==='taxonomy') return archives.get(object+':'+id)
     if(type==='custom') return menuURL(meta._menu_item_url,origin,url=>{
       const path=url.pathname.replace(/\/$/,'')
-      const sourceId=url.searchParams.get('p') || url.searchParams.get('page_id')
-      const key=url.origin+path+url.search
+      const sourceId=linkId(url)
+      const key=linkKey(url)
       const page=links.get(key) || (sourceId && pages.get(sourceId))
       if(page) return entry(page,sourceId,key,url.hash)
       if(!path && !url.search) return {url:'/'+url.hash,text:'Home'}
@@ -308,6 +317,95 @@ function importMenus(site:Site,items:WXRRow[],terms:Map<string,WXRTerm>,origin:U
   report.skippedLinks=report.mapping.menuCount+report.blockMenuItems-report.menuLinks
   report.skippedBlockMenus=report.blockMenus-menus.size
   return navigationReferences(menus,report)
+}
+
+// Run before changing the draft or offering uploads. The detail list is independent
+// of the normal twenty-entry sample and includes references in either source order.
+function entryConflicts(site:Site,selected:Selection[],items:WXRRow[],terms:Map<string,WXRTerm>,origin:URL|undefined,report:WXRReport) {
+  const used=new Map(site.pages.map(p=>[p.slug,p]))
+  const first=new Map<string,Selection>(), conflicts=new Map<string,{rows:Set<Selection>,local:Entry[]}>()
+  const affected=new Set<Selection>()
+  function collision(key:string,entry:Selection,local?:Entry[]) {
+    const other=first.get(key)
+    if(!other && !local) {first.set(key,entry);return}
+    const conflict=conflicts.get(key) || {rows:new Set<Selection>(),local:local || []}
+    if(other) conflict.rows.add(other)
+    conflict.rows.add(entry)
+    conflicts.set(key,conflict)
+  }
+  for(const entry of selected) {
+    const {row,path,existing,link}=entry
+    const id=row.fields['wp:post_id']
+    if(id && id!=='0') collision('Repeated WordPress ID '+id,entry)
+    if(link) collision('Repeated source URL '+link,entry)
+    if(existing && existing.length>1) collision('Multiple draft entries match WordPress ID '+id+' from this site.',entry,existing)
+    if(existing) continue
+    const local=used.get(path)
+    if(local) collision('Slug “'+path+'” is already in the draft.',entry,[local])
+    else if(reserved.has(path)) collision('Slug “'+path+'” is reserved by Plinth.',entry,[])
+    else collision('Shared slug “'+path+'”',entry)
+  }
+  if(!conflicts.size) return
+  function label(row:WXRRow,link?:string) {
+    const f=row.fields,id=f['wp:post_id'],parent=f['wp:post_parent']
+    return [(f.title || 'Untitled').slice(0,300),f['wp:post_type'],id && '#'+id,
+      parent && parent!=='0' && 'parent #'+parent,link?.split('?')[0]].filter(Boolean).join(' · ')
+  }
+  const blocked:NonNullable<ImportReport['blocked']>={conflicts:[],children:[],links:[],menus:[]}
+  for(const [reason,{rows,local}] of conflicts) {
+    const sources=local.map(page=>'Draft · '+page.title+' · '+page.type+' · '+permalink(site,page))
+    for(const entry of rows) {
+      sources.push(label(entry.row,entry.link))
+      affected.add(entry)
+    }
+    blocked.conflicts.push({reason:reason.startsWith('Repeated source URL ')?reason.split('?')[0]:reason,sources})
+  }
+  const children=new Map<string,Selection[]>(), ids=new Set<string>(), urls=new Set<string>()
+  for(const entry of selected) {
+    const parent=entry.row.fields['wp:post_parent']
+    if(!parent || parent==='0' || entry.type!=='page') continue
+    const list=children.get(parent) || []
+    list.push(entry)
+    children.set(parent,list)
+  }
+  for(const {row,link} of affected) {
+    if(link) urls.add(link)
+    const id=row.fields['wp:post_id']
+    if(!id || id==='0') continue
+    ids.add(id)
+    for(const child of children.get(id) || []) {
+      blocked.children.push(label(child.row,child.link))
+      affected.add(child)
+    }
+    children.delete(id)
+  }
+  function target(url:URL) {
+    const id=linkId(url)
+    if(origin?.origin===url.origin && id && ids.has(id)) return '#'+id
+    if(urls.has(linkKey(url))) return url.pathname
+  }
+  const selectedRows=new Set(selected.map(entry=>entry.row))
+  for(const row of items) {
+    if(row.fields['wp:post_type']!=='wp_block' && !selectedRows.has(row)) continue
+    htmlBlocks(row.fields['content:encoded'] || '',{resolve(value) {
+      if(!value || value.startsWith('#')) return value
+      let url
+      try {url=new URL(value,row.fields.link || origin)} catch {return ''}
+      const match=target(url)
+      if(match) blocked.links.push(label(row)+' → '+match)
+      return value
+    }})
+  }
+  for(const {name,children} of menuGroups(items,terms,report).groups.values()) {
+    for(const links of children.values()) for(const {meta,row} of links) {
+      const id=meta._menu_item_object_id
+      let match
+      if(meta._menu_item_type==='post_type' && ids.has(id)) match='#'+id
+      if(meta._menu_item_type==='custom') match=menuURL(meta._menu_item_url,origin,target)
+      if(typeof match==='string') blocked.menus.push(name+' · '+(row.title || 'Menu link')+' → '+match)
+    }
+  }
+  return blocked
 }
 
 // Resolve only definitions present in this file. A source ID alone must never
@@ -402,9 +500,12 @@ export function fromWordPress(source:string,site:Site,user:User,baseReport:Impor
     createdTypes:[],createdTaxonomies:[],attachments:0,patterns:0,localPatterns:0,keptPatterns:0,skippedPatterns:0,
     linkedPatterns:0,detachedPatterns:0,missingPatterns:0
   })
-  const media=localMedia(db,items,report,options)
-  const used=new Map(site.pages.map(p=>[p.slug,p]))
-  const previously=new Map(site.pages.filter(p=>p.wordpressId).map(p=>[p.wordpressId,p]))
+  const previously=new Map<string,Entry[]>()
+  for(const page of site.pages) if(page.wordpressId) {
+    const matches=previously.get(page.wordpressId) || []
+    matches.push(page)
+    previously.set(page.wordpressId,matches)
+  }
   const pages=new Map<string,Entry>(), links=new Map<string,Entry>(), archives=new Map<string,MenuTarget>()
   const pending:PendingEntry[]=[], comments:ImportedComment[]=[]
   const known:Record<string,Set<string>>={categories:new Set(site.categories?.map(c=>c.slug)),tags:new Set(site.tags?.map(t=>t.slug))}
@@ -413,6 +514,7 @@ export function fromWordPress(source:string,site:Site,user:User,baseReport:Impor
     origin=base ? new URL(base) : new URL(new URL(items.find(r=>r.fields.link)?.fields.link || '').origin)
   } catch {}
   const namespace=origin?createHash('sha256').update(origin.host+origin.pathname.replace(/\/$/,'')).digest('hex').slice(0,24):''
+  const sourceSite=base && origin && ['http:','https:'].includes(origin.protocol) && !origin.username && !origin.password
   const kind=new Map(builtins.map(t=>[t,t]))
   for(const name of types) {
     const choice=options.types?.[name]
@@ -465,17 +567,8 @@ export function fromWordPress(source:string,site:Site,user:User,baseReport:Impor
     report.terms++
     return path
   }
-  function register(row:WXRRow,page:Entry) {
-    const id=row.fields['wp:post_id']
-    if(id && !pages.has(id)) pages.set(id,page)
-    if(!row.fields.link && !row.fields.guid) return
-    try {
-      const url=new URL(row.fields.link || row.fields.guid,base)
-      const key=url.origin+url.pathname.replace(/\/$/,'')+url.search
-      links.set(key,page)
-      return key
-    } catch {}
-  }
+  const selected:Selection[]=[]
+  let additions=0
   for(const row of items) {
     const sourceType=row.fields['wp:post_type'], type=kind.get(sourceType), status=row.fields['wp:status']
     if(sourceType==='nav_menu_item' || sourceType==='wp_navigation' || sourceType==='wp_block') continue
@@ -485,11 +578,28 @@ export function fromWordPress(source:string,site:Site,user:User,baseReport:Impor
     const id=row.fields['wp:post_id']
     let path=row.fields['wp:post_name'] || title
     try {path=decodeURIComponent(path)} catch {}
-    path=slug(path) || 'entry-'+(slug(id) || pending.length+1)
-    const wordpressId=namespace && /^\d{1,20}$/.test(id) ? namespace+':'+id : ''
-    const existing=previously.get(wordpressId) || used.get(path)
-    if(existing || reserved.has(path)) {
-      if(existing && !existing.trashedAt) register(row,existing)
+    path=slug(path) || 'entry-'+(slug(id) || additions+1)
+    const wordpressId=sourceSite && /^[1-9]\d{0,19}$/.test(id) ? namespace+':'+id : ''
+    const existing=previously.get(wordpressId)
+    let link
+    if(row.fields.link || row.fields.guid) {
+      try {link=linkKey(new URL(row.fields.link || row.fields.guid,base))} catch {}
+    }
+    selected.push({row,type,path,wordpressId,existing,link})
+    if(!existing) additions++
+  }
+  baseReport.blocked=entryConflicts(site,selected,items,terms,origin,report)
+  if(baseReport.blocked) return
+  const media=localMedia(db,items,report,options)
+  for(const {row,type,path,wordpressId,existing,link} of selected) {
+    const sourceType=row.fields['wp:post_type'],status=row.fields['wp:status'],title=row.fields.title || 'Untitled'
+    const id=row.fields['wp:post_id']
+    function register(page:Entry) {
+      if(id && id!=='0') pages.set(id,page)
+      if(link) links.set(link,page)
+    }
+    if(existing) {
+      if(!existing[0].trashedAt) register(existing[0])
       report.skipped++
       continue
     }
@@ -507,7 +617,7 @@ export function fromWordPress(source:string,site:Site,user:User,baseReport:Impor
       excerpt:plain(row.fields['excerpt:encoded']),draft:!['publish','private','future'].includes(status),sticky:row.fields['wp:is_sticky']==='1'}
     const format=row.terms.find(t=>t.domain==='post_format')?.slug?.replace(/^post-format-/,'')
     if(type==='post' && validPostFormat(format)) page.postFormat=format
-    if(wordpressId) {page.wordpressId=wordpressId;previously.set(wordpressId,page)}
+    if(wordpressId) page.wordpressId=wordpressId
     if(author) page.fields={wordpress_author:author}
     if(date) page.createdAt=date
     if(status==='publish' && date) page.publishedAt=date
@@ -555,8 +665,7 @@ export function fromWordPress(source:string,site:Site,user:User,baseReport:Impor
     const body=page.children[0].children ||= []
     body.push(block('post-title',{size:52,level:1}))
     if(author) body.push(assigned?block('post-author',{size:15}):block('custom-field',{field:'wordpress_author',size:15}))
-    const link=register(row,page)
-    used.set(path,page)
+    register(page)
     site.pages.push(page)
     pending.push({page,row,link})
   }
@@ -572,8 +681,8 @@ export function fromWordPress(source:string,site:Site,user:User,baseReport:Impor
       try {url=new URL(value,row.fields.link || base || 'https://plinth.invalid')} catch {return ''}
       if(url.username || url.password || /(?:pass|nonce|token|secret|key|signature)=/i.test(url.search)) return ''
       if(!['http:','https:'].includes(url.protocol)) return value
-      let target=links.get(url.origin+url.pathname.replace(/\/$/,'')+url.search)
-      if(!target && origin?.origin===url.origin) target=pages.get(url.searchParams.get('p') || url.searchParams.get('page_id') || '')
+      let target=links.get(linkKey(url))
+      if(!target && origin?.origin===url.origin) target=pages.get(linkId(url) || '')
       if(!target) return value
       report.rewritten++
       return embed ? 'entry:'+target.id : permalink(site,target)+url.hash

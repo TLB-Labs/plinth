@@ -1,5 +1,18 @@
 # Plinth changes
 
+## v0.2.2
+
+- **Database upgrades.** Plinth upgrades unversioned v0.2.0 and v0.2.1 databases to schema 1 in a transaction. Each network site has its own version. Startup, password resets and backup tools check for unsupported versions. [Back up each site and its separate authenticator key](docs/content/operations/backup.md#upgrade-and-roll-back) before switching.
+- **Plugin recovery.** A missing module, duplicate ID, bad import or broken browser build no longer stops unrelated sites from starting. When Plinth cannot rebuild a required release it returns HTTP 503. Administrators can still sign in, check **Plugins**, download the draft and [restore the files or review removal in safe mode](docs/content/operations/troubleshooting.md#when-safe-mode-helps). A failed replacement leaves the saved draft and published version intact.
+- **Availability.** Use [`/api/live` and `/api/ready`](docs/content/operations/health.md#traffic-checks) to distinguish a running process from a site ready for visitors. A failed refresh can reuse valid pages until their next scheduled change. A profile or access change invalidates the old output immediately if the rebuild fails.
+- **Forms.** Administrators can [export the shared inbox as JSON](docs/content/plugins/forms.md#review-and-remove-responses). The dashboard warns at 90 of 100 responses. With owner notifications enabled, a separate capacity alert can also be sent by email. At 100, the visitor sees that the response was not saved and can follow your published contact instructions. The [Morrow workshop](docs/content/tutorials/morrow.md#take-bakery-enquiries) demonstrates the new controls.
+
+### Upgrade and rollback
+
+Keep the previous project, operator files, lockfile, configuration, site backups and authenticator keys together. [Rehearse on a restored copy](docs/content/operations/hosting.md#updates). Compare plugin files with the working project before the first start. Earlier databases did not record which server companions or validators were present. Confirm the rendered pages, sign-in, inbox, draft and readiness for each host.
+
+For [rollback](docs/content/operations/hosting.md#rollback), stop writes and restore the pre-upgrade snapshots and keys into separate directories with the original application. Older releases cannot recognise the new version guard. Reconcile any intervening changes, including form responses, before reopening traffic.
+
 ## v0.2.1
 
 - **Access.** Sign-in and two-step checks have separate account and source limits. Password hashing has a fixed concurrency limit. Protected pages have their own checks. [Trusted proxy support](docs/content/operations/hosting.md#visitor-addresses-behind-a-proxy) is off by default. Configure the proxy to replace `X-Real-IP` before enabling it.

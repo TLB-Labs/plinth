@@ -20,9 +20,9 @@ Open the [visual builder](http://127.0.0.1:4090/admin) or [dashboard](http://127
 
 **Anyone who can reach the initial loopback editor has administrator access.** Create an owner in [People](http://127.0.0.1:4090/admin/people) before sharing the site. Uploads, including those used on private pages, have publicly accessible file URLs. Read [hosting and storage](docs/content/operations/hosting.md) before configuring another origin.
 
-## What's new in v0.2.1
+## What's new in v0.2.2
 
-Read the [change list and upgrade notes](CHANGELOG.md) for sign-in limits, optional trusted proxy support, safer WordPress imports, missing upload recovery and keyboard fixes. [Report a security issue privately](SECURITY.md).
+Plinth now checks the [database version](docs/content/operations/backup.md#upgrade-and-roll-back) before startup. Administrators can [recover a broken plugin](docs/content/operations/troubleshooting.md#a-plugin-prevents-startup) and [export Forms responses](docs/content/plugins/forms.md#review-and-remove-responses) before the shared inbox fills up. Read the [change list and upgrade notes](CHANGELOG.md) before opening an existing site with this release. [Report a security issue privately](SECURITY.md).
 
 ## Features added in v0.2.0
 

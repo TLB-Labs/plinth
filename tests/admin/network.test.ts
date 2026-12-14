@@ -171,6 +171,37 @@ test('child sites have distinct credentials, uploads and publications across sus
   assert.equal(existsSync(wal),false,'closing the primary server releases the child SQLite connection')
 })
 
+test('network children upgrade independently and newer children reject visits and membership writes',async t=>{
+  const original=await network(t)
+  const {cookie}=await original.root('/api/account/setup',null,primary)
+  await original.root('/api/network',cookie,studio)
+  await original.close()
+  const file=join(original.dir,'sites',studio.slug,'plinth.sqlite')
+  const legacy=new DatabaseSync(file)
+  try {
+    assert.equal(legacy.prepare('PRAGMA user_version').get()?.user_version,1)
+    assert.equal(legacy.prepare("SELECT 1 FROM sqlite_schema WHERE name='network_sites'").get(),undefined)
+    legacy.exec('PRAGMA user_version=0; DROP TABLE plugin_requirements')
+  } finally { legacy.close() }
+  const upgraded=await network(t,original.dir)
+  assert.equal((await upgraded.root('/api/network',cookie)).sites[0].available,true)
+  assert.equal((await upgraded.child('/api/account/login',null,owner)).status,200)
+  await upgraded.close()
+  const newer=new DatabaseSync(file)
+  try {
+    assert.equal(newer.prepare('PRAGMA user_version').get()?.user_version,1)
+    assert.ok(newer.prepare("SELECT 1 FROM sqlite_schema WHERE name='plugin_requirements'").get())
+    newer.exec('PRAGMA journal_mode=DELETE; PRAGMA user_version=999')
+  } finally { newer.close() }
+  const before=readFileSync(file)
+  const again=await network(t,original.dir)
+  assert.equal((await again.root('/api/network',cookie)).sites[0].available,false)
+  assert.equal((await again.root(invites,cookie,recipient)).status,503)
+  assert.equal((await again.child('/')).status,503)
+  assert.equal((await again.root('/api/site',cookie)).status,200)
+  assert.deepEqual(readFileSync(file),before)
+})
+
 test('site membership changes revoke only that member and cannot create or demote administrators',async t=>{
   const {root,child} = await network(t)
   const {cookie} = await root('/api/account/setup',null,primary)

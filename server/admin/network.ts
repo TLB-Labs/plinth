@@ -1,11 +1,10 @@
 import type {Request,Response,Send,Body,DB,Accounts,User,Input,MediaPolicy} from '../types.ts'
-import {openDatabase,select,type Row} from '../sqlite.ts'
+import {migrateDatabase,openDatabase,select,type Row} from '../sqlite.ts'
 import {record} from '../input.ts'
 import type {createCMS as CMS} from '../../server.ts'
 import { createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { lstatSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import { can, createAccounts, newPassword, person } from './accounts.ts'
 import { requestAddress, requestOrigin } from '../api/request-origin.ts'
 import { uploadedBytes } from '../media/media.ts'
@@ -66,14 +65,11 @@ export function networkOrigins(primary?:string,mapping?:string) {
 export function createNetwork({db,dir,accounts,createCMS,origin,origins}:NetworkOptions) {
   db.exec(`CREATE TABLE IF NOT EXISTS network_sites (
     slug TEXT PRIMARY KEY, name TEXT NOT NULL, ownerId TEXT UNIQUE NOT NULL, created TEXT NOT NULL,
-    suspended INTEGER NOT NULL DEFAULT 0
+    suspended INTEGER NOT NULL DEFAULT 0, mediaPolicy TEXT
   );
   CREATE TRIGGER IF NOT EXISTS revoke_network_invites AFTER UPDATE OF password,email,role,disabled ON accounts
     WHEN OLD.owner=1 AND (NEW.password!=OLD.password OR NEW.email!=OLD.email OR NEW.role!=OLD.role OR NEW.disabled!=OLD.disabled)
     BEGIN DELETE FROM recovery_secret WHERE id=2; END;`)
-  if(!db.prepare("SELECT 1 FROM pragma_table_info('network_sites') WHERE name='mediaPolicy'").get()) {
-    db.exec('ALTER TABLE network_sites ADD COLUMN mediaPolicy TEXT')
-  }
   const find = select(db,'SELECT * FROM network_sites WHERE slug=?',siteColumns)
   // Slot 1 is for local draft recovery. The independent network key in slot 2
   // also stays out of backups and is never copied to a child database.
@@ -104,11 +100,12 @@ export function createNetwork({db,dir,accounts,createCMS,origin,origins}:Network
       check(lstatSync(path,{throwIfNoEntry:false})?.isDirectory(),'The site directory is unavailable.',503)
     }
     check(lstatSync(file,{throwIfNoEntry:false})?.isFile(),'The site database is unavailable.',503)
-    const child = new DatabaseSync(file,{readOnly:!write})
+    const child = openDatabase(file,write?'write':'read')
     try {
       child.exec('PRAGMA trusted_schema=OFF')
       const owner = select(child,"SELECT name,id FROM accounts WHERE owner=1 AND role='administrator' AND disabled=0 AND password!=''",{name:'text',id:'text'}).get()
       check(owner && owner.id===site.ownerId,'The site owner does not match the registered site.',503)
+      if (write) migrateDatabase(child)
       return fn(child,owner)
     } finally {child.close()}
   }

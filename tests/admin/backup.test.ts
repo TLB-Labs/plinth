@@ -3,6 +3,7 @@ import type {TestContext} from 'node:test'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
+import { createHash } from 'node:crypto'
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, statSync, symlinkSync, unlinkSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
@@ -10,6 +11,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { createCMS } from '../../server.ts'
+import { openDatabase } from '../../server/sqlite.ts'
 import { createBackup, restoreBackup } from '../../scripts/backup.ts'
 import {authenticator} from '../helpers/authenticator.ts'
 import sharp from 'sharp'
@@ -123,6 +125,93 @@ test('CLI snapshots an open WAL site, restores the release, draft, history, medi
   assert.equal(current.name,'original.webp')
   assert.equal((await (await restored.get('/api/comments?pageId='+post.id)).json()).comments[0].text,'A published comment')
   assert.ok((await (await restored.get('/api/revisions/'+site.pages[0].id)).json()).length)
+})
+
+test('the first schema migration rolls back a blocked commit and can be retried and reopened',async t=>{
+  const {data,backup,target}=await fixture(t)
+  const source=new DatabaseSync(join(data,'plinth.sqlite'))
+  try {
+    assert.equal(source.prepare('PRAGMA user_version').get()?.user_version,1)
+    source.exec('PRAGMA user_version=0; DROP TABLE plugin_requirements; ALTER TABLE network_sites DROP COLUMN mediaPolicy')
+    await createBackup(data,backup)
+    await restoreBackup(backup,target)
+  } finally { source.close() }
+
+  const file=join(target,'plinth.sqlite')
+  const reader=new DatabaseSync(file,{readOnly:true})
+  const policy="SELECT 1 FROM pragma_table_info('network_sites') WHERE name='mediaPolicy'"
+  const requirements="SELECT 1 FROM sqlite_schema WHERE name='plugin_requirements'"
+  try {
+    // The self-contained snapshot uses a rollback journal. A reader blocks COMMIT.
+    reader.exec('BEGIN')
+    assert.equal(reader.prepare('PRAGMA user_version').get()?.user_version,0)
+    assert.throws(()=>openDatabase(file).close(),/locked/)
+    reader.exec('COMMIT')
+    assert.equal(reader.prepare('PRAGMA user_version').get()?.user_version,0)
+    assert.equal(reader.prepare(policy).get(),undefined)
+    assert.equal(reader.prepare(requirements).get(),undefined)
+    openDatabase(file).close()
+    assert.equal(reader.prepare('PRAGMA user_version').get()?.user_version,1)
+    assert.ok(reader.prepare(policy).get())
+    assert.ok(reader.prepare(requirements).get())
+    const migrated=readFileSync(file)
+    openDatabase(file).close()
+    assert.deepEqual(readFileSync(file),migrated)
+  } finally { reader.close() }
+})
+
+test('startup refuses an unrelated unversioned database before initializing a site',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'plinth-unrecognized-'))
+  t.after(()=>rmSync(dir,{recursive:true}))
+  const file=join(dir,'plinth.sqlite')
+  const db=new DatabaseSync(file)
+  try { db.exec('CREATE TABLE ledger (id INTEGER)') } finally { db.close() }
+  const before=readFileSync(file)
+  assert.throws(()=>createCMS(dir).close(),/unrecognized.*database/i)
+  assert.deepEqual(readFileSync(file),before)
+  assert.equal(existsSync(join(dir,'uploads')),false)
+})
+
+test('rejecting a newer schema in a pending WAL leaves the database and log untouched',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'plinth-future-wal-'))
+  t.after(()=>rmSync(dir,{recursive:true}))
+  const file=join(dir,'plinth.sqlite')
+  const db=new DatabaseSync(join(dir,'source'))
+  try {
+    db.exec('PRAGMA journal_mode=WAL; PRAGMA user_version=999')
+    // Model an interrupted shutdown with the committed version still in the WAL.
+    for (const suffix of ['','-wal']) writeFileSync(file+suffix,readFileSync(join(dir,'source'+suffix)))
+  } finally { db.close() }
+  const before=readFileSync(file),log=readFileSync(file+'-wal')
+  assert.throws(()=>createCMS(dir).close(),/schema 999/)
+  assert.deepEqual(readFileSync(file),before)
+  assert.deepEqual(readFileSync(file+'-wal'),log)
+})
+
+test('startup, recovery and backup tools reject a newer schema without changing its contents',async t=>{
+  const {root,data,backup,target,original}=await fixture(t)
+  await original.post('account/setup',account)
+  await createBackup(data,backup)
+  const file=join(backup,'plinth.sqlite')
+  const db=new DatabaseSync(file)
+  try { db.exec('PRAGMA user_version=999') } finally { db.close() }
+  const before=readFileSync(file)
+  const manifest=join(backup,'manifest.json')
+  const contents=JSON.parse(readFileSync(manifest,'utf8'))
+  contents.files.find((item:{path:string})=>item.path==='plinth.sqlite').sha256=createHash('sha256').update(before).digest('hex')
+  writeFileSync(manifest,JSON.stringify(contents))
+  const unsupported=/schema 999.*restore/i
+  await assert.rejects(restoreBackup(backup,target),unsupported)
+  assert.equal(existsSync(target),false)
+  const copy=join(root,'copy')
+  await assert.rejects(createBackup(backup,copy),unsupported)
+  assert.equal(existsSync(copy),false)
+  const result=spawnSync(process.execPath,['scripts/reset-password.ts',account.email],{
+    input:'a fresh password for testing\n',env:{...process.env,PLINTH_DATA:backup},encoding:'utf8'})
+  assert.equal(result.status,1)
+  assert.match(result.stderr,unsupported)
+  assert.throws(()=>createCMS(backup).close(),unsupported)
+  assert.deepEqual(readFileSync(file),before)
 })
 
 test('rehearsing a media schema upgrade leaves an unchanged snapshot for rollback',async t=>{

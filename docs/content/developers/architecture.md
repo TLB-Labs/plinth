@@ -80,7 +80,11 @@ The HTML converter in `server/transfer/html-blocks.ts` also handles pasted HTML,
 
 Use one process per data directory. A working site has a 32 MiB JSON limit. SQLite stores the working draft, revisions, releases, accounts and other administrative records. The `media_attachments` table records optional [upload assignments](../publishing/media.md#organize-uploads-by-entry) separately from block references. Changing an assignment leaves page revisions and public URLs intact. Media originals live under `uploads/`. Keep the database and originals together when you [back up](../operations/backup.md).
 
-Each [network site](../admin/network.md) has separate storage and accounts. Operator plugins and themes are shared by the process. A trusted server plugin runs with process privileges. An administrator can also install [portable packages](extensions.md) whose JSON fields are validated.
+`server/sqlite.ts` checks SQLite’s `PRAGMA user_version` before enabling WAL or initializing features. Empty databases and unversioned v0.2.0 and v0.2.1 sites start at zero. Schema 1 adds `plugin_requirements` for server companions and their draft and publication validators. The site remembers requirements while the plugin is active in either the draft or the latest release. Append future migrations in order. Plinth commits the pending migrations and their version numbers in one transaction. A failed migration rolls back the whole transaction. Reopening a current database skips migrations.
+
+Each [network site](../admin/network.md) has separate storage and accounts. A child migrates on startup or when the primary site first writes to its database. Backup and restore preserve the schema version. Startup, network access, password resets and backup tools reject newer schemas. Follow the [rollback instructions](../operations/backup.md#upgrade-and-roll-back) to return to an earlier release.
+
+Operator plugins and themes are shared by the process. A trusted server plugin runs with process privileges. An administrator can also install [portable packages](extensions.md) whose JSON fields are validated.
 
 ## How the code runs
 

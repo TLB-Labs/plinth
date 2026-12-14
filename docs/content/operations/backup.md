@@ -57,6 +57,16 @@ Choose a destination outside the backup. The restore checks the directory invent
 
 A site without an owner account still needs its original access configuration, such as `PLINTH_PASSWORD`, or owner setup. Keep the original data directory available until you have verified the restore.
 
+## Upgrade and roll back
+
+Before upgrading, pause writes and take a matching set of snapshots and [authenticator keys](#authenticator-key). Keep the original installation, including its plugins and configuration. Rehearse the upgrade on a [separate restore](#restore-to-a-new-location) and leave the snapshots untouched.
+
+Plinth v0.2.2 recognizes databases from v0.2.0 and v0.2.1. It upgrades each database automatically on first startup. Visit each network child during rehearsal. A membership change from the primary site can also upgrade a child before its first visit. Restart and check sign-in, the draft, published pages, plugin settings and original uploads again.
+
+If Plinth reports an unsupported database schema, use a release that understands that database. Do not change its version number. Earlier releases such as v0.2.0 and v0.2.1 have no such check and can write to an upgraded database.
+
+To roll back, stop the candidate and restore the **pre-upgrade** snapshots to fresh directories using the original installation. Put each original key beside its matching database. Check the restored sites with the original application before returning traffic to them. Changes made after the snapshots will be absent. Keep the newer data separately if you need to recover those changes.
+
 ## Directory format
 
-Version 1 contains `manifest.json`, `plinth.sqlite`, `uploads/`, `extensions/plugins/` and `extensions/themes/`. The manifest records the format, version, UTC creation time and each payload file's relative path, size and SHA-256 checksum. The database is self-contained. No SQLite journal sidecars are required. Keep the snapshot unchanged and run the CMS against a restored copy.
+Version 1 contains `manifest.json`, `plinth.sqlite`, `uploads/`, `extensions/plugins/` and `extensions/themes/`. The manifest records the format, version, UTC creation time and each payload file's relative path, size and SHA-256 checksum. The backup format version is independent of the database schema version. The database is self-contained. No SQLite journal sidecars are required. Keep the snapshot unchanged and run the CMS against a restored copy.

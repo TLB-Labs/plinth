@@ -93,9 +93,12 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   const destinations=hosted && !safeMode && referencePeers(endpoint.origin,options.trackbackOrigins,'PLINTH_TRACKBACK_ORIGINS')
   const mail=hosted?createMail(endpoint.origin,options.mail):null
   const uploads=join(dir,'uploads')
-  mkdirSync(uploads,{recursive:true,mode:0o700})
+  mkdirSync(dir,{recursive:true,mode:0o700})
   const db=openDatabase(join(dir,'plinth.sqlite'))
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
+  try {
+    mkdirSync(uploads,{recursive:true,mode:0o700})
+    db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
+  } catch (error) { db.close(); throw error }
   const accounts:Accounts=createAccounts(db,()=>store.published()?.site.settings?.registration===true,()=>store.refresh(),()=>store,
     {mail,networkIssuer:options.networkIssuer,settings:()=>store.published()?.site.settings})
   if(endpoint?.protocol==='https:' && !accounts.byId('local')?.owner) {

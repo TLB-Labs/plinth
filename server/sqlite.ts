@@ -1,13 +1,61 @@
 import {DatabaseSync, type SQLInputValue, type SQLOutputValue} from 'node:sqlite'
-import {closeSync, openSync} from 'node:fs'
-import {record} from './input.ts'
+import {closeSync, openSync, statSync} from 'node:fs'
+import {check,record} from './input.ts'
 import type {Role,MediaKind} from '../types/admin.ts'
 
-export function openDatabase(path:string) {
-  // SQLite derives journal permissions from the database. Reserve it privately before its first write.
-  try { closeSync(openSync(path,'wx',0o600)) }
-  catch (error) { if (!record(error) || error.code!=='EEXIST') throw error }
-  return new DatabaseSync(path)
+// Append migrations in order. The array position plus one is the on-disk version.
+const migrations = [
+  (db:DatabaseSync)=>{
+    // v0.2.0 and v0.2.1 have no version marker. Children have no network registry.
+    if (db.prepare('SELECT 1 FROM sqlite_schema LIMIT 1').get()) {
+      const table=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?")
+      // A hosted startup can stop after account setup, before the site exists.
+      check(['accounts','recovery_secret','application_passwords','sessions'].every(name=>table.get(name)),
+        'Unrecognized Plinth database. Check PLINTH_DATA or restore a matching backup.',503)
+      if (table.get('network_sites') && !db.prepare("SELECT 1 FROM pragma_table_info('network_sites') WHERE name='mediaPolicy'").get()) {
+        db.exec('ALTER TABLE network_sites ADD COLUMN mediaPolicy TEXT')
+      }
+    }
+    db.exec('CREATE TABLE IF NOT EXISTS plugin_requirements (plugin TEXT PRIMARY KEY, draft INTEGER NOT NULL, publication INTEGER NOT NULL)')
+  }
+]
+
+function databaseVersion(db:DatabaseSync) {
+  const version=select(db,'PRAGMA user_version',{user_version:'number'}).one().user_version
+  check(version>=0 && version<=migrations.length,
+    'Unsupported Plinth database schema '+version+'. Use a compatible Plinth release or restore a matching pre-upgrade backup.',503)
+  return version
+}
+
+export function migrateDatabase(db:DatabaseSync) {
+  if (databaseVersion(db)===migrations.length) return
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    for (let version=databaseVersion(db);version<migrations.length;version++) {
+      migrations[version](db)
+      db.exec('PRAGMA user_version='+(version+1))
+    }
+    db.exec('COMMIT')
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}
+
+export function openDatabase(path:string,mode:'startup'|'read'|'write'='startup') {
+  if (mode==='startup') {
+    // SQLite derives journal permissions from the database. Reserve it privately before its first write.
+    try { closeSync(openSync(path,'wx',0o600)) }
+    catch (error) { if (!record(error) || error.code!=='EEXIST') throw error }
+  }
+  // After an interrupted shutdown even closing a writable reader can checkpoint the WAL.
+  if (mode!=='read' && statSync(path+'-wal',{throwIfNoEntry:false})?.size) {
+    const reader=new DatabaseSync(path,{readOnly:true})
+    try { databaseVersion(reader) } finally { reader.close() }
+  }
+  const db=new DatabaseSync(path,{readOnly:mode==='read'})
+  try {
+    if (mode==='startup') migrateDatabase(db)
+    else databaseVersion(db)
+    return db
+  } catch (error) { db.close(); throw error }
 }
 
 type Column = 'text'|'number'|'blob'|'role'|'mediaKind'

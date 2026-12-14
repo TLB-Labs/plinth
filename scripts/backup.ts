@@ -1,4 +1,4 @@
-import { backup, DatabaseSync } from 'node:sqlite'
+import { backup } from 'node:sqlite'
 import { createHash } from 'node:crypto'
 import { constants, lstat, mkdir, open, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import { record, message } from '../server/input.ts'
 import { projectRoot } from '../server/paths.ts'
+import { openDatabase } from '../server/sqlite.ts'
 
 const database = 'plinth.sqlite'
 const folders = ['uploads','extensions','extensions/plugins','extensions/themes']
@@ -56,7 +57,7 @@ async function checksum(source:string,destination?:string) {
 }
 
 function inspectSnapshot(path:string,revoke:boolean) {
-  const db = new DatabaseSync(path,{readOnly:!revoke})
+  const db = openDatabase(path,revoke?'write':'read')
   try {
     db.exec('PRAGMA trusted_schema=OFF')
     const hasTable = db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?")
@@ -109,7 +110,7 @@ export async function createBackup(data:string,destination:string) {
   await createDirectory(destination,async()=>{
     const copy = join(destination,database)
     await (await open(copy,'wx',0o600)).close()
-    const live = new DatabaseSync(join(data,database),{readOnly:true})
+    const live = openDatabase(join(data,database),'read')
     try { await backup(live,copy) } finally { live.close() }
     const uploads = inspectSnapshot(copy,true)
     if (missingFolder) throw uploads.size ? missingOriginals(uploads) : missingFolder

@@ -94,7 +94,7 @@ Double-click a list item to edit it. Select words for the same formatting and li
 
 Open a page in the builder and choose **Insert → Site → Cookie details**. Add a heading and your own introduction above it. The block lists each category and its services, including any storage, retention and policy details you supplied. Edit these under [**Settings → Privacy**](../admin/consent.md) so the banner and the page use the same wording.
 
-Publish the site to release changes to the privacy settings. On the published page, **Cookie settings** lets visitors reopen their choices. With JavaScript off, the descriptions and links remain readable. When consent is off, only the builder shows a setup hint.
+Publish the site to release changes to the privacy settings. On the published page, **Cookie settings** lets visitors reopen their choices. To change the wording on this page, select the block and set **Content → Cookie settings button**. Leave it blank to use the default in the site's language. With JavaScript off, the descriptions and links remain readable. When consent is off, only the builder shows a setup hint.
 
 ## Tables
 

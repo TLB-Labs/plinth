@@ -100,7 +100,7 @@ export function validBlock(b:Unchecked<Block> & Pick<Block,'type'>,mediaURL:Esca
   const picture = (item:Unchecked<BlockItem>)=>!!item && !!localMedia(item.src,'image',mediaURL) &&
     (item.alt===undefined || isString(item.alt)) && (item.caption===undefined || isString(item.caption))
   switch (b.type) {
-    case 'reading-preferences': return text('label')
+    case 'cookie-details': case 'reading-preferences': return text('label')
     case 'image': return picture(b)
     case 'tabs': case 'accordion':
       return Array.isArray(b.items) && items(item=>isString(item.title) && isString(item.text)) && !!b.items.length && text('label') &&
@@ -207,7 +207,7 @@ export function renderBlock(b:RenderInput,{escape:esc,mediaURL,safeURL,edit,imag
       }
       return tabPanels(b.id,b.label||translate(site,'Tabs'),items.map(item=>item.title||''),active,i=>content(items[i],i),esc)
     }
-    case 'cookie-details': return cookieDetails(site,esc) || (edit?'<span class="empty-block">'+esc(bt('Set up cookie categories and services in Settings → Privacy.'))+'</span>':'')
+    case 'cookie-details': return cookieDetails(site,esc,b.label) || (edit?'<span class="empty-block">'+esc(bt('Set up cookie categories and services in Settings → Privacy.'))+'</span>':'')
     case 'reading-preferences': return readingPreferences({label:b.label},{escape:esc,site,edit,mediaURL,safeURL})
     case 'image': return picture(b.src,b.alt,b.caption,undefined,b.photo)
     case 'list': case 'ordered-list': {
@@ -373,7 +373,8 @@ export function blockInspector(b:BlockInput,{group,field,icon,escape:esc,mediaUR
   }).join('')
   const linkHelp='<span class="sub">Use a web address, /page, #anchor, mailto: or tel: link. Incomplete links stay inactive.</span>'
   switch (b.type) {
-    case 'cookie-details': return group('Cookie details','<span class="sub">'+esc(bt('Set up cookie categories and services in Settings → Privacy.'))+'</span>')
+    case 'cookie-details': return group('Cookie details',input('label','Cookie settings button',b.label||'')+
+      '<span class="sub">'+esc(bt('Set up cookie categories and services in Settings → Privacy.'))+'</span>')
     case 'reading-preferences': return group('Reading preferences',input('label','Label'))
     case 'code': return contentOnly?'':group('Code',check('copyCode','Show copy button'))
     case 'image': return group('Caption',caption())+group('Image link',photoLinkControls(b,photoOptions))

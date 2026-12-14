@@ -59,6 +59,9 @@ test('each configured category lists its services as plain escaped content in ei
     assert.match(html,/<button type="button" data-cookie-open hidden>Cookie settings<\/button>/)
     assert.doesNotMatch(html,/GTM-TEST|Banner only|Notice text|<script|<iframe|<img/)
   }
+  page.children[0].label='Review <my choices>'
+  assert.match(renderPage(site,page,{}),/hidden>Review &lt;my choices&gt;<\/button>/)
+  assert.equal(validBlock({...fresh(),label:12},mediaURL),false)
   site.settings={consent:{...consent,categories:[]}}
   assert.equal(renderBlock(fresh(),{escape,site,mediaURL,safeURL}),'')
 })

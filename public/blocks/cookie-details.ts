@@ -22,14 +22,14 @@ export function cookieServices(site:Site,category:ConsentCategory,escape:Escape)
   }).join('')+'</ul>'
 }
 
-export function cookieDetails(site:Site|undefined,escape:Escape) {
+export function cookieDetails(site:Site|undefined,escape:Escape,label?:string) {
   const consent=site?.settings?.consent
   if(!site || !consent || !['basic','advanced'].includes(consent.mode) || !consent.categories.length) return ''
   const t=(key:string)=>escape(translate(site,key))
   return consent.categories.map(category=>'<section><div class="cookie-heading"><h2>'+escape(category.label)+'</h2>'+
     '<span>'+t(category.key==='necessary'?'Required':'Optional')+'</span></div><p>'+escape(category.description)+'</p>'+
     cookieServices(site,category,escape)+'</section>').join('')+
-    '<button type="button" data-cookie-open hidden>'+t('Cookie settings')+'</button>'
+    '<button type="button" data-cookie-open hidden>'+(label?.trim()?escape(label):t('Cookie settings'))+'</button>'
 }
 
 export const cookieDetailsCSS=`

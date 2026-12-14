@@ -257,18 +257,20 @@ function recoveryPanel({recovery,safeMode,site}:EditorState) {
   if(!recovery) return ''
   const {status,issues}=recovery
   const title=status==='maintenance'?'Visitors see a maintenance message':status==='retained'?'Serving the last valid pages':'Plugin recovery'
-  const repair=safeMode?'Safe mode is on. Restore the matching project files and restart normally. If you intend to retire a plugin, review everything it uses before removing it from the draft.':
-    'Restore the matching plugin files and restart Plinth. To retire a plugin, back up this site and restart in safe mode.'
-  return '<section class="m-card plugin-recovery" aria-label="Plugin recovery"><div class="setting-row"><span class="setting-icon">'+icon('alert-triangle',22)+'</span>'+
-    '<div><strong role="status">'+title+'</strong><small>'+repair+'</small><small>Saved content and earlier releases are preserved. No changes will publish automatically.</small></div>'+
-    '<a class="mb" href="/api/transfer/json" download>Download draft</a></div>'+
+  const repair=safeMode?'Safe mode is active. Plugins and publishing are disabled.':
+    'Restore the matching plugin files and restart Plinth. Check readiness and the affected pages.'
+  return '<section class="m-card plugin-recovery" aria-label="'+esc(t('Plugin recovery'))+'"><div class="setting-row"><span class="setting-icon">'+icon('alert-triangle',22)+'</span>'+
+    '<div><strong role="status">'+esc(t(title))+'</strong><small>'+esc(location.host)+' · '+esc(t(repair))+'</small>'+
+    '<small>'+esc(t(safeMode?'Restore the matching files and restart normally. Back up the site before removing a plugin.':
+      'To retire a plugin, back up the site and restart in safe mode.'))+'</small></div>'+
+    '<a class="mb" href="/api/transfer/json" download>'+esc(t('Download draft'))+'</a></div>'+
     issues.map((issue,index)=>{
       const {id,phase,live,draft}=issue
-      const use=[live?'Published site':'',draft?'Draft':''].filter(Boolean).join(' and ') || 'Unused on this site'
+      const use=live && draft?'Published site and draft':live?'Published site':draft?'Draft':'Unused on this site'
       const retired=live && id && !draft && !site.plugins.includes(id)
-      return '<div class="setting-row"><div><strong>'+esc(id||'Site')+'</strong><small>'+esc(phase)+' · '+use+'</small>'+
-        (retired?'<small>The draft no longer uses this plugin. In normal mode, review the draft and publish the whole site to retire it.</small>':'')+'</div>'+
-        (safeMode && draft?action('review-removal:'+index,'Review removal of '+id,'trash-2','red'):'')+'</div>'
+      return '<div class="setting-row"><div><strong>'+esc(id||t('Site'))+'</strong><small>'+esc(t(phase))+' · '+esc(t(use))+'</small>'+
+        (retired?'<small>'+esc(t('The draft no longer uses this plugin. In normal mode, review the draft and publish the whole site to retire it.'))+'</small>':'')+'</div>'+
+        (safeMode && draft?action('review-removal:'+index,t('Review removal of {id}',{id}),'trash-2','red'):'')+'</div>'
     }).join('')+'</section>'
 }
 
@@ -276,11 +278,13 @@ function reviewRemoval(current:EditorState,index:number) {
   const issue=current.recovery?.issues[index]
   if(!issue?.draft) return
   const {id,draft}=issue
-  const details=draft.locations.length?'<p>Blocks and shortcodes to remove</p><ul>'+draft.locations.map(label=>'<li>'+esc(label)+'</li>').join('')+'</ul>':'<p>No blocks or shortcodes to remove.</p>'
-  modal('Remove '+id+' from the draft?',
-    '<p>This removes '+(draft.active?'the activation and ':'')+draft.settings+' saved setting'+(draft.settings===1?'':'s')+'. Earlier releases, inbox responses and project files stay in place.</p>'+
-    details+'<p>Save a backup first. Restart normally and review the draft before publishing.</p>'+
-    input('confirm','Type '+id+' to confirm removal','','required autocomplete="off"'), 'Remove from draft',async values=>{
+  const details=draft.locations.length?'<p>'+esc(t('Blocks and shortcodes to remove'))+'</p><ul>'+draft.locations.map(label=>'<li>'+esc(label)+'</li>').join('')+'</ul>':
+    '<p>'+esc(t('No blocks or shortcodes to remove.'))+'</p>'
+  modal(t('Remove {id} from the draft?',{id}),
+    '<p>'+esc(t('Saved settings to remove · {count}',{count:draft.settings}))+'</p>'+
+    (draft.active?'<p>'+esc(t('This also deactivates the plugin in the draft.'))+'</p>':'')+
+    details+'<p>'+esc(t('Earlier releases, inbox responses and project files stay in place. Back up first. Restart normally and review the draft before publishing.'))+'</p>'+
+    input('confirm',t('Type {id} to confirm removal',{id}),'','required autocomplete="off"'), t('Remove from draft'),async values=>{
       await api('plugin-recovery',{id,confirm:values.confirm,version:current.version})
       location.reload()
     },{danger:true})
@@ -304,7 +308,7 @@ export async function pluginScreen(root:HTMLElement,current:EditorState,commit:C
   const {plugins}=resolveExtensions(site,{plugins:await loadPlugins(current.plugins),themes:current.themes})
   root.innerHTML=heading(t('Plugins'),action('add-package',t('Install plugin'),'plus','primary'))+
     recovery+
-    (current.safeMode?'<p class="template-intro" role="status">Safe mode is active. Operator plugins are offline. Their saved settings and blocks are still in the draft.</p>':'')+
+    (current.safeMode?'<p class="template-intro" role="status">'+esc(t('Safe mode is active. Plugins and publishing are disabled.'))+'</p>':'')+
     '<section class="m-card">'+Object.entries(plugins).map(([key,plugin])=>{
     const on=site.plugins.includes(key)
     const pkg=installed(site,'plugin',key)

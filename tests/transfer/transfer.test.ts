@@ -66,6 +66,28 @@ test('administrator access, confirmation and current preview are required for na
   assert.equal(state().version,1)
 })
 
+test('a replacement counts removed and overwritten work from every author, but a merge never replaces it',async t=>{
+  const {call,preview,apply,state,save,publish}=await setup(t,'studio')
+  await publish()
+  const copy:{site:Site}=await (await call('json')).json()
+  const {site}=state()
+  site.pages.push({type:'post',id:'draft-only',title:'Unpublished work',slug:'notes',authorId:'jules',children:[],draft:true})
+  site.pages[0].title='Work since publication'
+  save(site)
+  copy.site.pages[1].title='Different from live'
+  const file=JSON.stringify(copy)
+  assert.equal((await preview(file)).impact,undefined)
+  const replace=await preview(file,'replace')
+  assert.deepEqual(replace.impact,{removed:1,overwritten:2,unpublished:2})
+  const logs:string[]=[]
+  t.mock.method(console,'error',(line:string)=>logs.push(line))
+  assert.equal((await apply(file,replace.token,'replace')).status,200)
+  assert.equal((await apply(file,replace.token,'replace')).status,409)
+  const audit=logs.map(line=>JSON.parse(line)).filter(r=>r.operation==='replace draft')
+  assert.deepEqual(audit.map(r=>[r.actorId,r.outcome]),[['local','saved'],['local','failed']])
+  assert.doesNotMatch(logs.join(' '),/Unpublished work|notes|Different from live|Work since publication|jules/)
+})
+
 test('native draft merge and confirmed replacement preserve live content and downgrade missing permissions',async t=>{
   const {call,preview,apply,state,publish,db} = await setup(t,'studio')
   publish()

@@ -30,7 +30,7 @@ Use **Blocks** to [choose which blocks appear in Insert](inserter.md). Preferenc
 
 Select a block on the canvas. The path below the canvas shows the page, each containing layer and the current block. For example, choose **Hero section** in **Home → Hero section → Paragraph** to edit the whole section. Scroll the path sideways on a narrow screen.
 
-Select the page name in the path to open **Layers** at the current block. Press **Shift + Alt + O** or **Control + Option + O** on Mac to do the same from the keyboard. This clears any Layers search and expands the containing sections. The path is hidden during multiple selection, Preview and distraction-free writing.
+Select the page name in the path to open **Layers** at the current block. Outside a text field, press **Shift + Alt + O** or **Control + Option + O** on Mac to do the same from the keyboard. This clears any Layers search and expands the containing sections. While writing on the canvas, press **Escape** to return to Layers. The path is hidden during multiple selection, Preview and distraction-free writing.
 
 ## Navigate Layers with the keyboard
 

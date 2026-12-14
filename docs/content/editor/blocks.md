@@ -36,7 +36,7 @@ Select a block and click its name at the top of the inspector, or right-click an
 ![Transform menu for a selected paragraph, with heading, list, pullquote and other choices](../images/transform.jpg)
 
 - Switch between **Paragraph**, **Heading**, **List**, **Ordered list**, **Pullquote**, **Verse** and **Details**. Formatting, links and footnotes follow the words. A disclosure summary or quote attribution becomes a separate line when you switch away. When you create a disclosure, edit its summary under **Content**. **Code** and **Preformatted** are available for plain text without inline marks.
-- To change a paragraph or heading to H1 through H6, use **Shift + Alt + 1–6** on Windows or Linux, or **Control + Option + 1–6** on Mac. Use **0** to return to a paragraph. The selection stays in place as you write. Choosing **Heading** from the menu starts at H2. Adjust the size separately in **Style**.
+- Select a paragraph or heading in **Layers**. If you’re writing on the canvas, press **Escape** to return there. Use **Shift + Alt + 1–6** on Windows or Linux, or **Control + Option + 1–6** on Mac, to choose H1 through H6. Use **0** with the same keys to return to a paragraph. Choosing **Heading** from the menu starts at H2. Adjust the size separately in **Style**.
 - Change an **Image** to **Gallery** or **Media & text**. Change **Media & text** back once its text is empty. A gallery can split into individual images. Captions, alternative text, photo controls and links stay with each picture.
 - Switch between **Button** and **Link** to keep the same destination, or between **Accordion** and **Tabs** to reuse the same panels.
 
@@ -46,7 +46,7 @@ If **Transform to** is missing, check for a lock, a linked pattern, content-only
 
 ## Footnotes
 
-Double-click a passage, select the words to cite, then choose **Footnote** in the toolbar. You can also place the caret after a word and press **Ctrl/⌘ + Alt/Option + F**. Enter the note, optionally add a source link, and save. Notes are plain text. The first citation adds a **Footnotes** block before the footer.
+Double-click a passage, select the words to cite, then choose **Footnote** in the toolbar. To reach it by keyboard, press **Tab**, use the arrow keys and press **Enter**. You can also place the caret after a word and press **Ctrl + Alt + F** or **⌘ + Option + F** on Mac. Use the toolbar if your keyboard types a character with those keys. Enter the note, optionally add a source link, and save. Notes are plain text. The first citation adds a **Footnotes** block before the footer.
 
 - Select a superscript number or a note in the list to edit or delete it. You can also focus a superscript and press Backspace or Delete. Deleting the final referenced character removes its note. Undo restores both.
 - Move the Footnotes block in Layers and adjust its typography, spacing or border in Style. The first visible Footnotes block displays the notes in reading order. Reordering the source passages renumbers them automatically.

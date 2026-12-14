@@ -249,7 +249,7 @@ export function createREST({db,store,accounts,extensions,media,discussion}:Optio
     }
     if(designRoutes.includes(resource)) {
       check(user && state,'Use authenticated edit context for the design API.',401)
-      return designResource({resource,parts,params,editing,user,action:req.method,read,site,extensions,state,store,respond,list,save,
+      return designResource({resource,parts,params,editing,user,origin:req.plinthOrigin,action:req.method,read,site,extensions,state,store,respond,list,save,
       input:async (keys:string[])=>{
         const data=await input(req,body,keys,version)
         const active=accounts.current(req)

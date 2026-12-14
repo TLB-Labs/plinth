@@ -1,5 +1,5 @@
 import type {ImportReport} from '../../types/transfer.ts'
-import {required,errorMessage} from './manage-ui.ts'
+import {required,errorMessage,replacementSummary} from './manage-ui.ts'
 import { escape as esc } from '../site/render.ts'
 
 const icon = (name:string) => `<i aria-hidden="true" style="--tr-icon:url(/icons/${name}.svg)"></i>`
@@ -8,7 +8,8 @@ const count = (n=0,one:string,many:string) => n + ' ' + (n===1 ? one : many)
 function summary(report:ImportReport) {
   const {added,skipped,protected:locked,reassigned,replaced,terms,entries} = report
   const messages = [
-    replaced && `This replaces the current draft (${count(replaced,'entry','entries')}) and the site configuration. Cookie consent and page counts start off. Any imported Tag Manager ID is removed. Download a JSON copy first.`,
+    report.impact && replacementSummary(report.impact),
+    replaced && `This replaces the current draft (${count(replaced,'entry','entries')}) and the site configuration. Cookie consent and page counts start off. Any imported Tag Manager ID is removed. There is no Undo here. Check a full backup first.`,
     locked && `${count(locked,'protected entry will become a private draft','protected entries will become private drafts')}. Set a new password before making protected content available.`,
     reassigned && `${count(reassigned,'entry has an unavailable author','entries have unavailable authors')}. Imported drafts will be assigned to you.`,
     report.homeReassigned && 'The homepage author is unavailable. The homepage will stay public and be assigned to you.',

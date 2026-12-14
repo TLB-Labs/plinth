@@ -561,7 +561,7 @@ function editRun(span:HTMLElement,block:TextBlock,options:WritingOptions,caret?:
     }
   })
   on(span,'keydown',e=>{
-    if (e.isComposing || composing) return
+    if (e.isComposing || composing || e.getModifierState('AltGraph')) return
     if (e.key==='Escape') { close(); span.blur(); return }
     if (list && listKey(e)) return
     if (!bar.hidden && (e.key==='Tab' && !e.shiftKey || e.key==='F10' && e.altKey)) {
@@ -571,7 +571,8 @@ function editRun(span:HTMLElement,block:TextBlock,options:WritingOptions,caret?:
     }
     if (!e.altKey && !e.ctrlKey && !e.metaKey && ['Enter','Backspace','Delete'].includes(e.key)) return flow(e,e.key,e.shiftKey)
     if (!e.metaKey && !e.ctrlKey) return
-    if (e.altKey && e.code==='KeyF') {
+    if (e.altKey) {
+      if (e.shiftKey || !(e.metaKey ? e.code==='KeyF' : e.key.toLowerCase()==='f')) return
       e.preventDefault()
       sync()
       return run('footnote')

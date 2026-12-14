@@ -1,7 +1,8 @@
 import type {DB,Entry,Site,SiteSettings,User,Block,Pattern,Publication,Extensions,SiteSetup} from '../types.ts'
 import type {Package} from '../../types/extensions.ts'
 import type {PluginIssue,PluginRecovery} from '../../types/admin.ts'
-import {PluginFailure} from '../extensions/plugin-recovery.ts'
+import {PluginFailure,repairStep} from '../extensions/plugin-recovery.ts'
+import {logOperation} from '../operations.ts'
 import {select} from '../sqlite.ts'
 import {localMedia} from '../../public/blocks/blocks.ts'
 import {validLoop} from '../../public/blocks/loop.ts'
@@ -24,7 +25,7 @@ import { can, requirePermission } from '../admin/accounts.ts'
 import {fontKey} from '../../public/design/fonts.ts'
 import { reservedPluginId, resolveExtensions, validatePluginBlock } from '../../public/extensions/extensions.ts'
 import { validateTemplates, isTemplate, layoutOnly, missingSlot } from '../../public/design/layouts.ts'
-import {check} from '../input.ts'
+import {check,errorStatus} from '../input.ts'
 import {validateConsent} from './consent.ts'
 import {sourceBlocks} from './block-source.ts'
 
@@ -385,7 +386,7 @@ function mergePermissions(before:Site,input:Site,user:User,accounts:ContentAccou
 }
 
 export function createContentStore<P extends Partial<Publication>=Publication>(db:DB, accounts:ContentAccounts, extensions:Extensions,
-  compile:(site:Site,mode:CompileOptions<P>)=>P|Promise<P>|null,setup:SiteSetup={}) {
+  compile:(site:Site,mode:CompileOptions<P>)=>P|Promise<P>|null,setup:SiteSetup & {origin?:string;child?:boolean}={}) {
   db.exec(`CREATE TABLE IF NOT EXISTS site (id INTEGER PRIMARY KEY, version INTEGER, draft TEXT);
     CREATE TABLE IF NOT EXISTS releases (id INTEGER PRIMARY KEY, created TEXT, content TEXT);
     CREATE TABLE IF NOT EXISTS package_history (kind TEXT, id TEXT, content TEXT NOT NULL, PRIMARY KEY(kind,id));
@@ -431,6 +432,13 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
   let issues=recovery?.inspect(draft,live)||[]
   let refreshFailure:PluginIssue|undefined
   let published:P|null=null, timer:NodeJS.Timeout|undefined, refreshCount=0, nextRefresh:number|null=null
+  function clearFailure(previous:P|null) {
+    if(refreshFailure && published) {
+      logOperation(setup.origin,'refresh',previous?'refresh recovered':'left maintenance, public pages ready',{plugin:refreshFailure.id||undefined,phase:refreshFailure.phase,
+        next:'Check readiness and the affected public pages.'})
+    }
+    refreshFailure=undefined
+  }
   function refresh(allowPrevious=true) {
     refreshCount++
     const previous=published
@@ -439,13 +447,18 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       const result=live ? compile(live,{previous}) : null
       check(!(result instanceof Promise),'Expected a synchronous publication refresh',500)
       published=result
-      refreshFailure=undefined
+      clearFailure(previous)
     } catch(error) {
       // A profile or permissions change invalidates the old bytes immediately.
       // A feed refresh can retain them only until the next scheduled transition.
       if(!allowPrevious || previous?.next && previous.next<=Date.now()) published=null
-      refreshFailure=error instanceof PluginFailure?{id:error.id,phase:error.phase,live:true}:
+      const failure=error instanceof PluginFailure?{id:error.id,phase:error.phase,live:true}:
         {id:'',phase:'release rendering',live:true}
+      if(!refreshFailure || !!previous!==!!published || failure.id!==refreshFailure.id || failure.phase!==refreshFailure.phase) {
+        logOperation(setup.origin,'refresh',published?'last valid pages retained':'entered maintenance, public pages unavailable',
+          {plugin:failure.id||undefined,phase:failure.phase,next:repairStep(failure.phase)})
+      }
+      refreshFailure=failure
       schedule()
       return
     }
@@ -465,6 +478,11 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     if(nextRefresh) timer=setTimeout(refresh,Math.min(2147483000,Math.max(1,nextRefresh-Date.now()))).unref()
   }
   refresh()
+  for(const {id,phase,draft:used,live:active} of issues) {
+    if(id===refreshFailure?.id && phase===refreshFailure.phase || !active && !used && setup.child) continue
+    logOperation(setup.origin,'plugin startup',active?'release blocked':used?'draft blocked':'unused plugin disabled',
+      {plugin:id,phase,next:repairStep(phase)})
+  }
   function diagnostics():PluginRecovery|undefined {
     const failure=refreshFailure || published?.renderFailure
     if(!issues.length && !failure) return
@@ -613,7 +631,23 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
   function save(user:User,input:SaveInput,publish?:false,beforeCommit?:()=>void):SaveResult
   function save(user:User,input:SaveInput,publish:boolean,beforeCommit?:()=>void):SaveResult|Promise<SaveResult>
   function save(user:User,input:SaveInput,publish=false,beforeCommit?:()=>void) {
-    return saveChange(user,input,publish,beforeCommit,false)
+    function failed(error:unknown):never {
+      const plugin=error instanceof PluginFailure?error:undefined
+      const status=errorStatus(error)
+      if(!(error instanceof Error) || (!plugin && (!publish || status>=500))) throw error
+      const publication=publish?!live?'No release has been published.':published?
+        'The last valid pages are still being served. The previous page may still be public. Check the live site and History.':
+        'Public pages are temporarily unavailable. The previous page may still be public in caches. Check readiness before reopening traffic.':undefined
+      if(plugin) logOperation(setup.origin,publish?'publication':'draft save',publication?'rejected. '+publication:'rejected',
+        {plugin:plugin.id,phase:plugin.phase,next:'Check the plugin and restart after file changes.'})
+      const issue=plugin && can(user,'admin')?{id:plugin.id,phase:plugin.phase}:undefined
+      const reason=plugin && !issue?'A plugin failed. Contact a site administrator.':error.message
+      throw Object.assign(Error([reason,publication].filter(Boolean).join(' ')),{status,publication,issue,reason})
+    }
+    try {
+      const result=saveChange(user,input,publish,beforeCommit,false)
+      return result instanceof Promise?result.catch(failed):result
+    } catch(error) {return failed(error)}
   }
   function saveChange(user:User,input:SaveInput,publish:boolean,beforeCommit:(()=>void)|undefined,removing:boolean) {
     requirePermission(user,'write')
@@ -728,7 +762,7 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
         releaseChecked=true
         const previous=published
         published=compiled??null
-        refreshFailure=undefined
+        clearFailure(previous)
         schedule()
         extensions.pingbacks?.published(published,previous)
       }
@@ -759,12 +793,28 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     check(row,'Release not found',404)
     return restricted(JSON.parse(row.content),user)
   }
+  function reviewReplacement(user:User,replacement:Site) {
+    requirePermission(user,'admin')
+    const selected=new Map(replacement.pages.map(p=>[p.id,p]))
+    const committed=new Map(live?.pages.map(p=>[p.id,p]))
+    const impact={removed:0,overwritten:0,unpublished:0}
+    function content({createdAt,updatedAt,publishedAt,...entry}:Entry) {return entry}
+    for(const page of draft.pages) {
+      const next=selected.get(page.id)
+      if(next && equal(content(page),content(next))) continue
+      if(next) impact.overwritten++
+      else impact.removed++
+      const published=committed.get(page.id)
+      if(!published || !publishable(published) || !equal(content(page),content(published))) impact.unpublished++
+    }
+    return {version,impact}
+  }
   function addProtection(hash:string) {
     const id=randomUUID()
     db.prepare('INSERT INTO protections VALUES (?,?)').run(id,hash)
     return id
   }
-  return {state,save,checkBlocks,release,releaseHistory,packageHistory,styleHistory,revisions,addProtection,refresh,diagnostics,removePlugin,
+  return {state,save,checkBlocks,release,reviewReplacement,releaseHistory,packageHistory,styleHistory,revisions,addProtection,refresh,diagnostics,removePlugin,
     nextSlug:(title:string)=>nextSlug(draft,title),
     movedPath(path:string){const id=moved.get(path);return id && published?.paths?.get(id)},
     editing(id:string){return {page:draft.pages.find(p=>p.id===id) || draft.templates?.find(t=>t.id===id),version}},

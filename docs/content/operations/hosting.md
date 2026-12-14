@@ -27,6 +27,8 @@ Use a dedicated, unprivileged service account. Point `PLINTH_DATA` at an absolut
 
 The directory contains `plinth.sqlite`, SQLite write-ahead log files and `uploads/`. If anyone uses two-step sign-in, protect and [back up the site’s authenticator key](backup.md#authenticator-key) separately. The [site network](../admin/network.md) stores additional sites under `sites/`. Each site needs its own [backup](backup.md). Monitor available space for uploads, generated image sizes, database growth and backups.
 
+Check [readiness](health.md#traffic-checks) and request a known published page after starting the service. On the released v0.4.0 runtime, a linked server script can exit successfully without starting a listener. This includes some package managers’ linked `node_modules/plinth-cms` layouts. Use a physical runtime installation on that release and verify [backup and restore](backup.md#create-a-snapshot) separately. A working development server alone cannot confirm those commands ran.
+
 ## An HTTPS origin
 
 1. Start locally on a trusted machine with no `PLINTH_ORIGIN`. Until you create the primary owner in **People**, anyone who can reach the local editor can administer it unless you set `PLINTH_PASSWORD`. Keep the proxy offline during setup. Verify sign-out and sign-in, remove the initial password from the environment and keep a tested backup and a way to run the [local recovery command](../admin/accounts.md#password-recovery).
@@ -45,6 +47,15 @@ Do not cache the editor, API, sign-in, private pages or password responses at th
 For [Forms spam protection](../plugins/forms.md#protect-the-inbox), local checks require no keys. Keep any provider secret in protected service settings. Each provider has one key pair per running process. For a [network](../admin/network.md), register every participating hostname or run separate processes for independent credentials. Restart Plinth and test the published form. Check the provider’s script and frame requirements at the proxy and allow outgoing verification requests over HTTPS.
 
 Treat [Google Tag Manager publishing rights](../admin/consent.md#connect-google-tag-manager) as administrative trust. A tag on a public page can make requests using an administrator’s signed-in session. Leave the container off if independent publishers lack that trust. Review third-party requests and any Content Security Policy at your proxy. Keep live containers out of rehearsals and staging copies, including copies restored from a database backup. Review your proxy logs separately from Plinth's [page counts](../admin/page-counts.md).
+
+## Contain a failed withdrawal
+
+**Assume the previous version is still public if withdrawal fails.** Readiness can stay green while Plinth serves an earlier release. Rehearse these steps with harmless sample content on a disposable deployment. Before relying on them, verify the controls on your own hosting infrastructure.
+
+1. Block public traffic for the affected hostname at the proxy or hosting provider, including any direct origin route. Keep a private, authenticated route for recovery that preserves the configured host and HTTPS origin. Test both routes. Safe mode disables publishing and can affect every site in the process. It cannot contain public files or cached copies.
+2. Block the affected uploads, generated sizes and separately hosted files at their serving locations. Purge proxy and CDN caches, including alternate URLs and feeds. Verify the block from outside the private route.
+3. Repair the [failing plugin](troubleshooting.md#restore-the-plugin) and restart after module changes. If recovery requires a [database restore](backup.md#restore-to-a-new-location), keep the restored instance isolated from public traffic from its first startup. Review the restored release and pending draft for withdrawn or scheduled material. Publish only the reviewed changes needed to withdraw it.
+4. Through the private route, check as a signed-out visitor. Test the page, previous addresses, listings, site search, feeds, public REST responses and direct file URLs. Check readiness and a page that should remain public. Keep access blocked if the result is uncertain. Once verified, reopen traffic and repeat the public checks through the cache.
 
 ## Visitor addresses behind a proxy
 
@@ -70,11 +81,19 @@ PLINTH_DATA=/srv/plinth/studio PLINTH_ORIGIN=https://studio.example PLINTH_TRUST
 
 Plinth accepts that header only from a loopback peer on the hosted listener. A missing, repeated or invalid value falls back to the connection address. Plinth ignores `Forwarded` and `X-Forwarded-For` for these limits. Host and Origin checks stay in force. With another upstream service such as a CDN, this example sees that service’s address. Leave the setting off until your proxy independently verifies the visitor address. See [MDN’s guidance on forwarded addresses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For#security_and_privacy_concerns).
 
-Rehearse on a disposable copy. Use two different source networks, confirm that a client-supplied header is overwritten and check a second visitor can still sign in, comment and submit after the first reaches a limit. Apply traffic limits at the proxy as well. Plinth keeps its request counters in memory and resets them on restart.
+Rehearse on a disposable copy. Use two source networks and confirm that the proxy overwrites a client-supplied header. Test a per-address limit with separate accounts while staying below shared limits. A different address can still be blocked by a limit on the same account or a site-wide submission limit. Apply traffic limits at the proxy as well. Plinth keeps its request counters in memory and resets them on restart.
 
 ## Updates
 
-**Upgrading to v0.4.0.** Review [API 1 and plugin IDs](../developers/plugin-api.md#upgrade-and-recover) before starting the new runtime. Check for local modules beginning with `Plinth` in any letter case, unsupported `apiVersion` declarations and invalid field definitions or route permissions. Migrate conflicting blocks and settings on a copy while the previous release still runs. Check any tools that install older JSON packages through [REST](../developers/api.md). A downgrade now requires explicit confirmation.
+**Upgrading to v0.4.0.** Review [API 1 and plugin IDs](../developers/plugin-api.md#upgrade-and-recover) before starting the new runtime. Check for local modules beginning with `Plinth` in any letter case, unsupported `apiVersion` declarations and invalid field definitions or route permissions. Migrate conflicting blocks and settings on a copy while the previous release still runs. Check any tools that install older JSON packages through [REST](../developers/api.md). A REST PATCH replacing a JSON plugin or theme with an older version requires `allowDowngrade: true`. An authorised whole-draft save, release restore or native Replace import can restore older packages without this confirmation. Compare package IDs and versions before publishing.
+
+### Protect shared drafts
+
+Pause unattended release restores and whole-draft replacements until you have durable recovery for the draft. A REST client can replace it without seeing an interactive warning. Identify the account that issued each [application password](../admin/accounts.md) and the named client using it. Clients inherit the issuer’s permissions. An account ID alone may cover several clients. Keep credentials, request bodies and draft content out of incident reports.
+
+Before **Restore release** or **Replace**, save local edits, pause other writers, reconcile their work and verify a [current backup](backup.md). Undo and entry revisions may leave gaps. Restoring a release into the draft leaves the live site unchanged, but the next full publication can bring back withdrawn items in pages and feeds. Review what will become public immediately and later, including schedules, private entries and unrelated edits.
+
+### Prepare the installation
 
 **Upgrading from v0.2.x or earlier.** Move publishing clients to the [Plinth API](../developers/api.md) before switching. The former WordPress REST and XML-RPC publishing routes, file converters and export options have been removed. Existing pages, patterns, themes and uploads stay in place. Native [draft JSON](transfer.md) still works. Test custom CSS that targeted `main.site` or direct children of the site wrapper against the [updated landmarks](../design/navigation.md#placement-and-interaction). Check scripts that relied on globally unique slugs. Use entry IDs or complete paths.
 
@@ -84,23 +103,25 @@ Version 0.4.0 keeps schema 1 from v0.2.2 and v0.3.0 and [upgrades each v0.2.0 or
 
 Startup can change SQLite tables and rebuilds the published cache. Keep the previous application, lockfile, runtime version, environment and operator extensions together until the new installation is verified.
 
-For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In that copy, update the runtime URL and lockfile with the following command, replacing `v0.4.0` with the target tag once its downloads are available.
+For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In the project copy, update the runtime URL and lockfile with the following command, replacing `v0.4.0` with the target tag once its downloads are available.
 
 ```sh
 npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.4.0/plinth-cms.tgz
 npm run typecheck
 ```
 
+To install a [checksum-verified runtime](../start/quickstart.md#check-a-release-download), put the checked `plinth-cms.tgz` in the project copy and use `npm install --save-exact ./plinth-cms.tgz` in place of the URL command. Keep that archive with the project for future installs from the lockfile.
+
 When upgrading from v0.1.1, check for custom plugins named `PlinthForms`, `PlinthCalculator`, `PlinthCharts`, `PlinthMaps` or `PlinthMotion`. The [included plugins](../developers/extensions.md#included-plugins) use those IDs. Resolve any name conflict and check existing block references on the copy before starting the new runtime. The five plugins, page counts and cookie banner start off. Before enabling [two-step sign-in](../admin/accounts.md#two-step-sign-in), plan a separate backup for the [authenticator key](backup.md#authenticator-key).
 
 Review the manifest and lockfile changes together. Build any Tailwind output again with `npm run build:css`. Keep both project versions until you have completed the rehearsal. For a CMS source checkout, prepare a separate checkout of the release with its own lockfile and the matching operator files.
 
 1. **Rehearse on a copy.** [Back up and restore](backup.md) to a fresh data directory. Prepare the proposed application version in a separate project directory. Use `npm ci` with its matching lockfile. Start it on a different local port with `PLINTH_DATA` pointing at the restored copy. Leave hosted settings and production integrations disconnected.
-2. **Check the result.** [Check readiness](health.md#traffic-checks) and [compare plugin files, settings and rendered content](troubleshooting.md#a-plugin-prevents-startup) with the prior version. Stop if a required block disappears, even on a page that returns HTTP 200. Verify owner sign-in, a newer unpublished draft, Forms responses, original uploads and [Site health](health.md). Save a draft on the rehearsal copy and restart to confirm it persists. Check each child site as well. Stop the rehearsal process. Verify rollback with the old project, a separate restore of the original backup and its matching keys.
+2. **Check the result.** [Check readiness](health.md#traffic-checks) and [compare plugin files, settings and rendered content](troubleshooting.md#a-plugin-prevents-startup) with the prior version. Stop if a required block disappears, even on a page that returns HTTP 200. Verify owner sign-in, a newer unpublished draft, Forms responses, original uploads and [Site health](health.md). Before republishing, check plugin pages for unwanted field values in descriptions, listings, feeds, search and public REST content. An authored description alone covers only some of these surfaces. Save a draft on the rehearsal copy and restart to confirm it persists. Check each child site as well. Stop the rehearsal process. Verify rollback with the old project, a separate restore of the original backup and its matching keys.
 3. **Switch over.** Pause public traffic, writes and inbound delivery. Stop the old server and take a final backup of each site. Verify the backups by restoring to new directories. Keep those copies separate from the rehearsal. Start the tested application with the original data and production configuration. Repeat the checks before reopening traffic.
 
 ## Rollback
 
-If a check fails, keep traffic paused and stop the new server. Preserve its data for investigation. Use the previous project with its matching dependencies and configuration. Point `PLINTH_DATA` at a clean restore of the final pre-upgrade backup. Running older code against a database already opened by a newer release can leave incompatible data.
+If a check fails, keep traffic paused and stop the new server. Preserve its data for investigation. Use the previous project with its matching dependencies and configuration. Point `PLINTH_DATA` at a clean restore of the final pre-upgrade backup. Even with the same schema, older versions can reject newer content such as [matching slugs under different parents](backup.md#upgrade-and-roll-back).
 
 Verify the restored site and each child site before resuming traffic. Only use versions that enforce all sign-in protections required by those sites. Versions up to v0.1.1 predate two-step sign-in. A restore revokes sessions and application passwords. Reissue integration credentials and review the [other recovery steps](backup.md#restore-to-a-new-location). If traffic has already resumed, identify new content, uploads, accounts, comments and privacy changes before switching back. A restore does not merge later writes.

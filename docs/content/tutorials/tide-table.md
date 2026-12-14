@@ -8,7 +8,7 @@ Follow [Set up a practice site](practice-site.md) first. For the full build, sta
 
 [Install the journal and add the prints](../videos/tide-table-start.mp4)
 
-In a fresh working folder, download the project above. Extract `tide-table.zip` into `files` and create a blank native CSS site alongside it. These commands match the recording on macOS. Skip the first line if you already unzipped the kit.
+In a fresh working folder, download the project above. Extract `tide-table.zip` into `files` and create a blank native CSS site alongside it. The macOS recording uses the latest installer at filming. A numbered handbook pins the command below to its own release. You can [verify the installer](../start/quickstart.md#check-a-release-download) before running it. Skip the first line if you already unzipped the kit.
 
 ```sh
 unzip -q tide-table.zip -d files
@@ -274,7 +274,7 @@ How long did Mara and Kit spend sketching? Give two stories a sample time and co
 
 ### Install the project copy
 
-In the handbook, open [Install the chart](../developers/plugin-api.md#install-the-chart) and choose **Download StudioChart for API 1**. Save `studio-chart.zip` beside the `tide-table` folder. Keep the licence with the download. Project plugins run code on your server. Read both TypeScript files and install only code you trust.
+In the handbook, open [Install the chart](../developers/plugin-api.md#install-the-chart) and choose **Download StudioChart for API 1**. Save `studio-chart.zip` beside the `tide-table` folder. Project plugins run code on your server. Read both TypeScript files and install only code you trust.
 
 Stop the server with **Ctrl + C**. In the `tide-table` directory, list the files in the ZIP. The commands below use the same macOS terminal as the first lesson.
 
@@ -282,10 +282,11 @@ Stop the server with **Ctrl + C**. In the `tide-table` directory, list the files
 unzip -Z1 ../studio-chart.zip
 ```
 
-In the project’s `plugins/` directory, check that neither `StudioChart.ts` nor `charts/plot.ts` already exists. Extract the files together. The first two lines of `StudioChart.ts` should import from the public package `plinth-cms` and the local helper `./charts/plot.ts`.
+In the project’s `plugins/` directory, check that `StudioChart.ts`, `charts/plot.ts` and `charts/LICENSE.txt` are all free paths. Include the second extraction command even if you followed the recording. It keeps the chart licence beside the helper and leaves the site’s own licence alone. The first two lines of `StudioChart.ts` should import from the public package `plinth-cms` and the local helper `./charts/plot.ts`.
 
 ```sh
 unzip -n ../studio-chart.zip 'plugins/*'
+unzip -n ../studio-chart.zip LICENSE.txt -d plugins/charts
 head -n 2 plugins/StudioChart.ts
 npm run typecheck
 ```

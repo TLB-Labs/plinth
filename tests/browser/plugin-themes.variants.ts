@@ -7,7 +7,7 @@ import {chromium,type Locator} from 'playwright'
 import sharp from 'sharp'
 import {createCMS} from '../../server.ts'
 import {themes} from '../../server/extensions/installed.ts'
-import {block,section} from '../../public/blocks/model.ts'
+import {block,newPage,section} from '../../public/blocks/model.ts'
 import {officialPlugins} from '../../public/extensions/extensions.ts'
 import type {EditorState} from '../../types/admin.ts'
 import {port} from '../helpers/http.ts'
@@ -38,6 +38,10 @@ for(const theme of ['Forma','Tailwind']) test('all five official plugins under '
   site.plugins=[...officialPlugins]
   site.styles={...site.styles,paper:'#fffaf0',ink:'#152f32',accent:'#006a61',body:'Arial',heading:'Georgia'}
   const cssClass=theme==='Tailwind'?'tw:rounded-2xl tw:p-4 tw:@md:p-8':''
+  const protection=await fetch(origin+'/api/protection',{method:'POST',headers:{origin,'x-plinth':'editor'},
+    body:JSON.stringify({password:'private workshop notes'})})
+  const {id}:{id:string}=await protection.json()
+  site.pages.push({...newPage('Workshop notes','notes',[]),visibility:'password',passwordId:id})
   site.pages[0].children=[section('Try the tools',[
     block('heading',{text:'Field notes'}),
     block('paragraph',{text:'Observations from the coast'}),
@@ -52,6 +56,39 @@ for(const theme of ['Forma','Tailwind']) test('all five official plugins under '
   assert.equal(release.status,200,await release.text())
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
   t.after(()=>browser.close())
+
+  await t.test('search, plugin and unlock buttons use contrasting ink and paper on both palettes',async t=>{
+    const page=await browser.newPage({viewport:screens.mobile})
+    t.after(()=>page.close())
+    for(const path of ['/search?q=coast','/missing','/notes']) {
+      await page.goto(origin+path)
+      const form=page.locator('main .site-search')
+      if(path==='/notes') {
+        await page.getByLabel('Page password').fill('typing')
+        assert.ok(await page.locator('label').filter({hasText:'Page password'}).isVisible())
+      }
+      for(const dark of [false,true]) {
+        const colors=await form.evaluate((el,dark)=>{
+          const site=el.closest<HTMLElement>('.site')!
+          site.style.setProperty('--accent',dark?'#ceff1c':'#006a61')
+          site.style.setProperty('--paper',dark?'black':'white')
+          site.style.setProperty('--ink',dark?'white':'black')
+          const plugin=document.createElement('button')
+          plugin.className='ext-button'
+          site.append(plugin)
+          const styles=[el.querySelector('button')!,plugin].map(button=>{
+            const {color,backgroundColor}=getComputedStyle(button)
+            return [color,backgroundColor]
+          })
+          plugin.remove()
+          return styles
+        },dark)
+        const pair=['rgb(255, 255, 255)','rgb(0, 0, 0)']
+        if(dark) pair.reverse()
+        assert.deepEqual(colors,[pair,pair],path)
+      }
+    }
+  })
 
   for(const [name,viewport] of Object.entries(screens)) await t.test(name,async t=>{
     const mobile=name==='mobile'

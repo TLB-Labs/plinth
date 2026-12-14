@@ -723,7 +723,8 @@ export function startCollaboration({site,version,user,recoveryKey,recover,read,a
   document.addEventListener('pointerdown',e=>{pendingAnchor=e.target instanceof Node && notesButton.contains(e.target)?selectedText():null},true)
   notesButton.onclick=showNotes
   document.addEventListener('keydown',e=>{
-    if (!e.defaultPrevented && !e.shiftKey && (e.ctrlKey || e.metaKey) && e.altKey && (e.code==='KeyM' || e.key.toLowerCase()==='m') && !document.querySelector('dialog[open]') &&
+    if (!e.defaultPrevented && !e.isComposing && !e.getModifierState('AltGraph') && !e.shiftKey && e.altKey &&
+        (e.metaKey ? e.code==='KeyM' : e.ctrlKey && e.key.toLowerCase()==='m') && !document.querySelector('dialog[open]') &&
         !document.body.classList.contains('preview')) {
       e.preventDefault()
       showNotes()
@@ -765,14 +766,14 @@ export function startCollaboration({site,version,user,recoveryKey,recover,read,a
         paused=!!error.paused || [401,403].includes(error.status)
         disconnected=!error.status && cause instanceof TypeError
         const heading=error.paused?'Draft conflict':paused?'Editing access changed':
-          publish?'Publication not confirmed':disconnected?'Connection lost':'Draft not saved'
+          publish?object(cause) && cause.publication?'Publication failed':'Publication not confirmed':disconnected?'Connection lost':'Draft not saved'
         const message=disconnected?
-          (publish?'Check the live site before publishing again. ':'')+'Keep this tab open. You can save the draft when you reconnect.':
+          (publish?error.message+' ':'')+bt('Keep this tab open. You can save the draft when you reconnect.'):
           error.message
-        warning.innerHTML='<strong>'+heading+'</strong><p>'+esc(message)+'</p>'+
-          (error.status===401?'<a href="/admin/login" target="_blank" rel="noopener">Sign in again ↗</a>':'')+
-          control('retry',error.paused?'Review edits':publish?'Save draft':'Retry save')+control('copy','Download my draft')+
-          (paused?'':control('dismiss','Dismiss'))
+        warning.innerHTML='<strong>'+bt(heading)+'</strong><p>'+esc(message)+'</p>'+
+          (error.status===401?'<a href="/admin/login" target="_blank" rel="noopener">'+bt('Sign in again')+' ↗</a>':'')+
+          control('retry',bt(error.paused?'Review edits':publish?'Save draft':'Retry save'))+control('copy',bt('Download my draft'))+
+          (paused?'':control('dismiss',bt('Dismiss')))
         appendErrorDetails(warning,cause,publish?(pageId?'publishEntry':'publish'):'draft')
         warning.hidden=false
       }

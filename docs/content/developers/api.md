@@ -120,6 +120,8 @@ Use authenticated `?context=edit` on these GET routes. Each mutation requires th
 | `/publish` | Administrators can POST the current version to publish the entire site, including designs, settings and enabled plugins. |
 | `/releases` | Administrators can list recent releases or fetch one by ID. POST to `/{id}/restore` to replace the working draft with the saved release. Review it before publishing. |
 
+**Before restoring a release**, save local edits, reconcile work with other authors and [verify a backup](../operations/backup.md). The REST request has no interactive warning or tab-level Undo. Pause unattended whole-draft replacement jobs. A later publication can bring previously withdrawn content back online. The server logs the time, site, internal actor ID, operation and outcome for restore attempts without including the draft.
+
 JSON plugins and themes may declare `"apiVersion": 1`. Omitting it also selects API 1. Other values return 400. New plugin IDs cannot begin with `Plinth` in any letter case. Existing JSON plugins keep their IDs.
 
 When you PATCH a plugin or theme, the top-level `version` identifies the draft. The package’s own `version` identifies the software release. For example, replacing 1.10.0 with 1.9.0 returns 409 and leaves the draft unchanged. After reviewing the older file, send the current draft version, the full replacement `package` and `"allowDowngrade": true` together in the PATCH body. This confirms only that request. Publish the site separately when ready.

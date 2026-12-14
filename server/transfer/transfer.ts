@@ -6,9 +6,10 @@ import {permalink,slugKey} from '../../public/site/content.ts'
 import {validTaxonomySlug} from '../../public/content/taxonomies.ts'
 import type {Accounts,Entry,Extensions,Request,Response,Send,Site,Store,Term,User} from '../types.ts'
 import type {ImportReport} from '../../types/transfer.ts'
+import {logOperation} from '../operations.ts'
 
 type TransferAccounts=Pick<Accounts,'byId'>
-type TransferStore=Pick<Store,'state'|'save'|'protection'>
+type TransferStore=Pick<Store,'state'|'save'|'protection'|'reviewReplacement'>
 
 const maxFile = 34 * 1024 * 1024
 
@@ -149,6 +150,19 @@ export function createTransfer(store:TransferStore,accounts:TransferAccounts,ext
     check(req.method==='POST' && ['preview','import'].includes(action),'Not found.',404)
     const mode = searchParams.get('mode') || 'merge'
     check(['merge','replace'].includes(mode),'Choose merge or replace.')
+    if(action==='import' && mode==='replace') {
+      try {
+        await importFile(req,send,user,action,mode)
+      } catch(error) {
+        logOperation(req.plinthOrigin,'replace draft','failed',{actorId:user.id})
+        throw error
+      }
+      logOperation(req.plinthOrigin,'replace draft','saved',{actorId:user.id})
+      return
+    }
+    return importFile(req,send,user,action,mode)
+  }
+  async function importFile(req:Request,send:Send,user:User,action:string,mode:string) {
     const source=await readFile(req)
     const {site,version}=store.state(user)
     const report:ImportReport={entries:[],format:'Plinth JSON',mode,added:0,skipped:0,protected:0,reassigned:0,replaced:0,terms:0}
@@ -161,6 +175,7 @@ export function createTransfer(store:TransferStore,accounts:TransferAccounts,ext
       if (record(error) && error.status) throw error
       check(false,'Invalid import data. Check the export and try again.')
     }
+    if(mode==='replace') report.impact=store.reviewReplacement(user,next).impact
     report.entries = next.pages.slice(mode==='replace'?0:site.pages.length-report.added).slice(0,20)
       .map(p=>({title:p.title,slug:p.slug,type:p.type,url:permalink(next,p),authorId:p.authorId}))
     const token=createHmac('sha256',key).update(JSON.stringify([user.id,version,mode,report])).update(source).digest('hex')

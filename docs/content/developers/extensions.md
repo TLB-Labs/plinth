@@ -179,6 +179,8 @@ Use `defaults` to initialise a new block. The generated plugin uses `defaults: {
 
 Use `fields` to add named inspector controls. The inspector displays the field’s `default` when the value is missing and saves edits in `block.values`. A trusted renderer receives the saved block. The Counter below reads `block.values?.label || 'Add one'` so its button still has a label if the field is missing or empty. To save initial values on insertion, also supply `defaults: {values: {label: 'Add one'}}`. For site-wide values, declare `settings` and read the resolved defaults and overrides from `context.settings`.
 
+Plinth includes `block.text` in the entry’s plain text. It skips `block.values`, even for fields displayed by the renderer. Put important wording in a paragraph alongside the block so it reaches automatic summaries, feeds, site search and public REST content. A renderer can still publish field values in HTML. Keep secrets out of block data.
+
 Use `satisfies Plugin` on the module and `satisfies PluginField[]` on separately declared field lists. TypeScript checks the options for each control. Plinth also checks JavaScript declarations at startup and JSON declarations on installation. A misspelling such as `nmber` fails registration.
 
 ### Add interaction to a block

@@ -189,6 +189,24 @@ test('release history is administrator-only and pages past 30 without gaps when 
   assert.equal(current.version,state.version)
 })
 
+test('an administrator reviews a release against the current draft even when comparing two old releases',async t=>{
+  const {db,get,save}=await historySite(t)
+  const {site,version}:EditorState=await (await get('site')).json()
+  const add=db.prepare('INSERT INTO releases (created,content) VALUES (?,?)')
+  for(const name of ['One','Two']) add.run(new Date().toISOString(),JSON.stringify({...site,name}))
+  site.pages[0].title='Changed since those versions'
+  site.pages.push({id:'in-review',type:'post',slug:'notes',title:'Private draft',draft:true,authorId:'author',children:[]})
+  assert.equal((await save(site,version)).status,200)
+  for(const id of [1,2]) {
+    const url='releases/'+id+'?review=1'
+    assert.equal((await get(url,'editor')).status,403)
+    const review=await (await get(url)).json()
+    assert.equal(review.version,version+1)
+    assert.deepEqual(review.impact,{removed:1,overwritten:1,unpublished:2})
+    assert.doesNotMatch(JSON.stringify(review),/Private draft|Changed since those versions/)
+  }
+})
+
 test('style snapshots are administrator-only, transactional, bounded and independent of page edits',async t=>{
   const {db,get,save}=await historySite(t)
   const {site}:EditorState=await (await get('site')).json()

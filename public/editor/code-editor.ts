@@ -128,8 +128,8 @@ export function codeEditor({page,version,selected,label,icon,apply}:Options) {
   for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-close]')) button.onclick=discard
   dialog.oncancel=e=>{e.preventDefault();discard()}
   dialog.onkeydown=e=>{
-    if (e.isComposing || !(e.ctrlKey || e.metaKey)) return
-    if (e.code==='KeyS' && !e.shiftKey && !e.altKey || e.code==='KeyM' && e.shiftKey && e.altKey) {
+    if (e.isComposing || e.getModifierState('AltGraph') || !(e.ctrlKey || e.metaKey)) return
+    if (e.code==='KeyS' && !e.shiftKey && !e.altKey || e.shiftKey && e.altKey && (e.metaKey ? e.code==='KeyM' : e.key.toLowerCase()==='m')) {
       e.preventDefault()
       e.stopPropagation()
       validate(true)

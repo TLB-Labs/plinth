@@ -8,6 +8,8 @@ Until a site has its first release, `/` opens the editor. Choose **Publish**, re
 
 ## The server will not start
 
+Check the terminal for a startup failure and the setting to review. A failed start leaves public status unconfirmed. Another process or a cache might still serve the site. Check the affected hostname and [readiness](health.md#traffic-checks) separately. Use `PLINTH_SAFE_MODE=1` for recovery, or unset it for normal startup. The startup line identifies safe mode when it is on.
+
 Run `node --version` and check that the project has Node.js 24 or newer. Install dependencies with `npm ci` in the project root. For a fresh project created with `--no-install`, first run `npm install` to create the lockfile. On a Tailwind site, build the stylesheet with `npm run build:css` before `npm start`, or use `npm run dev` locally. Keep optional platform packages enabled for Sharp and esbuild. If a port is already in use, choose another port and check that a second process is not opening the same database.
 
 For hosted installations, verify the exact HTTPS origin and create an owner locally before starting with `PLINTH_ORIGIN`. Check the [hosting guide](hosting.md) for hostname, port and proxy requirements. If the message mentions a database version, [check the release and restore procedure](backup.md#upgrade-and-roll-back). Do not lower the version number by hand. If the process runs but the site returns HTTP 503, [check Plugins](#a-plugin-prevents-startup).
@@ -35,9 +37,18 @@ Another writer or tab may have changed the draft. Open the change review and com
 
 Check the [supported media types and sizes](../publishing/media.md). In a network, check the [site quota and allowed categories](../admin/network.md#set-media-limits). Files in Trash still use space. Avoid permanently deleting originals to free space without checking where they are referenced and taking a backup.
 
+## Publication failed or was not confirmed
+
+**If you tried to withdraw or restrict a page, assume the previous page may still be public.** For an urgent withdrawal, [block public traffic at the host](hosting.md#contain-a-failed-withdrawal) and keep a private recovery route. A green readiness check can mean the old release is still serving.
+
+- **Publication failed** means the server rejected the change. Check the reported step. A draft validator, a publication validator, an HTML filter or a renderer on another page can block withdrawal. Keep unsaved edits and ask an administrator to check **Plugins** and the operator log. Disabling a plugin and publishing the whole site could remove a safeguard or publish unrelated edits.
+- **Publication not confirmed** means the editor could not confirm what happened. Keep the tab open. Check the live site in a signed-out window and compare **History** before trying again. Reconnect and save any remaining draft work.
+
 ## A plugin prevents startup
 
-**Keep the working deployment available.** In v0.2.2 and later, an affected site can return a temporary maintenance response while its editor services and other sites stay online. Start at `/admin/plugins` on the affected site. Sign in as an administrator. Check the plugin ID, failed step and whether the draft or published release uses it. **Tools → Site health** links to the same recovery screen.
+In v0.2.2 and later, an affected site can return a temporary maintenance response while its editor services and other sites stay online. Start at `/admin/plugins` on the affected site. Sign in as an administrator. Check the plugin ID, failed step and whether the draft or published release uses it. **Tools → Site health** links to the same recovery screen.
+
+Plinth writes a line to the operator log when a refresh fails, the site enters maintenance or the running site recovers. Look for the site host (or `primary` for the local site), plugin ID where known, phase, outcome and next step. Plinth omits the underlying exception. For a failed import or registration, check the matching source locally. **Restart Plinth after changing module files**, then check the affected site.
 
 | What you see | What to do |
 | --- | --- |
@@ -51,6 +62,8 @@ Check the [supported media types and sizes](../publishing/media.md). In a networ
 | Publication refused | The old release and latest saved draft remain. Keep a copy of unsaved edits. Resolve the reported check, review the draft and publish again when ready. Plinth never retries the publication for you. |
 
 If the site cannot rebuild its committed pages at startup, it has no stored HTML to fall back on. Visitors receive a non-cacheable HTTP 503 with a one-minute retry suggestion. A running site may continue using previously rendered pages after a failed feed refresh until the next scheduled change. If a profile or permissions change invalidates those pages, Plinth withdraws them on a failed rebuild. Check [readiness](health.md#traffic-checks) for the affected hostname.
+
+During maintenance, all `/api/v1` requests receive HTTP 503, including signed-in requests. Use the separate admin recovery screen. Uploads and some assets may remain accessible. The retry hint is for clients. A later scheduled change can trigger another rebuild, but after the last one there may be no further timed attempt. Repair the project and restart to rebuild the committed release without publishing the draft.
 
 Search results and password prompts are rendered on demand. If a plugin fails while rendering one of these views, that view returns HTTP 503 until Plinth rebuilds the release. Other prepared pages stay available. Check the failing view again after repair, even when the readiness check passes.
 

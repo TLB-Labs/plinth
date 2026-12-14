@@ -10,6 +10,10 @@ Administrators can open **Tools** at `/admin/tools` to download or import the cu
 
 ## Plinth JSON
 
+When you preview **Replace**, check how many entries will disappear and how many existing entries will change. The unpublished count is the subset of those two groups with work outside the published version, including other authors’ drafts. A site can have zero affected entries and still lose changes to settings, templates or menus. Recheck the preview after any change to the file or draft.
+
+Before replacing a shared draft, save local work and [verify a full backup](backup.md). Tools has no Undo. An unattended import never sees the browser warning. Pause automatic replacement jobs until you have a recovery plan. The operator log records replacement attempts by time, site, internal account ID and outcome. It omits file contents and account names.
+
 The export carries the site's draft, including editable blocks, settings, terms and media references. It excludes uploaded binaries, accounts, passwords, release history and revisions. Use the same installed themes and plugins at the destination. Restore referenced uploads separately.
 
 **Merge** keeps an existing entry with the same Plinth ID. Otherwise it checks the slug under the matching destination parent. For example, having `/about/team` still lets you merge `/careers/team` and its children. If `/careers/team` already exists, new pages beneath it join that branch. Top-level pages, posts and custom entries share one set of slugs.

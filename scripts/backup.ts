@@ -2,10 +2,9 @@ import { backup } from 'node:sqlite'
 import { createHash } from 'node:crypto'
 import { constants, lstat, mkdir, open, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { record, message } from '../server/input.ts'
-import { projectRoot } from '../server/paths.ts'
+import { isMain, projectRoot } from '../server/paths.ts'
 import { openDatabase } from '../server/sqlite.ts'
 
 const database = 'plinth.sqlite'
@@ -191,7 +190,7 @@ export async function restoreBackup(source:string,destination:string) {
   })
 }
 
-if (fileURLToPath(import.meta.url)===process.argv[1]) {
+if (isMain(import.meta)) {
   const [action,first,second,...extra] = process.argv.slice(2)
   try {
     if (action==='create' && first && !second) {

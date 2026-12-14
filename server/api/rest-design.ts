@@ -11,6 +11,7 @@ import {removePattern,savePattern,updatePatternDesign} from '../../public/design
 import {comparePackageVersions,resolveExtensions,validatePackage} from '../../public/extensions/extensions.ts'
 import {withPackage,withoutPackage} from '../../public/extensions/package-ui.ts'
 import {renderPage} from '../../public/site/render.ts'
+import {logOperation} from '../operations.ts'
 
 export const designRoutes=['statuses','block-types','block-renderer','catalog','plugins','themes','templates','patterns','menus','styles','releases','publish']
 const statuses=['ready','draft','pending','private','protected','scheduled','trash'].map(id=>({id,title:id==='pending'?'In review':id[0].toUpperCase()+id.slice(1)}))
@@ -19,6 +20,7 @@ type DesignSection='menus'|'patterns'|'templates'
 type PackageSection='plugins'|'themes'
 type Summary={id:string;title?:string;name?:string;description?:string}
 type Options={
+  origin?:string
   resource:string;parts:string[];params:URLSearchParams;editing:boolean;user:User;action:string;read:boolean;site:Site;extensions:Extensions
   state:{releases:{id:number;created:string}[]};store:Store
   respond:(value:unknown)=>void
@@ -162,7 +164,7 @@ function updateDesign(site:Site,resource:DesignSection,item:Design|undefined,dat
   return item
 }
 
-export async function designResource({resource,parts,params,editing,user,action,read,site,extensions,state,store,respond,list,input,save}:Options) {
+export async function designResource({resource,parts,params,editing,user,origin,action,read,site,extensions,state,store,respond,list,input,save}:Options) {
   check(editing,'Use authenticated edit context for the design API.',401)
   const [key,sub,revision]=parts
   const methodGet=()=>method(read)
@@ -183,10 +185,17 @@ export async function designResource({resource,parts,params,editing,user,action,
   if(resource==='releases' && sub==='restore' && parts.length===2) {
     requirePermission(user,'admin')
     method(action==='POST')
-    await input([])
-    check(/^[1-9]\d*$/.test(key),'Choose a release.')
-    const previous=store.release(user,Number(key))
-    return save({id:Number(key),restored:true},false,false,previous)
+    try {
+      await input([])
+      check(/^[1-9]\d*$/.test(key),'Choose a release.')
+      const previous=store.release(user,Number(key))
+      await save({id:Number(key),restored:true},false,false,previous)
+    } catch(error) {
+      logOperation(origin,'REST release restore','failed',{actorId:user.id})
+      throw error
+    }
+    logOperation(origin,'REST release restore','saved',{actorId:user.id})
+    return
   }
   check(parts.length<=1,'Resource not found.',404)
   if(resource==='statuses') {

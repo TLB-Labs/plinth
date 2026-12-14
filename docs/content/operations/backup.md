@@ -16,11 +16,15 @@ PLINTH_DATA=/path/to/studio npm run backup -- create /path/to/backups/studio-cop
 
 The site can stay online. SQLite's online backup captures the committed database, including the current draft, releases, revisions, settings, accounts, password hashes, discussion, media metadata and any extensions stored in SQLite. The command copies original uploads listed in that snapshot, including Trash. Avoid permanently deleting uploads or changing installed extensions during the copy. If an original is missing or has the wrong size, the command fails.
 
+On a busy site, sustained writes can repeatedly restart the SQLite copy while the write-ahead log (`plinth.sqlite-wal`) grows. Monitor elapsed time and free space on both volumes. If the copy stalls, stop the backup job before space runs out. Keep the last verified backup, pause writers or stop Plinth and retry with a fresh destination. Leave SQLite’s live files together.
+
 For a [network](../admin/network.md#storage-and-recovery), the primary snapshot includes the child site registry. Take a separate snapshot of each child's data, including suspended sites. Preserve the site keys and origin mapping. Pause writes across all sites when you need a matching set for an upgrade.
 
 Keep the entire directory together. The snapshot contains personal data and private content. Files are owner-only on POSIX systems. The backup is **unencrypted**. Keep an encrypted copy on separate storage with restricted access. SHA-256 checks detect accidental changes. They do not establish who created a backup. Restore only trusted snapshots.
 
-Keep the matching project files, lockfile, operator code, configuration and runtime version separately. Choose a backup interval based on how much work you can afford to lose. Check the command's exit status, keep multiple generations and regularly test a restore from the stored copy.
+**Back up the project independently.** Keep the matching project files, lockfile, dependencies, runtime version and protected configuration. The snapshot saves only matching top-level plugin modules and theme CSS as reference copies. In the [StudioChart example](../developers/plugin-api.md), a snapshot can contain `StudioChart.ts.txt` while omitting the nested `charts/plot.ts` and its licence. Preserve nested helpers, assets and build sources with the project.
+
+Choose a backup interval based on how much work you can afford to lose. Keep multiple generations. Check the exit status, a fresh `manifest.json`, `plinth.sqlite` and the expected originals in `uploads/`. Regularly [restore the stored copy](#restore-to-a-new-location) and check a known entry and file. On v0.4.0 a linked entry script, including a symlink at `node_modules/plinth-cms`, can exit successfully without creating or restoring anything. Use an installation with a physical runtime directory and verify the result.
 
 ## Repair missing originals
 
@@ -42,12 +46,12 @@ The snapshot keeps encrypted authenticator enrolments and their last accepted ti
 npm run backup -- restore /path/to/backups/studio-2026-12-12 /path/to/studio-restored
 ```
 
-Choose a destination outside the backup. The restore checks the directory inventory, file sizes, SHA-256 digests, SQLite integrity and foreign keys, credential revocation and media records. It checks for a pages array in the draft and latest release. It rejects links, unlisted files, unsafe paths and missing uploads. Use only a completed restore directory. An interrupted command may leave an incomplete destination.
+Choose a destination outside the backup. The restore checks the directory inventory, file sizes, SHA-256 digests, SQLite integrity and foreign keys, credential revocation and media records. It checks for a pages array in the draft and latest release. It rejects links, unlisted files, unsafe paths and missing uploads. These checks cannot confirm that the project will render the site or that its old content is still safe to publish. Use only a completed restore directory. An interrupted command may leave an incomplete destination.
 
 1. Use a matching Plinth installation with its dependencies and bundled starter images. Application code, environment variables and the Node.js runtime are separate.
 2. Compare the saved `extensions/themes/*.css.txt` and `extensions/plugins/*.ts.txt` or `extensions/plugins/*.js.txt` with the destination installation. Restore leaves these files as inert reference copies. Review any missing or changed source before manually installing trusted files in the project's `themes/` or `plugins/` directories, removing the final `.txt` suffix. JavaScript plugins run on the server and in the editor.
 3. If the site uses authenticators, restore its original `plinth-totp.key` alongside the restored `plinth.sqlite` before starting Plinth. Restrict it to the server account with owner-only read and write access. Never generate a replacement for existing enrolments.
-4. For a network, [restore each child](../admin/network.md#storage-and-recovery) under the matching key first. Start a separate instance on loopback from a shell without hosted origin, mail or network settings. Keep it away from public traffic and production integrations. Use a separate browser profile for the rehearsal because cookies can be shared across ports.
+4. For a network, [restore each child](../admin/network.md#storage-and-recovery) under the matching key first. Start a separate instance on loopback from a shell without hosted origin, mail or network settings. Keep it away from public traffic and production integrations. The saved release can serve withdrawn material immediately on startup. Follow the [withdrawal checks](hosting.md#contain-a-failed-withdrawal) before reconnecting it. Use a separate browser profile for the rehearsal because cookies can be shared across ports.
 
    ```sh
    PLINTH_DATA=/path/to/studio-restored PORT=4091 npm start
@@ -63,11 +67,13 @@ Before upgrading, pause writes and take a matching set of snapshots and [authent
 
 Plinth v0.4.0 uses the same schema as v0.2.2 and v0.3.0. It recognizes databases from v0.2.0 and v0.2.1. It upgrades each database automatically on first startup. Visit each network child during rehearsal. A membership change from the primary site can also upgrade a child before its first visit. Restart and check sign-in, the draft, published pages, plugin settings and original uploads again.
 
+A shared schema number does not guarantee that older code accepts newer content. Since v0.3.0, `/services/team` and `/careers/team` can share the slug `team` under different parents. Earlier versions require globally unique slugs and can reject a save even if the database opens. Rehearse rollback with the previous application, a fresh restore of its own snapshot and its matching keys. Test a draft save and restart on that private copy.
+
 If Plinth reports an unsupported database schema, use a release that understands that database. Do not change its version number. Earlier releases such as v0.2.0 and v0.2.1 have no such check and can write to an upgraded database.
 
 [History cleanup](limits.md#storage-and-retention) changes the working database. Earlier backups still contain the releases, revisions and form responses present when you made them. Verify a separate restore before confirming cleanup and make a fresh backup afterwards.
 
-To roll back, stop the candidate and restore the **pre-upgrade** snapshots to fresh directories using the original installation. Put each original key beside its matching database. Check the restored sites with the original application before returning traffic to them. Changes made after the snapshots will be absent. Keep the newer data separately if you need to recover those changes.
+To roll back, stop the candidate and restore the **pre-upgrade** snapshots to fresh directories using the original installation. Put each original key beside its matching database. Check the restored sites with the original application before returning traffic to them. Changes made after the snapshots will be absent. Keep the newer data separately and record later writes, including uploads, account changes and privacy removals. Reconcile them before reopening the site.
 
 ## Directory format
 

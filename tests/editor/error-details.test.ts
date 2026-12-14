@@ -98,6 +98,11 @@ test('dashboard requests preserve a failed response status and action without di
   }
 })
 
+test('a response without a saved version cannot confirm publication',async t=>{
+  t.mock.method(globalThis,'fetch',async()=>({ok:true,status:200,json:async()=>({})}))
+  await assert.rejects(api('publish',{}),{message:/Publication not confirmed.*previous page may still be public/})
+})
+
 test('review later keeps the local draft and a useful 409 report without either editor’s text',async()=>{
   const user={id:'author',role:'author',name:'Author'} as const
   const site=(title:string)=>({name:'Draft',theme:'Forma',plugins:[],pages:[{id:'entry',type:'post',title,slug:'entry',children:[]}]})

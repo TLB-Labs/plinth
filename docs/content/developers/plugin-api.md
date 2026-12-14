@@ -10,7 +10,7 @@ Follow the [Tide Table video and walkthrough](../tutorials/tide-table.md#chart-a
 
 Start in a disposable [site project](site-project.md) with native CSS or Tailwind. Save the ZIP beside the project directory. Review its contents before installing it. The archive contains the MIT licence and two trusted TypeScript files. These run as project code and belong on the operator’s machine.
 
-1. Stop the development server. Check that `StudioChart.ts` and `charts/plot.ts` are free paths under your project’s `plugins/` folder. Keep the folder structure when extracting the files. Keep the licence with your copy.
+1. Stop the development server. Check that `StudioChart.ts`, `charts/plot.ts` and `charts/LICENSE.txt` are free paths under your project’s `plugins/` folder. Keep the licence beside the plotting helper when copying or [backing up the project](../operations/backup.md#create-a-snapshot).
 2. From the project directory, run the commands below. The extraction skips existing files. If the project uses Tailwind, run `npm run build:css` before starting the server.
 3. Open **Plugins**. Two entries have the title **Plinth Charts**. Activate the one marked **Project file**. Leave the included copy inactive for this exercise.
 4. Add a custom field named `visits` to two public posts under **Details → Custom fields**. Enter `42` on one post and `75` on the other. Save both edits.
@@ -19,6 +19,7 @@ Start in a disposable [site project](site-project.md) with native CSS or Tailwin
 
 ```sh
 unzip -n ../studio-chart.zip 'plugins/*'
+unzip -n ../studio-chart.zip LICENSE.txt -d plugins/charts
 npm run typecheck
 npm start
 ```

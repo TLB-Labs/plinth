@@ -19,6 +19,8 @@ Use **SEO** in page or post settings to see how a link could look in search resu
 7. Review **Publishing checks**. These highlight issues such as duplicate titles among entries you can edit, missing image descriptions and text cut off in the preview. Character counts describe the displayed text. Search engines and social networks choose their own layouts and can change or shorten the text.
 8. Choose **Save**, then [publish](publishing.md#visibility-and-releases) when ready. An entry still in draft or scheduled for the future stays out of the public sitemap.
 
+If a chart, map or form is the main content, write an excerpt or SEO description. Automatic extracts skip plugin fields such as chart labels and form introductions. Add a paragraph with the key information so readers can also find it in site search and full-text feeds.
+
 When **Your latest posts** replaces the home page, the listing uses its own heading and the site tagline. Return to **A static page** under **Settings → Reading** to use that page's saved search title, summary and featured image.
 
 ## Review search language and sharing

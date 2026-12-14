@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http'
 import type {Request, Send, Extensions, MediaPolicy, Store, Accounts, SiteSetup} from './server/types.ts'
 import type {MailOptions} from './server/admin/mail.ts'
 import {record,errorStatus,message} from './server/input.ts'
+import {logOperation} from './server/operations.ts'
 import {requestAddress} from './server/api/request-origin.ts'
 import { gzip } from 'node:zlib'
 import { randomUUID } from 'node:crypto'
@@ -9,7 +10,6 @@ import { promisify } from 'node:util'
 import { openDatabase } from './server/sqlite.ts'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { createAccounts, can, requirePermission, passwordHash } from './server/admin/accounts.ts'
 import { createMail } from './server/admin/mail.ts'
 import { createFonts } from './server/media/fonts.ts'
@@ -40,7 +40,7 @@ import { validBlock } from './public/blocks/blocks.ts'
 import {validateCSS} from './server/extensions/additional-css.ts'
 import { compilePublication, previewPage, pageAccess, prepare, serve as serveFile, acceptedEncoding } from './server/content/publication.ts'
 import {lucideRoot} from './server/assets/editor-assets.ts'
-import {projectRoot} from './server/paths.ts'
+import {isMain,projectRoot} from './server/paths.ts'
 
 const compress=promisify(gzip)
 const sections:Record<string,string|null>={dashboard:'write',posts:'write',pages:'site',library:'write',entries:'site',media:'upload',
@@ -84,7 +84,8 @@ function port(server:Server) {
 }
 
 export function createCMS(dir:string,options:CMSOptions={}):Server {
-  const endpoint=options.origin?new URL(options.origin):null
+  const endpoint=options.origin?URL.parse(options.origin):null
+  check(!options.origin || endpoint,'PLINTH_ORIGIN must be a complete HTTPS origin without a trailing slash.')
   const hosted=endpoint && !options.child
   if(hosted) check(endpoint.protocol==='https:' && endpoint.origin===options.origin,'PLINTH_ORIGIN must be a complete HTTPS origin without a trailing slash.')
   if(options.trustedProxy) check(hosted && options.trustedProxy==='loopback','PLINTH_TRUSTED_PROXY requires loopback and an HTTPS PLINTH_ORIGIN.')
@@ -108,7 +109,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   const feeds=createFeedReader(db,accounts,()=>store,safeMode)
   const media=createMedia(db,uploads,options.mediaPolicy,options.starter!=='blank')
   const fonts=createFonts(db)
-  const hooks=createServerExtensions(db,serverPlugins,plugins)
+  const hooks=createServerExtensions(db,serverPlugins,plugins,options.origin)
   const recovery=createPluginRecovery(db,plugins,serverPlugins,pluginFailures,safeMode)
   const extensions:Extensions={plugins,themes,hooks,recovery,validateBlock:validBlock,fonts:fonts.list}
   let origin=options.origin || ''
@@ -392,7 +393,13 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         const prior=path.match(/^\/api\/package-history\/(theme|plugin)\/([A-Za-z][\w-]*)$/)
         if(prior) return send(200,store.packageHistory(user,prior[1],prior[2]))
         const release=path.match(/^\/api\/releases\/(\d+)$/)
-        if(release) return send(200,store.release(user,Number(release[1])))
+        if(release) {
+          const site=store.release(user,Number(release[1]))
+          if(new URL(req.url,req.plinthOrigin).searchParams.get('review')==='1') {
+            return send(200,{site,...store.reviewReplacement(user,site)})
+          }
+          return send(200,site)
+        }
         const revision=path.match(/^\/api\/revisions\/([\w-]+)(?:\/(\d+))?$/)
         if(revision) {
           const id=Number(revision[2])
@@ -439,8 +446,10 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
       if(res.headersSent) return res.destroy()
       if(err instanceof PluginFailure && (incoming.method==='GET' || incoming.method==='HEAD' || incoming.url?.split('?')[0]==='/api/unlock')) return unavailable()
       const status=record(err) && err.code==='ENOENT'?404:errorStatus(err)
-      if(status===500) console.error(err)
-      send(status,{error:errorStatus(err,0)?message(err):status===404?'Not found':'Could not complete request'})
+      if(status===500 && !errorStatus(err,0)) logOperation(options.origin,'request','failed',{next:'Check the server configuration and site readiness.'})
+      const details=record(err) && (incoming.url==='/api/publish' || incoming.url==='/api/draft')?
+        {publication:err.publication,issue:err.issue,reason:err.reason}:undefined
+      send(status,{error:errorStatus(err,0)?message(err):status===404?'Not found':'Could not complete request',...details})
     }
   })
   server.on('listening',()=>{
@@ -451,18 +460,53 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   return server
 }
 
-if (fileURLToPath(import.meta.url) === process.argv[1]) {
+function startupFailed(error:unknown) {
+  // Only identify known settings. Node errors may include paths, credentials or configuration values.
+  const reason=message(error)
+  const setting=reason.match(/\b(?:PORT|PLINTH_(?:SAFE_MODE|ORIGIN|TRUSTED_PROXY|NETWORK_ORIGINS|PINGBACK_ORIGINS|TRACKBACK_ORIGINS|SMTP_(?:HOST|USER|PASSWORD|SECURITY|PORT)|MAIL_FROM|SENDMAIL_PATH))\b/)?.[0]
+  let next='Check PLINTH_DATA, database permissions and the matching project files.'
+  if(record(error) && error.code==='EADDRINUSE') next='PORT is in use. Stop the other listener or choose another port.'
+  else if(record(error) && error.syscall==='listen') next='Check PORT and permission to listen on loopback.'
+  else if(reason.startsWith('Unsupported Plinth database schema')) next='Unsupported Plinth database schema. Use a compatible release or restore a matching pre-upgrade backup.'
+  else if(reason.startsWith('Create an owner account')) next='Create an owner account locally before starting with PLINTH_ORIGIN.'
+  else if(setting==='PORT') next='Set PORT to a whole number between 0 and 65535.'
+  else if(setting==='PLINTH_TRUSTED_PROXY') next='PLINTH_TRUSTED_PROXY requires loopback and an HTTPS PLINTH_ORIGIN.'
+  else if(setting==='PLINTH_SAFE_MODE') next='Set PLINTH_SAFE_MODE to 1 or 0.'
+  else if(setting==='PLINTH_ORIGIN') next='Set PLINTH_ORIGIN to a complete HTTPS origin without a trailing slash.'
+  else if(setting) next='Check '+setting+' and restart Plinth.'
+  else if(/network site/i.test(reason)) next='Check PLINTH_NETWORK_ORIGINS for distinct HTTPS hostnames.'
+  else if(reason.includes('theme')) next='Build or install the starter theme selected in package.json.'
+  else if(reason.includes('package.json') || reason.includes('site name') || error instanceof SyntaxError) next='Check the starter, name and theme in package.json.'
+  const origin=process.env.PLINTH_ORIGIN
+  logOperation(origin && URL.parse(origin)?.origin===origin?origin:undefined,'startup','failed, public status unconfirmed',{next})
+  process.exitCode=1
+}
+
+function start() {
   const manifest:unknown=JSON.parse(readFileSync(join(projectRoot,'package.json'),'utf8'))
   const setup=record(manifest) && record(manifest.plinth)?manifest.plinth:{}
   const {starter,name,theme}=setup
   check(starter===undefined || starter==='studio' || starter==='blank','Choose a studio or blank starter in package.json.')
   check(name===undefined || typeof name==='string' && name.trim() && name.length<=120,'Choose a site name of up to 120 characters.')
   check(theme===undefined || typeof theme==='string' && /^[\w-]+$/.test(theme),'Choose a theme name in package.json.')
+  const configuredPort=process.env.PORT || '4090'
+  const portNumber=Number(configuredPort)
+  check(/^\d+$/.test(configuredPort) && portNumber<=65535,'Choose a PORT between 0 and 65535.')
+  check(['0','1',undefined].includes(process.env.PLINTH_SAFE_MODE),'Set PLINTH_SAFE_MODE to 1 or 0.')
   const server = createCMS(process.env.PLINTH_DATA || join(projectRoot,'data'),{
     starter,initialSiteName:name,initialTheme:theme,origin:process.env.PLINTH_ORIGIN,trustedProxy:process.env.PLINTH_TRUSTED_PROXY,
     networkOrigins:process.env.PLINTH_NETWORK_ORIGINS,
     pingbackOrigins:process.env.PLINTH_PINGBACK_ORIGINS,trackbackOrigins:process.env.PLINTH_TRACKBACK_ORIGINS})
   for(const signal of ['SIGINT','SIGTERM']) process.once(signal,()=>server.close())
-  server.listen(Number(process.env.PORT || 4090), '127.0.0.1', () =>
-    console.log('Plinth editor at ' + (process.env.PLINTH_ORIGIN || 'http://127.0.0.1:' + port(server)) + '/admin'))
+  server.once('error',error=>{
+    server.close()
+    startupFailed(error)
+  })
+  server.listen(portNumber, '127.0.0.1', () =>
+    console.log('Plinth editor at ' + (process.env.PLINTH_ORIGIN || 'http://127.0.0.1:' + port(server)) + '/admin'+
+      (safeMode?' · Safe mode is ON. Operator plugins and publication are disabled for all sites.':'')))
+}
+
+if (isMain(import.meta)) {
+  try {start()} catch(error) {startupFailed(error)}
 }

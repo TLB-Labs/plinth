@@ -1,5 +1,5 @@
 type PageSet=Pick<Site,'pages'|'settings'|'categories'|'taxonomies'>
-type Readable=Pick<Partial<Block>,'type'|'name'|'hidden'|'kind'|'text'|'values'|'children'|'html'|'caption'|'alt'|'items'|'rows'>
+type Readable=Pick<Partial<Block>,'type'|'name'|'hidden'|'kind'|'text'|'children'|'html'|'caption'|'alt'|'items'|'rows'>
 type DateSite=Pick<Site,'settings'>
 type EntryList={rows:Entry[],positions:Map<string,number>}
 import type {Block} from '../../types/blocks.ts'
@@ -109,7 +109,6 @@ export function textContent(page:Readable,stopAtMore=false) {
     if (finished || b.hidden || b.kind==='header' || b.type==='nav' || b.kind==='footer' || b.name==='Footer') return
     if(stopAtMore && b.type==='more') {finished=true;return}
     if(b.type==='classic' || b.type==='custom-html') words.push(cleanHTML(b.html))
-    if(b.values && b.type?.startsWith('plugin-')) for(const value of Object.values(b.values)) if(!/^\/?https?:|^\//.test(value)) words.push(value)
     if (b.text) words.push(b.text)
     if (b.caption) words.push(b.caption)
     if (b.alt) words.push(b.alt)

@@ -215,7 +215,10 @@ test('guest requests, owner retention, account changes and transaction rollback'
   db.exec("CREATE TRIGGER stop_erasure BEFORE UPDATE ON accounts BEGIN SELECT RAISE(ABORT,'Simulated failure'); END")
   const log=t.mock.method(console,'error',()=>{})
   assert.equal((await api('/'+member.id+'/erase',{stamp:member.stamp,confirm:true})).status,500)
-  assert.match(log.mock.calls[0].arguments[0].message,/Simulated failure/)
+  const message=log.mock.calls[0].arguments[0]
+  assert.equal(JSON.parse(message).operation,'request')
+  assert.equal(JSON.parse(message).outcome,'failed')
+  assert.doesNotMatch(message,/Simulated failure|Private note|@example\.test/)
   log.mock.restore()
   assert.equal(db.prepare("SELECT text FROM comments WHERE id='guest'").get()!.text,'Comment guest')
   assert.equal(db.prepare("SELECT text FROM editorial_notes WHERE id='note'").get()!.text,'Private note')

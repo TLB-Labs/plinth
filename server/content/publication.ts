@@ -15,6 +15,7 @@ import {attemptWindow} from '../admin/attempts.ts'
 import { check } from './content-store.ts'
 import { resolveExtensions } from '../../public/extensions/extensions.ts'
 import {guardRendering,PluginFailure} from '../extensions/plugin-recovery.ts'
+import {logOperation} from '../operations.ts'
 import { splitEntry,partURL,partNavigation } from '../../public/blocks/story.ts'
 import { archiveLayout, missingSlot, isTemplate, sampleContext } from '../../public/design/layouts.ts'
 import { translate,monthLabel } from '../../public/site/i18n.ts'
@@ -183,6 +184,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   }
   const settings=release.settings || {}
   const t:Translate=(key,values)=>translate(release,key,values)
+  const serverOrigin=origin
   origin=settings.url || origin || ''
   const now=Date.now()
   const published=release.pages.filter(p=>available(p,now)).map(p=>visibleEntry(release,p))
@@ -361,9 +363,10 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   function prompt(page:Entry,failed:boolean,returnPath=permalink(release,page)) {
     const body='<h1>'+t('Password required')+'</h1><p>'+t('This page is protected.')+'</p>'+
       (failed?'<p role="alert">'+t('The password was incorrect.')+'</p>':'')+
+      '<label for="plinth-page-password">'+t('Page password')+'</label>'+
       '<form class="site-search" action="/api/unlock" method="post"><input type="hidden" name="id" value="'+escape(page.id)+'">'+
       '<input type="hidden" name="returnPath" value="'+escape(returnPath)+'">'+
-      '<input required type="password" autocomplete="current-password" name="password" aria-label="'+t('Page password')+'" placeholder="'+t('Page password')+'">'+
+      '<input id="plinth-page-password" required type="password" autocomplete="current-password" name="password">'+
       '<button type="submit">'+t('Open page')+'</button></form>'
     return frame({title:t('Password required')},body,permalink(release,page),true)
   }
@@ -379,6 +382,8 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
         if(error instanceof PluginFailure) {
           failure=error
           renderFailure={id:error.id,phase:error.phase,live:true}
+          logOperation(serverOrigin,'on-demand rendering','view unavailable, prepared pages retained',
+            {plugin:error.id,phase:error.phase,next:'Repair the plugin and restart. Check the affected view again.'})
         }
         throw error
       }

@@ -11,7 +11,8 @@ import {validateServerPlugin} from './plugin-registration.ts'
 export const plugins:Plugins=Object.create(null)
 export const serverPlugins:Record<string,ServerPlugin>=Object.create(null)
 export const pluginFailures=new Map<string,string>()
-export const safeMode=process.env.PLINTH_SAFE_MODE==='1'
+// The launcher rejects invalid values. Never import operator code before that check.
+export const safeMode=process.env.PLINTH_SAFE_MODE!==undefined && process.env.PLINTH_SAFE_MODE!=='0'
 export const themes:Themes=Object.create(null)
 export const browserPlugins:Record<string,string>=Object.create(null)
 

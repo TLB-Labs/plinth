@@ -23,7 +23,7 @@ import {isTemplate,isSingle,samples,sampleContext,validScope,layoutFor,missingSl
 import {resolveExtensions,loadPlugins} from '../extensions/extensions.ts'
 import {pluginValue,pluginControl,pluginRows,validFieldValue} from '../extensions/plugin-fields.ts'
 import {rowControls,rowTitle,moveRow} from './plugin-rows.ts'
-import {installBuilderTools,isLocked,layerPathHTML} from './builder-tools.ts'
+import {editing,installBuilderTools,isLocked,layerPathHTML} from './builder-tools.ts'
 import {arrangeLayers,layerIssue,pickSiblings,protectedSection,selectionPanel} from './selection.ts'
 import {canvasSize,deviceStyle,deviceHidden,resizeHandles,installResize,installViewport} from '../design/responsive.ts'
 import {installPatterns,detachUnmatched} from '../design/patterns.ts'
@@ -86,7 +86,7 @@ for(const grip of document.querySelectorAll<HTMLElement>('[data-edge]')) {
   grip.setAttribute('aria-label',bt(grip.getAttribute('aria-label') || ''))
   grip.title=bt('Drag to resize the canvas')
 }
-if(safeMode) toast('Safe mode is active. Operator plugins are offline.')
+if(safeMode) toast(bt('Safe mode is active. Plugins and publishing are disabled.'))
 if (!site.pages.some(p=>!p.trashedAt)) {
   location.replace('/admin/posts')
   await new Promise(()=>{})
@@ -523,7 +523,11 @@ const positionGrips=installViewport({paper,stage,views:$('#views'),handles:$('#f
     customWidth=size.width
     if(device!==size.device) {
       device=size.device
-      for(const button of $('#views .segments').querySelectorAll('button')) button.classList.toggle('active',button.dataset.action==='device:'+device)
+      for(const button of $('#views .segments').querySelectorAll('button')) {
+        const active=button.dataset.action==='device:'+device
+        button.classList.toggle('active',active)
+        button.setAttribute('aria-pressed',String(active))
+      }
       if(!preview) renderRight()
     }
     resize()
@@ -1865,8 +1869,12 @@ async function act(command:string) {
     case 'theme':remember();site.theme=key;changed();break
     case 'restore': {
       if(!canAdmin) break
+      if(change!==saved) await save()
+      if(change!==saved) return toast(bt('Wait for the draft to save before restoring a release.'))
       const {openReleases}=await import('../content/revisions.ts')
-      openReleases(site,key,(release,id)=>{
+      const reviewed=version
+      openReleases(site,reviewed,key,(release,id)=>{
+        if(reviewed!==version || change!==saved) throw Error('The draft changed. Reopen release history.')
         remember()
         clearPicks()
         site=release
@@ -2040,15 +2048,10 @@ function beginWriting(span:HTMLElement,b:Block,caret?:Caret) {
   }
 }
 document.addEventListener('keydown',e=>{
-  if(!(e.target instanceof HTMLElement) || e.defaultPrevented || e.isComposing || document.querySelector('dialog[open]')) return
+  if(!(e.target instanceof HTMLElement) || e.defaultPrevented || e.isComposing || e.getModifierState('AltGraph') || document.querySelector('dialog[open]')) return
   const cmd=e.metaKey||e.ctrlKey
-  if(cmd && e.key.toLowerCase()==='s') {e.preventDefault();save();return}
-  if(!preview && !preferences.distractionFree && !e.metaKey && e.altKey && e.shiftKey!==e.ctrlKey && e.code==='KeyO') {
-    e.preventDefault()
-    focusLayers()
-    return
-  }
-  if(!preview && cmd && e.shiftKey && e.altKey && e.code==='KeyM') {
+  if(cmd && !e.altKey && e.key.toLowerCase()==='s') {e.preventDefault();save();return}
+  if(!preview && cmd && e.shiftKey && e.altKey && (e.metaKey ? e.code==='KeyM' : e.key.toLowerCase()==='m')) {
     e.preventDefault()
     act('code-editor').catch(err=>toast(esc(err.message)))
     return
@@ -2065,14 +2068,18 @@ document.addEventListener('keydown',e=>{
     else document.body.classList.remove('show-left','show-right')
     return
   }
-  if (!preview && selected && picked.size<2 && ['paragraph','heading'].includes(selected.type) &&
-      !e.metaKey && e.altKey && e.shiftKey!==e.ctrlKey && /^Digit[0-6]$/.test(e.code) &&
-      !e.target.closest('input,textarea,select') && (!e.target.isContentEditable || writingSelection(selected))) {
+  if(preview || editing(e.target)) return
+  const access=!e.metaKey && e.altKey && e.shiftKey!==e.ctrlKey
+  if(access && !preferences.distractionFree && e.code==='KeyO') {
+    e.preventDefault()
+    focusLayers()
+    return
+  }
+  if (access && selected && picked.size<2 && ['paragraph','heading'].includes(selected.type) && /^Digit[0-6]$/.test(e.code)) {
     e.preventDefault()
     const level=Number(e.code.slice(-1))
     return transformSelection(level?'heading':'paragraph',level)
   }
-  if(preview || e.target.closest('input,textarea,select,[contenteditable]')) return
   if (cmd && e.key.toLowerCase()==='g' && (e.shiftKey?selected?.type==='section':picked.size>1)) {
     e.preventDefault()
     act(e.shiftKey?'unwrap':'wrap')

@@ -72,3 +72,53 @@ test('an owner can sign in, download the intact draft and review a dependency be
   assert.equal((await fetch(origin)).status,503)
   assert.deepEqual(errors,[])
 })
+
+test('the translated editor distinguishes a rejected publication from a lost confirmation and explains retained pages',async t=>{
+  const {serverPlugins}=await import('../../server/extensions/installed.ts')
+  let reject=false
+  serverPlugins.Quote={
+    validatePublication(){if(reject) throw Error('PRIVATE_SENTINEL')},
+    filterHTML(html,{path}) {if(reject && path==='/search') throw Error('PRIVATE_SENTINEL');return html}
+  }
+  const dir=mkdtempSync(join(tmpdir(),'plinth-translation-'))
+  const server=createCMS(dir)
+  t.after(async()=>{
+    await new Promise<void>(done=>server.close(()=>done()))
+    delete serverPlugins.Quote
+    rmSync(dir,{recursive:true,force:true})
+  })
+  await new Promise<void>(done=>server.listen(0,'127.0.0.1',done))
+  const origin='http://127.0.0.1:'+port(server)
+  const {site,version}:EditorState=await (await fetch(origin+'/api/site')).json()
+  const result=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  assert.equal(result.status,200)
+  reject=true
+  const browser=await chromium.launch()
+  t.after(()=>browser.close())
+  const page=await browser.newPage()
+  page.setDefaultTimeout(7000)
+  await page.addInitScript(()=>localStorage.setItem('plinth:local-admin-language','fr'))
+  await page.goto(origin+'/admin')
+  async function publish() {
+    await page.locator('[data-action="publish"]').click()
+    await page.locator('[data-action="publish-one"]').click()
+  }
+  await publish()
+  const warning=page.locator('.pc-warning')
+  await warning.getByText('Échec de la publication',{exact:true}).waitFor()
+  assert.match(await warning.innerText(),/Quote.*validation de la publication.*page précédente peut encore être publique/)
+  assert.doesNotMatch(await warning.innerText(),/PRIVATE_SENTINEL/)
+  await warning.getByRole('button',{name:'Fermer'}).click()
+  await page.route('**/api/publish',route=>route.abort())
+  await publish()
+  await warning.getByText('Publication non confirmée',{exact:true}).waitFor()
+  assert.match(await warning.innerText(),/page précédente peut encore être publique/)
+  assert.doesNotMatch(await warning.innerText(),/dernières pages valides/)
+  assert.equal((await fetch(origin+'/search?q=test')).status,503)
+  await page.goto(origin+'/admin/plugins')
+  const panel=page.getByRole('region',{name:'Récupération des extensions'})
+  await panel.getByText('Les dernières pages valides restent en ligne').waitFor()
+  assert.match(await panel.innerText(),/redémarrez Plinth/)
+  assert.match(await panel.innerText(),/filtrage HTML · Site publié/)
+  assert.doesNotMatch(await panel.innerText(),/PRIVATE_SENTINEL/)
+})

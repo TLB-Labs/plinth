@@ -12,6 +12,14 @@ button.danger {color:#c53935}
 button.secondary {background:white;border:1px solid #dbdde3;padding:7px 12px;box-shadow:0 1px 2px #00000008}
 [hidden] {display:none!important}
 .icon {display:inline-block;width:var(--sz,17px);height:var(--sz,17px);background:currentColor;mask:var(--icon) center / contain no-repeat;flex:none;pointer-events:none}
+@media (forced-colors:active) {
+  i.icon,#collaboration i,.ml i {forced-color-adjust:none;background:var(--icon-ink,CanvasText)!important}
+  button:is(.active,[aria-pressed=true]):not(.site *),.layer.active,.entry.active,[role=option][aria-selected=true] {
+    background:Highlight!important;color:HighlightText!important;--icon-ink:HighlightText
+  }
+  #left [role=treeitem]:focus-visible>.layer.active {outline-color:HighlightText}
+  button:focus-visible {outline-offset:2px}
+}
 .icon-btn {width:30px;height:30px;flex-shrink:0}
 #top,#actions,#views,.line,.line-between,.segments,.field,.group-title,.panel-head,.entry,.layer,#status,.tabs,.toolbar,.dialog-head {display:flex;align-items:center}
 #top {display:grid;grid-template-columns:minmax(min-content,1fr) auto minmax(max-content,1fr);height:62px;border-bottom:1px solid var(--line);padding:0 18px;gap:15px;position:relative;z-index:5;background:white}

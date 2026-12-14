@@ -5,7 +5,8 @@ import type {Author} from '../../types/admin.ts'
 import type {api as request} from './entry.ts'
 import { escape as esc } from '../site/render.ts'
 import { dateLabel } from '../site/content.ts'
-import { include,required,errorMessage } from '../admin/manage-ui.ts'
+import { include,required,errorMessage,replacementSummary } from '../admin/manage-ui.ts'
+import type {ReplacementImpact} from '../../types/transfer.ts'
 
 type Comparable={id?:string,name?:string,title?:string,type?:string,children?:Block[]}
 type Item=Comparable & {id:string}
@@ -440,7 +441,7 @@ function browseChanges(body:HTMLElement,groups:Group[],rightLabel:string) {
   draw()
 }
 
-export async function openReleases(site:Site,key:string|number|undefined,onRestore:(release:Site,id:string)=>unknown,api:typeof request,authors:Author[]=[]) {
+export async function openReleases(site:Site,version:number,key:string|number|undefined,onRestore:(release:Site,id:string)=>unknown,api:typeof request,authors:Author[]=[]) {
   include('revisions')
   const dialog=document.createElement('dialog')
   dialog.className='rv-dialog rv-releases'
@@ -453,11 +454,13 @@ export async function openReleases(site:Site,key:string|number|undefined,onResto
     <p>Compare published versions and your working draft.</p></div><button data-close aria-label="Close">×</button></header>
     <div class="rv-tools rv-pair">${picker('left','Version to restore')}${picker('right','Compare with')}</div>
     <p role="status">Loading releases…</p><div class="rv-body" tabindex="0" aria-label="Site changes"></div>
-    <p role="alert"></p><footer><small>Restores the entire selected site to the draft. You can undo this. The live site stays unchanged.</small>
+    <p role="alert"></p><footer><small><strong data-impact aria-live="polite"></strong>
+      This replaces the whole draft. Undo is limited to this tab and can be lost on reload. Check a backup first.</small>
     <button class="rv-primary" disabled>Restore to draft</button></footer>`
   const $=<T extends HTMLElement=HTMLElement>(selector:string)=>required<T>(dialog,selector)
   const body=$('.rv-body'), status=$('[role=status]'), error=$('[role=alert]'), restore=$<HTMLButtonElement>('.rv-primary')
-  let ticket=0,current:{id:string,site:Site}|undefined,comparison:typeof current
+  let ticket=0,current:{id:string,site:Site,impact:ReplacementImpact}|undefined
+  const impact=$('[data-impact]')
   $('[data-close]').onclick=()=>dialog.close()
   dialog.onclose=()=>{ticket++;dialog.remove()}
   document.body.append(dialog)
@@ -514,28 +517,32 @@ export async function openReleases(site:Site,key:string|number|undefined,onResto
     const a=left.field.value,b=right.field.value
     restore.disabled=true
     restore.textContent='Restore version '+a
+    impact.textContent=''
     body.replaceChildren()
     error.textContent=''
     if (!a || a===b) {status.textContent='Choose two different versions.';return}
     status.textContent='Comparing releases…'
-    const load=(value:string)=>!value?site:current?.id===value?current.site:comparison?.id===value?comparison.site:api<Site>('releases/'+value)
     try {
-      const [from,to]=await Promise.all([load(a),load(b)])
+      const [review,to]=await Promise.all([
+        api<{site:Site,version:number,impact:ReplacementImpact}>('releases/'+a+'?review=1'),
+        b?api<Site>('releases/'+b):site
+      ])
       if (id!==ticket || !dialog.open) return
-      current={id:a,site:from}
-      comparison={id:b,site:to}
-      const groups=compareReleases(from,to,authors)
+      if(review.version!==version) throw Error('The draft changed. Close this window and reopen release history.')
+      current={id:a,site:review.site,impact:review.impact}
+      impact.textContent=replacementSummary(review.impact)
+      const groups=compareReleases(review.site,to,authors)
       const rightName=b?'Version '+b:'Current draft'
       status.textContent='Version '+a+' → '+rightName+' · '+groups.length+' changed '+(groups.length===1?'section':'sections')
       if (groups.length) browseChanges(body,groups,rightName)
       else body.innerHTML='<p class="rv-empty">No changes to content or settings.</p>'
-      restore.disabled=!groups.length
+      restore.disabled=b?!compareReleases(review.site,site,authors).length:!groups.length
     } catch (err) {
       if (id===ticket) {status.textContent='';error.textContent=errorMessage(err)}
     }
   }
   restore.onclick=async()=>{
-    if (!current || !confirm('Replace your entire draft with version '+current.id+'? The live site stays unchanged.')) return
+    if (!current || restore.disabled || !confirm('Replace your entire draft with version '+current.id+'? '+replacementSummary(current.impact)+' The live site stays unchanged.')) return
     restore.disabled=true
     try {await onRestore(structuredClone(current.site),current.id);dialog.close()}
     catch (err) {error.textContent=errorMessage(err);restore.disabled=false}

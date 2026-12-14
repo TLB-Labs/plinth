@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {execFileSync,spawn} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {once} from 'node:events'
-import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync} from 'node:fs'
+import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {DatabaseSync} from 'node:sqlite'
 import {join,resolve} from 'node:path'
@@ -55,8 +55,8 @@ function typecheck(cwd:string,hash:string,chart:boolean) {
   }
 }
 
-async function running<T>(cwd:string,data:string,inspect:(origin:string)=>Promise<T>,safeMode=false) {
-  const server=spawn(process.execPath,['node_modules/plinth-cms/server.js'],{cwd,env:{...env,PORT:'0',PLINTH_DATA:data,PLINTH_SAFE_MODE:safeMode?'1':'0'},stdio:['ignore','pipe','pipe']})
+async function running<T>(cwd:string,data:string,inspect:(origin:string)=>Promise<T>,safeMode=false,script='server.js') {
+  const server=spawn(process.execPath,['node_modules/plinth-cms/'+script],{cwd,env:{...env,PORT:'0',PLINTH_DATA:data,PLINTH_SAFE_MODE:safeMode?'1':'0'},stdio:['ignore','pipe','pipe']})
   let diagnostics=''
   server.stderr.on('data',chunk=>{diagnostics+=chunk})
   const done=once(server,'exit')
@@ -411,6 +411,18 @@ for(const starter of ['blank','studio'] as const) {
     }
     if(tailwind) npm(cwd,'run','build:css')
     typecheck(cwd,initialHash,chart)
+    if(!previous && !tailwind) {
+      // Keep the studio install direct and exercise start, backup and restore through a package link here.
+      const runtime=join(cwd,'node_modules/plinth-cms')
+      const store=join(cwd,'node_modules/.pnpm/plinth-cms/node_modules')
+      mkdirSync(store,{recursive:true})
+      renameSync(runtime,join(store,'plinth-cms'))
+      symlinkSync(join(store,'plinth-cms'),runtime,'junction')
+      await running(cwd,join(cwd,'data'),async origin=>{
+        assert.equal((await fetch(origin+'/api/ready')).status,200)
+        assert.match(await (await fetch(origin+'/admin')).text(),/dev-reload/)
+      },false,'scripts/dev.js')
+    }
     const fixture=await verify(cwd,starter,tailwind,chart)
     const candidate=previous?join(stage,'candidate'):cwd
     if(previous) {

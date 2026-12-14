@@ -94,7 +94,6 @@
 .site .menu-parent details>div a {justify-content:flex-start}
 .site .header {z-index:3}
 .site :is(.paragraph,.heading,.post-excerpt) a {color:var(--accent);text-decoration:underline;text-underline-offset:2px}
-.site .site-search button {background:var(--accent);color:white}
 @container(max-width:580px){.site .menu-parent details>div{inset-inline-start:auto;inset-inline-end:0}}
 
 .site {--body:Inter;--accent:#2665f6}
@@ -102,7 +101,7 @@
 .site .ext-card{padding:1.5em;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 22%,transparent)}
 .site .ext-accent{color:var(--accent)}
 .site .ext-subtle{opacity:.7}
-.site .ext-button{font-weight:500;display:inline-block;background:var(--accent);color:white;border-radius:8px;padding:.75em 1.3em}
+.site .ext-button{font-weight:500;display:inline-block;background:var(--ink);color:var(--paper);border-radius:8px;padding:.75em 1.3em}
 .site .ext-row,.site .ext-stack{display:flex;gap:.8em;flex-wrap:wrap;align-items:center}
 .site .ext-stack{flex-direction:column;align-items:flex-start}
 .site .ext-kicker{font-weight:600;font-size:.78em;text-transform:uppercase;letter-spacing:.09em}

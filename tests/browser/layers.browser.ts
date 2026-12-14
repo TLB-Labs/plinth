@@ -4,6 +4,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test,{type TestContext} from 'node:test'
 import {chromium} from 'playwright'
+import sharp from 'sharp'
 import {createCMS} from '../../server.ts'
 import {block} from '../../public/blocks/model.ts'
 import type {Site} from '../../types/content.ts'
@@ -42,6 +43,11 @@ for(const extra of [0,450]) test('edit, move, undo and publish Romy Park by keyb
   const {page,origin}=await workshop(t,extra)
   const tree=page.getByRole('tree',{name:'Layers'})
   const press=(key:string)=>page.keyboard.press(key)
+  if(extra) {
+    await page.getByRole('button',{name:'Publish',exact:true}).click()
+    await page.getByRole('button',{name:'Publish site'}).click()
+    await page.getByRole('status').filter({hasText:'Site published'}).waitFor()
+  }
   await press('Shift+Alt+o')
   assert.equal(await tree.count(),1)
   assert.equal(await tree.locator('[tabindex="0"]').count(),1)
@@ -103,12 +109,94 @@ for(const extra of [0,450]) test('edit, move, undo and publish Romy Park by keyb
   assert.ok(await publish.evaluate(el=>el===document.activeElement))
   await press('Enter')
   const dialog=page.getByRole('dialog',{name:'Publish'})
+  assert.ok(await dialog.getByRole('button',{name:'Close'}).evaluate(el=>el===document.activeElement))
+  if(extra) {
+    await press('Tab')
+    assert.ok(await dialog.getByRole('button',{name:'Publish page'}).evaluate(el=>el===document.activeElement))
+  }
   await press('Tab')
   assert.ok(await dialog.getByRole('button',{name:'Publish site'}).evaluate(el=>el===document.activeElement))
   await press('Enter')
   await page.getByRole('status').filter({hasText:'Site published'}).waitFor()
   await page.goto(origin+'/about')
   await page.getByText(original+addition,{exact:true}).waitFor()
+})
+
+test('writing keeps AltGr, Option and composition while shortcuts still work from Layers',async t=>{
+  const {page}=await workshop(t)
+  const text=page.locator('#canvas .copy').filter({hasText:'bright little room'})
+  await text.dblclick()
+  const original=await text.innerText()
+  const altGr={ctrlKey:true,altKey:true}
+  const option={shiftKey:true,altKey:true}
+  for(const init of [
+    {...altGr,key:'@',code:'Digit2'},{...option,key:'€',code:'Digit2'},
+    {...altGr,key:'ó',code:'KeyO'},{...option,key:'Ø',code:'KeyO'},
+    {...altGr,key:'ƒ',code:'KeyF'},{...altGr,key:'f',code:'KeyF',modifierAltGraph:true},
+    {...altGr,key:'µ',code:'KeyM'},{...altGr,key:'M',code:'KeyM',shiftKey:true,isComposing:true},
+    {...altGr,key:'f',code:'KeyF',isComposing:true}
+  ]) {
+    const allowed=await text.evaluate((el,init)=>el.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,cancelable:true,...init})),init)
+    assert.ok(allowed,init.key+' must reach the browser')
+    assert.ok(await text.evaluate(el=>el instanceof HTMLElement && el.isContentEditable && el===document.activeElement))
+  }
+  assert.equal(await text.innerText(),original)
+  await page.keyboard.press('End')
+  await page.keyboard.press('Control+Alt+f')
+  await page.getByRole('dialog',{name:'Add footnote'}).waitFor()
+  await page.keyboard.press('Escape')
+  // Chromium can still dispatch keys to the textarea while the dialog closes.
+  await page.waitForFunction(()=>!document.activeElement?.closest('dialog'))
+  await page.keyboard.press('Shift+Alt+o')
+  await page.locator('[role=treeitem][aria-selected=true]:focus').waitFor()
+  await page.keyboard.press('Shift+Alt+2')
+  await page.locator('#canvas .heading').filter({hasText:original}).waitFor()
+  await page.keyboard.press('Control+Alt+0')
+  await page.locator('#canvas .paragraph').filter({hasText:original}).waitFor()
+})
+
+function contrast(el:Element) {
+  const luminance=(value:string)=>{
+    const [r,g,b]=value.match(/\d+/g)!.slice(0,3).map(channel=>{
+      const x=Number(channel)/255
+      return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4
+    })
+    return 0.2126*r+0.7152*g+0.0722*b
+  }
+  const bg=el.closest('.number,.device-note,#sidebar')!
+  return (luminance(getComputedStyle(bg).backgroundColor)+0.05)/(luminance(getComputedStyle(el).color)+0.05)
+}
+
+test('forced colours retain masked icons, selected controls and keyboard focus',async t=>{
+  const {page,origin}=await workshop(t)
+  const icons=async(selectors:string[])=>{
+    for(const selector of selectors) {
+      const image=await page.locator(selector).first().screenshot()
+      const pixels=await sharp(image).greyscale().raw().toBuffer()
+      assert.ok(Math.max(...pixels)-Math.min(...pixels)>60,selector+' is blank')
+    }
+  }
+  const background=(selector:string)=>page.locator(selector).first().evaluate(el=>getComputedStyle(el).backgroundColor)
+  await page.keyboard.press('Shift+Alt+o')
+  await page.keyboard.press('ArrowDown')
+  for(const colorScheme of ['light','dark'] as const) {
+    await page.emulateMedia({forcedColors:'active',colorScheme})
+    await icons(['#rail .active .icon','#views .active .icon','#views button:not(.active) .icon','#collaboration i','.layer.active > .icon'])
+    assert.notEqual(await background('#views .active'),await background('#views button:not(.active)'))
+    assert.notEqual(await background('.layer.active'),await background('.layer:not(.active)'))
+    assert.equal(await page.locator('[role=treeitem]:focus-visible > .layer').evaluate(el=>getComputedStyle(el).outlineStyle),'solid')
+  }
+  const width=page.locator('#canvas-width')
+  await width.fill('390')
+  await width.press('Enter')
+  assert.equal(await page.locator('#views [aria-pressed=true]').getAttribute('data-action'),'device:Mobile')
+  await page.goto(origin+'/admin/media')
+  await icons(['#sections [aria-current=page] .mi','#sections a:not([aria-current]) .mi','[data-ml=grid] i','[data-ml=list] i'])
+  assert.notEqual(await background('[data-ml=grid]'),await background('[data-ml=list]'))
+  assert.notEqual(await background('#sections [aria-current=page]'),await background('#sections a:not([aria-current])'))
+  await page.emulateMedia({forcedColors:null,colorScheme:null})
+  const ratio=await page.locator('.nav-title').first().evaluate(contrast)
+  assert.ok(ratio>=4.5,'Dashboard label contrast '+ratio)
 })
 
 test('layer actions, multi-selection and pointer drag share the same selection and undo history',async t=>{
@@ -180,17 +268,7 @@ test('editing preserves the text around a double click and controls have visible
     assert.equal(await ring(),'solid')
   }
   for(const selector of ['.number span','.device-note']) {
-    const ratio=await page.locator('#right '+selector).first().evaluate(el=>{
-      const luminance=(value:string)=>{
-        const [r,g,b]=value.match(/\d+/g)!.slice(0,3).map(channel=>{
-          const x=Number(channel)/255
-          return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4
-        })
-        return 0.2126*r+0.7152*g+0.0722*b
-      }
-      const bg=el.closest('.number,.device-note')!
-      return (luminance(getComputedStyle(bg).backgroundColor)+0.05)/(luminance(getComputedStyle(el).color)+0.05)
-    })
+    const ratio=await page.locator('#right '+selector).first().evaluate(contrast)
     assert.ok(ratio>=4.5,selector+' contrast '+ratio)
   }
   const text=page.locator('#canvas .copy').filter({hasText:'bright little room'})

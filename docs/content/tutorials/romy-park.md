@@ -103,7 +103,8 @@ Try this on the practice site in Plinth v0.3.0 or later. Open **About** in the e
 3. Press **F2** (or **Fn + F2** on some Macs). The caret starts at the end of the biography. Type a space followed by “Ask about availability.” Press **Escape** to return to the paragraph in Layers.
 4. Press **Option/Alt + ↑**. The paragraph moves above the greeting, into the first of three positions. Press **⌘/Ctrl + Z** once. **Heading**, **Paragraph** and **Button** should be back in order, with the new sentence still in place.
 5. Press **⌘/Ctrl + S** and wait for **Saved**. Reload with **⌘/Ctrl + R**. Check that the new sentence still follows the greeting.
-6. Press **Tab** until **Publish** has focus, then press **Enter**. If Safari skips buttons, use **Option + Tab**. Review the ready entries and check that you want to release the whole practice site. Tab to **Publish site** and press **Enter**. Check for **Site published** and read the updated biography on the live About page.
+6. After reloading, focus starts on the page. Press **Tab** through the toolbar until **Publish** has focus, then press **Enter**. If Safari skips buttons, use **Option + Tab**.
+7. Focus starts on **Close** in the dialog. Check that both pages are ready and you want to release the whole practice site. For a first publication, press **Tab** once to reach **Publish site**. If you’ve published before, as in the video, press **Tab** twice to pass **Publish page** and reach **Publish site**. Press **Enter**, check for **Site published** and read the updated biography on the live About page.
 
 On a longer page, the [Layers shortcuts](../editor/builder-tools.md#navigate-layers-with-the-keyboard) let you move between sections without tabbing through every block.
 

@@ -14,10 +14,18 @@ export class PluginFailure extends Error {
   readonly id:string
   readonly phase:string
   constructor(id:string,phase:string) {
-    super(id+' failed during '+phase+'. Review Plugins before trying again. The published release is unchanged.')
+    super(id+' failed during '+phase+'. Ask the operator to check the plugin and restart after file changes.')
     this.id=id
     this.phase=phase
   }
+}
+
+export function repairStep(phase:string) {
+  if(phase==='browser import' || phase==='server import') return 'Check module dependencies and the matching lockfile, then restart.'
+  if(phase==='browser registration' || phase==='server registration') return 'Check the default export, fields and hook declarations, then restart.'
+  if(phase==='browser build') return 'Check browser imports for server-only code, then restart.'
+  if(phase==='safe mode') return 'Restore the matching files and restart with PLINTH_SAFE_MODE unset.'
+  return 'Review Plugins, repair the project and restart. Check readiness.'
 }
 
 export function renderPlugin(id:string,phase:string,render:()=>string) {

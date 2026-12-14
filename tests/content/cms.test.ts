@@ -6,7 +6,7 @@ import type {PackageCatalog} from '../../types/extensions.ts'
 import {required} from '../helpers/values.ts'
 import {port} from '../helpers/http.ts'
 import test from 'node:test'
-import {spawn} from 'node:child_process'
+import {spawn,spawnSync} from 'node:child_process'
 import {DatabaseSync} from 'node:sqlite'
 import {once} from 'node:events'
 import {Agent,createServer,request} from 'node:http'
@@ -660,6 +660,62 @@ test('RSS, Atom and RDF feeds are well-formed, isolated by archive and revalidat
   assert.equal((await get('/tag/unknown/feed')).status,404)
 })
 
+for(const [theme,fullFeed] of [['Forma',false],['Tailwind',true]] as const) {
+  test(theme+' keeps plugin settings out of public text after restart with a newer draft',async t=>{
+    const first=await start(t,undefined,{starter:'blank',initialTheme:theme})
+    const {site,version}:EditorState=await (await first.get('/api/site')).json()
+    site.settings={fullFeed}
+    site.plugins=['Quote','PlinthCharts']
+    const chart=()=>block('plugin-PlinthCharts',{values:{title:'Attendance chart',source:'manual',field:'unusedmarker'}})
+    const article:Entry={id:id(),type:'post',title:'Garden notes',slug:'garden',children:[
+      chart(),block('paragraph',{text:'Open daily.'}),block('plugin-Quote',{text:'Welcome inside.'}),
+      block('plugin-Quote',{text:'hiddenmarker',hidden:true}),block('plugin-PlinthMaps',{text:'inactivemarker'})
+    ]}
+    const summary:Entry={id:id(),type:'post',title:'Hours',slug:'hours',description:'Search copy',excerpt:'Listing copy',
+      children:[chart(),block('paragraph',{text:'Full article'})]}
+    const {id:passwordId}=await (await first.post('protection',{password:'a password for this article'})).json()
+    site.pages.push(article,summary,
+      {id:id(),type:'post',title:'privatemarker',slug:'internal',visibility:'private',children:[chart()]},
+      {id:id(),type:'post',title:'lockedmarker',slug:'locked',visibility:'password',passwordId,children:[chart()]})
+    assert.equal((await first.post('publish',{site,version})).status,200)
+    article.title='draftmarker'
+    assert.equal((await first.post('draft',{site,version:version+1})).status,200)
+    await first.close()
+
+    const {get}=await start(t,first.dir)
+    const draft:EditorState=await (await get('/api/site')).json()
+    assert.equal(draft.site.pages[1].title,'draftmarker')
+    assert.equal(draft.releases.length,1)
+    const read=async (path:string)=>{
+      const response=await get(path)
+      assert.equal(response.status,200,path)
+      const body=await response.text()
+      assert.doesNotMatch(body,/unusedmarker|hiddenmarker|inactivemarker|privatemarker|lockedmarker|draftmarker/,path)
+      return body
+    }
+    const html=await read('/garden')
+    assert.match(html,/Attendance chart/)
+    assert.match(html,/name="description" content="Open daily\. Welcome inside\."/)
+    assert.match(html,/property="og:description" content="Open daily\. Welcome inside\."/)
+    assert.match(html,/"description":"Open daily\. Welcome inside\."/)
+    assert.match(await read('/hours'),/name="description" content="Search copy"/)
+    const archive=await read('/archive')
+    assert.match(archive,/Open daily\. Welcome inside\./)
+    assert.match(archive,/Listing copy/)
+    const feed=await read('/feed.xml')
+    assert.match(feed,/Open daily\. Welcome inside\./)
+    assert.match(feed,fullFeed?/Full article/:/Listing copy/)
+    assert.match(await read('/search?q=Welcome'),/href="\/garden"/)
+    assert.doesNotMatch(await read('/search?q=marker'),/href="\/(garden|hours|locked|internal)"/)
+    for(const [q,total] of [['marker',0],['Welcome',1],['Listing',1]] as const) {
+      assert.equal((await (await get('/api/v1/search?q='+q)).json()).total,total)
+    }
+    for(const [entry,content] of [[article,'Open daily. Welcome inside.'],[summary,'Full article']] as const) {
+      assert.equal(JSON.parse(await read('/api/v1/posts/'+entry.id)).item.content,content)
+    }
+  })
+}
+
 test('server-only native plugins publish scoped routes without exposing modules, hidden posts or draft settings',async t=>{
   const {get,post}=await start(t)
   const {site,version}:EditorState=await (await get('/api/site')).json()
@@ -682,6 +738,77 @@ test('server-only native plugins publish scoped routes without exposing modules,
   site.plugins=[]
   await post('publish',{site,version:3})
   assert.deepEqual((await (await get('/api/v1')).json()).extensions,[])
+})
+
+test('startup identifies invalid settings without echoing values, paths or stack traces',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'plinth-startup-PRIVATE_SENTINEL-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const db=new DatabaseSync(join(dir,'plinth.sqlite'))
+  db.exec('PRAGMA user_version=999')
+  db.close()
+  for(const [setting,value] of [
+    ['PORT','PRIVATE_SENTINEL'],['PLINTH_ORIGIN','https://user:PRIVATE_SENTINEL@example.test'],
+    ['PLINTH_SAFE_MODE','true'],['database schema','']
+  ]) {
+    const env={...process.env,PORT:'0',PLINTH_DATA:dir,[setting]:value}
+    const {status,stderr,stdout}=spawnSync(process.execPath,['server.ts'],{env,encoding:'utf8',timeout:15000})
+    assert.equal(status,1)
+    assert.equal(stdout,'')
+    assert.ok(stderr.includes(setting),setting)
+    assert.match(stderr,/startup.*failed.*unconfirmed/)
+    assert.doesNotMatch(stderr,/PRIVATE_SENTINEL|\bat .*server\.ts|file:\/\//)
+  }
+})
+
+test('failed plugin hooks log safe phases and only administrators receive technical publication details',async t=>{
+  const {serverPlugins}=await import('../../server/extensions/installed.ts')
+  const logs:string[]=[]
+  t.mock.method(console,'error',(...parts:unknown[])=>logs.push(parts.join(' ')))
+  const failure=()=>{throw Object.assign(Error('PRIVATE_SENTINEL /private/plugin.ts'),{status:422})}
+  let reject=true
+  serverPlugins.Quote={
+    validatePublication(){if(reject) failure()},
+    published:failure,draftSaved:async()=>failure(),
+    routes:{broken:{method:'GET',permission:'public',handle:failure}}
+  }
+  t.after(()=>{delete serverPlugins.Quote})
+  const {get,post,origin}=await start(t)
+  const {site}:EditorState=await (await get('/api/site')).json()
+  site.name='PRIVATE_SITE_NAME'
+  const initial=await post('publish',{site,version:0})
+  assert.equal(initial.status,422)
+  assert.match(await initial.text(),/Quote.*publication validation.*No release has been published/)
+  reject=false
+  assert.equal((await post('publish',{site,version:0})).status,200)
+  const route=await get('/api/v1/extensions/Quote/broken')
+  assert.equal(route.status,500)
+  assert.doesNotMatch(await route.text(),/PRIVATE_SENTINEL|plugin.ts|Quote/)
+  reject=true
+  const article=required(site.pages.find(p=>p.type==='post'))
+  article.draft=true
+  const payload={site,version:1,pageId:article.id}
+  const result=await post('publish',payload)
+  assert.equal(result.status,422)
+  const details=await result.text()
+  assert.match(details,/Quote.*publication validation.*previous page may still be public/)
+  assert.doesNotMatch(details,/PRIVATE_SENTINEL|PRIVATE_SITE_NAME|plugin.ts/)
+  assert.equal((await get('/'+article.slug)).status,200)
+  const password='a sufficiently long local passphrase'
+  const owner=await post('account/setup',{name:'Site owner',email:'owner@example.org',password})
+  const headers=(response:Response)=>({origin,'x-plinth':'editor',cookie:required(response.headers.get('set-cookie')).split(';')[0]})
+  const email='editor@example.org'
+  const created=await fetch(origin+'/api/account/users',{method:'POST',headers:headers(owner),body:JSON.stringify({name:'Editor',role:'editor',email,password})})
+  assert.equal(created.status,201)
+  const editor=headers(await post('account/login',{email,password}))
+  const state:EditorState=await (await fetch(origin+'/api/site',{headers:editor})).json()
+  assert.equal(state.recovery,undefined)
+  const denied=await fetch(origin+'/api/publish',{method:'POST',headers:editor,body:JSON.stringify(payload)})
+  assert.equal(denied.status,422)
+  const warning=await denied.text()
+  assert.match(warning,/previous page may still be public/)
+  assert.doesNotMatch(warning,/Quote|validation|PRIVATE_SENTINEL|plugin.ts/)
+  for(const phase of ['published','draftSaved','route','publication validation']) assert.ok(logs.some(log=>log.includes('"phase":"'+phase+'"')),phase)
+  assert.doesNotMatch(logs.join(' '),/PRIVATE_SENTINEL|PRIVATE_SITE_NAME|plugin.ts|example.org/)
 })
 
 test('a missing active block never turns a committed page into a partial success on restart',async t=>{
@@ -771,6 +898,7 @@ test('safe mode can reopen a site without executing operator modules or losing t
     const [line]=await Promise.race([once(child.stdout,'data'),exited])
     const origin=String(line).match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
     assert.ok(origin,'Safe mode failed to start')
+    assert.match(String(line),/Safe mode is ON.*disabled for all sites/)
     assert.doesNotMatch(await (await fetch(origin)).text(),/Retain this value/)
     assert.match(await (await fetch(origin+'/plugins/Quote.js')).text(),/disabled in safe mode/)
   } finally {

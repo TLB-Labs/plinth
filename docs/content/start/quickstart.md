@@ -6,7 +6,7 @@ If a teammate has already set up Plinth, ask them for the site address and your 
 
 ## Choose the matching handbook
 
-The **Development** handbook follows the `main` branch and can describe changes before they ship. A version number beside **Plinth Docs** identifies a release build. Choose a handbook that matches your installed version. Each [GitHub release](https://github.com/TLB-Labs/plinth/releases) includes its own `plinth-docs.zip`. Download the [v0.3.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.3.0/plinth-docs.zip), [v0.2.2 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.2/plinth-docs.zip), [v0.2.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.1/plinth-docs.zip), [v0.2.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/plinth-docs.zip) or the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) to match an existing installation.
+The **Development** handbook follows the `main` branch and can describe changes before they ship. A version number beside **Plinth Docs** identifies a release build. Choose a handbook that matches your installed version. Each [GitHub release](https://github.com/TLB-Labs/plinth/releases) includes its own `plinth-docs.zip`. Download the [v0.4.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.4.0/plinth-docs.zip), [v0.3.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.3.0/plinth-docs.zip), [v0.2.2 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.2/plinth-docs.zip), [v0.2.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.1/plinth-docs.zip), [v0.2.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/plinth-docs.zip) or the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) to match an existing installation.
 
 Version 0.4.0 adds [Plugin API 1](../developers/plugin-api.md), a downloadable chart for native and Tailwind projects and a [theme CSS reference](../developers/theme-api.md). Review the [upgrade notes](../operations/hosting.md#updates) if you have project files or use the package API.
 
@@ -18,7 +18,9 @@ Version 0.2.1 adds [trusted proxy support](../operations/hosting.md#visitor-addr
 
 ## Create a site
 
-Use Node.js 24 or newer, npm and a modern browser. Open a terminal in the folder where you keep projects. The installer comes from the [TLB Labs GitHub release](https://github.com/TLB-Labs/plinth/releases/latest). It needs an internet connection and a new or empty project folder.
+Use Node.js 24 or newer, npm and a modern browser. Open a terminal in the folder where you keep projects. The installer comes from the [TLB Labs GitHub release](https://github.com/TLB-Labs/plinth/releases/latest). It needs an internet connection and a new or empty project folder. To verify the installer before running it, [check a release download](#check-a-release-download) and use the local archive instead.
+
+Workshop recordings show the latest installer available at filming. A numbered handbook pins its commands to that release. Use the written commands to follow the matching edition.
 
 ```sh
 npx --yes https://github.com/TLB-Labs/plinth/releases/latest/download/create-plinth-cms.tgz my-site
@@ -39,6 +41,18 @@ The `--name` option sets the site title. The studio sample’s **Brand** blocks 
 Use `--no-install` to inspect the generated files first. Then run `npm install` in the site directory. For Tailwind, `npm run dev` builds the missing stylesheet automatically. Run `npm run build:css` before using `npm start`. On future checkouts of a site with a lockfile, use `npm ci`. See [Develop a site](../developers/site-project.md) for the project structure and commands.
 
 The server creates `data/plinth.sqlite` and `data/uploads/` on first start. Keep this folder private. Leave the terminal open.
+
+## Check a release download
+
+Download `SHA256SUMS` and the archive you want from the **same** [GitHub release](https://github.com/TLB-Labs/plinth/releases). In their folder, run this macOS or Linux command for the installer. It checks just one file.
+
+```sh
+grep -E '^[[:xdigit:]]{64}  create-plinth-cms\.tgz$' SHA256SUMS | shasum -a 256 -c -
+```
+
+Continue only if you see `create-plinth-cms.tgz: OK`. For the runtime or handbook, replace `create-plinth-cms\.tgz` with `plinth-cms\.tgz` or `plinth-docs\.zip` and check the matching filename. A match confirms that the bytes agree with the checksum. It cannot establish the publisher’s identity.
+
+To use the checked installer, run `npx --yes ./create-plinth-cms.tgz my-site` instead of the URL command. It downloads the matching runtime and dependencies separately. Continue with `cd my-site` and `npm run dev`.
 
 ## Open your site
 

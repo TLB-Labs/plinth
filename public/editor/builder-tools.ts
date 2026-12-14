@@ -194,6 +194,7 @@ export function shortcutHTML(mac:boolean,query='') {
     ]],
     ['Layers','Select a block to style it. Shift-click to select a range, or choose Select multiple layers on a touch screen.',[
       ['Browse layers','↑ ↓'],['Collapse or expand','← →'],['Select layer','Enter'],['Toggle selection','Space'],
+      ['Heading',access+' 1–6'],['Paragraph',access+' 0'],
       ['Edit text on canvas','F2'],['Extend selection','Shift ↑ ↓'],
       ['Layer actions','Shift F10'],['Move up',alt+' ↑'],['Move down',alt+' ↓'],
       ['Group layers',cmd+' G'],['Ungroup',cmd+' Shift G'],['Duplicate',cmd+' D'],
@@ -201,7 +202,7 @@ export function shortcutHTML(mac:boolean,query='') {
       ['Paste styles',cmd+' '+alt+' V'],['Delete layers','Delete']
     ]],
     ['Writing','Double-click text to write. Press Escape to finish. Type / in an empty paragraph to insert a block.',[
-      ['Heading',access+' 1–6'],['Paragraph',access+' 0'],['Bold',cmd+' B'],['Italic',cmd+' I'],
+      ['Bold',cmd+' B'],['Italic',cmd+' I'],
       ['Underline',cmd+' U'],['Link',cmd+' K'],['Remove link',cmd+' Shift K'],['Link to a page','[['],
       ['Footnote',cmd+' '+alt+' F'],['Line break','Shift Enter']
     ]]
@@ -233,7 +234,7 @@ export function filterCommands(items:Command[],query:string) {
   })
 }
 
-const editing = (target:EventTarget|null)=>target instanceof Element && target.closest('input,textarea,select,[contenteditable],[role="textbox"]')
+export const editing = (target:EventTarget|null)=>target instanceof Element && target.closest('input,textarea,select,[contenteditable],[role="textbox"]')
 function popup(name:string,cls:string,html:string) {
   const el=document.createElement('dialog')
   el.setAttribute('aria-label',name)
@@ -511,7 +512,7 @@ export function installBuilderTools({context,act,remember,changed,find,insert,se
     pendingPaste=undefined
   })
   document.addEventListener('keydown',e=>{
-    if (e.defaultPrevented || e.isComposing || inactive() || editing(e.target)) return
+    if (e.defaultPrevented || e.isComposing || e.getModifierState('AltGraph') || inactive() || editing(e.target)) return
     if (!e.metaKey && e.altKey && e.shiftKey!==e.ctrlKey && e.code==='KeyH') {
       e.preventDefault()
       return help()

@@ -6,7 +6,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { createHash } from 'node:crypto'
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, statSync, symlinkSync, unlinkSync } from 'node:fs'
 import { open } from 'node:fs/promises'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -161,6 +162,37 @@ test('new SQLite databases and sidecars are private even in existing shared dire
       assert.equal(statSync(join(dir,'plinth.sqlite'+suffix)).mode & 0o777,0o600,dir+suffix)
     }
   }
+})
+
+test('linked entry scripts start a site, create a real backup and restore to a new location',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'plinth-linked-'))
+  const link=join(dir,'current'),backup=join(dir,'snapshot'),target=join(dir,'restored')
+  const env={...process.env,PLINTH_DATA:join(dir,'data'),PORT:'0'}
+  symlinkSync(fileURLToPath(new URL('../../',import.meta.url)),link,'dir')
+  const server=spawn(process.execPath,[join(link,'server.ts')],{env})
+  const done=once(server,'exit')
+  const timer=setTimeout(()=>server.kill(),15000)
+  t.after(async()=>{
+    clearTimeout(timer)
+    server.kill()
+    await done
+    rmSync(dir,{recursive:true})
+  })
+  const [line]=await Promise.race([once(server.stdout,'data'),done])
+  const origin=String(line).match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+  assert.ok(origin,'A linked server must listen before reporting success')
+  assert.equal((await fetch(origin+'/api/ready')).status,200)
+  const run=(...args:string[])=>spawnSync(process.execPath,[join(link,'scripts/backup.ts'),...args],{env,encoding:'utf8'})
+  assert.match(run('create',backup).stdout,/Backup created/)
+  assert.ok(existsSync(join(backup,'manifest.json')))
+  assert.match(run('restore',backup,target).stdout,/Data restored/)
+  assert.ok(statSync(join(target,'plinth.sqlite')).size>0)
+  assert.equal(run('restore',backup,target).status,1)
+  assert.equal(run('invalid').status,1)
+  const imports=[new URL('../../server.ts',import.meta.url),new URL('../../scripts/backup.ts',import.meta.url)]
+  const check=spawnSync(process.execPath,['--input-type=module','-e',imports.map(url=>'import '+JSON.stringify(url.href)).join(';')],{env,encoding:'utf8',timeout:10000})
+  assert.equal(check.status,0,check.stderr)
+  assert.equal(check.stdout,'')
 })
 
 test('CLI snapshots an open WAL site, restores the release, draft, history, media, comments and accounts with revoked credentials',async t=>{

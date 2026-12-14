@@ -25,6 +25,8 @@ Use Node.js 24 or newer with npm. Start in a folder where you keep projects. Run
 
 [Create a blank site](../videos/practice-create.mp4)
 
+The recording uses the latest installer. Use the command in your edition of this handbook to follow that version, or [check a release download](../start/quickstart.md#check-a-release-download) before running it.
+
 ```sh
 npx --yes https://github.com/TLB-Labs/plinth/releases/latest/download/create-plinth-cms.tgz morrow --starter blank --css native --name "Morrow Bakehouse" --yes
 cd morrow
@@ -78,9 +80,9 @@ Use this route to inspect the result before you build or to compare your version
 
 For the original lessons or an installation of v0.1.1, use `site.json`. For the [Tide Table project plugin](tide-table.md#chart-a-public-field-with-a-project-plugin), start from `site.json` on Plinth v0.4.0 or later and download the [example code](../developers/plugin-api.md#install-the-chart) separately. To inspect the included plugin chapters, choose `with-plugins.json` in step 2. Use [Plinth v0.3.0 or later](../start/quickstart.md#choose-the-matching-handbook) for keyboard editing and storage review. The bakery inbox controls require v0.2.2 or later. The other plugin lessons require v0.2.0 or later. The practice file includes the blocks and their settings. It carries no inbox entries, account credentials or delivery configuration. Morrow uses local form protection and a fictional fallback address. Replace that address before using the form on a real site. You can follow its questions in the static preview without loading a provider. Romy Park remains an artwork-only download so you can follow every editing step by hand.
 
-1. Install the project and add the files as described above. Use a fresh project for this copy. **Replace draft** overwrites all its draft pages and settings.
+1. Install the project and add the files as described above. Use a fresh project for this copy. **Replace draft** overwrites its draft pages and settings. Check the entries marked for removal or replacement in the preview. If you recognise your own work there, cancel and start with a separate project.
 2. In **Dashboard → Tools**, find the content import. Choose the extracted `site.json` and select **Replace entire draft**. Choose **Preview import**. Expect three entries for Morrow, four for Low Signal or five for Tide Table. Low Signal’s `with-plugins.json` adds a fifth entry for the policy page. Import switches consent and local counts off. Follow the [privacy lesson](low-signal.md#give-festival-visitors-a-choice) to try them. If you see skipped entries, check you chose the right mode. Review the [Plinth JSON rules](../operations/transfer.md#plinth-json), tick the confirmation box and choose **Replace draft**.
-3. Read the summary, confirm the replacement and apply it. Return to the builder. Check the headings, navigation and images on Home. If pictures are missing, check the filenames, folder depth and that you restarted after copying.
+3. Return to the builder. Check the headings, navigation and images on Home. If pictures are missing, check the filenames, folder depth and that you restarted after copying.
 4. Choose **Publish → Publish site**. Follow the live link and try each page. Publishing here only serves the site at your configured address. The handbook preview is an independent static copy.
 
 Use **Ctrl + C** to stop the server. Restart from the same project folder to keep working. For a real site, read [hosting and storage](../operations/hosting.md) and [back up the database and media](../operations/backup.md). A project ZIP contains no account, password, publishing history or database.

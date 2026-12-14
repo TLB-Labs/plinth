@@ -1,6 +1,11 @@
 import {escape as esc} from '../site/render.ts'
 import {t} from './admin-i18n.ts'
 import {appendErrorDetails} from '../editor/error-details.ts'
+import type {ReplacementImpact} from '../../types/transfer.ts'
+
+export function replacementSummary({removed,overwritten,unpublished}:ReplacementImpact) {
+  return 'Current draft entries removed: '+removed+' · overwritten: '+overwritten+' · affected entries with unpublished work: '+unpublished+'.'
+}
 
 export function required<T extends Element=HTMLElement>(scope:ParentNode,selector:string) {
   const element=scope.querySelector<T>(selector)

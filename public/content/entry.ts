@@ -14,20 +14,36 @@ import {nextSlug,pageLabel,relink,slugKey,slugs,reserved,slugify,postFormats} fr
 export function api(path:'site'):Promise<EditorState>
 export function api<T=unknown>(path:string,data?:object,method?:string):Promise<T>
 export async function api(path:string,data?:object,method=data?'POST':'GET') {
+  const site=globalThis.location?.host || 'primary'
   const reportAction=path==='site' || path.startsWith('site?')?'load':path==='draft'?'draft':path==='publish'?(data && 'pageId' in data && data.pageId?'publishEntry':'publish'):undefined
   try {
     const response=await fetch('/api/'+path,{method,headers:{'X-Plinth':'editor','Content-Type':'application/json'},body:data?JSON.stringify(data):undefined})
     let result
     try {result=await response.json()}
     catch {throw Object.assign(new Error('The server returned an unexpected response.'),{status:response.status})}
-    if(!response.ok) throw Object.assign(new Error(result?.error || 'Request failed'),{status:response.status})
+    if(!response.ok) {
+      const {issue,publication,reason}=path==='draft' || path==='publish'?result||{}:{}
+      let detail=result?.error || 'Request failed'
+      if(issue) detail=tr('{plugin} failed during {phase}. Ask the operator to check the plugin and restart after file changes.',
+        {plugin:issue.id,phase:tr(issue.phase)})
+      else if(reason || path==='plugin-recovery') detail=tr(reason || detail)
+      const message=issue || publication?site+' · '+detail+(publication?' '+tr(publication):''):detail
+      throw Object.assign(new Error(message),{status:response.status,publication})
+    }
+    if(path==='publish' && !Number.isInteger(result?.version)) throw Object.assign(new Error('The server returned an unexpected response.'),{status:response.status})
     if(path==='site' || path.startsWith('site?')) {
       if(response.headers.has('X-Plinth-Recovery')) result.recoveryKey=response.headers.get('X-Plinth-Recovery')
       rememberImages(result.imageSizes||[])
     }
     return result
   } catch(error) {
-    if(reportAction && error instanceof Error) Object.assign(error,{reportAction})
+    if(reportAction && error instanceof Error) {
+      Object.assign(error,{reportAction})
+      if(path==='publish' && !('publication' in error && error.publication)) {
+        error.message=site+' · '+tr('Publication not confirmed. The previous page may still be public. Check the live site and History before trying again.')+
+          (error instanceof TypeError?'':' '+error.message)
+      }
+    }
     throw error
   }
 }

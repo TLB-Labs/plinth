@@ -4,6 +4,8 @@ Each site has its own SQLite database and uploads. The space a site needs depend
 
 ## Storage and retention
 
+Every publication stores a full snapshot of the site in SQLite, even when you publish just one entry. The size of each release depends on the content and layouts across the site. A small edit to a large site can add substantial history. Measure growth over several typical publishes and budget for the number of releases you keep. Releases and entry revisions accumulate until you explicitly clean them up.
+
 Administrators can open **Tools → Storage and retention**. Choose **Preview cleanup** with all fields blank for a read-only overview. The totals show the stored bytes for the draft, releases, revisions, style history, package rollbacks, form answers and active or trashed upload originals. They exclude generated variants, logs and separate backups. The database allocation also includes indexes, internal records and reusable space. Deleting records can free space for SQLite to reuse without shrinking its file.
 
 1. [Create a backup and verify a restore](backup.md) in a separate directory. Review any requirements to keep history or responses. Export any [inbox responses](../plugins/forms.md#review-and-remove-responses) you still need.
@@ -27,4 +29,4 @@ Practice on the [Morrow Bakehouse workshop](../tutorials/morrow.md#review-storag
 | [Saved versions](../publishing/revisions.md) | The editor lists up to 100 revisions per entry. Published history is paged in groups of 30. These are display limits. Global style history separately keeps up to 30 snapshots. |
 | [Form responses](../plugins/forms.md#review-and-remove-responses) | Each plugin inbox holds 100 responses across its forms. The dashboard warns at 90 for Plinth Forms. A full inbox refuses new submissions. |
 
-Allow space for a second copy while backing up or testing an upgrade. Use [Site health](health.md) to investigate missing originals and [measure publishing and delivery](performance.md) with your own content.
+Allow space for the backup, a separate restore and [write-ahead log growth during busy copies](backup.md#create-a-snapshot). Use [Site health](health.md) to investigate missing originals and [measure publishing and delivery](performance.md) with your own content.

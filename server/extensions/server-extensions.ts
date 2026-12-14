@@ -1,6 +1,8 @@
 import type {DB,Site,User,Entry,Input} from '../types.ts'
 import type {Plugins} from '../../types/extensions.ts'
 import {select} from '../sqlite.ts'
+import {logOperation} from '../operations.ts'
+import {errorStatus} from '../input.ts'
 import {can,requirePermission} from '../admin/accounts.ts'
 import {check} from '../content/content-store.ts'
 import {fieldValues} from '../../public/extensions/extensions.ts'
@@ -50,7 +52,7 @@ export type ServerPlugin=Partial<Record<Validation,(c:ExtensionContext & {site:S
   }
 
 // Operator-installed modules only. JSON packages have no server code or routes.
-export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>,plugins:Plugins) {
+export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>,plugins:Plugins,origin?:string) {
   db.exec('CREATE TABLE IF NOT EXISTS plugin_options (plugin TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(plugin,key))')
   const get=select(db,'SELECT value FROM plugin_options WHERE plugin=? AND key=?',{value:'text'})
   const set=db.prepare('INSERT OR REPLACE INTO plugin_options(plugin,key,value) VALUES(?,?,?)')
@@ -89,6 +91,7 @@ export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>
     for(const id of active(site)) {
       const fn=installed[id][hook]
       if(!fn) continue
+      const phase=hook==='validateDraft'?'draft validation':'publication validation'
       let message
       try {
         message=fn({...context(site,id),actorId:user.id,site:structuredClone(site)})
@@ -96,8 +99,13 @@ export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>
           void message.catch(()=>{})
           throw Error('Use synchronous validators.')
         }
-      } catch {throw new PluginFailure(id,hook==='validateDraft'?'draft validation':'publication validation')}
-      check(message==null || message===true,id+': '+(typeof message==='string'?message:'The extension declined this change.'),422)
+      } catch {throw new PluginFailure(id,phase)}
+      if(message!=null && message!==true) {
+        // A returned validation message is meant for the editor. It may mention draft content.
+        const feedback=typeof message==='string'?message:'The extension declined this change.'
+        logOperation(origin,'validation','rejected',{plugin:id,phase,next:'Review the validation message in the editor.'})
+        check(false,(can(user,'admin')?id+' · '+phase+' · ':'')+feedback,422)
+      }
     }
   }
   function notify(site:Site|null,hook:Notification,actorId:string,version:number,ids=active(site)) {
@@ -105,11 +113,11 @@ export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>
     for(const id of ids) {
       const fn=installed[id][hook]
       if(!fn) continue
-      const failed=(err:unknown)=>console.error('Extension '+id+' failed in '+hook,err)
+      const failed=()=>logOperation(origin,'notification','failed after commit',{plugin:id,phase:hook,next:'Check the plugin before relying on its side effects.'})
       try {
         const result=fn({...context(site,id),actorId,version,setOption:writer(id)})
         if(result && typeof result==='object' && 'then' in result) Promise.resolve(result).catch(failed)
-      } catch(err) {failed(err)}
+      } catch {failed()}
     }
   }
   function committed(draft:Site,release:Site|null|undefined,prior:Site|null,user:User,version:number) {
@@ -147,6 +155,15 @@ export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>
         summary:excerpt(p),text:()=>textContent(p)}))
     }}
   }
+  async function runHandler(id:string,phase:string,run:()=>unknown) {
+    try {return await run()}
+    catch(error) {
+      logOperation(origin,'plugin request','failed',{plugin:id,phase,next:'Check the server companion.'})
+      // Preserve failures from the option writer and its authentication check.
+      const status=errorStatus(error)
+      check(false,'Could not complete request',[400,401,403,413].includes(status)?status:500)
+    }
+  }
   async function invokeAbility(site:Site,id:string,record:{info:{readOnly:boolean};handle:ServerAbility['handle']},input:unknown,user:User) {
     const options:AbilityContext={...clientContext(site,id,user),input}
     const changes=new Map<string,unknown>()
@@ -155,7 +172,7 @@ export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>
       options.getOption=(key,fallback=null)=>changes.has(key)?(changes.get(key)===undefined?fallback:changes.get(key)):read(key,fallback)
       options.setOption=(key,value)=>{changes.set(key,structuredClone(value))}
     }
-    const output=await record.handle(options)
+    const output=await runHandler(id,'ability',()=>record.handle(options))
     if(!changes.size) return {output}
     return {output,commit() {
       const write=writer(id)
@@ -185,7 +202,7 @@ export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>
       verify()
       options.setOption=writer(id,verify)
     }
-    return route.handle(options)
+    return runHandler(id,'route',()=>route.handle(options))
   }
   return {validate,committed,renderer,discover,endpoint,abilities,invokeAbility}
 }

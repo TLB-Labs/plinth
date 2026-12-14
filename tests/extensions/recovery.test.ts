@@ -11,7 +11,7 @@ import {block,section} from '../../public/blocks/model.ts'
 import Quote from '../../plugins/Quote.ts'
 import type {Plugins} from '../../types/extensions.ts'
 
-function setup(t:TestContext) {
+function setup(t:TestContext,origin?:string) {
   const db=new DatabaseSync(':memory:')
   migrateDatabase(db)
   const accounts=createAccounts(db)
@@ -21,13 +21,13 @@ function setup(t:TestContext) {
   const failures=new Map<string,string>()
   let builds=0
   function start(safeMode=false) {
-    const hooks=createServerExtensions(db,modules,plugins)
+    const hooks=createServerExtensions(db,modules,plugins,origin)
     const recovery=createPluginRecovery(db,plugins,modules,failures,safeMode)
     const extensions={themes:{Forma:'.site{}'},plugins,hooks,recovery}
     const store=createContentStore(db,accounts,extensions,(site,mode)=>{
       builds++
       return compilePublication(site,{...extensions,accounts,...mode})
-    })
+    },{origin})
     t.after(store.close)
     return store
   }
@@ -37,7 +37,9 @@ function setup(t:TestContext) {
 
 test('failed refresh retains valid output, stops at the scheduled boundary and recovers on the next transition',async t=>{
   t.mock.timers.enable({apis:['Date','setTimeout'],now:Date.UTC(2026,0,1)})
-  const {admin,modules,start,builds}=setup(t)
+  const logs:string[]=[]
+  t.mock.method(console,'error',(...args:unknown[])=>logs.push(args.join(' ')))
+  const {admin,modules,start,builds}=setup(t,'https://child.example.test')
   let broken=false
   modules.Quote={filterHTML(html){if(broken) throw Error('private renderer details');return html}}
   const store=start()
@@ -53,6 +55,7 @@ test('failed refresh retains valid output, stops at the scheduled boundary and r
   assert.equal(store.diagnostics()?.status,'retained')
   assert.equal(store.diagnostics()?.issues[0].id,'Quote')
   assert.doesNotMatch(JSON.stringify(store.diagnostics()),/private renderer/)
+  store.refresh()
   const before=builds()
   t.mock.timers.tick(5000)
   for(let n=0;n<20;n++) assert.equal(store.published(),null)
@@ -65,6 +68,11 @@ test('failed refresh retains valid output, stops at the scheduled boundary and r
   assert.equal(store.ready(),true)
   assert.equal(store.diagnostics(),undefined)
   assert.equal(store.state(admin).version,1)
+  assert.equal(logs.length,3)
+  assert.match(logs[0],/child.example.test.*retained.*Quote.*HTML filtering/)
+  assert.match(logs[1],/entered maintenance.*unavailable/)
+  assert.match(logs[2],/left maintenance.*ready/)
+  assert.doesNotMatch(logs.join(' '),/private renderer/)
 })
 
 test('a failed refresh after a profile or access change cannot reuse old output',async t=>{
@@ -103,6 +111,44 @@ test('a throwing validator or renderer leaves the newer draft and committed rele
   assert.equal(store.state(admin).site.name,'Saved changes')
   assert.equal(store.state(admin).version,2)
   assert.equal(store.state(admin).releases.length,1)
+})
+
+test('failed withdrawals warn that the previous page may still be public without bypassing validators or rendering',async t=>{
+  const logs:string[]=[]
+  t.mock.method(console,'error',(...args:unknown[])=>logs.push(args.join(' ')))
+  for(const phase of ['none','target','home','HTML filtering','draft validation','publication validation']) {
+    for(const change of [{draft:true},{trashedAt:new Date().toISOString()},{visibility:'private'}]) {
+      const {admin,modules,plugins,start}=setup(t)
+      const fail=()=>{throw Error('PRIVATE_SENTINEL /private/plugin.ts')}
+      const store=start()
+      const state=store.state(admin)
+      const target=state.site.pages.find(page=>page.type==='post')!
+      const path='/'+target.slug
+      if(phase==='home' || phase==='target') {
+        const entry=phase==='home'?state.site.pages[0]:target
+        entry.children.push(block('plugin-Quote',{text:'Previously public'}))
+      }
+      await store.save(admin,state,true)
+      assert.ok(store.published()?.files.has(path))
+      if(phase==='home' || phase==='target') plugins.Quote={...Quote,render:fail}
+      if(phase==='HTML filtering') modules.Quote={filterHTML:fail}
+      if(phase==='draft validation') modules.Quote={validateDraft:fail}
+      if(phase==='publication validation') modules.Quote={validatePublication:fail}
+      const next=store.state(admin)
+      Object.assign(next.site.pages.find(page=>page.id===target.id)!,change)
+      const publish=async()=>store.save(admin,{...next,pageId:target.id},true)
+      if(phase==='none' || phase==='target' && !('visibility' in change)) {
+        await publish()
+        assert.equal(store.published()?.files.has(path),false)
+      } else {
+        await assert.rejects(publish,{status:422,message:/Quote.*previous page may still be public/})
+        assert.ok(store.published()?.files.has(path))
+        assert.equal(store.state(admin).version,1)
+      }
+    }
+  }
+  assert.equal(logs.length,13)
+  assert.doesNotMatch(logs.join(' '),/PRIVATE_SENTINEL|private\/plugin/)
 })
 
 test('a replacement that drops a saved block renderer identifies the plugin in the draft and release',async t=>{

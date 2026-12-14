@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createCMS, type CMSOptions } from '../../server.ts'
 import { block,id } from '../../public/blocks/model.ts'
+import {themes} from '../../server/extensions/installed.ts'
 import { newLayout } from '../../public/design/layouts.ts'
 import { rememberImages,editorImage,thumbnail } from '../../public/editor/editor-images.ts'
 
@@ -660,7 +661,7 @@ test('RSS, Atom and RDF feeds are well-formed, isolated by archive and revalidat
   assert.equal((await get('/tag/unknown/feed')).status,404)
 })
 
-for(const [theme,fullFeed] of [['Forma',false],['Tailwind',true]] as const) {
+for(const [theme,fullFeed] of [['Forma',false],[themes.Tailwind?'Tailwind':'Folio',true]] as const) {
   test(theme+' keeps plugin settings out of public text after restart with a newer draft',async t=>{
     const first=await start(t,undefined,{starter:'blank',initialTheme:theme})
     const {site,version}:EditorState=await (await first.get('/api/site')).json()

@@ -67,7 +67,30 @@ export interface DiscussionSettings {
   blockedKeywords?:string
 }
 
+export interface ConsentService {
+  name:string
+  purpose:string
+  storage?:string
+  retention?:string
+  url?:string
+}
+export interface ConsentCategory {
+  key:string
+  label:string
+  description:string
+  services:ConsentService[]
+}
+export interface CookieConsent {
+  mode:'off'|'basic'|'advanced'
+  container?:string
+  title:string
+  notice:string
+  revision?:string
+  categories:ConsentCategory[]
+}
+
 export interface SiteSettings {
+  consent?:CookieConsent
   tagline?:string
   publisherType?:'Organization'|'Person'
   publisherName?:string
@@ -94,6 +117,7 @@ export interface SiteSettings {
   homeMode?:'static'|'latest'
   postsPageId?:string
   privacyPageId?:string
+  pageCounts?:boolean
   postsPerPage?:number
   feedSize?:number
   fullFeed?:boolean

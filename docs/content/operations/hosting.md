@@ -38,6 +38,8 @@ The server checks the exact Host, including a nonstandard port. It uses the conf
 
 Do not cache the editor, API, sign-in, private pages or password responses at the proxy. Retain Cache-Control, Vary and Set-Cookie headers. Plinth does not terminate TLS, configure DNS, provision certificates or manage the server process. Review access controls, resource limits, backups and the installed extensions before exposing a site. The included HTTP tests simulate the proxy boundary. They do not validate an external hosting environment.
 
+If you use [Google Tag Manager](../admin/consent.md), limit who can publish the container. Review third-party requests and any Content Security Policy at your proxy. Keep live containers out of rehearsals and staging copies, including copies restored from a database backup. Review your proxy logs separately from Plinth's [page counts](../admin/page-counts.md).
+
 ## Updates
 
 Startup can change SQLite tables and rebuilds the published cache. Keep the previous application, lockfile, runtime version, environment and operator extensions together until the new installation is verified.

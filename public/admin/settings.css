@@ -108,3 +108,62 @@ button.package-choice[aria-pressed=true]{outline:2px solid var(--blue);border-co
 .tone-item .tone-pair {display:flex;flex-wrap:wrap;gap:10px}
 .m-form .tone-item .tone-pair label {flex:1;display:flex;align-items:center;flex-direction:row;gap:6px;font-size:12px}
 .tone-item input[type=color] {min-width:26px;width:26px;height:26px;padding:0;border:0;background:none;cursor:pointer}
+
+[data-page-counts] {min-width:0;border-top:1px solid var(--line);padding-top:14px;font-variant-numeric:tabular-nums}
+[data-page-counts] [role=status] {margin-inline-end:auto;color:#515b70;font-weight:560}
+[data-page-counts] [role=status]::before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:7px;background:#99a2b5}
+[data-page-counts] .pc-on::before {background:#18805b}
+.pc-results {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+.pc-bars,.pc-range {display:flex;justify-content:space-between}
+.pc-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.pc-metrics>div {display:flex;flex-direction:column;justify-content:space-between;padding:13px 16px;background:var(--light);border-radius:10px;overflow-wrap:anywhere}
+.pc-metrics dt {font-size:12px;color:#535e70}
+.pc-metrics dd {margin:2px 0 0;font-size:24px;font-weight:610}
+.pc-bars {gap:clamp(2px,.45vw,7px);height:96px;align-items:end;border-bottom:1px solid var(--line);background:linear-gradient(transparent 49%,var(--light) 49% 51%,transparent 51%)}
+.pc-bars i {flex:1;background:var(--blue);border-radius:4px 4px 0 0}
+.pc-range {margin-top:4px}
+.pc-results summary {color:var(--blue);font-weight:530}
+.pc-results table {width:100%;border-collapse:collapse;text-align:start}
+.pc-results caption {text-align:start;font-weight:610;font-size:14px;margin:6px 0}
+.pc-results td,.pc-results th {padding:7px 0;text-align:start;border-bottom:1px solid var(--line);font-weight:450;overflow-wrap:anywhere}
+.pc-results tr>:last-child {text-align:end;padding-inline-start:18px;white-space:nowrap}
+.pc-results thead th {font-size:12px;color:var(--muted)}
+
+@media(max-width:520px) {
+  [data-page-counts] [role=status] {flex-basis:100%}
+  .pc-metrics {gap:6px}
+  .pc-metrics>div {padding:10px}
+  .pc-metrics dd {font-size:20px}
+}
+
+[data-consent],.cc-fields,.cc-categories,.cc-services {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+[data-consent] details {min-width:0}
+[data-consent] summary {font-weight:550;overflow-wrap:anywhere}
+[data-consent] summary:focus-visible {outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+[data-consent-editor]>summary {color:var(--blue)}
+[data-consent-editor]>.cc-fields {margin-top:15px}
+[data-consent] .cc-warning {background:#fff5dc;color:#784606;border-radius:8px;padding:10px 12px}
+[data-consent] h3 {font-size:14px;font-weight:620;padding-top:7px}
+.cc-categories,.cc-services {gap:8px}
+.cc-services:empty {display:none}
+.cc-categories details {border:1px solid var(--line);border-radius:9px;background:var(--light)}
+.cc-categories details[open] {background:white}
+.cc-categories summary {padding:12px 15px}
+.cc-categories summary::marker {color:var(--muted)}
+.cc-categories summary strong {font-weight:570;margin-inline-start:4px}
+.cc-categories summary code,.cc-categories summary span {font-size:12px;color:#576275;margin-inline-start:10px;overflow-wrap:anywhere}
+.cc-categories summary span {color:#2452a6;font-weight:530}
+.cc-categories .cc-fields {padding:0 15px 14px}
+.cc-categories .cc-fields>.m-row {justify-content:space-between}
+[data-consent] input[readonly] {color:var(--muted);background:var(--light)}
+.cc-add {display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+.cc-add label {flex:1 1 260px}
+[data-consent] small,.cc-fields .m-flag {overflow-wrap:anywhere}
+@media(max-width:540px) {
+  .cc-categories .cc-fields {padding:0 10px 10px}
+  .cc-categories summary {padding:12px 10px}
+  .cc-categories summary code {display:block;margin:4px 0 0 17px}
+  .cc-categories summary span {display:block;margin-inline-start:17px}
+  .cc-add label {flex-basis:100%}
+  .cc-add .mb {width:100%}
+}

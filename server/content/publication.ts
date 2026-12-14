@@ -8,6 +8,7 @@ import { documentHTML, themeCSS, renderPage, renderPostsIndex, escape, mediaURL,
 import { indexPublication,queryPosts,available, isPublic, publishable, permalink, pageDate, calendarParts, textContent, categoryBranch,postsIndex,termBranch,sortPosts,postFormats } from '../../public/site/content.ts'
 import {preferredURL} from '../../public/site/search-metadata.ts'
 import { postRows, searchForm, searchType } from '../../public/blocks/dynamic.ts'
+import {consentHTML} from './consent.ts'
 import { readerRoutes } from './reader-routes.ts'
 import { can, passwordHash } from '../admin/accounts.ts'
 import { check } from './content-store.ts'
@@ -21,7 +22,7 @@ type DiscussionHTML=(site:Site,page:Entry)=>string
 type AuthorLookup={byId:(id:string)=>Pick<Author,'name'>|null|undefined;publicProfile?:(id:string)=>Author|null}
 type CompileOptions=Registry & {
   accounts:AuthorLookup;origin?:string;assetRoot?:string;discussion?:DiscussionHTML
-  cooperative?:boolean;previous?:Publication|null;hooks?:Extensions['hooks'];bodyEdit?:string|null
+  safeMode?:boolean;cooperative?:boolean;previous?:Publication|null;hooks?:Extensions['hooks'];bodyEdit?:string|null
 }
 type PreviewOptions=Pick<Site,'image'|'feedSources'|'assetRoot'> & {
   extensions:Extensions;accounts:Pick<Accounts,'publicProfile'>;live?:Site;origin?:string;discussion:DiscussionHTML
@@ -169,7 +170,7 @@ function independent(blocks:Block[]):boolean {
   return blocks.every(b=>localBlocks.has(b.type) && (!b.children || independent(b.children)))
 }
 
-function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,accounts,origin,discussion,previous,hooks,assetRoot,bodyEdit}:CompileOptions):Generator<void,Publication> {
+function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,accounts,origin,discussion,previous,hooks,assetRoot,bodyEdit,safeMode}:CompileOptions):Generator<void,Publication> {
   const {plugins,themes}=resolveExtensions(release,{plugins:nativePlugins,themes:nativeThemes})
   for(const template of release.templates||[]) {
     const error=template.enabled && missingSlot(template)
@@ -192,6 +193,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
       return images.get(src)
     }
   }
+  const consent=safeMode?'':consentHTML(site)
   const paths=indexPublication(site,release)
   const files:Publication['files']=new Map(), guarded:Publication['guarded']=new Map()
   const scheduled=release.pages.filter(p=>publishable(p) && p.publishAt && Date.parse(p.publishAt)>now)
@@ -203,7 +205,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
     !site.plugins.some(key=>plugins[key]?.beforeContent || plugins[key]?.afterContent) &&
     !site.templates?.some(t=>t.enabled) && equal(site.fonts,previous.site.fonts) && equal(authors,previous.site.authors)
   function document(page:PageTitle,options:{path:string;origin?:string;content:string;noIndex?:boolean}) {
-    const html=documentHTML(site,page,plugins,theme,{css,apiRoot,...options})
+    const html=documentHTML(site,page,plugins,theme,{css,apiRoot,consent:options.noIndex?'':consent,...options})
     return filterHTML?filterHTML(html,page,options.path):html
   }
   const posts=queryPosts(site)

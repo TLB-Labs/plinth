@@ -14,6 +14,8 @@ const messages:Record<string,string[]>={
   "Off":["Désactivé","Desactivado","Aus"],
   "Search and sort":["Rechercher et trier","Buscar y ordenar","Suchen und sortieren"],
   "Tags":["Étiquettes","Etiquetas","Schlagwörter"],
+  "Cookie details":["Détails des cookies","Detalles de las cookies","Cookie-Details"],
+  "Set up cookie categories and services in Settings → Privacy.":["Configurez les catégories de cookies et les services dans Réglages → Confidentialité.","Configura las categorías de cookies y los servicios en Ajustes → Privacidad.","Richte Cookie-Kategorien und Dienste unter Einstellungen → Datenschutz ein."],
   "Reading preferences":["Préférences de lecture","Preferencias de lectura","Leseeinstellungen"],
   "Track checklist progress":["Suivre la progression de la liste","Seguir el progreso de la lista","Fortschritt der Checkliste anzeigen"],
   "Code editor":["Éditeur de code","Editor de código","Code-Editor"],

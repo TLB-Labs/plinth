@@ -1,0 +1,76 @@
+/* Only requested by publications with active consent controls. */
+.plinth-cookies {
+  --pc-ink:#192724;
+  --pc-line:#d6deda;
+  --pc-accent:#135e4e;
+  color:var(--pc-ink);
+  font:400 15px/1.5 Inter,system-ui,sans-serif;
+  text-align:start;
+  overflow-wrap:anywhere;
+  color-scheme:light;
+  & [hidden] {display:none}
+  & * {box-sizing:border-box;min-width:0}
+  & :where(h2,p,ul,dl,dd) {margin:0}
+  & :where(h2,strong,label,summary,dt,button) {font-weight:650}
+  & h2 {font-size:1.22em;line-height:1.3;letter-spacing:-.02em}
+  & p,& dd {white-space:pre-line}
+  & p {color:#465550}
+  & a,& summary {color:var(--pc-accent);text-decoration:underline;text-underline-offset:.18em}
+  & summary {cursor:pointer;min-height:30px}
+  & :focus-visible {outline:3px solid #2163bd;outline-offset:2px}
+  & :is(aside,dialog,[data-cookie-open]) {
+    background:white;color:var(--pc-ink);border:1px solid var(--pc-line);
+    box-shadow:0 8px 40px #0b27232e;border-radius:18px;
+  }
+  & aside,& [data-cookie-open] {
+    position:fixed;z-index:2147483600;
+    inset-inline-start:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));
+  }
+  & aside {width:min(27rem,calc(100% - 28px));padding:21px;max-height:calc(100dvh - 32px);overflow:auto}
+  & aside p {margin-block:8px}
+  & button {
+    color:inherit;font:inherit;font-size:14px;font-weight:620;line-height:1.3;
+    background:#fff;border:1px solid #93a39e;border-radius:9px;cursor:pointer;min-height:42px;padding:9px 13px;
+    &:hover {background:#eff5f2}
+  }
+  & [data-cookie-open] {font-size:13px;padding:8px 14px;min-height:38px;border-radius:24px}
+  & .pc-actions {display:flex;flex-wrap:wrap;gap:8px}
+  & aside .pc-actions {margin-top:17px}
+  & .pc-actions button {flex:1 1 6.8em}
+  & dialog {
+    position:fixed;padding:0;max-height:calc(100dvh - 32px);width:min(36rem,calc(100% - 28px));max-width:none;
+    font:inherit;text-align:inherit;overflow:auto;
+    &[open] {display:flex;flex-direction:column}
+    &::backdrop {background:#0c1a1b73}
+    & header,& .pc-actions {padding:15px 22px;flex:none}
+    & header {display:flex;align-items:center;justify-content:space-between;gap:10px;border-block-end:1px solid var(--pc-line)}
+    & .pc-actions {border-block-start:1px solid var(--pc-line)}
+    & [data-close] {font-size:22px;min-width:38px;min-height:38px;padding:3px;border-color:transparent}
+    & [data-save] {color:white;background:var(--pc-accent);border-color:transparent}
+    & [data-save]:hover {background:#10493e}
+  }
+  & .pc-body {overflow:auto;padding:18px 22px;overscroll-behavior:contain}
+  & .pc-body>p {margin-block-end:8px}
+  & .pc-body>p:last-child {font-size:13px;margin-bottom:0}
+  & section {margin-block:14px;padding-top:14px;border-top:1px solid var(--pc-line)}
+  & section>div {display:flex;align-items:center;justify-content:space-between;gap:8px}
+  & section span {color:var(--pc-accent);font-size:13px;font-weight:600}
+  & section p {margin-top:6px}
+  & label {width:100%;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:32px}
+  & input {flex:none;width:20px;height:20px;margin:0;accent-color:var(--pc-accent)}
+  & details {font-size:14px;margin-top:10px}
+  & ul {list-style:none;padding:0}
+  & li {padding:13px 16px;border-radius:10px;background:#f1f5f3}
+  & li+li {margin-top:8px}
+  & dl {display:flex;flex-wrap:wrap;gap:12px;margin-block:8px}
+  & dl div {flex:1 1 10em}
+  @media (max-width:460px) {
+    & aside,& .pc-body,& dialog header,& dialog .pc-actions {padding:14px}
+    & .pc-actions button {flex-basis:40%}
+    & .pc-actions button:last-child {flex-basis:100%}
+  }
+  @media (max-height:380px) {
+    & .pc-body {overflow:visible}
+  }
+}
+html:has(.plinth-cookies dialog[open]) {overflow:hidden}

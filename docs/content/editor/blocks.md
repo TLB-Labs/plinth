@@ -80,6 +80,7 @@ Double-click a list item to edit it. Select words for the same formatting and li
 | Block | Editing controls |
 | --- | --- |
 | List and ordered list | Format, nest and split [list items](#lists) on the canvas. Set the list style and starting number in Content. Turn on [checklist progress](checklists.md) to let visitors tick each step. |
+| [Cookie details](#cookie-details) | Show categories, services and policy links from the site’s privacy settings. |
 | [Reading preferences](reading.md) | Give readers text size and contrast controls with optional device memory. |
 | Post list | Choose results, a layout and navigation. Let visitors [search and sort this list](../design/templates.md#filter-a-post-list). |
 | Details | Set a summary, body and initial open state. Visitors can expand or collapse each disclosure. |
@@ -88,6 +89,12 @@ Double-click a list item to edit it. Select words for the same formatting and li
 | Code and preformatted | Enter literal text, including line breaks and indentation. Code is displayed without executing it. In **Code → Content**, turn on **Show copy button** to let visitors copy the snippet. Test it in Preview. When clipboard access is unavailable, Plinth selects the text for manual copying. |
 | Separator and spacer | Choose a line style, weight and color or set the height of an empty gap. |
 | [Table](#tables) | Compare items, align columns and mark the first and last rows as a header and footer. |
+
+### Cookie details
+
+Open a page in the builder and choose **Insert → Site → Cookie details**. Add a heading and your own introduction above it. The block lists each category and its services, including any storage, retention and policy details you supplied. Edit these under [**Settings → Privacy**](../admin/consent.md) so the banner and the page use the same wording.
+
+Publish the site to release changes to the privacy settings. On the published page, **Cookie settings** lets visitors reopen their choices. With JavaScript off, the descriptions and links remain readable. When consent is off, only the builder shows a setup hint.
 
 ## Tables
 

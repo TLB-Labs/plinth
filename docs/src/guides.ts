@@ -102,6 +102,8 @@ export const sections:Section[]=[
       ['i18n','Languages'],
       ['mail','Email notifications'],
       ['privacy','Privacy requests'],
+      ['consent','Cookie consent and tags'],
+      ['page-counts','Page views'],
       ['network','Multiple sites']
     ]
   },

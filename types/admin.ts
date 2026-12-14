@@ -43,6 +43,12 @@ export interface MediaItem extends ImageSize {
   description:string
   variants?:ImageVariant[]
 }
+export interface PageCounts {
+  enabled:boolean
+  days:{day:string;views:number}[]
+  paths:{path:string;views:number}[]
+}
+
 export interface PublishedPage extends Pick<Entry,'id'|'updatedAt'|'publishAt'|'visibility'> {url:string}
 export type CommentCounts=Record<'all'|'pending'|'approved'|'spam'|'trash',number>
 export type Commit=(site:Site,options?:{message?:string,stay?:boolean,publish?:boolean,pageId?:string})=>Promise<void>

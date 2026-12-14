@@ -258,7 +258,7 @@ const kindOf=(a:unknown,b:unknown):Change['kind']=>a===undefined?'Added':b===und
 const hiddenValue=(value:unknown)=>value==null?'':'Value hidden'
 const settingFields=new Set(['tagline','publisherType','publisherName','url','language','timezone','dateStyle','clock','registration','rtl','discourageSearch',
   'fullFeed','notifySignups','notifyModeration','notifyForms','notifyNotes','homeMode','defaultFormat','defaultCategory','postsPerPage','feedSize',
-  'permalink','postsPageId','privacyPageId','randomBase','allowRandom','logo','icon'])
+  'permalink','postsPageId','privacyPageId','pageCounts','consent','randomBase','allowRandom','logo','icon'])
 function readable(value:unknown) {
   return String(value).replace(/\b(?:pf-)?[a-f\d]{32}\b/gi,'Custom asset')
     .replace(/\b[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}\b/gi,'Reference')

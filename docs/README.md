@@ -50,10 +50,20 @@ The builder processes trusted project Markdown. Review source changes before dep
 
 ## Update a workshop
 
-The four projects are fictional. The bakery photographs and the journal and portfolio illustrations were generated for these tutorials. The festival uses original graphic prints. The videos show scripted sessions in real, disposable Plinth installations. They use a workshop terminal for the command output and synthetic English narration from ElevenLabs (Alice). Playback and search work entirely from the static files.
+The four projects are fictional. The bakery photographs and the journal and portfolio illustrations were generated for these tutorials. The festival uses original graphic prints. The videos show scripted sessions in real, disposable Plinth installations. They use a workshop terminal for the command output and synthetic English narration. Most chapters use Alice from ElevenLabs. The exceptions are listed below. Playback and search work entirely from the static files.
 
 1. Keep the native draft in `content/projects/<project>/site.json` and the filenames in `uploads/` in sync. Romy Park’s draft captures the result of building through the editor. It drives only the preview. Its ZIP includes the artwork and licence. The other three projects also offer the finished draft and copyable layouts. Low Signal adds `themes/tailwind/theme.css`. Reconnect site-specific references, including shared sections and query cards, in the order shown in the guide.
 2. When a project, renderer or theme changes, run `npm ci` and `npm --prefix themes/tailwind ci` from the CMS root, then `npm run docs:previews`. Review the changed snapshots in `docs/content/previews/`. CI runs `npm run docs:previews -- --check`. The standalone build uses these snapshots directly. Keep `site.json` as the base lesson for the three layout kits and update `with-plugins.json` for their additional chapters. Romy Park uses `site.json` for its extended preview and still ships only artwork. Serve previews over HTTP so the browser can import the local plugin modules. The static site never accepts form submissions.
 3. To embed a lesson, add a standalone Markdown link such as `[Build the poster](../videos/low-signal-poster.mp4)`. Keep the same filename stem for the poster and captions. The text of the link labels the player. The transcript comes from the WebVTT cues.
 4. After recording changes, run `npm run check:videos` inside `docs/` with `ffmpeg` (including libx264) and `ffprobe` on your path. It decodes each chapter, checks the 1440×900 capture plus 88-pixel caption bar, looks for grey padding around a smaller viewport in every frame and compares both track durations with the final caption to within one frame at 24 fps. The standalone build and `npm test` do not require FFmpeg.
 5. Run `npm test` inside `docs/`. Try the kit in a fresh project. Check that the whole editor is visible in each recording, including the inspector and bottom controls. Play a chapter from a transcript timestamp and follow the published links on a phone.
+
+## Temporary workshop narration
+
+The linked WebVTT files are the complete scripts with cue timings. These chapters use the original local Kokoro voice (`bf_emma`) while final narration is on hold. Leave the other recordings unchanged.
+
+| Workshop chapter | Script and timings | Track to replace |
+| --- | --- | --- |
+| [Low Signal · Give festival visitors a choice](content/tutorials/low-signal.md#give-festival-visitors-a-choice) | [20 cues](content/videos/low-signal-privacy.vtt) | [low-signal-privacy.mp4](content/videos/low-signal-privacy.mp4) |
+
+When narration resumes, replace the temporary audio with Alice. Keep a short pause between sentences and align each cue with the action on screen. Retain the complete 1440×900 picture above the 88-pixel caption bar. If timings change, update the burned-in captions and WebVTT together. Check the transcript links, listen through the chapter, then run `npm run check:videos` and `npm test` in this folder. Remove the row only after the replacement passes.

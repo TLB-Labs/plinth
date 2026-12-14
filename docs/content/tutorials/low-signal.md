@@ -199,6 +199,46 @@ Give visitors a digital installation to explore during the supper break. Use [Pl
 7. Open **Preview**. Watch the knot turn, then choose **Pause motion**. Focus the sculpture and press the right arrow to turn it by hand. Check the **Desktop** view too. If your device requests reduced motion, choose **Play motion** to start the turntable.
 8. Exit Preview, wait for **Saved** and choose **Publish → Publish site → View live site**. Scroll down Programme to see *Loop Study* between the last set and the link to Visit.
 
+## Give festival visitors a choice
+
+[Give festival visitors a choice](../videos/low-signal-privacy.mp4)
+
+Continue from [Make a moving sculpture](#make-a-moving-sculpture). Can someone allow analytics and decline session replay? Try both choices on the festival site. Keep the Google Tag Manager (GTM) container ID blank throughout this lesson. Cue Trace and its settings are fictional. No analytics or replay tag runs in this example.
+
+[See the finished policy page](../previews/low-signal/privacy-policy.html) to compare your layout. This static sample shows the service details. The popup, test link and page counter belong to the running practice site. If you imported `with-plugins.json`, the fifth page and its settings are already there. Import switches consent and counts off. Review the example under **Settings → Privacy**, enable **Basic** with a blank container ID and skip to [checking the choices](#check-the-visitors-choices).
+
+### Prepare the policy page
+
+1. Open **Settings → Privacy**. Choose **Create a blank draft**. Plinth selects the new **Privacy policy** page and opens it in the builder with the festival header and footer.
+2. In **Layers**, select **Paragraph** in the middle section. Open **Content** and enter “This festival demo keeps daily page totals for 30 days. No analytics or replay tags are installed.”
+3. With the paragraph selected, choose **Insert**, search for **Cookie details** and add it below the paragraph. The placeholder will use your categories and services once you configure consent.
+4. Open **Pages**. Choose the three dots beside **Privacy policy**, then **Publishing → Status → Ready for publication**. Keep the page public. Choose **Save** and wait for **Saved**.
+
+### Describe an optional service
+
+1. Use the Plinth logo to return to **Dashboard**, then choose **Settings → Privacy**. Under **Cookie consent**, set **Consent mode** to **Basic**. With a container configured, Basic waits for permission for an optional category before loading GTM. Leave **GTM container ID** empty here.
+2. Set **Banner heading** to “Your choices at Low Signal”. For **Banner notice**, enter “Try the festival’s cookie settings. These examples run without any tracking tags.”
+3. Keep **Necessary** and **Analytics**. Under **Category template**, leave **Custom category** selected and choose **Add category**. Enter **Session replay** as the name. Check that the suggested **Consent key** is `session_replay`. For **Category description**, enter “See how visitors move through the festival programme.”
+4. Inside **Session replay**, choose **Add service**. Use the example below. The link is a placeholder.
+
+| Field | Workshop value |
+| --- | --- |
+| Service name | Cue Trace (fictional) |
+| Purpose, provider and data used | In this example, Cue Trace would replay taps and scrolling on the running order. |
+| Cookies or other storage | `cue_demo` |
+| Retention period | One day |
+| Privacy URL | `https://cue-trace.example/privacy` |
+
+Before using this on a real site, replace the practice text with your own policy and verify each service’s purpose, data, storage and retention. Listing a service describes it. You still need to configure every tag to respect the relevant permission. For example, a replay tag would check that `plinth_consent.session_replay` is `granted` on `plinth_consent_update`. See [Cookie consent](../admin/consent.md) before connecting a container.
+
+### Check the visitor’s choices
+
+1. Under **Page views**, tick **Count views of public pages**. Choose **Save changes**, then **Dashboard → Publish site**. Review the release and confirm **Publish site**.
+2. Choose **View site**. On the festival banner, follow **Privacy policy**. Choose **Services and choices** and expand **Services · Cue Trace (fictional)**. Check the purpose, storage and retention against the values above.
+3. Tick **Analytics** only. Leave **Session replay** clear and choose **Save choices**. Read the service details on the policy page. The block and the banner share the same information.
+4. On the policy page, choose **Cookie settings**. Check that Analytics is still ticked. Choose **Reject all**, then open **Visit** from the festival menu. Reopen **Cookie settings** and check that both optional boxes are clear.
+5. Return to **Settings → Privacy → Page views** and choose **Refresh counts**. Look for `/`, `/privacy-policy` and `/visit`. One visitor can account for all three views. These [local page counts](../admin/page-counts.md) run separately from optional tags and store daily totals by public path.
+
 ## Copy the layouts
 
 Expand a layout and copy its entire contents. Use each layout only on its matching new entry. Home includes the shared header and footer.

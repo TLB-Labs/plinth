@@ -46,6 +46,10 @@ function article(path:string,guide:Guide):Article {
     walkTokens(token) {
       if(token.type!=='link' || /^(https?:|mailto:|#)/.test(token.href)) return
       if(/^\.\.\/videos\/[a-z-]+\.mp4$/.test(token.href)) return
+      if(/^\.\.\/previews\/[a-z-]+\/[a-z-]+\.html$/.test(token.href)) {
+        token.href='assets/'+token.href.slice(3)
+        return
+      }
       const [file,fragment]=token.href.split('#')
       const target=paths.get(resolve(dirname(path),file))
       if(!target) throw Error('Unknown guide in '+basename(path)+': '+token.href)

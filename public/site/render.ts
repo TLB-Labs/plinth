@@ -4,6 +4,7 @@ import type {Site,Entry} from '../../types/content.ts'
 import {navigationHTML} from '../content/menu-model.ts'
 import {resolveBindings} from '../blocks/bindings.ts'
 import {checklistCSS} from '../blocks/checklist.ts'
+import {cookieDetailsCSS} from '../blocks/cookie-details.ts'
 import {readingCSS} from '../blocks/reading-preferences.ts'
 import {footnotes} from '../blocks/footnotes.ts'
 import {locale,translate} from './i18n.ts'
@@ -260,6 +261,7 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
     const options={escape,mediaURL,safeURL,arrow,edit,image:site.image,site,toneDefs,reference:notes.reference(b)}
     let html
     if(type==='reading-preferences') blockStyles.add(readingCSS)
+    if(type==='cookie-details' && (edit || site.settings?.consent?.mode==='basic' || site.settings?.consent?.mode==='advanced')) blockStyles.add(cookieDetailsCSS)
     if((type==='list'||type==='ordered-list') && b.checklist) blockStyles.add(checklistCSS)
     if(type==='footnotes') html=notes.section(item)
     else if(type==='post-content') {
@@ -348,6 +350,7 @@ export function renderPostsIndex(site:Site,page:Entry,plugins:Plugins,number=1,p
 }
 export const publicStyles=['site','navigation','grid','blocks','photo','embeds','widgets']
 interface DocumentOptions {
+  consent?:string
   content?:string
   origin?:string
   path?:string
@@ -387,7 +390,7 @@ ${robots?'<meta name="robots" content="'+robots+'">':''}
 ${structuredData(site,page,meta,origin,image,localMedia(settings.logo,'image',mediaURL))}
 ${font?'<link rel="preload" href="'+(font==='/inter.woff2'?root:'')+font+'" as="font" type="font/woff2" crossorigin>':''}
 ${sheets}${preview?'<link rel="stylesheet" href="'+root+'/comments.css">':''}<style>${options.css??themeCSS(site,theme)}</style></head><body style="margin:0">
-<main class="site"${page.type==='post'?' data-format="'+escape(page.postFormat||'standard')+'"':''}>${content}</main><script type="module" src="${root}/site.js"></script></body></html>`
+<main class="site"${page.type==='post'?' data-format="'+escape(page.postFormat||'standard')+'"':''}>${content}</main>${options.consent || ''}<script type="module" src="${root}/site.js"></script></body></html>`
 }
 import { localMedia,renderBlock } from '../blocks/blocks.ts'
 import { dynamicContent, searchForm } from '../blocks/dynamic.ts'

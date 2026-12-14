@@ -44,6 +44,10 @@ for(const id of readdirSync(join(content,'projects'))) {
     save('plugins/'+name+'.js',notice+bundle.outputFiles[0].text.replace(/[ \t]+$/gm,''))
   }
   // Run the normal preview path. There is no form inbox on the static host.
+  // Service links in these practice files are examples on fictional domains.
+  for(const category of site.settings?.consent?.categories||[]) {
+    for(const service of category.services) delete service.url
+  }
   site.previewPart=()=>''
   site.assetRoot='.'
   const theme=site.theme==='Tailwind'?

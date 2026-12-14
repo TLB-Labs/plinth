@@ -148,6 +148,8 @@ test('native draft merge and confirmed replacement preserve live content and dow
   const data:{site:Site} = await (await call('json')).json()
   const initial = state()
   data.site.name = 'Restored'
+  data.site.settings={...data.site.settings,pageCounts:true,consent:{mode:'advanced',container:'GTM-DEMO1',title:'Cookie choices',notice:'Review our services.',
+    categories:[{key:'necessary',label:'Necessary',description:'Remember my choices.',services:[]}]}}
   data.site.pages[1].visibility='password'
   data.site.pages[1].passwordId='missing'
   data.site.pages[2].authorId='unknown'
@@ -167,6 +169,10 @@ test('native draft merge and confirmed replacement preserve live content and dow
   assert.equal(hasRelease,true)
   assert.deepEqual(db.prepare('SELECT * FROM releases').all(),live)
   assert.equal(site.name,'Restored')
+  assert.equal(site.settings?.pageCounts,undefined)
+  assert.equal(site.settings?.consent?.mode,'off')
+  assert.equal(site.settings?.consent?.container,undefined)
+  assert.equal(site.settings?.consent?.title,'Cookie choices')
   assert.equal(site.pages[1].visibility,'private')
   assert.equal(site.pages[1].draft,true)
   assert.equal(site.pages[2].authorId,'local')

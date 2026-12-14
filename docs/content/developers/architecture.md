@@ -60,6 +60,8 @@ For an ordinary page, the request path selects a prepared file. The server uses 
 
 `public/site/site.ts` loads controls for [reading preferences](../editor/reading.md), [checklists](../editor/checklists.md) and [filterable post lists](../design/templates.md#filter-a-post-list) only when their markup is present. Filter indexes are built from the same public rows as the cards. Reading and checklist storage requires a visitor choice and is disabled in editor previews.
 
+When an administrator enables [cookie consent](../admin/consent.md), `server/content/consent.ts` builds the shared controls once per publication. Only public page and listing documents request the versioned cookie assets. The browser applies consent defaults before starting an optional Tag Manager container. Individual choices stay in local storage. The [page view counter](../admin/page-counts.md) works independently, grouping completed public HTML responses by path and UTC date in a bounded buffer before saving totals to SQLite.
+
 Plinth ships [optional plugins](extensions.md#included-plugins) in `plugins/official/`. The server loads the registered modules alongside site plugins. Each site's draft and public release have separate activation lists. Page rendering includes the scoped styles for visible plugin blocks once, even inside repeated query cards.
 
 The visitor script in `public/site/site.ts` loads carousel controls and video covers when the page uses them. A trusted [interactive block](extensions.md#add-interaction-to-a-block) also loads its browser module when rendered. `server/assets/browser.ts` gives these assets versioned URLs. The builder uses the same interactions in Preview and keeps operator blocks selectable while editing.

@@ -1,3 +1,4 @@
+import {cookieDetails} from './cookie-details.ts'
 import {readingPreferences} from './reading-preferences.ts'
 import {tabPanels} from './tabs.ts'
 import type {Block,BlockOptions,BlockItem,BlockEditor,Photo,RenderOptions,InspectorOptions,Escape,TextTrack,BlockFactory,Elements} from '../../types/blocks.ts'
@@ -33,6 +34,7 @@ const socialItem=(network:string)=>({network,label:'',url:''})
 export function blockElements(block:BlockFactory,images:string[]):Elements {
   const list = (type:string)=>block(type,{text:'Concept design\nDetailed drawings\nConstruction',size:18,start:1})
   return {
+    'cookie-details':['Cookie details','cookie',()=>block('cookie-details',{width:100})],
     'reading-preferences':['Reading preferences','a-large-small',()=>block('reading-preferences',{label:'',width:100})],
     list:['List','list',()=>list('list')],
     'ordered-list':['Ordered list','list-ordered',()=>list('ordered-list')],
@@ -205,6 +207,7 @@ export function renderBlock(b:RenderInput,{escape:esc,mediaURL,safeURL,edit,imag
       }
       return tabPanels(b.id,b.label||translate(site,'Tabs'),items.map(item=>item.title||''),active,i=>content(items[i],i),esc)
     }
+    case 'cookie-details': return cookieDetails(site,esc) || (edit?'<span class="empty-block">'+esc(bt('Set up cookie categories and services in Settings → Privacy.'))+'</span>':'')
     case 'reading-preferences': return readingPreferences({label:b.label},{escape:esc,site,edit,mediaURL,safeURL})
     case 'image': return picture(b.src,b.alt,b.caption,undefined,b.photo)
     case 'list': case 'ordered-list': {
@@ -370,6 +373,7 @@ export function blockInspector(b:BlockInput,{group,field,icon,escape:esc,mediaUR
   }).join('')
   const linkHelp='<span class="sub">Use a web address, /page, #anchor, mailto: or tel: link. Incomplete links stay inactive.</span>'
   switch (b.type) {
+    case 'cookie-details': return group('Cookie details','<span class="sub">'+esc(bt('Set up cookie categories and services in Settings → Privacy.'))+'</span>')
     case 'reading-preferences': return group('Reading preferences',input('label','Label'))
     case 'code': return contentOnly?'':group('Code',check('copyCode','Show copy button'))
     case 'image': return group('Caption',caption())+group('Image link',photoLinkControls(b,photoOptions))

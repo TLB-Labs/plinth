@@ -2332,6 +2332,202 @@
             "syncId": "dab51577-1e90-40ff-bdaa-2abe473168f4"
           }
         ]
+      },
+      {
+        "id": "low-signal-privacy",
+        "title": "Privacy policy",
+        "slug": "privacy-policy",
+        "type": "page",
+        "draft": false,
+        "authorId": "local",
+        "description": "",
+        "children": [
+          {
+            "id": "87ab86fe-725b-4a8c-846d-f45e94cd35fe",
+            "type": "section",
+            "name": "Header",
+            "children": [
+              {
+                "id": "7cfcd592-0deb-42c3-8481-54be9a336493",
+                "type": "link",
+                "text": "Low Signal",
+                "url": "/",
+                "cssClass": "wordmark",
+                "syncKey": "8754aedf-0828-42e2-bc4d-84e677d71fbe"
+              },
+              {
+                "id": "3ac823ce-a0de-4dac-8de6-cfecad906cfc",
+                "type": "nav",
+                "name": "Navigation",
+                "menuId": "local",
+                "collapse": "phone",
+                "children": [
+                  {
+                    "id": "3f93a2d9-aa5f-4cf4-92cb-c09f97c16c4a",
+                    "type": "link",
+                    "text": "Programme",
+                    "url": "/programme",
+                    "syncKey": "b68252b3-5a07-4312-ac44-c1acc56245c7"
+                  },
+                  {
+                    "id": "d0ed6218-eca0-4271-8860-a16c0e7e59c3",
+                    "type": "link",
+                    "text": "Artists",
+                    "url": "/artists",
+                    "syncKey": "a0d38812-5f7c-4f45-8f8c-3f2e657df142"
+                  },
+                  {
+                    "id": "d09c1079-b93f-4c73-bb01-64d7042e27d5",
+                    "type": "link",
+                    "text": "Visit",
+                    "url": "/visit",
+                    "syncKey": "56e88a91-db87-497c-8e59-1cc3ccde9b8c"
+                  }
+                ],
+                "syncKey": "a4f12034-027f-4868-a7dc-1118ee1f52e0"
+              },
+              {
+                "id": "07b764c4-600b-493b-9dfe-7da96a71e239",
+                "type": "button",
+                "text": "Tickets",
+                "url": "/visit#tickets",
+                "arrow": true,
+                "outline": true,
+                "radius": 50,
+                "cssClass": "tw:hover:text-signal! tw:transition-colors",
+                "syncKey": "2e53aa36-4972-4d45-8d7e-5d810810c8c0"
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 12,
+            "padding": [
+              16,
+              45,
+              16,
+              45
+            ],
+            "kind": "header",
+            "align": "center",
+            "justify": "space-between",
+            "mobile": {
+              "padding": [
+                10,
+                20,
+                10,
+                20
+              ],
+              "gap": 10
+            },
+            "cssClass": "tw:border-b tw:border-rule",
+            "syncId": "52bf9ef2-f534-4b75-8c3a-ab90939406f8"
+          },
+          {
+            "id": "7e583e0e-d7b1-4387-a030-55ea1aae78bc",
+            "type": "section",
+            "name": "Section",
+            "children": [
+              {
+                "id": "00b44a8f-a6b3-4064-ad5f-df7e328a3a6c",
+                "type": "post-title",
+                "size": 56,
+                "level": 1
+              },
+              {
+                "id": "817fb11c-0eab-45c8-94fc-b853ba12b26e",
+                "type": "paragraph",
+                "text": "This festival demo keeps daily page totals for 30 days. No analytics or replay tags are installed.",
+                "size": 18
+              },
+              {
+                "id": "8a1de7ef-3dc5-4622-89d6-9eeb108e9cf0",
+                "type": "cookie-details",
+                "width": 100
+              }
+            ],
+            "padding": [
+              56,
+              65,
+              56,
+              65
+            ],
+            "gap": 24
+          },
+          {
+            "id": "fcdb0920-bb00-4fc2-8693-43fd8e66632a",
+            "type": "section",
+            "name": "Footer",
+            "children": [
+              {
+                "id": "fe18ce50-6009-44ae-96d4-c7d255b687f2",
+                "type": "link",
+                "text": "Low Signal",
+                "url": "/",
+                "cssClass": "wordmark",
+                "syncKey": "18b6b114-60f0-4a83-8f22-02b51dac07ac"
+              },
+              {
+                "id": "26889e87-466f-4b34-9b41-0b5ec1e325a5",
+                "type": "paragraph",
+                "text": "A fictional festival in Sheffield, UK",
+                "size": 13,
+                "tablet": {
+                  "size": 14
+                },
+                "cssClass": "tw:text-mist",
+                "syncKey": "caef63a4-0ab6-4617-a027-de0df31ead3b"
+              },
+              {
+                "id": "bfd16499-2a7b-4cec-8657-715e8839aeb6",
+                "type": "link",
+                "text": "hello@lowsignal.example",
+                "url": "mailto:hello@lowsignal.example",
+                "arrow": true,
+                "size": 14,
+                "tablet": {
+                  "size": 15
+                },
+                "cssClass": "tw:hover:text-signal!",
+                "syncKey": "01c53c6a-d7dd-4589-9648-01b41e18de0b"
+              }
+            ],
+            "layoutMode": "row",
+            "gap": 16,
+            "padding": [
+              28,
+              45,
+              28,
+              45
+            ],
+            "kind": "footer",
+            "align": "center",
+            "justify": "space-between",
+            "tablet": {
+              "wrap": true,
+              "gap": 14
+            },
+            "mobile": {
+              "layoutMode": "stack",
+              "padding": [
+                24,
+                20,
+                24,
+                20
+              ],
+              "align": "start",
+              "gap": 12
+            },
+            "cssClass": "tw:border-t tw:border-rule",
+            "syncId": "dab51577-1e90-40ff-bdaa-2abe473168f4"
+          }
+        ],
+        "pending": false,
+        "visibility": "public",
+        "publishAt": "",
+        "parentId": "",
+        "excerpt": "",
+        "featuredImage": "",
+        "imageAlt": "",
+        "fields": {}
       }
     ],
     "patterns": [
@@ -2493,6 +2689,43 @@
           }
         ]
       }
-    ]
+    ],
+    "settings": {
+      "privacyPageId": "low-signal-privacy",
+      "pageCounts": true,
+      "consent": {
+        "mode": "basic",
+        "title": "Your choices at Low Signal",
+        "notice": "Try the festival’s cookie settings. These examples run without any tracking tags.",
+        "categories": [
+          {
+            "key": "necessary",
+            "label": "Necessary",
+            "description": "Support essential features such as saving your cookie choices.",
+            "services": []
+          },
+          {
+            "key": "analytics_storage",
+            "label": "Analytics",
+            "description": "Allow tools that measure how people use this site.",
+            "services": []
+          },
+          {
+            "key": "session_replay",
+            "label": "Session replay",
+            "description": "See how visitors move through the festival programme.",
+            "services": [
+              {
+                "name": "Cue Trace (fictional)",
+                "purpose": "In this example, Cue Trace would replay taps and scrolling on the running order.",
+                "storage": "cue_demo",
+                "retention": "One day",
+                "url": "https://cue-trace.example/privacy"
+              }
+            ]
+          }
+        ]
+      }
+    }
   }
 }

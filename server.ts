@@ -14,6 +14,7 @@ import { createMail } from './server/admin/mail.ts'
 import { createFonts } from './server/media/fonts.ts'
 import { createMedia } from './server/media/media.ts'
 import { createFeedReader } from './server/connections/feed-reader.ts'
+import { createPageCounts } from './server/admin/page-counts.ts'
 import { createPrivacy } from './server/admin/privacy.ts'
 import { createNetwork, networkOrigins } from './server/admin/network.ts'
 import { createHealth } from './server/admin/health.ts'
@@ -105,7 +106,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   let origin=options.origin || ''
   const discussion=createDiscussion(db,accounts,()=>store.published()?.site,accounts.notifyModeration)
   const store:Store=createContentStore(db,accounts,extensions,(site,mode)=>origin?
-    compilePublication({...site,feedSources:feeds.sources(),fonts:fonts.list(),image:media.image},{plugins,themes,hooks,accounts,origin,assetRoot,discussion:discussion.render,...mode}):null,options)
+    compilePublication({...site,feedSources:feeds.sources(),fonts:fonts.list(),image:media.image},{plugins,themes,hooks,accounts,origin,assetRoot,safeMode,discussion:discussion.render,...mode}):null,options)
   const pingbacks=peers?createPingbacks({db,discussion,origin,peers,live:store.published}):undefined
   extensions.pingbacks=pingbacks
   const trackbacks=destinations?createTrackbacks(db,origin,destinations,store.published):undefined
@@ -117,6 +118,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   const xmlrpc=createXMLRPC(db,store,accounts,media,discussion)
   const wpRest=createWPRest({db,store,discussion,accounts})
   const collaboration=createCollaboration(db,accounts,store,mail)
+  const pageCounts=createPageCounts(db)
   const privacy=createPrivacy(db,accounts,store,mail)
   const health=createHealth({db,store,uploads})
   const access=pageAccess(store,accounts,endpoint?.protocol==='https:')
@@ -176,7 +178,12 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
           if(result?.status===404) return serve(req,res,send,live.notFound,404)
         }
         if(file) {
-          if(file.type.startsWith('text/html')) res.setHeader('Link',live.apiLink)
+          if(file.type.startsWith('text/html')) {
+            res.setHeader('Link',live.apiLink)
+            if(req.method==='GET' && live.site.settings?.pageCounts===true) {
+              res.once('finish',()=>{if(res.statusCode===200) pageCounts.add(path)})
+            }
+          }
           if(pingbacks?.target(live.site,path)) res.setHeader('X-Pingback',origin+'/api/pingback')
           return serve(req,res,send,file)
         }
@@ -237,6 +244,17 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         check(sameOrigin || (user.application && !req.headers.origin && path.startsWith('/api/v1/')),'Only same-origin editor requests are allowed',403)
       }
       if(network && (path==='/api/network'||path.startsWith('/api/network/'))) return await network.handle(req,res,send,body,user)
+      if(path==='/api/page-counts') {
+        requirePermission(user,'admin')
+        if(req.method==='GET') return send(200,pageCounts.report(live))
+        check(req.method==='POST','Use GET or POST.',405)
+        const input=await json(req,256)
+        const active=accounts.current(req)
+        requirePermission(active,'admin')
+        check(active.id===user.id,'Sign in again to clear page counts.',401)
+        check(input.clear===true && Object.keys(input).length===1,'Confirm clearing page counts.')
+        return send(200,pageCounts.report(store.published(),true))
+      }
       if(path.startsWith('/api/form-inbox/')) {
         requirePermission(user,'admin')
         check(read || req.method==='POST','Use GET or POST.',405)
@@ -401,7 +419,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
     origin=options.origin || 'http://127.0.0.1:'+port(server)
     if(!options.origin) store.refresh()
   })
-  server.on('close',()=>{network?.close();pingbacks?.close();updates.close();feeds.close();store.close();db.close()})
+  server.on('close',()=>{network?.close();pingbacks?.close();updates.close();feeds.close();pageCounts.close();store.close();db.close()})
   return server
 }
 
@@ -415,6 +433,7 @@ if (fileURLToPath(import.meta.url) === process.argv[1]) {
   const server = createCMS(process.env.PLINTH_DATA || join(projectRoot,'data'),{
     starter,initialSiteName:name,initialTheme:theme,origin:process.env.PLINTH_ORIGIN,networkOrigins:process.env.PLINTH_NETWORK_ORIGINS,
     pingbackOrigins:process.env.PLINTH_PINGBACK_ORIGINS,trackbackOrigins:process.env.PLINTH_TRACKBACK_ORIGINS})
+  for(const signal of ['SIGINT','SIGTERM']) process.once(signal,()=>server.close())
   server.listen(Number(process.env.PORT || 4090), '127.0.0.1', () =>
     console.log('Plinth editor at ' + (process.env.PLINTH_ORIGIN || 'http://127.0.0.1:' + port(server)) + '/admin'))
 }

@@ -41,7 +41,7 @@ function summary(report:ImportReport,options:Options) {
   const assignments=Object.entries(options.authors || {}).filter(([,id])=>id).map(([i,id])=>
     report.mapping?.authors[Number(i)]+' → '+report.mapping?.users.find(u=>u.id===id)?.name)
   const messages = [
-    replaced && `This replaces the current draft (${count(replaced,'entry','entries')}) and the site configuration. Download a JSON copy first.`,
+    replaced && `This replaces the current draft (${count(replaced,'entry','entries')}) and the site configuration. Cookie consent and page counts start off. Any imported Tag Manager ID is removed. Download a JSON copy first.`,
     locked && `${count(locked,'protected entry will become a private draft','protected entries will become private drafts')}. Set a new password before making protected content available.`,
     reassigned && `${count(reassigned,'entry has an unavailable author','entries have unavailable authors')}. Imported drafts will be assigned to you.`,
     report.homeReassigned && 'The homepage author is unavailable. The homepage will stay public and be assigned to you.',

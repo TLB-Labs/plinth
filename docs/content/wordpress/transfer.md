@@ -13,6 +13,8 @@ Administrators can open **Tools** at `/admin/tools` to download or import the cu
 
 The export carries the site's draft, including editable blocks, settings, terms and media references. It excludes uploaded binaries, accounts, passwords, release history and revisions. Use the same installed themes and plugins at the destination. Restore referenced uploads separately.
 
+**Replace** keeps imported [cookie categories and services](../admin/consent.md) as editable content, removes the imported Tag Manager container ID and switches consent and [page counts](../admin/page-counts.md) off in the draft. Review the policy, settings and tags before publishing. The JSON file does not carry page totals or individual visitors’ choices.
+
 Entries whose author is missing become drafts assigned to the importer. The public homepage must remain available, so it is reassigned without becoming a draft. If a password reference cannot be resolved, the entry becomes a private draft. Set a new password before making it available.
 
 ## WordPress WXR

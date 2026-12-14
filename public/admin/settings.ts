@@ -9,6 +9,8 @@ import {tr} from './settings-i18n.ts'
 import {designControls} from '../design/design-controls.ts'
 import {dt,designError} from '../design/design-i18n.ts'
 import {privacySettings,bindPrivacySettings} from './privacy.ts'
+import {bindPageCounts} from './page-counts.ts'
+import {bindConsentSettings,consentSettings} from './consent-settings.ts'
 import {assigned,renameTerm,taxonomyFor,termBase,termsFor,validTaxonomySlug} from '../content/taxonomies.ts'
 import {escape as esc, themeCSS, mediaURL} from '../site/render.ts'
 import {fonts as fontOptions,resolveExtensions} from '../extensions/extensions.ts'
@@ -162,7 +164,11 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
         flag('notifyNotes',tr('Email eligible authors about new notes and editors when mentioned'),s.notifyNotes)+
         hint('Publish the site to apply these preferences. Owner notices omit personal details and are limited to one per type every five minutes.')):'')
   } else if(active==='Privacy') {
-    content=privacySettings(site)
+    content=privacySettings(site)+card(tr('Cookie consent'),consentSettings(s.consent))+card(tr('Page views'),
+      flag('pageCounts',tr('Count views of public pages'),s.pageCounts)+
+      hint('Plinth keeps daily totals by public path for 30 UTC days on this server. No cookies or visitor identifiers. Repeat requests and bots can count.')+
+      hint('Save and publish the site to start or stop counting. Existing totals expire as usual when counting is off.')+
+      '<div data-page-counts></div>')
   } else if(active==='Writing') {
     content=card(tr('New posts'),group(select('defaultCategory',tr('Default category'),s.defaultCategory||'',[['',tr('No default')],...(site.categories||[]).map(t=>[t.slug,t.name])])+
       select('defaultFormat',tr('Default post format'),s.defaultFormat||'standard',postFormats.map(([key,label])=>[key,tr(label)])))+
@@ -239,7 +245,11 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
   root.innerHTML=heading(tr('Settings'))+tabs+'<form id="site-settings" class="m-form setting-stack">'+content+(active==='Content types'?'':'<div class="m-row">'+primary()+hint('Publish the site to apply changes to live pages.')+'</div>')+'</form>'
   root.querySelector('[data-tab][aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
   const form=required<HTMLFormElement>(root,'form')
-  if(active==='Privacy') bindPrivacySettings(form,site,commit,user)
+  const readConsent=active==='Privacy'?bindConsentSettings(form,s.consent):undefined
+  if(active==='Privacy') {
+    bindPrivacySettings(form,site,commit,user)
+    void bindPageCounts(form)
+  }
   if(active==='Reading') {
     const [homeMode,home,postsPageId]=['homeMode','home','postsPageId'].map(name=>required<HTMLSelectElement>(form,'[name='+name+']'))
     const display=()=>{
@@ -323,6 +333,9 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
       Object.assign(next.settings,{tagline:values.tagline.trim(),url,language:values.language,timezone:values.timezone,dateStyle:values.dateStyle,clock:values.clock,weekStarts:+values.weekStarts,rtl:!!values.rtl,registration:!!values.registration,...pictures})
     } else if(active==='Privacy') {
       next.settings.privacyPageId=values.privacyPageId||''
+      next.settings.pageCounts=!!values.pageCounts
+      const consent=readConsent?.()
+      if(consent) next.settings.consent=consent
     } else if(active==='Writing') {
       next.settings.defaultCategory=values.defaultCategory
       next.settings.defaultFormat=values.defaultFormat

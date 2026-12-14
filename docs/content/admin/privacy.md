@@ -4,7 +4,7 @@
 
 Open **Settings → Privacy** at `/admin/settings#privacy`. Choose a page and **Save changes**, or select **Create a blank draft** to save a new selection and open it in the builder. The draft copies the home page’s header and footer when present and leaves the policy text empty. Write and review the policy for your own site.
 
-Make the page public and publish the site to apply the selection. Sign-in, registration and guest comment forms then link to the published page. The link follows page URL changes. Drafts, future publications, private or password-protected pages, trashed pages and posts indexes do not supply public links. Publishing an individual page does not publish a pending change to the selected page in Settings.
+Make the page public and publish the site to apply the selection. Sign-in, registration, guest comment forms and the optional [cookie banner](consent.md) then link to the published page. Add [Cookie details](../editor/blocks.md#cookie-details) in the builder to show your service list and a way to revisit consent. The link follows page URL changes. Drafts, future publications, private or password-protected pages, trashed pages and posts indexes do not supply public links. Publishing an individual page does not publish a pending change to the selected page in Settings.
 
 To remove the link, choose **No policy page**, save and publish the site. The page itself remains. Clear or change the selection before deleting the page permanently.
 
@@ -35,9 +35,13 @@ Protect the JSON file. It can contain private notes and personal information. It
 
 ## On the visitor’s device
 
+When [cookie consent](consent.md) is enabled, Plinth remembers the visitor's saved choice in the current browser for up to 180 days. Visitors can reopen **Cookie settings**, change individual choices or **Reject all**. Check each third party's own withdrawal and deletion process. Server-side personal data requests cannot change a browser setting or remove records held by another provider.
+
 [Reading preferences](../editor/reading.md) and [checklists](../editor/checklists.md) offer **Remember on this device**. Each choice is optional. The site receives neither preferences nor ticks. Explain this storage in your policy if you use the blocks. On shared computers, visitors can turn the option off or clear site data in the browser. A server export or erasure cannot change a browser’s local data.
 
 ## Review separately
+
+[Local page views](page-counts.md) use daily counts by published path. The counter has no record to look up by email or visitor. Check your hosting logs, any tag providers and any personal details in public URLs separately.
 
 Check **Plugins → Responses** for [Plinth Forms](../plugins/forms.md) and other form inboxes. The request tool does not search, export or erase these submissions. Administrators can review the answers and permanently delete selected records. Describe what you collect and how long you keep it on your policy page.
 

@@ -24,6 +24,7 @@ import {fontKey} from '../../public/design/fonts.ts'
 import { resolveExtensions, validatePluginBlock } from '../../public/extensions/extensions.ts'
 import { validateTemplates, isTemplate, layoutOnly, missingSlot } from '../../public/design/layouts.ts'
 import {check} from '../input.ts'
+import {validateConsent} from './consent.ts'
 import {sourceBlocks} from './block-source.ts'
 
 export {check}
@@ -81,6 +82,8 @@ function validateSettings(s?:SiteSettings) {
   if(!s) return
   check(record(s))
   check(validDiscussion(s.discussion),'Check discussion settings')
+  if(s.consent!==undefined) validateConsent(s.consent)
+  if(s.pageCounts!==undefined) check(typeof s.pageCounts==='boolean','Check the site preferences.')
   if(s.weekStarts!==undefined) check(Number.isInteger(s.weekStarts) && s.weekStarts>=0 && s.weekStarts<=6,'Choose a day of the week.')
   for(const field of ['notifySignups','notifyModeration','notifyForms','notifyNotes','registration','rtl','discourageSearch','fullFeed','xmlRpc','wpRestEditing','wpRestTerms','postByEmail'] as const) if(s[field]!=null) check(typeof s[field]==='boolean','Check the site preferences.')
   if(s.publisherType!==undefined) check(s.publisherType==='Organization' || s.publisherType==='Person','Choose a publisher type.')
@@ -617,6 +620,8 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       if(input.pageId) ({release,bodyEdit}=publishOne(next,input.pageId,user))
       else {
         requirePermission(user,'site')
+        if((next.settings?.pageCounts===true)!==(live?.settings?.pageCounts===true) ||
+          !equal(next.settings?.consent,live?.settings?.consent)) requirePermission(user,'admin')
         release=next
       }
     }

@@ -55,6 +55,14 @@ function importNative(source:string,site:Site,mode:string,user:User,accounts:Tra
   }
   report.added = added.length
   if (replace) {
+    // A draft from another site must never turn on a tracker or switch containers.
+    if(incoming.settings && record(incoming.settings)) {
+      if(record(incoming.settings.consent)) {
+        incoming.settings.consent.mode='off'
+        delete incoming.settings.consent.container
+      }
+      delete incoming.settings.pageCounts
+    }
     report.replaced = site.pages.length
     return incoming
   }

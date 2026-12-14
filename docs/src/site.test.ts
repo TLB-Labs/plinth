@@ -65,6 +65,11 @@ test('project downloads carry the exact layouts, pictures and theme used by each
       const name='assets/previews/'+id+'/'+(entry.slug||'index')+'.html'
       const preview=read(name)
       assert.match(preview,/<main class="site" data-preview>/)
+      if(id==='low-signal' && entry.slug==='privacy-policy') {
+        assert.match(preview,/Cue Trace \(fictional\)/)
+        assert.match(preview,/cue_demo/)
+        assert.doesNotMatch(preview,/cookie-controls\.js|googletagmanager|cue-trace\.example/)
+      }
       for(const [,plugin] of preview.matchAll(/data-plinth-mount="\.\/plugins\/(\w+)\.js"/g)) {
         mounted.add(plugin)
         assert.ok(existsSync(new URL('assets/previews/plugins/'+plugin+'.js',output)))

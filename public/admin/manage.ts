@@ -7,9 +7,10 @@ import {assigned,taxonomyFor} from '../content/taxonomies.ts'
 import {bulkChanges,bulkEdit,listGroups,listPreferences,screenOptions,selectableEntry} from '../content/entry-list.ts'
 import {termBranch} from '../site/content.ts'
 import {api,entryDialog,revisionDialog} from '../content/entry.ts'
+import {publicationPayload,reviewPlaceholder,reviewPublication} from '../content/publication-review.ts'
 import {escape as esc,mediaURL,coverImage} from '../site/render.ts'
 import {copy} from '../blocks/model.ts'
-import {dateLabel,permalink,relink,nextSlug,status,pageDate,publishable} from '../site/content.ts'
+import {dateLabel,permalink,relink,nextSlug,status,pageDate} from '../site/content.ts'
 import {icon,action,link,heading,empty,option,modal,notify,include,required,formValues} from './manage-ui.ts'
 import {account} from './account-request.ts'
 import {renderPeople} from './accounts.ts'
@@ -156,7 +157,7 @@ function overview() {
     <div class="m-info">
       <div class="m-row"><span class="m-dot ${current.hasRelease?'live':''}"></span>${esc(t(current.hasRelease?'Published':'Working draft'))}</div>
       <h2>${esc(site.name)}</h2><p>${esc(release?t('Last published {date}',{date:displayDate(release.created,true)}):t('Preview the home page before your first release.'))}</p>
-      <div class="m-row">${link(editorLink(home),t('Edit home page'),'pencil','primary')}${action('publish',t('Publish site'),'globe')}</div>
+      <div class="m-row">${link(editorLink(home),t('Edit home page'),'pencil','primary')}${review?action('publish',t('Publish site'),'globe'):''}</div>
     </div></section>`:''
   const count=current.formCount
   root.innerHTML=heading(t('Dashboard'),action('dashboard-options',t('Screen options'),'columns-3')+action('new:post',t('New post'),'plus','primary'))+
@@ -337,9 +338,9 @@ function updateRows(mode:string,ids:string[]) {
   if(mode==='trash') return modal(t('Move to Trash?'),'<p>'+esc(t('You can restore these entries later. Published URLs stay available until the next site release.'))+'</p>',t('Move to Trash'),save,{danger:true})
   return save()
 }
-function publish(id?:string,off=false) {
-  const next=structuredClone(site)
+async function publish(id?:string,off=false) {
   if(id) {
+    const next=structuredClone(site)
     const p=next.pages.find(row=>row.id===id)
     if(!p) return
     p.draft=off
@@ -351,9 +352,22 @@ function publish(id?:string,off=false) {
     return modal(t(question,{title:p.title}),'<p>'+esc(detail)+'</p>',t(verb),
       ()=>commit(next,{message:t(off?'Entry unpublished':scheduled?'Publication scheduled':'Entry published'),publish:true,pageId:id}))
   }
-  const total=site.pages.filter(publishable).length
-  return modal(t('Publish site?'),'<p>'+esc(t('Release {count} entries and the current design. Drafts, items in review and trashed items will be taken offline. Scheduled entries become visible on their publication date.',{count:total}))+'</p>',t('Publish site'),
-    ()=>commit(next,{message:t('Site published'),publish:true}))
+  if(!review) return
+  const dialog=modal(t('Publish site?'),reviewPlaceholder(),t('Publish site'),async()=>{
+    if(!approval) throw Error(t('Checking site changes…'))
+    try {
+      await api('publish',publicationPayload(current.version,user.id,approval))
+      await refreshAndDraw()
+      notify(t('Site published'))
+    } catch(error) {
+      confirm.hidden=true
+      throw error
+    }
+  })
+  const confirm=required<HTMLButtonElement>(dialog,'footer button:last-child')
+  confirm.disabled=true
+  const approval=await reviewPublication(dialog,current.version,user.id)
+  if(approval) confirm.disabled=false
 }
 async function refreshAndDraw() {
   await refresh()
@@ -396,7 +410,7 @@ document.addEventListener('click',safe(async (e:MouseEvent)=>{
   if(!button) return
   const [command,key]=button.dataset.do!.split(':')
   button.closest<HTMLDialogElement>('.m-menu')?.close()
-  if(current?.view==='entries' && ['new','edit','restore','trash','bulk','duplicate','history','publish','publish-one','unpublish'].includes(command)) {
+  if(current?.view==='entries' && ['new','edit','restore','trash','bulk','duplicate','history','publish-one','unpublish'].includes(command)) {
     button.disabled=true
     try {await loadDraft()} finally {button.disabled=false}
   }

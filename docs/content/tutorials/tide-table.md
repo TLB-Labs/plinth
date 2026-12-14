@@ -151,7 +151,7 @@ For one final check, open **Field note**, preview **The floating forest** and se
 [Preview and publish the first edition](../videos/tide-table-live.mp4)
 
 1. Open **Home → Preview**. At desktop width the birds should face the headline. Switch to **Tablet** and **Mobile**. The picture moves above the headline and the two earlier notes stack on a phone.
-2. Choose **Exit preview → Publish**. Expect **5 entries ready**. If one is missing, check its **Publishing** tab for a draft or review status. Choose **Publish site** to include the design and all ready entries.
+2. Choose **Exit preview → Publish**. Expect **5 entries ready**. Read the [publication review](../publishing/publishing.md#review-a-site-release). Look for the two pages, three field notes and the shared template. If an entry is missing, check its **Publishing** tab for a draft or review status. Choose **Publish site** to include the design and all ready entries.
 3. On the live site, follow **Read field note**. Under **More from the shore**, the bird story should be absent. Open **The floating forest** and check that the birds return as a suggestion. Follow **Back to top**, open **About** and use **Read the journal** to return home.
 4. On a phone or in Mobile preview, open **Menu → Earlier notes**. Follow the shell story, then **Back to top**.
 

@@ -99,7 +99,7 @@ async function checkChart(origin:string,html:string) {
   }
 }
 const image=readFileSync(join(root,'public/images/interior.webp'))
-function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean,chart:boolean) {
+function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean,chart:boolean,reviewRequired:boolean) {
   return running(cwd,join(cwd,'data'),async origin=>{
     const get=(path:string)=>fetch(origin+path,{redirect:'error'})
     const post=(path:string,data:object,cookie='')=>fetch(origin+'/api/'+path,{method:'POST',headers:{origin,cookie,'x-plinth':'editor'},
@@ -146,7 +146,10 @@ function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean,chart:boole
     }
     const form=block('plugin-PlinthForms')
     site.pages[0].children.push(form,block('plugin-StudioNote',{text:note}))
-    const published=await post('publish',{version:state.version,site})
+    const candidate={version:state.version,site}
+    const review=reviewRequired?(await (await post('publish/review',candidate)).json()).review:undefined
+    if(reviewRequired) assert.equal(typeof review,'string')
+    const published=await post('publish',{...candidate,review})
     assert.equal(published.status,200,await published.text())
     const live=await (await get('/')).text()
     assert.ok(live.includes(note))
@@ -273,7 +276,7 @@ async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typ
       assert.ok(report.checks.some(row=>row.id==='plugins' && row.level==='issue'))
       if(problem.id==='StudioChart') {
         assert.equal((await fetch(origin+'/plugins/StudioChart.js')).status,503)
-        const result=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,cookie,'x-plinth':'editor'},
+        const result=await fetch(origin+'/api/publish/review',{method:'POST',headers:{origin,cookie,'x-plinth':'editor'},
           body:JSON.stringify({version:state.version,site:state.site})})
         assert.equal(result.status,422)
         assert.match(await result.text(),/draft plugin needs repair/)
@@ -354,7 +357,8 @@ async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typ
       const cookie=login.headers.get('set-cookie')?.split(';')[0]
       assert.ok(cookie)
       const {site,version}:EditorState=await (await fetch(origin+'/api/site',{headers:{cookie}})).json()
-      const result=await post('publish',{site,version},cookie)
+      const {review}=await (await post('publish/review',{site,version},cookie)).json()
+      const result=await post('publish',{site,version,review},cookie)
       assert.equal(result.status,422)
       const message=await result.text()
       assert.match(message,/StudioNote.*publication validation/)
@@ -423,7 +427,7 @@ for(const starter of ['blank','studio'] as const) {
         assert.match(await (await fetch(origin+'/admin')).text(),/dev-reload/)
       },false,'scripts/dev.js')
     }
-    const fixture=await verify(cwd,starter,tailwind,chart)
+    const fixture=await verify(cwd,starter,tailwind,chart,!previous || major>0 || minor>=5)
     const candidate=previous?join(stage,'candidate'):cwd
     if(previous) {
       mkdirSync(candidate)

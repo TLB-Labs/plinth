@@ -353,7 +353,7 @@ test('design REST requires explicit confirmation before downgrading a plugin or 
 
 test('the authenticated design REST API installs, previews, publishes and restores a release without leaking a draft',async t=>{
   const {call,edit,write,store}=await setup(t)
-  for(const name of ['plugins','catalog','themes','templates','patterns','menus','styles','releases']) {
+  for(const name of ['plugins','catalog','themes','templates','patterns','menus','styles','releases','publish']) {
     assert.equal((await call('/'+name)).status,401,name)
     assert.equal((await edit('/'+name,'editor')).status,403,name)
   }
@@ -376,7 +376,14 @@ test('the authenticated design REST API installs, previews, publishes and restor
   const styles=await write('/styles',{version:2,paper:'#110055',customCSS:'.card { color: var(--accent) }'},'administrator','PATCH')
   assert.equal(detail(styles).customCSS,'.card { color: var(--accent) }')
   assert.equal(detail(styles).paper,'#110055')
-  const published=await write('/publish',{version:3})
+  const review=async()=>detail(await edit('/publish')).review
+  const initialReview=detail(await edit('/publish'))
+  assert.equal(initialReview.version,3)
+  assert.ok(array(initialReview.shared).includes('Styles'))
+  assert.equal((await write('/publish',{version:3})).status,409)
+  assert.equal((await write('/publish',{version:3,review:'invalid'})).status,409)
+  assert.equal((await edit('/releases')).total,0)
+  const published=await write('/publish',{version:3,review:initialReview.review})
   assert.equal(published.version,4,published.error)
   const html=()=>required(required(store.published()).files.get('/')).content.toString()
   assert.match(html(),/--paper:#110055/)
@@ -386,7 +393,8 @@ test('the authenticated design REST API installs, previews, publishes and restor
   assert.equal(detail(v2).active,false)
   assert.equal((await write('/plugins/Testimonial',{version:5},'administrator','DELETE')).status,200)
   assert.equal(detail(await write('/styles',{version:6,paper:null},'administrator','PATCH')).paper,undefined)
-  assert.equal((await write('/publish',{version:7})).version,8)
+  assert.equal((await write('/publish',{version:7,review:initialReview.review})).status,409)
+  assert.equal((await write('/publish',{version:7,review:await review()})).version,8)
   assert.doesNotMatch(html(),/--paper:#110055/)
   assert.equal(object(detail(await edit('/releases/1')).styles).paper,'#110055')
   const logs:string[]=[]
@@ -400,7 +408,7 @@ test('the authenticated design REST API installs, previews, publishes and restor
   assert.doesNotMatch(html(),/--paper:#110055/)
   assert.equal(detail(await edit('/plugins/Testimonial')).version,'1.0.0')
   assert.equal(detail(await edit('/styles')).paper,'#110055')
-  assert.equal((await write('/publish',{version:9})).status,200)
+  assert.equal((await write('/publish',{version:9,review:await review()})).status,200)
   assert.match(html(),/--paper:#110055/)
 })
 

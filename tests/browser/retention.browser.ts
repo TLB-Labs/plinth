@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import test from 'node:test'
 import {chromium} from 'playwright'
 import {createCMS} from '../../server.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 import type {Site} from '../../types/content.ts'
 
 test('Tools previews without deleting, cancels changed choices and cleans only approved history',async t=>{
@@ -20,7 +20,7 @@ test('Tools previews without deleting, cancels changed choices and cleans only a
   const {site}:{site:Site}=await (await fetch(origin+'/api/site')).json()
   async function publish(version:number) {
     site.pages[0].title='Edition '+(version+1)
-    const response=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+    const response=await publishSite(origin,{site,version})
     assert.equal(response.status,200,await response.text())
   }
   await publish(0)

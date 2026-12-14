@@ -39,7 +39,7 @@ Switch to **Mobile** in the toolbar. Look for awkward line breaks, clipped text 
 
 ## Review the first release
 
-Choose **Publish**. Check the address and summary. On the Forma Studio sample site with this new page you should see six entries ready. A blank starter with Home and this page has two. A site release publishes all ready entries. Only proceed with content you are happy to show at the site address.
+Choose **Publish**. In **Becoming public now**, look for **Visit the studio** at `/visit`. Check the [rest of the release](../publishing/publishing.md#review-a-site-release). On the Forma Studio sample site with this new page you should see six entries ready. A blank starter with Home and this page has two. If you published Home already, only the new page should be joining the public site. Scroll through the list before you confirm.
 
 ![The release panel for the new page and the ready entry count](../images/visit-release.jpg)
 

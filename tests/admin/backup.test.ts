@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { createCMS } from '../../server.ts'
+import {publishSite} from '../helpers/http.ts'
 import { openDatabase } from '../../server/sqlite.ts'
 import { createBackup, restoreBackup } from '../../scripts/backup.ts'
 import {authenticator} from '../helpers/authenticator.ts'
@@ -30,8 +31,9 @@ async function listen(t:TestContext,dir:string) {
   const origin = 'http://127.0.0.1:'+address.port
   let headers:Record<string,string> = process.env.PLINTH_PASSWORD ? {authorization:'Basic '+Buffer.from('admin:'+process.env.PLINTH_PASSWORD).toString('base64')} : {}
   async function post(path:string,data:object) {
-    const response = await fetch(origin+'/api/'+path,{method:'POST',headers:{...headers,origin,'x-plinth':'editor'},
-      body:Buffer.isBuffer(data)?new Uint8Array(data):JSON.stringify(data)})
+    const response = path==='publish'?await publishSite(origin,data,headers):
+      await fetch(origin+'/api/'+path,{method:'POST',headers:{...headers,origin,'x-plinth':'editor'},
+        body:Buffer.isBuffer(data)?new Uint8Array(data):JSON.stringify(data)})
     const json = await response.json()
     assert.ok(response.ok,json.error)
     if (response.headers.has('set-cookie')) headers={cookie:response.headers.get('set-cookie')!.split(';')[0]}

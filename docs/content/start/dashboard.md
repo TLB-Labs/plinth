@@ -12,6 +12,8 @@ Moving or hiding **Quick draft** keeps its unfinished title and text in the open
 
 ## Activity
 
+**Publish site** opens a [whole-site review](../publishing/publishing.md#review-a-site-release). Check new public entries, schedules, removals and shared changes. Choose **Cancel** to go back or **Publish site** to confirm that version.
+
 **Upcoming** links to the next three scheduled entries in the working site. Publish the site to put schedule changes into effect. **Recent drafts** links to the three most recently edited drafts. Entries in review or in Trash are excluded.
 
 Activity uses the entries available to the signed-in editor. Authors see their own posts. Contributors see only their own editable drafts, with no Upcoming section.

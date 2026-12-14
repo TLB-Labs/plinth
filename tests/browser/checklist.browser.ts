@@ -7,7 +7,7 @@ import {chromium,type Page} from 'playwright'
 import {createCMS} from '../../server.ts'
 import {block} from '../../public/blocks/model.ts'
 import type {EditorState} from '../../types/admin.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 test('list progress is local, opt-in, scoped to the published content and isolated from previews',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'plinth-checklist-'))
@@ -22,7 +22,7 @@ test('list progress is local, opt-in, scoped to the published content and isolat
   const tracked=block('ordered-list',{checklist:true,start:3,text:'Review plan\n  Read guide\nBook room',
     marks:[{type:'link',start:14,end:24,href:'#guide'}]})
   site.pages[0].children=[tracked,block('list',{text:'Confirm date\nInvite guests'})]
-  const response=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  const response=await publishSite(origin,{site,version})
   assert.equal(response.status,200,await response.text())
   const browser=await chromium.launch()
   t.after(()=>browser.close())

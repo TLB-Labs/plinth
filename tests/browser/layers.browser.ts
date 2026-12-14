@@ -109,6 +109,7 @@ for(const extra of [0,450]) test('edit, move, undo and publish Romy Park by keyb
   assert.ok(await publish.evaluate(el=>el===document.activeElement))
   await press('Enter')
   const dialog=page.getByRole('dialog',{name:'Publish'})
+  await dialog.getByRole('region',{name:'Site changes'}).waitFor()
   assert.ok(await dialog.getByRole('button',{name:'Close'}).evaluate(el=>el===document.activeElement))
   if(extra) {
     await press('Tab')

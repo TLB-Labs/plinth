@@ -12,7 +12,7 @@ The count accepts integers from 1 to 5,000. Each run creates a temporary site, s
 
 ## What runs
 
-The fixture keeps the starter pages and copies the starter post with distinct titles, dates, categories and URLs. The benchmark times saving the full draft, publishing it, loading and parsing the gzip editor response, then saving and publishing an excerpt change with a one-entry patch. The save timings start after the client has serialized each request.
+The fixture keeps the starter pages and copies the starter post with distinct titles, dates, categories and URLs. The benchmark times saving the full draft, reviewing and publishing it, loading and parsing the gzip editor response, then saving and publishing an excerpt change with a one-entry patch. The save timings start after the client has serialized each request. **Review** reports the whole-site comparison separately from the publication time. A single-entry release skips that comparison.
 
 | Read workload | Requests |
 | --- | --- |

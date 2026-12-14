@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import test from 'node:test'
 import {chromium} from 'playwright'
 import {createCMS} from '../../server.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 import {block} from '../../public/blocks/model.ts'
 import {files} from '../../server/assets/browser.ts'
 import type {EditorState,MediaItem} from '../../types/admin.ts'
@@ -56,7 +56,7 @@ test('Motion loads nearby models, respects reduced motion and releases the viewe
     block('section',{fullHeight:true,children:[]}),
     block('plugin-PlinthMotion',{values:{shape:'knot',motion:'spin',description:'Blue knot'}})
   ]
-  const response=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  const response=await publishSite(origin,{site,version})
   assert.equal(response.status,200,await response.text())
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
   t.after(()=>browser.close())

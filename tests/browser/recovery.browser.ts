@@ -9,7 +9,7 @@ import {chromium} from 'playwright'
 import {createCMS} from '../../server.ts'
 import {block} from '../../public/blocks/model.ts'
 import type {EditorState} from '../../types/admin.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 test('an owner can sign in, download the intact draft and review a dependency before removing it in safe mode',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'plinth-recovery-'))
@@ -23,7 +23,7 @@ test('an owner can sign in, download the intact draft and review a dependency be
     site.plugins=['Quote']
     site.pluginSettings={Quote:{caption:'Private setting'}}
     site.pages[0].children=[block('paragraph',{text:'Keep me'}),block('plugin-Quote',{text:'Original quotation'})]
-    assert.equal((await write('publish',{site,version})).status,200)
+    assert.equal((await publishSite(origin,{site,version})).status,200)
     assert.equal((await write('account/setup',owner)).status,201)
   } finally {
     await new Promise<void>(done=>server.close(()=>done()))
@@ -90,7 +90,7 @@ test('the translated editor distinguishes a rejected publication from a lost con
   await new Promise<void>(done=>server.listen(0,'127.0.0.1',done))
   const origin='http://127.0.0.1:'+port(server)
   const {site,version}:EditorState=await (await fetch(origin+'/api/site')).json()
-  const result=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  const result=await publishSite(origin,{site,version})
   assert.equal(result.status,200)
   reject=true
   const browser=await chromium.launch()

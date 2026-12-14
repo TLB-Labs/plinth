@@ -117,7 +117,7 @@ Use authenticated `?context=edit` on these GET routes. Each mutation requires th
 | `/templates` | Administrators can POST a `title` and location `slug` such as `single-post` or `archive`. Optionally include `enabled` and `children`. Omit the children to start with a native layout. PATCH by ID to set the title, enable the design or replace the block tree. GET `/{id}/revisions` and `/{id}/revisions/{revisionId}` to inspect previous designs. |
 | `/patterns` | Administrators can POST a `name`, `kind` and `children`. Use a single root for `pattern` and `synced`, or multiple blocks for `template`. PATCH the name or children by ID. Preserve existing `syncKey` values when updating synced defaults so customized instances retain their values. |
 | `/menus` | Administrators can POST a `name`, optional `primary` flag, `collapse` breakpoint and `items`. Each link has `text` and `url`. Use `depth` from 0 to 5 in display order. PATCH the same fields by ID. |
-| `/publish` | Administrators can POST the current version to publish the entire site, including designs, settings and enabled plugins. |
+| `/publish` | Administrators [review the proposed site](#review-and-publish-a-site) with GET in edit context, then POST the version and review together. |
 | `/releases` | Administrators can list recent releases or fetch one by ID. POST to `/{id}/restore` to replace the working draft with the saved release. Review it before publishing. |
 
 **Before restoring a release**, save local edits, reconcile work with other authors and [verify a backup](../operations/backup.md). The REST request has no interactive warning or tab-level Undo. Pause unattended whole-draft replacement jobs. A later publication can bring previously withdrawn content back online. The server logs the time, site, internal actor ID, operation and outcome for restore attempts without including the draft.
@@ -129,3 +129,12 @@ When you PATCH a plugin or theme, the top-level `version` identifies the draft. 
 Template, menu and pattern collections also accept GET and DELETE by ID. Omitted IDs on new children and menu items are generated automatically. Include existing IDs for stable identity across edits. Delete a pattern to detach its placed copies. Delete a menu to fall back to local links. Deleting a template removes its assignments.
 
 Errors use `{error}`. Common statuses include 400 for invalid data, 401 for missing authentication, 403 for disallowed access, 404 for missing or inaccessible entries, 405 for unsupported methods, 409 for conflicting changes and 413 for oversized requests.
+
+## Review and publish a site
+
+**Client change in v0.5.0.** Replace the former version-only POST with two requests. Existing application passwords keep their permissions. Single-entry publication stays unchanged.
+
+1. Authenticate as an administrator and GET `/api/v1/publish?context=edit`. The response has a top-level `version` and an `item` containing `total`, `entries`, `shared`, `templates`, `timezone`, `expiresAt` and an opaque `review` string. This request leaves the draft and release history unchanged.
+2. Show the proposed changes to the publisher or compare them with an explicitly approved set. Each changed entry reports its title, ID, path, previous status, visibility and change kind. A moved address can have a `previousPath`. Interpret future `publishAt` times in the supplied time zone. Check unexpected removals, newly public or scheduled entries, template names and shared changes before confirming. Keep responses private.
+3. After approval, POST to `/api/v1/publish` with the returned version and **that same** `item.review` value. For example, the body has the shape `{"version":42,"review":"<value from item.review>"}`. Use the same account and site. A successful response contains `item.published` and the new version.
+4. On 409, stop and request a new review. Never fetch a new confirmation and retry automatically. The review expires within 15 minutes, at a scheduled transition, after another save or publication, or after a server restart. If a connection drops during the POST, check release history and the live site first.

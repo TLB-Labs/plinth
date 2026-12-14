@@ -46,7 +46,7 @@ Open **Patterns** on the left rail. Inserting a copy gives you an independent se
 
 ## Save and publish
 
-Look for **Saved** in the toolbar. This confirms a draft save. For a public change, open **Publish** and read the release summary. A whole-site release can also take draft and trashed entries offline. Use [History](../publishing/revisions.md) to compare versions and restore earlier work into the draft.
+Look for **Saved** in the toolbar. This confirms a draft save. Open **Publish** to [review the release](../publishing/publishing.md#review-a-site-release). Check each title, address and schedule before choosing **Publish site**. A whole-site release can take draft and trashed entries offline or bring previously withdrawn work back. Use [History](../publishing/revisions.md) to compare versions and restore earlier work into the draft.
 
 ![Publish panel showing the ready entries for the first site release](../images/publish.jpg)
 

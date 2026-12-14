@@ -100,7 +100,7 @@ Open **Pages → New page** on Desktop. Add the following pages one at a time. T
 1. On Home, select **Header** in **Layers** and choose **Share header site-wide**. Check the confirmation names two other layouts. Choose **Share header**. Repeat for **Footer** using **Share footer site-wide** and **Share footer**.
 2. Open **Bake list** under **Pages**. Check the logo and navigation sit above the two counters, with the red footer at the bottom. The [linked sections](../design/patterns.md#share-headers-and-footers) let you update all three pages from one place.
 3. Choose **Preview → Mobile**, then open **Menu**. You should see Home, Bake list and Visit us. Close the menu, switch back to Desktop and exit the preview.
-4. Choose **Publish → Publish site**. Check all three pages are ready. Open **View live site**. From Home, follow **See the bake list → Find the bakehouse → See opening hours**. Check the address and hours are visible. Click the Morrow logo to return Home.
+4. Choose **Publish**. Check that Home, Bake list and Visit us are ready in the [publication review](../publishing/publishing.md#review-a-site-release). Read the paths and shared changes, then choose **Publish site**. Open **View live site**. From Home, follow **See the bake list → Find the bakehouse → See opening hours**. Check the address and hours are visible. Click the Morrow logo to return Home.
 
 Before using the site for a real business, replace the example address, email, hours, prices and allergen information. Set up an [owner account](../start/quickstart.md#create-an-owner) before making the editor accessible to others.
 

@@ -4,7 +4,7 @@ import type {Accounts,Discussion,Send,Site,Input,User} from '../../server/types.
 import type {DiscussionSettings} from '../../types/content.ts'
 import type {EditorState} from '../../types/admin.ts'
 import {errorStatus,message} from '../../server/input.ts'
-import {body,port,request,response} from '../helpers/http.ts'
+import {body,port,request,response,publishSite} from '../helpers/http.ts'
 import {object,rows,required,text} from '../helpers/values.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -356,7 +356,7 @@ test('the live server keeps HTML static while RSS and public summaries follow mo
   const {site,version}:EditorState=await (await get('/api/site')).json()
   const article=required(site.pages.find(p=>p.type==='post'))
   for (const type of ['latest-comments','post-comments-count','post-comments-link','comments']) article.children.push(elements[type][2]())
-  assert.equal((await post('/api/publish',{site,version})).status,200)
+  assert.equal((await publishSite(origin,{site,version},auth)).status,200)
   const html=await get('/'+article.slug)
   const dom=await html.text()
   assert.equal(required(dom.match(/data-comments="/g)).length,1)
@@ -640,7 +640,8 @@ test('the live Trackback receiver only follows published settings and leaves ord
   const current=async():Promise<EditorState>=>(await fetch(origin+'/api/site',{headers:auth})).json()
   const save=async(path:string,site:Site)=>{
     const {version}=await current()
-    const response=await fetch(origin+'/api/'+path,{method:'POST',headers:{...auth,origin,'x-plinth':'editor'},body:JSON.stringify({version,site})})
+    const response=path==='publish'?await publishSite(origin,{version,site},auth):
+      await fetch(origin+'/api/'+path,{method:'POST',headers:{...auth,origin,'x-plinth':'editor'},body:JSON.stringify({version,site})})
     assert.equal(response.status,200,await response.text())
   }
   const {site}=await current()

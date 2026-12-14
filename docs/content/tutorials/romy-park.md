@@ -87,10 +87,12 @@ Choose **Preview**, then **Mobile**. You should see the title and introduction a
 
 1. Switch to **Desktop**, exit the preview and open **Pages**. Click the settings icon beside **Home**. In **SEO**, set **Search title** to “Paper illustrations by Romy Park” and **SEO description** to “Two cut-paper illustrations by Romy Park. Meet a leaping blue hare and a blackbird among tulips.” Choose **Save**.
 2. Open **Home**. Check **Preview → Tablet**. The prints should still sit side by side. Return to **Desktop** and exit the preview.
-3. Choose **Publish**. Check that **2 entries** are ready. If you see one, check the publication status of About. Choose **Publish site**, then **View live site**. This serves the portfolio on your local Plinth installation. See [hosting](../operations/hosting.md) to put your own work online.
+3. Choose **Publish**. Check that **2 entries** are ready. In [Site changes](../publishing/publishing.md#review-a-site-release), look for Home at `/` and About at `/about`. If you see one, check the publication status of About. Choose **Publish site**, then **View live site**. This serves the portfolio on your local Plinth installation. See [hosting](../operations/hosting.md) to put your own work online.
 4. Click the hare and use **Next photo** to see the tulips. Press **Escape**. Follow **About** and check the destination of **Email Romy**. Clicking **Romy Park** or **Work** should bring you back to the two prints.
 
 Try swapping the pictures using **Move image up** in the gallery. Check the titles and alternative text travelled with them. You can [preview changes](../publishing/publishing.md) before publishing a new version.
+
+After your first release, try the [filmed publication review](practice-site.md#review-a-site-before-publishing) on a separate practice copy. You’ll spot a private page about to become public and fix its visibility before publishing.
 
 ## Practice a keyboard edit
 
@@ -104,7 +106,7 @@ Try this on the practice site in Plinth v0.3.0 or later. Open **About** in the e
 4. Press **Option/Alt + ↑**. The paragraph moves above the greeting, into the first of three positions. Press **⌘/Ctrl + Z** once. **Heading**, **Paragraph** and **Button** should be back in order, with the new sentence still in place.
 5. Press **⌘/Ctrl + S** and wait for **Saved**. Reload with **⌘/Ctrl + R**. Check that the new sentence still follows the greeting.
 6. After reloading, focus starts on the page. Press **Tab** through the toolbar until **Publish** has focus, then press **Enter**. If Safari skips buttons, use **Option + Tab**.
-7. Focus starts on **Close** in the dialog. Check that both pages are ready and you want to release the whole practice site. For a first publication, press **Tab** once to reach **Publish site**. If you’ve published before, as in the video, press **Tab** twice to pass **Publish page** and reach **Publish site**. Press **Enter**, check for **Site published** and read the updated biography on the live About page.
+7. Focus starts on **Close** in the dialog. Wait for the review and check that both pages are ready. For a longer list, **Tab** into **Site changes** and use the arrow keys to read it. The short example here fits without that extra stop. For a first publication, press **Tab** once to reach **Publish site**. If you’ve published before, as in the video, press **Tab** twice to pass **Publish page** and reach **Publish site**. Press **Enter**, check for **Site published** and read the updated biography on the live About page.
 
 On a longer page, the [Layers shortcuts](../editor/builder-tools.md#navigate-layers-with-the-keyboard) let you move between sections without tabbing through every block.
 

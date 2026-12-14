@@ -8,7 +8,7 @@ import {chromium,type Page} from 'playwright'
 import {createCMS} from '../../server.ts'
 import {block} from '../../public/blocks/model.ts'
 import type {EditorState} from '../../types/admin.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 test('edit and preview a conditional form, explore a local guide and review a live response',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'plinth-forms-'))
@@ -31,7 +31,7 @@ test('edit and preview a conditional form, explore a local guide and review a li
     block('plugin-PlinthForms',{values:{title:'Contact us',questions,results,fallback:'Message received.'}}),
     block('plugin-PlinthForms',{values:{title:'Workshop guide',collect:'false',steps:'true'}})
   ]
-  const response=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  const response=await publishSite(origin,{site,version})
   assert.equal(response.status,200,await response.text())
   const browser=await chromium.launch()
   t.after(()=>browser.close())
@@ -49,8 +49,7 @@ test('edit and preview a conditional form, explore a local guide and review a li
   await editor.getByText('Plugin settings saved').waitFor()
   const draft:EditorState=await (await fetch(origin+'/api/site')).json()
   assert.equal(draft.site.pluginSettings?.PlinthForms.fullContact,contactRoute)
-  const release=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},
-    body:JSON.stringify({site:draft.site,version:draft.version})})
+  const release=await publishSite(origin,{site:draft.site,version:draft.version})
   assert.equal(release.status,200,await release.text())
   await editor.goto(origin+'/admin')
   await editor.locator('#canvas').getByRole('heading',{name:'Contact us'}).click()

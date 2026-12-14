@@ -37,7 +37,7 @@ Build [nested pages with matching slugs](docs/content/publishing/publishing.md#c
 - Protect accounts with [two-step sign-in](docs/content/admin/accounts.md#two-step-sign-in). Use [local spam checks or optional verification](docs/content/plugins/forms.md#protect-the-inbox) for Forms and [SMTP or sendmail](docs/content/admin/mail.md) for owner alerts.
 - Describe services in one [editable cookie list](docs/content/admin/consent.md) for both the banner and policy page. Google Tag Manager with Consent Mode v2 and [local page counts](docs/content/admin/page-counts.md) are separate options.
 
-For an existing site, [rehearse the upgrade](docs/content/operations/hosting.md#updates) on a backup before switching over. The four [video workshops](https://tlb-labs.github.io/plinth/practice-site.html) include 11 chapters covering the v0.2.0 additions.
+For an existing site, [rehearse the upgrade](docs/content/operations/hosting.md#updates) on a backup before switching over. The four [video workshops](https://tlb-labs.github.io/plinth/practice-site.html) include a [guided publication review](docs/content/tutorials/practice-site.md#review-a-site-before-publishing) and 11 chapters covering the v0.2.0 additions.
 
 ## Work on the CMS
 
@@ -100,7 +100,7 @@ Open [Plinth Docs](http://127.0.0.1:4092/). Copy the generated contents of `docs
 1. Open **Pages** in the editor. Choose an entry or start from a layout. Double-click text to write directly. Drag a block from **Insert** onto the canvas, or type `/` in an empty paragraph. Click the selected block’s name in the inspector to [change its type](docs/content/editor/blocks.md#transform-a-block). Press **⌘/Ctrl + K** to search pages, layers, blocks and commands.
 2. Select a section to adjust its layout and spacing. Use **Tablet** and **Mobile** to set smaller-screen overrides. In **Preview**, drag a side handle to test any width or open the saved draft in a new tab.
 3. Share a header or footer using **Patterns**. Open **Site templates** on the dashboard to design posts, archive results, search, query cards and error pages. Use **Appearance** to change the theme, local fonts and site-wide styles.
-4. Drafts save automatically. Under page settings, hold unfinished entries in **Draft** or **In review**. **Publish site** releases the ready content, design, settings and extensions together. After the first site release, you can publish one entry independently. History restores earlier work to the draft.
+4. Drafts save automatically. Under page settings, hold unfinished entries in **Draft** or **In review**. Open **Publish** to [review changes in access, schedules and shared designs](docs/content/publishing/publishing.md#review-a-site-release). Choose **Publish site** to release the ready content, design, settings and extensions together. After the first site release, you can publish one entry independently. History restores earlier work to the draft.
 
 ## Guides
 

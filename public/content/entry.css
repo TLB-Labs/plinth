@@ -84,3 +84,19 @@
 .revision-list article strong {font-size:16px;margin:12px 0 5px}
 .revision-list footer {position:sticky;bottom:0;background:white}
 @media(max-width:420px) {.entry-tabs {gap:13px;padding:0 16px}.entry-tabs button {font-size:12px}.entry-form [data-section] {padding:15px}}
+
+dialog:has(.publication-review) {width:min(560px,94vw);overflow-wrap:anywhere}
+.publication-review {min-width:0}
+.publication-review section {margin-top:8px;padding:12px 14px;max-height:min(50dvh,460px);overflow:auto;border:1px solid var(--line);border-radius:8px;line-height:1.5}
+.publication-review section:focus-visible {outline:2px solid var(--blue);outline-offset:2px}
+.publication-review h3 {margin:14px 0 4px;font-size:14px}
+.publication-review h3:first-child {margin-top:0}
+.publication-review ul {margin:0;padding:0;list-style:none}
+.publication-review li {display:grid;grid-template-columns:minmax(0,1fr) fit-content(52%);gap:2px 12px;align-items:center;padding-block:7px}
+.publication-review li+li {border-top:1px solid var(--line)}
+.publication-review li>div:last-child {text-align:end}
+.publication-review li>div:last-child,.publication-review li bdi:not(strong bdi) {color:#535e71;font-size:12px}
+@media(max-width:540px) {
+  .publication-review li {grid-template-columns:minmax(0,1fr)}
+  .publication-review li>div:last-child {text-align:start}
+}

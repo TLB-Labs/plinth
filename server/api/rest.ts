@@ -238,13 +238,15 @@ export function createREST({db,store,accounts,extensions,media,discussion}:Optio
     const site:Site = state?.site || (live ? {...live,pages:live.pages.filter(p=>isPublic(p))} : {name:'',theme:'',plugins:[],pages:[]})
     const respond = (item:unknown) => send(200,{item:found(item),version})
     const list = <T>(rows:T[],serialize?:(item:T)=>unknown) => send(200,paginate(rows,params,version,serialize))
-    const save = async (item:object,created=false,publish=false,draft=site) => {
+    const save = async (item:object,created=false,publish=false,draft=site,review?:unknown) => {
       check(user && version!==undefined,'Sign in again to save.',401)
       check(accounts.current(req)?.id===user.id,'Sign in again to save.',401)
-      const saved = await store.save(user,{site:draft,version,pageId:publish && 'id' in item && typeof item.id==='string'?item.id:undefined},publish,()=>{
+      const proposed={site:draft,version,pageId:publish && 'id' in item && typeof item.id==='string'?item.id:undefined}
+      const verify=()=>{
         const active=accounts.current(req)
         check(active?.id===user.id && active.role===user.role,'Sign in again to save.',401)
-      })
+      }
+      const saved=publish?await store.publish(user,proposed,review,verify):store.save(user,proposed,false,verify)
       send(created?201:200,{item,version:saved.version})
     }
     if(designRoutes.includes(resource)) {

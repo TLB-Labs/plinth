@@ -7,7 +7,7 @@ import {chromium} from 'playwright'
 import {createCMS} from '../../server.ts'
 import {officialPlugins} from '../../public/extensions/extensions.ts'
 import type {EditorState} from '../../types/admin.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 test('activate an included plugin from the offline gallery without adding visitor downloads to a plain page',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'plinth-gallery-'))
@@ -37,7 +37,7 @@ test('activate an included plugin from the offline gallery without adding visito
   assert.ok(site.plugins.includes('PlinthForms'))
   assert.ok(!site.packages?.some(p=>p.id==='PlinthForms'))
   assert.deepEqual(external,[])
-  const published=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  const published=await publishSite(origin,{site,version})
   assert.ok(published.ok,await published.text())
   const visitor=await browser.newPage()
   const scripts:string[]=[]

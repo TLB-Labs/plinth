@@ -1,6 +1,7 @@
 import type {DB,Entry,Site,SiteSettings,User,Block,Pattern,Publication,Extensions,SiteSetup} from '../types.ts'
 import type {Package} from '../../types/extensions.ts'
-import type {PluginIssue,PluginRecovery} from '../../types/admin.ts'
+import type {PluginIssue,PluginRecovery,PublicationReview} from '../../types/admin.ts'
+import {publicationChanges} from './publication-review.ts'
 import {PluginFailure,repairStep} from '../extensions/plugin-recovery.ts'
 import {logOperation} from '../operations.ts'
 import {select} from '../sqlite.ts'
@@ -16,7 +17,7 @@ import {validStory} from '../../public/blocks/story.ts'
 import {validWidget} from '../../public/blocks/widgets.ts'
 import {validatePatterns,detachUnmatched} from '../../public/design/patterns.ts'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { randomUUID } from 'node:crypto'
+import { createHmac,randomBytes,randomUUID } from 'node:crypto'
 import { blankStarter, starter, elements } from '../../public/blocks/model.ts'
 import { coverImage, mediaURL, safeURL } from '../../public/site/render.ts'
 import { nextSlug, permalink, relink, reserved, slugKey, slugs, publishable, available, validPostFormat, walkBlocks } from '../../public/site/content.ts'
@@ -628,6 +629,32 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       equal(metadata.categories,next.categories) && equal(metadata.tags,next.tags) && equal(metadata.taxonomies,next.taxonomies)
     return {release:next,bodyEdit:local?id:null}
   }
+  // This per-site key also invalidates open reviews on restart. Sign the unmodified request,
+  // before normalisation supplies server timestamps and resolves the author's permissions.
+  const reviewKey=randomBytes(32)
+  function signature(user:User,{version,site,patch}:SaveInput,expires:number) {
+    return expires+'.'+createHmac('sha256',reviewKey)
+      .update(JSON.stringify([user.id,user.role,version,site,patch,expires])).digest('hex')
+  }
+  function reviewPublication(user:User,input:SaveInput):PublicationReview {
+    requirePermission(user,'site')
+    check(!input.pageId,'Choose a whole-site release to review.')
+    const now=Date.now()
+    const {next}=prepareChange(user,structuredClone(input),true,false)
+    const changes=publicationChanges(live,next,now)
+    return {...changes,version,review:signature(user,input,Date.parse(changes.expiresAt))}
+  }
+  function publish(user:User,input:SaveInput,review:unknown,beforeCommit:()=>void) {
+    if(input.pageId) return save(user,input,true,beforeCommit)
+    requirePermission(user,'site')
+    const expires=typeof review==='string'?Number(review.split('.',1)[0]):0
+    const message='Review the current site changes again before publishing.'
+    check(input.version===version && expires>Date.now() && review===signature(user,input,expires),message,409)
+    return save(user,input,true,()=>{
+      check(expires>Date.now(),message,409)
+      beforeCommit()
+    })
+  }
   function save(user:User,input:SaveInput,publish?:false,beforeCommit?:()=>void):SaveResult
   function save(user:User,input:SaveInput,publish:boolean,beforeCommit?:()=>void):SaveResult|Promise<SaveResult>
   function save(user:User,input:SaveInput,publish=false,beforeCommit?:()=>void) {
@@ -649,7 +676,7 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       return result instanceof Promise?result.catch(failed):result
     } catch(error) {return failed(error)}
   }
-  function saveChange(user:User,input:SaveInput,publish:boolean,beforeCommit:(()=>void)|undefined,removing:boolean) {
+  function prepareChange(user:User,input:SaveInput,publish:boolean,removing:boolean) {
     requirePermission(user,'write')
     check(input?.version===version,'A newer draft exists. Reload before editing further.',409)
     check(!publish || !recovery?.safeMode,'Restart outside safe mode and review the draft before publishing.',422)
@@ -717,13 +744,15 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
         release=next
       }
     }
-    extensions.hooks?.validate(next,'validateDraft',user)
-    if(release) {
-      recovery?.requireActive(release)
-      extensions.hooks?.validate(release,'validatePublication',user)
-    }
+    if(release) recovery?.requireActive(release)
     const content=JSON.stringify(next)
     check(Buffer.byteLength(content)<32*1024*1024,'The draft exceeds the site storage limit',413)
+    return {content,next,release,bodyEdit,changed,time,unchanged}
+  }
+  function saveChange(user:User,input:SaveInput,publish:boolean,beforeCommit:(()=>void)|undefined,removing:boolean) {
+    const {content,next,release,bodyEdit,changed,time,unchanged}=prepareChange(user,input,publish,removing)
+    extensions.hooks?.validate(next,'validateDraft',user)
+    if(release) extensions.hooks?.validate(release,'validatePublication',user)
     const generation=refreshCount
     // Older HTML can keep serving while a large replacement is prepared.
     const compiled=release && compile(release,{previous:published,cooperative:true,bodyEdit})
@@ -814,7 +843,7 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     db.prepare('INSERT INTO protections VALUES (?,?)').run(id,hash)
     return id
   }
-  return {state,save,checkBlocks,release,reviewReplacement,releaseHistory,packageHistory,styleHistory,revisions,addProtection,refresh,diagnostics,removePlugin,
+  return {state,save,publish,reviewPublication,checkBlocks,release,reviewReplacement,releaseHistory,packageHistory,styleHistory,revisions,addProtection,refresh,diagnostics,removePlugin,
     nextSlug:(title:string)=>nextSlug(draft,title),
     movedPath(path:string){const id=moved.get(path);return id && published?.paths?.get(id)},
     editing(id:string){return {page:draft.pages.find(p=>p.id===id) || draft.templates?.find(t=>t.id===id),version}},

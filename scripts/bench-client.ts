@@ -39,9 +39,18 @@ try {
     }
   }
   async function save(action:'draft'|'publish',version:number,input:Omit<SaveInput,'version'>={site}) {
-    const body=JSON.stringify({...input,version})
+    const headers={...auth,origin,'x-plinth':'editor'}
+    let body=JSON.stringify({...input,version})
+    if(action==='publish' && !input.pageId) {
+      const start=performance.now()
+      const response=await fetch(origin+'/api/publish/review',{method:'POST',redirect:'error',headers,body})
+      const result:unknown=await response.json()
+      if(!response.ok || !record(result) || typeof result.review!=='string') throw Error('Expected a publication review')
+      console.log('Review in '+Math.round(performance.now()-start)+' ms')
+      body=JSON.stringify({...input,version,review:result.review})
+    }
     const before=performance.now()
-    const result=await fetch(origin+'/api/'+action,{method:'POST',redirect:'error',headers:{...auth,origin,'x-plinth':'editor'},body})
+    const result=await fetch(origin+'/api/'+action,{method:'POST',redirect:'error',headers,body})
     const data:unknown=await result.json()
     if(!record(data) || !result.ok || data.version!==version+1)
       throw Error(record(data) && typeof data.error==='string'?data.error:'Unexpected '+action+' result')

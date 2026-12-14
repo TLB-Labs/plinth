@@ -7,7 +7,7 @@ import test from 'node:test'
 import type {EditorState,PageCounts} from '../../types/admin.ts'
 import {createPageCounts} from '../../server/admin/page-counts.ts'
 import {createCMS} from '../../server.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 test('page counts batch by path and UTC date, flush on close, expire without new views and clear pending totals',t=>{
   const start=Date.UTC(2026,1,28,23,59)
@@ -70,7 +70,7 @@ test('only released public HTML GETs count and only administrators can change, s
   const save=async(path:string,update:(site:EditorState['site'])=>void,cookie=owner)=>{
     const {site,version}=await state(cookie)
     update(site)
-    return post(path,{version,site},cookie)
+    return path==='publish'?publishSite(origin,{version,site},{cookie}):post(path,{version,site},cookie)
   }
   const protection=await (await post('protection',{password},owner)).json()
   assert.ok((await save('publish',site=>{

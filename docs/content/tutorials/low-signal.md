@@ -154,7 +154,7 @@ Tailwind builds the classes listed in the source file. It cannot scan a class ty
 [Check the programme and publish the festival](../videos/low-signal-live.mp4)
 
 1. On Home choose **Preview**. Compare Desktop, Tablet and Mobile. On Mobile, open **Menu** and follow **Programme**. Check that the first set is easy to find. The canvas opens linked pages at the top, so test the jumps to individual profiles on the published site.
-2. Press **Escape** and wait for **Saved**. Choose **Publish**. Check that four entries are ready, then choose **Publish site → View live site**. This releases the four pages together on your [local site](http://127.0.0.1:4096/).
+2. Press **Escape** and wait for **Saved**. Choose **Publish**. Check the four titles and paths under **Becoming public now**. Read [Shared changes](../publishing/publishing.md#review-a-site-release) and check the Tailwind design in Preview before you choose **Publish site → View live site**. This releases the four pages together on your [local site](http://127.0.0.1:4096/).
 3. From Programme, follow **Coil Choir**. Check the address ends in `/artists#coil-choir` and the outline frames the red and black print, name and set time. Return to the top and follow **Tickets**. Check the £18 and £10 prices, the step-free route and the quiet room details. Open **Where can I eat?** and compare the supper break with **Between sets** on Programme.
 
 Before adapting this project for a real audience, replace the sample details and both `.example` email addresses. Build the theme with `npm run build:css` before deployment and include the generated `themes/Tailwind.css`. Follow the [hosting guide](../operations/hosting.md) when you’re ready to put the site online.

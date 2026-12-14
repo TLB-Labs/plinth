@@ -25,6 +25,7 @@ const recipient={name:member.name,email:member.email,role:member.role}
 const redeem=(link:string)=>({kind:'invite',token:link.split('#invite=')[1],password:member.password})
 
 type Body<P extends string>=P extends '/api/site'?EditorState:
+  P extends '/api/publish/review'?{review:string}:
   P extends '/api/account/users'?{user:User,links:{id:string,email:string,role:string}[]}:
   P extends '/api/account/apps'?{password:string}:
   P extends '/api/network'?{sites:NetworkSite[],site:NetworkSite,addresses:{slug:string,origin:string}[]}:
@@ -134,7 +135,8 @@ test('a missing project plugin puts only the dependent network site into mainten
     const {site,version}=await siteRequest('/api/site',login.cookie)
     site.name=slug
     site.plugins=slug===studio.slug?['Quote']:[]
-    assert.equal((await siteRequest('/api/publish',login.cookie,{site,version})).status,200)
+    const {review}=await siteRequest('/api/publish/review',login.cookie,{site,version})
+    assert.equal((await siteRequest('/api/publish',login.cookie,{site,version,review})).status,200)
   }
   await first.close()
   delete plugins.Quote
@@ -179,7 +181,8 @@ test('child sites have distinct credentials, uploads and publications across sus
   assert.equal(canNetwork,false)
   site.pages[0].title='Studio landing page'
   assert.equal((await child('/api/publish',login.cookie,{site,version},{origin:'http://127.0.0.1:'+port})).status,403)
-  assert.equal((await child('/api/publish',login.cookie,{site,version})).status,200)
+  const {review}=await child('/api/publish/review',login.cookie,{site,version})
+  assert.equal((await child('/api/publish',login.cookie,{site,version,review})).status,200)
   const page = (await child('/')).bytes.toString()
   assert.match(page,/Studio landing page/)
   assert.ok(page.includes('http://studio-one.localhost:'+port+'/'))
@@ -544,7 +547,9 @@ test('the primary owner provisions only mapped HTTPS sites, and requests require
   assert.equal(state.mailEnabled,false)
   const current=await root('/api/site',cookie)
   current.site.pages[0].title='Primary homepage'
-  assert.equal((await root('/api/publish',cookie,{site:current.site,version:current.version})).status,200)
+  const mainDraft={site:current.site,version:current.version}
+  const primaryReview=await root('/api/publish/review',cookie,mainDraft)
+  assert.equal((await root('/api/publish',cookie,{...mainDraft,review:primaryReview.review})).status,200)
   const {site,version}=state
   site.pages[0].title='Child homepage'
   const password='a temporary page password'
@@ -552,7 +557,8 @@ test('the primary owner provisions only mapped HTTPS sites, and requests require
   const priv=site.pages.find(p=>p.type==='post')!
   Object.assign(priv,{title:'Child restricted post',visibility:'password',passwordId:id})
   assert.equal((await child('/api/publish',childLogin.cookie,{site,version},{origin:primaryOrigin})).status,403)
-  assert.equal((await child('/api/publish',childLogin.cookie,{site,version})).status,200)
+  const {review}=await child('/api/publish/review',childLogin.cookie,{site,version})
+  assert.equal((await child('/api/publish',childLogin.cookie,{site,version,review})).status,200)
   const main=(await root('/')).bytes.toString(),content=(await child('/')).bytes.toString()
   assert.match(main,/Primary homepage/)
   assert.doesNotMatch(main,/Child homepage/)

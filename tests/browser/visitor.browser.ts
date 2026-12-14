@@ -6,7 +6,7 @@ import test from 'node:test'
 import {chromium} from 'playwright'
 import {createCMS} from '../../server.ts'
 import type {Site} from '../../types/content.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 test('published journal cards use their own widths and keyboard focus clears the consent controls',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'plinth-journal-'))
@@ -22,7 +22,7 @@ test('published journal cards use their own widths and keyboard focus clears the
   const {site}:{site:Site}=JSON.parse(readFileSync(join(project,'with-plugins.json'),'utf8'))
   site.settings={...site.settings,consent:{mode:'basic',title:'Your privacy',notice:'Choose whether we can measure your visits.',
     categories:[{key:'necessary',label:'Necessary',description:'Save your choice.',services:[]}]}}
-  const release=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version:0})})
+  const release=await publishSite(origin,{site,version:0})
   assert.ok(release.ok,await release.text())
   const browser=await chromium.launch()
   t.after(()=>browser.close())

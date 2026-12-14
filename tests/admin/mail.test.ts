@@ -91,6 +91,7 @@ async function start(t:TestContext,{hosted=true,enabled=true,trustedProxy=false}
   const base=hosted?origin:'http://127.0.0.1:'+port
   type Reply<P extends string>={status:number|string,cookie:string,mailEnabled:boolean}&(
     P extends '/api/site'?EditorState:P extends '/api/draft'|'/api/publish'?{version:number}:
+    P extends '/api/publish/review'?{review:string}:
     P extends '/users'?{users:{id:string,recoveryRequested:number|null}[],links:unknown[]}:
     P extends '/login'|''?{user:User}:{sent?:boolean,link:string})
   const call=<P extends string>(route:P,data?:object|null,cookie?:string|null,headers:Record<string,string>={})=>new Promise<Reply<P>>((resolve,reject)=>{
@@ -105,7 +106,11 @@ async function start(t:TestContext,{hosted=true,enabled=true,trustedProxy=false}
     req.end(data?JSON.stringify(data):undefined)
   })
   const login=async (id:string)=>(await call('/login',identity(id))).cookie
-  return {fake,db,call,login}
+  async function publishSite(data:object,cookie:string) {
+    const {review}=await call('/api/publish/review',data,cookie)
+    return call('/api/publish',{...data,review},cookie)
+  }
+  return {fake,db,call,login,publishSite}
 }
 
 test('local sites ignore operator mail and an unconfigured hosted site keeps private handoff',async t=>{
@@ -229,20 +234,20 @@ test('administrators choose email explicitly, emailed secrets stay out of respon
 })
 
 test('only published notification settings send owner notices, with no guest details or duplicate notices',async t=>{
-  const {fake,call,login}=await start(t)
+  const {fake,call,login,publishSite}=await start(t)
   const owner=await login('owner')
   const {site,version,mailEnabled}=await call('/api/site',null,owner)
   assert.equal(mailEnabled,true)
   const article=site.pages.find(page=>page.type==='post')!
   const guest={pageId:article.id,email:'guest@example.test',name:'Visitor',text:'Private moderation content'}
   site.settings={...site.settings,registration:true,discussion:{posts:true,moderate:true}}
-  const publish=await call('/api/publish',{site,version},owner)
+  const publish=await publishSite({site,version},owner)
   assert.equal(publish.status,200)
   assert.equal((await call('/api/comments',guest)).status,'pending')
   assert.equal((await call('/register',{...identity('first'),name:'First visitor'})).status,202)
   assert.equal(fake.outbox.length,0)
   Object.assign(site.settings,{notifySignups:true,notifyModeration:true})
-  assert.equal((await call('/api/publish',{site,version:publish.version},owner)).status,200)
+  assert.equal((await publishSite({site,version:publish.version},owner)).status,200)
   await call('/register',{...identity('first'),name:'Duplicate'})
   await call('/api/comments',guest,owner)
   assert.equal(fake.outbox.length,0)
@@ -260,7 +265,7 @@ test('only published notification settings send owner notices, with no guest det
 })
 
 test('published Forms alerts follow storage, omit answers and never block or retry a received response',async t=>{
-  const {fake,call,login,db}=await start(t)
+  const {fake,call,login,db,publishSite}=await start(t)
   const owner=await login('owner')
   const {site,version}=await call('/api/site',null,owner)
   const page=site.pages[0]
@@ -270,14 +275,14 @@ test('published Forms alerts follow storage, omit answers and never block or ret
   page.children=[form]
   const submit=(extra={})=>call('/api/forms/PlinthForms',{entry:page.id,block:form.id,answers:{Comment:'Private answer'},...extra},
     null,{'x-plinth':'form','x-forwarded-host':'other.example.test'})
-  const release=await call('/api/publish',{site,version},owner)
+  const release=await publishSite({site,version},owner)
   assert.equal(release.status,200)
   assert.equal((await submit()).status,201)
   site.settings={...site.settings,notifyForms:true}
   const draft=await call('/api/draft',{site,version:release.version},owner)
   assert.equal(draft.status,200)
   assert.equal((await submit()).status,201)
-  assert.equal((await call('/api/publish',{site,version:draft.version},owner)).status,200)
+  assert.equal((await publishSite({site,version:draft.version},owner)).status,200)
   assert.equal((await submit({to:'other@example.test'})).status,400)
   assert.equal(fake.outbox.length,0)
   fake.wait=true

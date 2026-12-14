@@ -7,7 +7,7 @@ import {chromium} from 'playwright'
 import {createCMS} from '../../server.ts'
 import {block} from '../../public/blocks/model.ts'
 import type {EditorState} from '../../types/admin.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 test('calculator controls switch in the inspector and both estimates work independently on a phone',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'plinth-calculator-'))
@@ -22,7 +22,7 @@ test('calculator controls switch in the inspector and both estimates work indepe
   site.plugins=['PlinthCalculator']
   site.pages[0].children=[block('plugin-PlinthCalculator',{values:{tax:'20',fee:'10'}}),
     block('plugin-PlinthCalculator',{values:{mode:'materials'}})]
-  const release=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  const release=await publishSite(origin,{site,version})
   assert.equal(release.status,200,await release.text())
 
   const browser=await chromium.launch()

@@ -4,7 +4,7 @@ import type {User,MediaItem,EditorState} from '../../types/admin.ts'
 import type {Entry} from '../../types/content.ts'
 import type {PackageCatalog} from '../../types/extensions.ts'
 import {required} from '../helpers/values.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 import test from 'node:test'
 import {spawn,spawnSync} from 'node:child_process'
 import {DatabaseSync} from 'node:sqlite'
@@ -26,8 +26,11 @@ async function start(t:TestContext, dir = mkdtempSync(join(tmpdir(),'plinth-test
   const origin='http://127.0.0.1:'+port(server)
   const auth:Record<string,string> = process.env.PLINTH_PASSWORD ? { Authorization:'Basic '+Buffer.from('admin:'+process.env.PLINTH_PASSWORD).toString('base64') } : {}
   const get=(path:string)=>fetch(origin+path,{headers:auth,redirect:'manual'})
-  const post=(path:string,data:unknown)=>fetch(origin+'/api/'+path,{method:'POST',headers:{...auth,origin,'x-plinth':'editor'},
-    body:Buffer.isBuffer(data)?new Uint8Array(data):JSON.stringify(data)})
+  const post=(path:string,data:unknown)=>{
+    if(path==='publish' && data && typeof data==='object' && !('pageId' in data)) return publishSite(origin,data,auth)
+    return fetch(origin+'/api/'+path,{method:'POST',headers:{...auth,origin,'x-plinth':'editor'},
+      body:Buffer.isBuffer(data)?new Uint8Array(data):JSON.stringify(data)})
+  }
   const close=()=>new Promise<void>(resolve=>server.close(()=>resolve()))
   t.after(async()=>{
     if (server.listening) await close()
@@ -95,7 +98,7 @@ test('choice forms accept only published options and keep responses in the admin
   const fresh:EditorState=await (await call(owner,'site')).json()
   assert.ok(fresh.formPlugins?.includes('Quote'))
   fresh.site.plugins=[]
-  assert.ok((await call(owner,'publish',{site:fresh.site,version:fresh.version})).ok)
+  assert.ok((await publishSite(origin,{site:fresh.site,version:fresh.version},{cookie:owner})).ok)
   assert.equal((await send(valid)).status,404)
   assert.deepEqual(await (await call(owner,path,{remove:[inbox[0].id]})).json(),[])
 })
@@ -308,7 +311,7 @@ test('accounts gate dashboard data, protect private posts, isolate authors and e
   const {site}:EditorState=await (await admin('/api/site')).json()
   const article=required(site.pages.find(p=>p.type==='post'))
   article.visibility='private'
-  assert.equal((await admin('/api/publish',{site,version:0})).status,200)
+  assert.equal((await publishSite(origin,{site,version:0},{cookie:cookie(owner)})).status,200)
   assert.equal((await get('/'+article.slug)).status,404)
   assert.equal((await admin('/'+article.slug)).status,200)
   const preview='/admin/preview?entry='+article.id
@@ -433,7 +436,8 @@ test('an HTTPS deployment needs an owner, checks its configured origin and uses 
     const headers={Cookie:login.headers['set-cookie'][0].split(';')[0]}
     const {site,version,canNetwork}:EditorState=JSON.parse((await call('/api/site',null,headers)).body)
     assert.equal(canNetwork,false)
-    assert.equal((await call('/api/publish',{site,version},headers)).code,200)
+    const {review}=JSON.parse((await call('/api/publish/review',{site,version},headers)).body)
+    assert.equal((await call('/api/publish',{site,version,review},headers)).code,200)
     const page=await call('/')
     assert.equal(page.code,200)
     assert.ok(page.body.includes('rel="canonical" href="'+origin+'/"'))

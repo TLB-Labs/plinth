@@ -40,12 +40,13 @@ import { pickMedia } from '../media/media.ts'
 import { installMediaDrop } from './drop-media.ts'
 import { pageLabel, permalink, relink, publishable, postsIndex, postFormats, dateLabel, status as pageStatus } from '../site/content.ts'
 import { api as request, entryDialog, revisionDialog, localDate, utcDate } from '../content/entry.ts'
+import {reviewPlaceholder,reviewPublication} from '../content/publication-review.ts'
 import {attached,taxonomyFor} from '../content/taxonomies.ts'
 
 import {required,formValues} from '../admin/manage-ui.ts'
 import type {Block,BlockStyle,TextRange} from '../../types/blocks.ts'
 import type {Entry,Site} from '../../types/content.ts'
-import type {MediaKind} from '../../types/admin.ts'
+import type {MediaKind,PublicationReview} from '../../types/admin.ts'
 import type {Plugins} from '../../types/extensions.ts'
 import type {BlockParent,Location,Caret} from '../../types/editor.ts'
 import type {LayerState,Destination} from './selection.ts'
@@ -200,12 +201,12 @@ function historyStep(from:Snapshot[],to:Snapshot[]) {
     if(span) beginWriting(span,selected,state.writing)
   }
 }
-function save(publish=false,pageId?:string) {
+function save(publish=false,pageId?:string,approval?:PublicationReview) {
   clearTimeout(saveTimer)
   const target=clone(page)
   pending = pending.then(async () => {
     status('Saving','cloud-upload')
-    const result = await collab.save(publish,pageId)
+    const result = await collab.save(publish,pageId,approval)
     version = result.version
     releases = result.releases
     saved = result.revision
@@ -215,7 +216,7 @@ function save(publish=false,pageId?:string) {
       hasRelease=true
       const scheduled=pageStatus(target)==='Scheduled'
       const url=publishable(target) && !scheduled && !isTemplate(target) ? permalink(result.site,target) : '/'
-      toast(bt(scheduled?'Publication scheduled':pageId?'Entry published':'Site published')+' <a href="'+esc(url)+'" target="_blank">'+bt('View live site')+' ↗</a>')
+      toast(bt(!pageId?'Site published':scheduled?'Publication scheduled':'Entry published')+' <a href="'+esc(url)+'" target="_blank">'+bt('View live site')+' ↗</a>')
     }
     if (panel === 'History' || panel === 'Outline' && !left.contains(document.activeElement)) renderLeft()
   }).catch(err => {
@@ -1553,26 +1554,50 @@ async function act(command:string) {
         if(saved===change) toast(bt('Submitted for review'))
         break
       }
-      const total=site.pages.filter(publishable).length
-      if(isTemplate(page)) {
-        const issue=missingSlot(page)
-        if(page.enabled&&issue) return toast(esc(issue))
-        openDialog(bt('Publish site'),'<p>'+bt('This releases all site designs, active templates and {count} ready entries. Draft and trashed entries go offline.',{count:total})+'</p>'+primary('confirm-publish','Publish site','globe'))
+      const template=isTemplate(page)?page:undefined
+      let body=''
+      if(template) {
+        const issue=missingSlot(template)
+        if(template.enabled&&issue) return toast(esc(issue))
+      } else {
+        const scheduled=pageStatus(page)==='Scheduled' || (page.publishAt && Date.parse(page.publishAt)>Date.now())
+        const verb=scheduled?'Schedule':page.type==='post'?'Publish post':'Publish page'
+        body='<strong>'+esc(page.title)+'</strong><p>'+esc(permalink(site,page))+'</p>'
+        if(hasRelease) body+=primary('publish-one',verb,'arrow-up-right')
+        else body+='<p>'+bt('Publish the site once to make individual publishing available.')+'</p>'
+        if(canReview && !hasRelease && page.draft) body+='<button class="secondary" data-action="include">'+bt('Mark this entry ready')+'</button>'
+      }
+      if(canReview) body+=reviewPlaceholder()+'<button type="button" class="primary" data-publish-site aria-disabled="true">'+icon('globe',16)+esc(bt('Publish site'))+'</button>'
+      if(!template) body+='<button class="secondary" data-action="page-options:'+page.id+'">'+bt('Publishing options')+'</button>'
+      openDialog(bt(template?'Publish site':'Publish'),body)
+      if(!canReview) break
+      const confirm=dialog.querySelector<HTMLButtonElement>('[data-publish-site]')!
+      // Another autosave may join the queue while the previous save is in flight.
+      let saving:Promise<void>
+      do {
+        saving=pending
+        await saving
+      } while(saving!==pending)
+      if(!dialog.open || !confirm.isConnected) break
+      if(change!==saved) await save()
+      if(!dialog.open || !confirm.isConnected) break
+      if(change!==saved) {
+        dialog.querySelector('.publication-review p')!.textContent=bt('Save the draft before reviewing the site.')
         break
       }
-      const scheduled=pageStatus(page)==='Scheduled' || (page.publishAt && Date.parse(page.publishAt)>Date.now())
-      const verb=scheduled?'Schedule':page.type==='post'?'Publish post':'Publish page'
-      let body='<strong>'+esc(page.title)+'</strong><p>'+esc(permalink(site,page))+'</p>'
-      if(hasRelease) body+=primary('publish-one',verb,'arrow-up-right')
-      else body+='<p>'+bt('Publish the site once to make individual publishing available.')+'</p>'
-      if(canReview) {
-        if(!hasRelease && page.draft) body+='<button class="secondary" data-action="include">'+bt('Mark this entry ready')+'</button>'
-        body+='<p>'+bt(total===1?'1 entry ready.':'{count} entries ready.',{count:total})+' '+
-          bt('A site release includes site-wide changes and takes drafts and trashed items offline.')+'</p>'+
-          primary('confirm-publish','Publish site','globe')
+      const approval=await reviewPublication(dialog,version,user.id)
+      if(!approval) break
+      confirm.removeAttribute('aria-disabled')
+      confirm.onclick=()=>{
+        if(!dialog.open || !confirm.isConnected) return
+        if(change!==saved || approval.version!==version || Date.parse(approval.expiresAt)<=Date.now()) {
+          confirm.disabled=true
+          dialog.querySelector('.publication-review p')!.textContent=bt('This review is out of date. Close it and review the site again.')
+          return
+        }
+        dialog.close()
+        save(true,undefined,approval)
       }
-      body+='<button class="secondary" data-action="page-options:'+page.id+'">'+bt('Publishing options')+'</button>'
-      openDialog(bt('Publish'),body)
       break
     }
     case 'include': dialog.close();remember();page.draft=false;page.pending=false;changed();return act('publish')
@@ -1586,7 +1611,6 @@ async function act(command:string) {
       }
       await save(true,page.id)
       break
-    case 'confirm-publish':dialog.close();await save(true);break
     case 'undo': historyStep(undo,redo);break
     case 'redo': historyStep(redo,undo);break
     case 'device':

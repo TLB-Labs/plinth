@@ -24,3 +24,14 @@ export function port(server:Server) {
   assert.ok(address && typeof address!=='string')
   return address.port
 }
+
+export async function publishSite(origin:string,data:object,headers:Record<string,string>={}) {
+  const post=(path:string,payload:object)=>fetch(origin+path,{
+    method:'POST',headers:{origin,'x-plinth':'editor',...headers},body:JSON.stringify(payload)
+  })
+  const response=await post('/api/publish/review',data)
+  if(!response.ok) return response
+  const {review}=await response.json()
+  assert.equal(typeof review,'string')
+  return post('/api/publish',{...data,review})
+}

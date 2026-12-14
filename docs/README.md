@@ -75,6 +75,7 @@ The linked WebVTT files contain the complete scripts and timings. The cues liste
 
 | Workshop chapter | Script and timings | Track to replace |
 | --- | --- | --- |
+| [Practice site · Review a site before publishing](content/tutorials/practice-site.md#review-a-site-before-publishing) | [13 cues](content/videos/review-publication.vtt) | [review-publication.mp4](content/videos/review-publication.mp4) |
 | [Tide Table · Chart a public field with a project plugin](content/tutorials/tide-table.md#chart-a-public-field-with-a-project-plugin) | [29 cues](content/videos/tide-table-plugin.vtt) | [tide-table-plugin.mp4](content/videos/tide-table-plugin.mp4) |
 | [Romy Park · Practice a keyboard edit](content/tutorials/romy-park.md#practice-a-keyboard-edit) | [18 cues](content/videos/romy-keyboard.vtt) | [romy-keyboard.mp4](content/videos/romy-keyboard.mp4) |
 | [Low Signal · Give festival visitors a choice](content/tutorials/low-signal.md#give-festival-visitors-a-choice) | [20 cues](content/videos/low-signal-privacy.vtt) | [low-signal-privacy.mp4](content/videos/low-signal-privacy.mp4) |

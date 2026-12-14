@@ -70,7 +70,8 @@ async function setup(t:TestContext,enabled=false) {
   const {site,version}=await call('/api/site','GET',undefined,session)
   const post=required(rows(object(site).pages).find(p=>p.type==='post'))
   post.authorId='author'
-  assert.equal((await call('/api/publish','POST',{site,version},session)).status,200)
+  const {review}=await call('/api/publish/review','POST',{site,version},session)
+  assert.equal((await call('/api/publish','POST',{site,version,review},session)).status,200)
   for (const status of ['approved','pending','spam','trash']) db.prepare(
     'INSERT INTO comments(id,pageId,name,email,text,created,status,guestHash) VALUES(?,?,?,?,?,?,?,?)')
     .run(status,stringValue(post.id),'Guest','private@example.test','Text '+status,'2025-01-01',status,'guest-secret')

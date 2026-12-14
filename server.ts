@@ -431,14 +431,18 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
           check(typeof password==='string' && password.trim() && password.length<=256,'Choose a page password, up to 256 characters')
           return send(201,{id:store.addProtection(await passwordHash(password,undefined,requestAddress(req)))})
         }
-        if(path==='/api/draft' || path==='/api/publish') {
+        if(path==='/api/draft' || path==='/api/publish' || path==='/api/publish/review') {
           const input=await json(req)
-          check(accounts.current(req)?.id===user.id && (!input.actorId || input.actorId===user.id),'Sign in again to save',401)
-          check(typeof input.version==='number','A newer draft exists. Reload before editing further.',409)
-          return send(200,await store.save(user,{...input,version:input.version},path==='/api/publish',()=>{
+          const verify=()=>{
             const active=accounts.current(req)
-            check(active?.id===user.id && active.role===user.role,'Sign in again to save',401)
-          }))
+            check(active?.id===user.id && active.role===user.role && (!input.actorId || input.actorId===user.id),'Sign in again to save',401)
+          }
+          verify()
+          check(typeof input.version==='number','A newer draft exists. Reload before editing further.',409)
+          const proposed={...input,version:input.version}
+          if(path==='/api/publish/review') return send(200,store.reviewPublication(user,proposed))
+          if(path==='/api/publish') return send(200,await store.publish(user,proposed,input.review,verify))
+          return send(200,store.save(user,proposed,false,verify))
         }
       }
       send(404,{error:'Not found'})

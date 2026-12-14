@@ -22,11 +22,11 @@ type Summary={id:string;title?:string;name?:string;description?:string}
 type Options={
   origin?:string
   resource:string;parts:string[];params:URLSearchParams;editing:boolean;user:User;action:string;read:boolean;site:Site;extensions:Extensions
-  state:{releases:{id:number;created:string}[]};store:Store
+  state:{version:number;releases:{id:number;created:string}[]};store:Store
   respond:(value:unknown)=>void
   list:<T>(rows:T[],serialize?:(row:T)=>unknown)=>void
   input:(keys:string[])=>Promise<Input>
-  save:(item:object,created?:boolean,publish?:boolean,draft?:Site)=>Promise<void>
+  save:(item:object,created?:boolean,publish?:boolean,draft?:Site,review?:unknown)=>Promise<void>
 }
 const found=<T>(item:T|null|undefined)=>{check(item,'Resource not found.',404);return item}
 const method=(ok:unknown)=>check(ok,'Method not allowed.',405)
@@ -239,9 +239,10 @@ export async function designResource({resource,parts,params,editing,user,origin,
     return respond(store.release(user,Number(key)))
   }
   if(resource==='publish') {
+    if(read && !key) return respond(store.reviewPublication(user,{site,version:state.version}))
     method(!key && action==='POST')
-    await input([])
-    return save({published:true},false,true)
+    const {review}=await input(['review'])
+    return save({published:true},false,true,site,review)
   }
   if(resource==='styles') {
     check(!key,'Resource not found.',404)

@@ -12,6 +12,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createCMS } from '../../server.ts'
+import {publishSite} from '../helpers/http.ts'
 import { createAccounts } from '../../server/admin/accounts.ts'
 import { privacyURL } from '../../public/admin/privacy-policy.ts'
 
@@ -32,9 +33,10 @@ async function setup(t:TestContext) {
   assert.ok(address && typeof address==='object')
   const origin = 'http://127.0.0.1:'+address.port
   async function call<T=unknown>(path:string,data?:object,actor:string|null='owner',headers:Record<string,string>={}) {
-    const response = await fetch(origin+path,{method:data?'POST':'GET',
-      headers:{origin,'x-plinth':'editor',...(actor?{cookie:'plinth_owner='+actor}:{}),...headers},
-      body:data && JSON.stringify(data)})
+    const credentials={origin,'x-plinth':'editor',...(actor?{cookie:'plinth_owner='+actor}:{}),...headers}
+    const response=path==='/api/publish' && data && !('pageId' in data && data.pageId)?
+      await publishSite(origin,data,credentials):
+      await fetch(origin+path,{method:data?'POST':'GET',headers:credentials,body:data && JSON.stringify(data)})
     const result:T = await response.json()
     return {status:response.status,result,headers:response.headers}
   }

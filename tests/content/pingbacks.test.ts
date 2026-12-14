@@ -181,7 +181,8 @@ async function start(t:TestContext,approved=peer,trackbackOrigins?:string) {
   }
   const save=async(site:Site,publish=true,pageId?:string)=>{
     const {version}=await state()
-    const result=await send(publish?'/api/publish':'/api/draft',{version,site,pageId})
+    const review=publish && !pageId?JSON.parse((await send('/api/publish/review',{version,site})).body.toString()).review:undefined
+    const result=await send(publish?'/api/publish':'/api/draft',{version,site,pageId,review})
     assert.equal(result.status,200,result.body.toString().slice(0,100))
   }
   const site=(await state()).site,post=required(site.pages.find(p=>p.type==='post'))

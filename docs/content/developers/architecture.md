@@ -50,7 +50,7 @@ These interfaces describe data used by the program. HTTP payloads, uploaded pack
 
 1. `server.ts` dispatches the request, resolves the site and checks the session. Account permissions are enforced on the server.
 2. `server/content/content-store.ts` checks the proposed changes. On larger sites an editor can submit only changed pages. The store merges them with the previous draft and validates the result.
-3. A publication selects eligible content and compiles a proposed release using `server/content/publication.ts`. This includes public entries, indexes and feeds. Rendering can yield between batches while the previous release serves visitors.
+3. For a whole-site publication, `server/content/publication-review.ts` compares the proposal with the committed snapshot. This includes entries missing from the public index. The server binds confirmation to this site, account, role, version, proposed edits and expiry. A [REST client](api.md#review-and-publish-a-site) must review the same version it publishes. Single-entry publication starts with the existing release and changes the selected entry and eligible terms. Both paths compile the proposed release using `server/content/publication.ts`, including public entries, indexes and feeds. Rendering can yield between batches while the previous release serves visitors.
 4. The store checks the draft version and permissions again before committing. A competing save can cause a conflict. The previous published copy stays available if the new release fails.
 5. After the transaction commits, the new in-memory release becomes current. A restart reconstructs it from SQLite. Scheduled content can trigger a refresh when its release time arrives.
 

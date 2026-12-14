@@ -7,7 +7,7 @@ import {chromium} from 'playwright'
 import {createCMS} from '../../server.ts'
 import {block,id} from '../../public/blocks/model.ts'
 import type {EditorState} from '../../types/admin.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 test('charts respond to pointer, touch and keyboard while previews and entry data stay scoped to a release',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'plinth-charts-'))
@@ -27,7 +27,7 @@ test('charts respond to pointer, touch and keyboard while previews and entry dat
   for(const [slug,visits] of [['hall','30'],['garden','10'],['draft-venue','70']]) {
     site.pages.push({id:id(),type:'post',slug,title:slug,fields:{visits},draft:slug==='draft-venue',children:[]})
   }
-  const response=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  const response=await publishSite(origin,{site,version})
   assert.equal(response.status,200,await response.text())
   const browser=await chromium.launch()
   t.after(()=>browser.close())

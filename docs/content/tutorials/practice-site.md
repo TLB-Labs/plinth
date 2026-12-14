@@ -13,7 +13,7 @@ Use a fresh copy of Plinth to follow a complete build or open a finished project
 | [Low Signal](low-signal.md) | A festival with a programme and six artist profiles | Compile a Tailwind theme, change utility classes and link times to performers. |
 | [Tide Table](tide-table.md) | An illustrated journal with three stories | Create a reusable story design, feature the latest post and chart public fields with a project plugin. |
 
-Each tutorial includes a working site preview, a download and short narrated chapters. Watch full screen to see the inspector. In **Transcript**, choose a timestamp to replay a step. The captions are also visible when the sound is off. The recordings use synthetic narration. The [project chart](tide-table.md#chart-a-public-field-with-a-project-plugin), [keyboard editing](romy-park.md#practice-a-keyboard-edit), [festival privacy](low-signal.md#give-festival-visitors-a-choice), [bakery spam protection](morrow.md#protect-the-bakery-form) and [storage review](morrow.md#review-storage-and-keep-recent-responses) chapters use temporary voices, as do three new steps in [bakery enquiries](morrow.md#take-bakery-enquiries).
+Each tutorial includes a working site preview, a download and short narrated chapters. Watch full screen to see the inspector. In **Transcript**, choose a timestamp to replay a step. The captions are also visible when the sound is off. The recordings use synthetic narration. The [publication review](#review-a-site-before-publishing), [project chart](tide-table.md#chart-a-public-field-with-a-project-plugin), [keyboard editing](romy-park.md#practice-a-keyboard-edit), [festival privacy](low-signal.md#give-festival-visitors-a-choice), [bakery spam protection](morrow.md#protect-the-bakery-form) and [storage review](morrow.md#review-storage-and-keep-recent-responses) chapters use temporary voices, as do three new steps in [bakery enquiries](morrow.md#take-bakery-enquiries).
 
 The rest of this guide covers the three projects that use prepared layouts. You can build along with the recordings or import a complete draft in a separate practice site.
 
@@ -74,6 +74,20 @@ Leave Home blank and keep `site.json` aside. Open the tutorial in a second tab. 
 
 The videos use the supplied layouts to save time entering the repeated sections. You’ll edit the individual blocks on the canvas. Each project has its own sequence, so start at the first design step for [Morrow](morrow.md), [Low Signal](low-signal.md) or [Tide Table](tide-table.md).
 
+## Review a site before publishing
+
+The original workshop recordings show the earlier, shorter Publish panel. From v0.5.0, pause at **Publish** and check [Site changes](../publishing/publishing.md#review-a-site-release) before you confirm. Use the same check on all four projects.
+
+[Review a site before publishing](../videos/review-publication.mp4)
+
+Try the exercise on a disposable copy of the published [Romy Park portfolio](romy-park.md). Use harmless sample text throughout.
+
+1. Open **Pages → New page** and name it **Studio notes**. Leave it out of the menu. In **Publishing**, choose **Ready for publication** and **Private**. Save, add a heading and paragraph and publish the site after checking that the new page has restricted access.
+2. Make three draft changes. Change the Home heading to “Stories cut from paper.” In **Settings → General**, change **Tagline** to “Cut-paper illustrator in Brighton” and save. Edit the Studio notes paragraph, change its visibility to **Public** and save. Keep these changes in the draft.
+3. In the builder, open **Studio notes → Publish**. This is where the recording starts. Look under **Becoming public now**. An unlinked page can still be visible in search or at its address. Find Home under **Updates to published entries** and **Settings** under **Shared changes**.
+4. Choose **Publishing options → Publishing**. Set **Visibility** back to **Private** and save. Open **Publish** again. Check that Studio notes appears under **Restricted access**, that Home has changed and that the settings change is still included.
+5. Choose **Publish site**. As a signed-out visitor, open `/studio-notes`. You should see **Page not found**. Return home to check the new heading.
+
 ## Open the finished version
 
 Use this route to inspect the result before you build or to compare your version in a separate practice project. **View site** opens the extended version in the handbook. The controls work locally. Morrow’s practice form never sends your answers.
@@ -83,6 +97,6 @@ For the original lessons or an installation of v0.1.1, use `site.json`. For the 
 1. Install the project and add the files as described above. Use a fresh project for this copy. **Replace draft** overwrites its draft pages and settings. Check the entries marked for removal or replacement in the preview. If you recognise your own work there, cancel and start with a separate project.
 2. In **Dashboard → Tools**, find the content import. Choose the extracted `site.json` and select **Replace entire draft**. Choose **Preview import**. Expect three entries for Morrow, four for Low Signal or five for Tide Table. Low Signal’s `with-plugins.json` adds a fifth entry for the policy page. Import switches consent and local counts off. Follow the [privacy lesson](low-signal.md#give-festival-visitors-a-choice) to try them. If you see skipped entries, check you chose the right mode. Review the [Plinth JSON rules](../operations/transfer.md#plinth-json), tick the confirmation box and choose **Replace draft**.
 3. Return to the builder. Check the headings, navigation and images on Home. If pictures are missing, check the filenames, folder depth and that you restarted after copying.
-4. Choose **Publish → Publish site**. Follow the live link and try each page. Publishing here only serves the site at your configured address. The handbook preview is an independent static copy.
+4. Choose **Publish**. Review the imported pages, the theme and any shared templates. Check what will become public, then choose **Publish site**. Follow the live link and try each page. Publishing here only serves the site at your configured address. The handbook preview is an independent static copy.
 
 Use **Ctrl + C** to stop the server. Restart from the same project folder to keep working. For a real site, read [hosting and storage](../operations/hosting.md) and [back up the database and media](../operations/backup.md). A project ZIP contains no account, password, publishing history or database.

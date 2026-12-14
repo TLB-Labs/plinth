@@ -85,6 +85,8 @@ Rehearse on a disposable copy. Use two source networks and confirm that the prox
 
 ## Updates
 
+**Upgrading to v0.5.0.** Update any clients that publish the entire site. They need to [request and confirm a review](../developers/api.md#review-and-publish-a-site) for the version being released. Reload open editor tabs after saving work and before publishing. Older clients sending only the version will get a conflict.
+
 **Upgrading to v0.4.0.** Review [API 1 and plugin IDs](../developers/plugin-api.md#upgrade-and-recover) before starting the new runtime. Check for local modules beginning with `Plinth` in any letter case, unsupported `apiVersion` declarations and invalid field definitions or route permissions. Migrate conflicting blocks and settings on a copy while the previous release still runs. Check any tools that install older JSON packages through [REST](../developers/api.md). A REST PATCH replacing a JSON plugin or theme with an older version requires `allowDowngrade: true`. An authorised whole-draft save, release restore or native Replace import can restore older packages without this confirmation. Compare package IDs and versions before publishing.
 
 ### Protect shared drafts

@@ -8,7 +8,7 @@ import {createCMS} from '../../server.ts'
 import {block,newPage} from '../../public/blocks/model.ts'
 import {newLayout} from '../../public/design/layouts.ts'
 import type {EditorState} from '../../types/admin.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 test('visitor search, sorting, facets and pagination work together without fetching or losing cards',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'plinth-collection-'))
@@ -28,7 +28,7 @@ test('visitor search, sorting, facets and pagination work together without fetch
   site.templates=[card]
   site.pages[0].children=[block('posts',{visitorFilter:'categories',pager:'number',perPage:1}),
     block('posts',{visitorFilter:'search',pager:'more',perPage:2,cardId:card.id,columns:'2'})]
-  const response=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  const response=await publishSite(origin,{site,version})
   assert.equal(response.status,200,await response.text())
   const browser=await chromium.launch()
   t.after(()=>browser.close())

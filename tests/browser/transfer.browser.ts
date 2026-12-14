@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import test from 'node:test'
 import {chromium} from 'playwright'
 import {createCMS} from '../../server.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 import type {EditorState} from '../../types/admin.ts'
 
 test('release comparisons show the impact on the saved draft and stop after another edit',async t=>{
@@ -22,7 +22,8 @@ test('release comparisons show the impact on the saved draft and stop after anot
     const {site,version}=await state()
     site.pages[0].title=title
     if(extra) site.pages.push({type:'post',id:'notes',title:'Working copy',slug:'notes',children:[],draft:true})
-    const response=await fetch(origin+'/api/'+action,{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+    const response=action==='publish'?await publishSite(origin,{site,version}):
+      await fetch(origin+'/api/'+action,{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
     assert.equal(response.status,200,await response.text())
   }
   await change('publish','First')

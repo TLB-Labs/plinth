@@ -10,7 +10,7 @@ import {themes} from '../../server/extensions/installed.ts'
 import {block,newPage,section} from '../../public/blocks/model.ts'
 import {officialPlugins} from '../../public/extensions/extensions.ts'
 import type {EditorState} from '../../types/admin.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 const screens={desktop:{width:1440,height:900},mobile:{width:360,height:800}}
 
@@ -52,7 +52,7 @@ for(const theme of ['Forma','Tailwind']) test('all five official plugins under '
     block('plugin-PlinthMaps',{width:100,cssClass}),
     block('plugin-PlinthMotion',{width:100,cssClass,values:{shape:'knot',description:'Blue knot',motion:'manual'}})
   ],{cssClass:'field-note'})]
-  const release=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  const release=await publishSite(origin,{site,version})
   assert.equal(release.status,200,await release.text())
   const pageText=await (await fetch(origin+'/api/v1/pages/'+site.pages[0].id)).json()
   assert.match(pageText.item.content,/Observations from the coast/)

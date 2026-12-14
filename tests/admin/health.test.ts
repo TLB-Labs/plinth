@@ -11,6 +11,7 @@ import { chmodSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createCMS } from '../../server.ts'
+import {publishSite} from '../helpers/http.ts'
 import { block,id } from '../../public/blocks/model.ts'
 
 const hash = (text:string)=>createHash('sha256').update(text).digest('hex')
@@ -28,10 +29,13 @@ async function setup(t:TestContext,starter?:'blank'|'studio') {
   const address=server.address()
   assert.ok(address && typeof address==='object')
   const origin='http://127.0.0.1:'+address.port
-  const request=(path='/api/health',body?:object|null,cookie='plinth_owner=owner')=>fetch(origin+path,{
-    method:body?'POST':'GET',headers:{origin,'x-plinth':'editor',cookie},
-    body:body && (Buffer.isBuffer(body)?new Uint8Array(body):JSON.stringify(body))
-  })
+  const request=(path='/api/health',body?:object|null,cookie='plinth_owner=owner')=>{
+    if(path==='/api/publish' && body) return publishSite(origin,body,{cookie})
+    return fetch(origin+path,{
+      method:body?'POST':'GET',headers:{origin,'x-plinth':'editor',cookie},
+      body:body && (Buffer.isBuffer(body)?new Uint8Array(body):JSON.stringify(body))
+    })
+  }
   for (const [id,role] of [['owner','administrator'],['other','editor']]) {
     db.prepare('INSERT INTO accounts(id,name,email,password,role,owner) VALUES(?,?,?,?,?,?)')
       .run(id,'Personal name',id+'@example.test','secret-password',role,Number(id==='owner'))

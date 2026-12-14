@@ -8,7 +8,7 @@ import {createCMS} from '../../server.ts'
 import {themes} from '../../server/extensions/installed.ts'
 import {block,section} from '../../public/blocks/model.ts'
 import type {EditorState} from '../../types/admin.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 const scripts={
   turnstile:'https://challenges.cloudflare.com/turnstile/v0/api.js',
@@ -77,7 +77,7 @@ for(const theme of themes.Tailwind?['Forma','Tailwind']:['Forma']) test('public 
     block('plugin-PlinthForms',{width:100,values:{title:'Second widget',spam:'turnstile'}}),
     block('plugin-PlinthForms',{width:100,values:{title:'Local'}})
   ])]
-  const publish=()=>local(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  const publish=()=>publishSite(origin,{site,version})
   delete process.env.PLINTH_TURNSTILE_SECRET
   const denied=await publish()
   assert.equal(denied.status,422)

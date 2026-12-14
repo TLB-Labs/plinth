@@ -57,6 +57,25 @@ export interface PageCounts {
 }
 
 export interface PublishedPage extends Pick<Entry,'id'|'updatedAt'|'publishAt'|'visibility'> {url:string}
+export interface PublicationReview {
+  version:number
+  review:string
+  expiresAt:string
+  timezone:string
+  total:number
+  entries:{
+    id:string
+    title:string
+    path:string
+    previousPath?:string
+    previous:'Absent'|'Draft'|'In review'|'Trash'|'Private'|'Protected'|'Scheduled'|'Public'
+    kind:'public'|'scheduled'|'updated'|'withdrawn'|'restricted'
+    visibility:'public'|'private'|'password'
+    publishAt?:string
+  }[]
+  shared:string[]
+  templates:string[]
+}
 export type CommentCounts=Record<'all'|'pending'|'approved'|'spam'|'trash',number>
 export type Commit=(site:Site,options?:{message?:string,stay?:boolean,publish?:boolean,pageId?:string})=>Promise<void>
 export interface PluginIssue {

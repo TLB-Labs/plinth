@@ -13,6 +13,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { can, createAccounts, requirePermission } from '../../server/admin/accounts.ts'
 import { createCMS } from '../../server.ts'
+import {publishSite} from '../helpers/http.ts'
 import {totp} from '../../server/admin/two-factor.ts'
 import {authenticator} from '../helpers/authenticator.ts'
 import { block } from '../../public/blocks/model.ts'
@@ -484,7 +485,8 @@ async function peopleSite(t:TestContext) {
   async function request<P extends string>(path:P,data?:object,session=cookie,method=data===undefined?'GET':'POST'):Promise<Payload<P>&{cookie:string,status:number,error:string}> {
     const headers:Record<string,string>={origin,'x-plinth':'editor',cookie:session}
     if (process.env.PLINTH_PASSWORD) headers.authorization='Basic '+Buffer.from('admin:'+process.env.PLINTH_PASSWORD).toString('base64')
-    const response=await fetch(origin+path,{method,headers,body:Buffer.isBuffer(data)?new Uint8Array(data):JSON.stringify(data)})
+    const response=path==='/api/publish' && data?await publishSite(origin,data,headers):
+      await fetch(origin+path,{method,headers,body:Buffer.isBuffer(data)?new Uint8Array(data):JSON.stringify(data)})
     const result=await response.json()
     return {status:response.status,cookie:response.headers.get('set-cookie')?.split(';')[0],...result}
   }

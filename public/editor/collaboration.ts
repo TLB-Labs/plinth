@@ -1,4 +1,4 @@
-import type {Author,EditorState,User} from '../../types/admin.ts'
+import type {Author,EditorState,PublicationReview,User} from '../../types/admin.ts'
 import type {Block,Mark,TextRange} from '../../types/blocks.ts'
 import type {Entry,Site} from '../../types/content.ts'
 import type {PublicNote} from '../../server/content/collaboration.ts'
@@ -16,7 +16,7 @@ type Session<R extends Remote>={
   apply:(remote:R,range?:TextRange)=>void;busy:(review?:boolean)=>boolean
   resumeWriting?:(site:Site)=>TextRange|false|undefined
   resolve?:(conflicts:Conflict[],local:Site,remote:Site)=>Choices|null|undefined|Promise<Choices|null|undefined>
-  request:(path:'site'|'publish'|'draft',data?:ReturnType<typeof draftPayload> & {version:number,pageId?:string,actorId:string})=>Promise<R|Saved>
+  request:(path:'site'|'publish'|'draft',data?:ReturnType<typeof draftPayload> & {version:number,pageId?:string,actorId:string,review?:string})=>Promise<R|Saved>
   capture?:(site:Site,previous?:Site)=>Site
 }
 type Collaboration=Pick<Session<EditorState>,'site'|'version'|'user'|'capture'|'apply'> & {
@@ -36,6 +36,7 @@ function requestError(error:unknown) {
 import {captureSite,draftPayload} from './changes.ts'
 import { createRecovery } from './recovery.ts'
 import { api } from '../content/entry.ts'
+import {publicationPayload} from '../content/publication-review.ts'
 import {appendErrorDetails} from './error-details.ts'
 import { escape as esc } from '../site/render.ts'
 import { walkBlocks } from '../site/content.ts'
@@ -200,14 +201,16 @@ export function draftSession<R extends Remote>({site,version,user,read,apply,bus
     verify(remote)
     return replace(remote,remote.site)
   }
-  async function save(publish=false,pageId?:string) {
+  async function save(publish=false,pageId?:string,approval?:PublicationReview) {
     writing = true
     try {
       for (let attempt=0;attempt<3;attempt++) {
         const state = read()
         const submitted = capture(state.site,base), revision = state.change
         try {
-          const result = await request(publish?'publish':'draft',{...draftPayload(base,submitted),version,pageId,actorId:user.id})
+          if(approval && state.saved!==revision) throw Error(bt('This review is out of date. Close it and review the site again.'))
+          const result = await request(publish?'publish':'draft',approval?publicationPayload(version,user.id,approval):
+            {...draftPayload(base,submitted),version,pageId,actorId:user.id})
           if('site' in result) throw Error('Missing save confirmation.')
           version = result.version
           base = submitted
@@ -218,9 +221,13 @@ export function draftSession<R extends Remote>({site,version,user,read,apply,bus
           if (!('site' in remote)) throw Error('Missing draft response.')
           if (remote.version<=version) throw error
           verify(remote)
+          const latest = read()
+          if (approval && latest.saved===latest.change) {
+            if(!busy()) replace(remote,remote.site)
+            throw error
+          }
           const defer=()=>{throw Object.assign(Error('Finish editing this field to sync the latest draft.'),{deferred:true})}
           if (busy()) defer()
-          const latest = read()
           let result = mergeDraft(base,latest.site,remote.site)
           const choices:Choices = {}
           while (result.conflicts.length) {
@@ -747,12 +754,12 @@ export function startCollaboration({site,version,user,recoveryKey,recover,read,a
     showNotes()
   }
   setInterval(()=>{resume();ping()},12000)
-  async function save(publish=false,pageId?:string) {
+  async function save(publish=false,pageId?:string,approval?:PublicationReview) {
     if (paused) throw Error('Resolve the draft conflict before saving.')
     if (deferred && busy()) throw Error('Finish editing this field to sync the latest draft.')
     deferred=false
     try {
-      const result=await session.save(publish,pageId)
+      const result=await session.save(publish,pageId,approval)
       if (awaitingPage) refresh()
       recovery?.saved(result.revision)
       disconnected=false

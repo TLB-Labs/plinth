@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import test,{type TestContext} from 'node:test'
+import {chromium} from 'playwright'
+import {createCMS} from '../../server.ts'
+import {block,newPage} from '../../public/blocks/model.ts'
+import {newLayout} from '../../public/design/layouts.ts'
+import type {EditorState} from '../../types/admin.ts'
+import {port,publishSite} from '../helpers/http.ts'
+
+async function workshop(t:TestContext) {
+  const dir=mkdtempSync(join(tmpdir(),'plinth-publication-'))
+  const server=createCMS(dir,{starter:'blank'})
+  t.after(async()=>{
+    if(server.listening) await new Promise<void>(done=>server.close(()=>done()))
+    rmSync(dir,{recursive:true,force:true})
+  })
+  await new Promise<void>(done=>server.listen(0,'127.0.0.1',done))
+  const origin='http://127.0.0.1:'+port(server)
+  const state=async():Promise<EditorState>=>(await fetch(origin+'/api/site')).json()
+  const save=async({site,version}:EditorState)=>{
+    const response=await fetch(origin+'/api/draft',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+    assert.equal(response.status,200,await response.text())
+  }
+  const {site,version}=await state()
+  site.pages[0].children=[block('paragraph',{text:'Original preview'})]
+  site.pages.push({...newPage('Internal notes','notes',[]),visibility:'private'},newPage('Reports','reports',[]))
+  const release=await publishSite(origin,{site,version})
+  assert.equal(release.status,200,await release.text())
+  const browser=await chromium.launch()
+  t.after(()=>browser.close())
+  const page=await browser.newPage()
+  page.setDefaultTimeout(5000)
+  const errors:string[]=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  t.after(()=>assert.deepEqual(errors,[]))
+  return {page,origin,state,save}
+}
+
+test('dashboard shows the actual audience, paths, site time and shared changes before releasing',async t=>{
+  const {page,origin,state,save}=await workshop(t)
+  const draft=await state()
+  const {site}=draft
+  site.settings={...site.settings,timezone:'Europe/Paris'}
+  site.pages[1].visibility='public'
+  site.pages[1].slug='open-notes'
+  site.pages[2].draft=true
+  site.pages.push({...newPage('Summer <img src=x>','summer',[]),publishAt:'2040-06-01T12:30:00.000Z'})
+  site.pages.push(...Array.from({length:12},(_,i)=>newPage('Project '+i,'project-'+i,[])))
+  site.templates=[newLayout(site,'not-found','Missing <strong>page</strong>')]
+  await save(draft)
+  await page.setViewportSize({width:360,height:800})
+  await page.goto(origin+'/admin/dashboard')
+  const opener=page.getByRole('button',{name:'Publish site',exact:true})
+  await opener.click()
+  const dialog=page.getByRole('dialog')
+  const review=dialog.getByRole('region',{name:'Site changes'})
+  const text=await review.innerText()
+  assert.match(text,/Becoming public now.*Internal notes.*\/notes.*\/open-notes.*Previously Private/s)
+  assert.match(text,/Becoming public later.*Summer <img src=x>.*\/summer.*2040.*2:30 PM Europe\/Paris/s)
+  assert.match(text,/Going offline.*Reports.*\/reports/s)
+  assert.match(text,/Shared changes.*Settings.*Site templates.*Missing <strong>page<\/strong>/s)
+  assert.equal(await review.locator('img').count(),0)
+  assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth))
+  await page.keyboard.press('Tab')
+  assert.ok(await review.evaluate(el=>el===document.activeElement))
+  await page.keyboard.press('End')
+  await page.waitForFunction(()=>document.activeElement!.scrollTop>0)
+  await page.keyboard.press('Escape')
+  assert.ok(await opener.evaluate(el=>el===document.activeElement))
+  assert.equal((await state()).version,draft.version+1)
+  assert.equal((await fetch(origin+'/open-notes')).status,404)
+  await opener.click()
+  await dialog.getByRole('button',{name:'Publish site'}).click()
+  await page.getByText('Site published',{exact:true}).waitFor()
+  assert.equal((await fetch(origin+'/open-notes')).status,200)
+  assert.equal((await fetch(origin+'/reports')).status,404)
+  assert.equal((await fetch(origin+'/summer')).status,404)
+})
+
+test('the builder waits for the current save and never republishes after a concurrent edit',async t=>{
+  const {page,origin,state,save}=await workshop(t)
+  const release=Promise.withResolvers<void>()
+  const requests:string[]=[]
+  page.on('request',request=>{
+    const path=new URL(request.url()).pathname
+    if(['/api/draft','/api/publish/review','/api/publish'].includes(path)) requests.push(path)
+  })
+  await page.route('**/api/draft',async route=>{await release.promise;await route.continue()})
+  await page.goto(origin+'/admin')
+  await page.locator('#canvas').getByText('Original preview').dblclick()
+  await page.keyboard.press('Control+a')
+  await page.keyboard.type('New preview')
+  const saving=page.waitForRequest('**/api/draft')
+  const publish=page.getByRole('button',{name:'Publish',exact:true})
+  await publish.click()
+  await saving
+  const confirm=page.getByRole('button',{name:'Publish site',exact:true})
+  assert.ok(await confirm.isDisabled())
+  assert.deepEqual(requests,['/api/draft'])
+  release.resolve()
+  const review=page.getByRole('region',{name:'Site changes'})
+  assert.match(await review.innerText(),/Updates to published entries.*Home/s)
+  const remote=await state()
+  remote.site.name='Another author’s draft'
+  await save(remote)
+  await confirm.click()
+  await page.locator('.pc-warning').getByText(/Review the current site changes again/).waitFor()
+  assert.deepEqual(requests,['/api/draft','/api/publish/review','/api/publish'])
+  assert.doesNotMatch(await (await fetch(origin+'/')).text(),/New preview/)
+  await publish.click()
+  assert.match(await review.innerText(),/Shared changes.*Site details/s)
+  await confirm.click()
+  await page.getByRole('status').filter({hasText:'Site published'}).waitFor()
+  assert.match(await (await fetch(origin+'/')).text(),/New preview/)
+})
+
+test('a failed site review leaves single-entry publishing available',async t=>{
+  const {page,origin,state,save}=await workshop(t)
+  const draft=await state()
+  draft.site.pages[0].children[0].text='Updated preview'
+  draft.site.pages[1].visibility='public'
+  await save(draft)
+  await page.route('**/api/publish/review',route=>route.fulfill({status:503,json:{error:'Review unavailable'}}))
+  await page.goto(origin+'/admin')
+  await page.getByRole('button',{name:'Publish',exact:true}).click()
+  await page.getByRole('alert').filter({hasText:'Review unavailable'}).waitFor()
+  assert.ok(await page.getByRole('button',{name:'Publish site'}).isDisabled())
+  await page.getByRole('button',{name:'Publish page'}).click()
+  await page.getByRole('status').filter({hasText:'Entry published'}).waitFor()
+  assert.match(await (await fetch(origin+'/')).text(),/Updated preview/)
+  assert.equal((await fetch(origin+'/notes')).status,404)
+})
+
+test('template publishing localises the review and refuses an expired confirmation',async t=>{
+  const {page,origin,state,save}=await workshop(t)
+  const draft=await state()
+  const template=newLayout(draft.site,'not-found','Custom 404')
+  draft.site.templates=[template]
+  draft.site.pages[2].visibility='private'
+  await save(draft)
+  await page.addInitScript(()=>localStorage.setItem('plinth:local-admin-language','fr'))
+  await page.goto(origin+'/admin?template='+template.id)
+  await page.getByRole('button',{name:'Publier',exact:true}).click()
+  const dialog=page.getByRole('dialog',{name:'Publier le site'})
+  const review=dialog.getByRole('region',{name:'Modifications du site'})
+  assert.match(await review.innerText(),/Accès restreint.*Reports.*Public.*Privé.*Modèles du site.*Custom 404/s)
+  await page.evaluate(()=>{
+    const expired=Date.now()+20*60*1000
+    Date.now=()=>expired
+  })
+  const confirm=dialog.getByRole('button',{name:'Publier le site'})
+  await confirm.click()
+  assert.ok(await confirm.isDisabled())
+  assert.match(await dialog.innerText(),/Cette vérification a expiré/)
+  assert.equal((await state()).version,draft.version+1)
+  assert.equal((await fetch(origin+'/reports')).status,200)
+})

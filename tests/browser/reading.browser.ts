@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import test from 'node:test'
 import {chromium,type Locator} from 'playwright'
 import {createCMS} from '../../server.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 import {block,id,section} from '../../public/blocks/model.ts'
 import type {EditorState} from '../../types/admin.ts'
 
@@ -32,7 +32,7 @@ test('reading controls scale nested text once, remember only by choice and keep 
     block('reading-preferences',{label:'Adjust this page',width:100})
   ]
   site.pages.push({...site.pages[0],id:id(),slug:'plain',title:'Plain',children:[block('paragraph',{text,size:20})]})
-  const response=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  const response=await publishSite(origin,{site,version})
   assert.ok(response.ok,await response.text())
   const browser=await chromium.launch()
   t.after(()=>browser.close())

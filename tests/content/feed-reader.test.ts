@@ -1,7 +1,7 @@
 import type {TestContext} from 'node:test'
 import type {Input,Site,User} from '../../server/types.ts'
 import type {EditorState} from '../../types/admin.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 import {object,required,text} from '../helpers/values.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -146,9 +146,10 @@ test('importing XML creates a shared editor source, publishes static HTML and su
     rmSync(dir,{recursive:true})
   })
   await restart()
-  const headers={'X-Plinth':'editor',...(process.env.PLINTH_PASSWORD?{Authorization:'Basic '+Buffer.from('admin:'+process.env.PLINTH_PASSWORD).toString('base64')}:{})}
+  const headers={'x-plinth':'editor',...(process.env.PLINTH_PASSWORD?{Authorization:'Basic '+Buffer.from('admin:'+process.env.PLINTH_PASSWORD).toString('base64')}:{})}
   const get=(path:string)=>fetch(origin+path,{headers})
-  const post=(path:string,data:unknown)=>fetch(origin+'/api/'+path,{headers:{...headers,origin},method:'POST',body:JSON.stringify(data)})
+  const post=(path:string,data:object)=>path==='publish'?publishSite(origin,data,headers):
+    fetch(origin+'/api/'+path,{headers:{...headers,origin},method:'POST',body:JSON.stringify(data)})
   const id=text(object(await (await post('feeds',{action:'add',xml:rss})).json()).id)
   assert.ok(id)
   const {site,version,feedSources}:EditorState=await (await get('/api/site')).json()

@@ -7,7 +7,7 @@ import {chromium} from 'playwright'
 import {createCMS} from '../../server.ts'
 import {block} from '../../public/blocks/model.ts'
 import type {EditorState,MediaItem} from '../../types/admin.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 test('wayfinding maps link pins to stops, pan, zoom and reset independently across screen sizes',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'plinth-maps-'))
@@ -26,7 +26,7 @@ test('wayfinding maps link pins to stops, pan, zoom and reset independently acro
   site.plugins=['PlinthMaps']
   site.pages[0].children=[block('plugin-PlinthMaps'),
     block('plugin-PlinthMaps',{values:{title:'Local plan',image:image.src,alt:'Venue plan',route:'false'}})]
-  const release=await fetch(origin+'/api/publish',{method:'POST',headers,body:JSON.stringify({site,version})})
+  const release=await publishSite(origin,{site,version})
   assert.equal(release.status,200,await release.text())
   const browser=await chromium.launch()
   t.after(()=>browser.close())

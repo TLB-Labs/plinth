@@ -8,7 +8,7 @@ import {createCMS} from '../../server.ts'
 import {block,newPage} from '../../public/blocks/model.ts'
 import type {CookieConsent} from '../../types/content.ts'
 import type {EditorState} from '../../types/admin.ts'
-import {port} from '../helpers/http.ts'
+import {port,publishSite} from '../helpers/http.ts'
 
 const settings:CookieConsent={
   mode:'basic',title:'Your privacy',notice:'Decide how we measure visits.',container:'GTM-TEST123',
@@ -43,7 +43,7 @@ test('public choices gate GTM, disclose custom services and track consent separa
     const privacy=newPage('Privacy','privacy',[block('cookie-details')])
     site.pages=[site.pages[0],privacy]
     site.settings={...site.settings,pageCounts:true,consent,privacyPageId:privacy.id}
-    const result=await fetch(origin+'/api/publish',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+    const result=await publishSite(origin,{site,version})
     assert.equal(result.status,200,await result.text())
   }
   await publish(settings)

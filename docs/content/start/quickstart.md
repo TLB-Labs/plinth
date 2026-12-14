@@ -6,7 +6,9 @@ If a teammate has already set up Plinth, ask them for the site address and your 
 
 ## Choose the matching handbook
 
-The online handbook follows the `main` branch. If you installed v0.1.1, download the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) for that release. To try newer features such as post-list tabs and carousels, scoped search, code copy buttons, interactive plugins, fixed-choice forms and the [included plugins](../developers/extensions.md#included-plugins), [run the CMS from source](#work-on-plinth-itself).
+The online handbook follows the `main` branch. Each [GitHub release](https://github.com/TLB-Labs/plinth/releases) includes its own `plinth-docs.zip`. Download the [v0.2.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/plinth-docs.zip) or the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) to match an existing installation.
+
+Version 0.2.0 includes the [five optional plugins](../developers/extensions.md#included-plugins), [two-step sign-in](../admin/accounts.md#two-step-sign-in), [search previews](../publishing/seo.md), [cookie consent](../admin/consent.md) and the extra [workshop chapters](../tutorials/practice-site.md). If you already have a site, follow the [upgrade guide](../operations/hosting.md#updates).
 
 ## Create a site
 
@@ -23,7 +25,7 @@ Choose **blank** or **studio**, then **native** or **tailwind**. Press Enter twi
 For a repeatable setup, use the installer for a specific release and pass the choices after the project name. The first `--yes` belongs to npx. The second accepts defaults for any remaining installer questions.
 
 ```sh
-npx --yes https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/create-plinth-cms.tgz studio --starter studio --css tailwind --name "Studio North" --yes
+npx --yes https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/create-plinth-cms.tgz studio --starter studio --css tailwind --name "Studio North" --yes
 ```
 
 The `--name` option sets the site title. The studio sample’s **Brand** blocks still say Forma. Edit those separately on the canvas.
@@ -48,7 +50,7 @@ Go to [the visual builder](http://127.0.0.1:4090/admin). On a blank site, choose
 
 You can now [build a page](first-page.md) or [tour the builder](tour.md). Until the first site release, the home address opens the editor. Every upload has its own public URL, even if the page using it is private.
 
-In a source checkout, enable [two-step sign-in](../admin/accounts.md#two-step-sign-in) for the owner and keep the [authenticator key](../operations/backup.md#authenticator-key) in a separate backup.
+Enable [two-step sign-in](../admin/accounts.md#two-step-sign-in) for the owner and keep the [authenticator key](../operations/backup.md#authenticator-key) in a separate backup.
 
 ## Stop and restart
 

@@ -2,7 +2,7 @@
 
 Give visitors controls for larger text and higher contrast. Each person changes their own view. The published design and other readers’ screens stay the same.
 
-If you installed v0.1.1, [run Plinth from source](../start/quickstart.md#work-on-plinth-itself) to use this feature.
+This block feature is available in [Plinth v0.2.0 or later](../operations/hosting.md#updates).
 
 ## Add the controls
 

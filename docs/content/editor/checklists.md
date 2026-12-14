@@ -2,7 +2,7 @@
 
 Turn a **List** or **Ordered list** into steps visitors can check off. Each visitor controls their own progress. The site receives no answers or completion reports.
 
-If you installed v0.1.1, [run Plinth from source](../start/quickstart.md#work-on-plinth-itself) to use this feature.
+This block feature is available in [Plinth v0.2.0 or later](../operations/hosting.md#updates).
 
 ## Make a checklist
 

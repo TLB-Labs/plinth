@@ -108,7 +108,7 @@ The [performance guide](../operations/performance.md) explains how to compare fu
 
 Run `npm run package` to produce the installer and runtime archives in `output/release/`. Run `npm run test:package` to install both starters in temporary folders using those archives. The check needs npm registry access for dependencies. It exercises strict plugin types, browser assets, publishing, backup and restore.
 
-GitHub Actions tests pull requests and pushes to main on Node.js 24 and 26. Successful main builds publish the standalone handbook. A pushed version tag matching the root manifest, such as `v0.1.1`, runs the same checks and publishes the two archives, static docs ZIP and SHA-256 checksums as a [GitHub release](https://github.com/TLB-Labs/plinth/releases). The installer and runtime are distributed through GitHub only.
+GitHub Actions tests pull requests and pushes to main on Node.js 24 and 26. Successful main builds publish the standalone handbook. A pushed version tag matching the root manifest, such as `v0.2.0`, runs the same checks and publishes the two archives, static docs ZIP and SHA-256 checksums as a [GitHub release](https://github.com/TLB-Labs/plinth/releases). The installer and runtime are distributed through GitHub only.
 
 ## Build the documentation separately
 

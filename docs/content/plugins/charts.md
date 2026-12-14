@@ -2,7 +2,7 @@
 
 Turn a short list of values or the numeric fields of public entries into a bar, line, donut or pie chart. Visitors can explore each point and open a table of the plotted values. Plinth draws the chart locally without an external chart service.
 
-If you use v0.1.1, you need a source checkout for this [included plugin](../developers/extensions.md#included-plugins).
+This [included plugin](../developers/extensions.md#included-plugins) ships with Plinth v0.2.0 and later. It starts off.
 
 ## Build a chart
 

@@ -1,6 +1,6 @@
 # Cookie consent and Tag Manager
 
-Use **Settings → Privacy → Cookie consent** to describe the services on your site and let visitors choose which optional purposes to allow. The popup and the [Cookie details block](../editor/blocks.md#cookie-details) draw from the same list. This feature and the separate [local page counter](page-counts.md) both start off. If you use v0.1.1, [run Plinth from source](../start/quickstart.md#work-on-plinth-itself) to try them.
+Use **Settings → Privacy → Cookie consent** to describe the services on your site and let visitors choose which optional purposes to allow. The popup and the [Cookie details block](../editor/blocks.md#cookie-details) draw from the same list. This feature and the separate [local page counter](page-counts.md) both start off.
 
 Follow the [Low Signal video workshop](../tutorials/low-signal.md#give-festival-visitors-a-choice) to add a custom service, inspect its details on the policy page and withdraw a choice.
 

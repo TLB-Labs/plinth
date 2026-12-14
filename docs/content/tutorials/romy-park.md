@@ -94,7 +94,7 @@ Try swapping the pictures using **Move image up** in the gallery. Check the titl
 
 ## Estimate a commission
 
-The extra chapters use the [included plugins](../developers/extensions.md#included-plugins) from a source checkout. If you installed v0.1.1, use [these setup steps](../start/quickstart.md#work-on-plinth-itself) before continuing.
+The extra chapters use [plugins included with Plinth](../developers/extensions.md#included-plugins) from v0.2.0 onwards. If you started with v0.1.1, [upgrade your practice project](../operations/hosting.md#updates) before continuing.
 
 [Give Romy’s clients a guide price](../videos/romy-estimate.mp4)
 
@@ -113,7 +113,7 @@ Start with the finished portfolio. These are practice prices for a fictional stu
 
 [Protect Romy’s dashboard with two-step sign-in](../videos/romy-security.mp4)
 
-Use the current Plinth source checkout and an authenticator app. The film uses a temporary training account. Passwords, the QR image, the setup key and all codes are hidden.
+Use Plinth v0.2.0 or later and an authenticator app. The film uses a temporary training account. Passwords, the QR image, the setup key and all codes are hidden.
 
 1. Open **People**. If this is your first visit, create the owner account with your own email and a unique password of at least 15 characters. Otherwise, sign in to your existing account. Choose **My profile**.
 2. Under **Two-step sign-in**, select **Set up authenticator**. Confirm your current password and choose **Continue**.

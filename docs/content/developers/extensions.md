@@ -6,7 +6,7 @@ Administrators can activate included plugins and install portable packages for e
 
 ## Included plugins
 
-On the [current source branch](../start/quickstart.md#work-on-plinth-itself), open **Plugins** and look for **Included with Plinth**. Choose **Activate** beside a plugin or select it under **Install plugin** and choose **Activate in this draft**. Each plugin starts off. No account, download or uploaded code is required.
+In Plinth v0.2.0 or later, open **Plugins** and look for **Included with Plinth**. Choose **Activate** beside a plugin or select it under **Install plugin** and choose **Activate in this draft**. Each plugin starts off. No account, download or uploaded code is required.
 
 - [Plinth Calculator](../plugins/calculator.md) estimates service prices and material quantities with a live breakdown.
 - [Plinth Charts](../plugins/charts.md) plots editable data or numbers from public entries, with an accessible data table.
@@ -14,7 +14,7 @@ On the [current source branch](../start/quickstart.md#work-on-plinth-itself), op
 - [Plinth Motion](../plugins/motion.md) displays an interactive model or built-in shape, with scroll, drag and reduced motion controls.
 - [Plinth Forms](../plugins/forms.md) adds conditional forms, [spam protection](../plugins/forms.md#protect-the-inbox) and guides with branching results.
 
-Open **Insert**, add the block and edit it under **Content**. Test the page in **Preview**, then publish the site. Deactivation preserves saved blocks for later. Publish again to remove their live output. The runtime supplies updates with Plinth itself. These modules are absent from the v0.1.1 installer.
+Open **Insert**, add the block and edit it under **Content**. Test the page in **Preview**, then publish the site. Deactivation preserves saved blocks for later. Publish again to remove their live output. The runtime supplies updates with Plinth itself. If you use v0.1.1, [upgrade your project](../operations/hosting.md#updates) to get the five plugins.
 
 ## Install a package
 
@@ -173,7 +173,7 @@ Keep the exact versions of operator-managed code with backups. Rolling back a si
 
 ### Add interaction to a block
 
-If you use v0.1.1, [run Plinth from source](../start/quickstart.md#work-on-plinth-itself) for the `mount` hook, deferred imports and fixed-choice forms.
+The `mount` hook, deferred imports and fixed-choice forms are available in [v0.2.0 or later](../operations/hosting.md#updates).
 
 A trusted operator block can export a `mount(element, signal)` method alongside `render`. A visitor page loads the browser module when the active block renders nonempty HTML. **Preview** in the builder reuses the editor’s installed modules. **Preview in a new tab** loads them the same way as a visitor page. Plinth calls `mount` once per rendered instance, including new instances after a preview redraw. The editable canvas shows the rendered content without running the interaction.
 

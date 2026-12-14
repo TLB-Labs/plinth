@@ -1,6 +1,6 @@
 # Page views
 
-Plinth can count requests for public pages on your own server. Counting starts **off** and works independently of the [cookie banner and Google Tag Manager](consent.md). If you use v0.1.1, [run Plinth from source](../start/quickstart.md#work-on-plinth-itself) for this feature. Use the report to see which paths received the most views and how daily totals changed. A view is a request, so one reader can contribute several views. Automated requests can also count.
+Plinth can count requests for public pages on your own server. Counting starts **off** and works independently of the [cookie banner and Google Tag Manager](consent.md). Use the report to see which paths received the most views and how daily totals changed. A view is a request, so one reader can contribute several views. Automated requests can also count.
 
 Watch the [festival workshop](../tutorials/low-signal.md#give-festival-visitors-a-choice) to see one visitor generate three page views while changing cookie choices.
 

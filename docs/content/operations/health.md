@@ -6,7 +6,7 @@ The read-only `GET /api/health` endpoint requires administrator access. Applicat
 
 ## Sign-in security
 
-Open **Tools → Sign-in security** at `/admin/tools#security` in the current source checkout. Choose **Refresh** to review this site. The read-only `GET /api/account/security` endpoint is for browser administrators, including the local administrator before owner setup. It returns counts and configuration flags without names, addresses or credentials.
+Open **Tools → Sign-in security** at `/admin/tools#security` in v0.2.0 or later. Choose **Refresh** to review this site. The read-only `GET /api/account/security` endpoint is for browser administrators, including the local administrator before owner setup. It returns counts and configuration flags without names, addresses or credentials.
 
 - Create the owner locally before sharing a site. Check administrator and active account coverage, then ask each administrator to enable [two-step sign-in](../admin/accounts.md#two-step-sign-in). An authenticator key warning means the site operator should check the [original site key](backup.md#authenticator-key).
 - Review sessions and application passwords. The totals cover everyone. **My profile** lets you revoke your own unrecognised sessions or unused credentials. An administrator can deactivate a compromised teammate under **People**.
@@ -17,7 +17,7 @@ Counters start with this site’s server process and reset on restart. They prov
 
 ## Release files
 
-On a packaged installation that includes the integrity check, **Run checks** compares the installed Plinth runtime and bundled plugins with the local SHA-256 inventory generated when the package was built. The inventory is `plinth-integrity.json` in the runtime package. A source checkout has no release baseline, so the report skips this check. It runs only when an administrator requests Site health.
+On a packaged installation of v0.2.0 or later, **Run checks** compares the installed Plinth runtime and bundled plugins with the local SHA-256 inventory generated when the package was built. The inventory is `plinth-integrity.json` in the runtime package. A source checkout has no release baseline, so the report skips this check. It runs only when an administrator requests Site health.
 
 The report counts missing, changed or unreadable files, unexpected executable files, and links or special files. It skips linked targets and files with an unexpected size. Limits on file size, total bytes and directory entries keep the check bounded. A missing, unreadable or invalid inventory, or an incomplete check, needs attention. The check excludes dependencies, the site's own plugins and themes, uploads and the database.
 

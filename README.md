@@ -20,9 +20,18 @@ Open the [visual builder](http://127.0.0.1:4090/admin) or [dashboard](http://127
 
 **Anyone who can reach the initial loopback editor has administrator access.** Create an owner in [People](http://127.0.0.1:4090/admin/people) before sharing the site. Uploads, including those used on private pages, have publicly accessible file URLs. Read [hosting and storage](docs/content/operations/hosting.md) before configuring another origin.
 
+## What's new in v0.2.0
+
+- Activate [Forms, Calculator, Charts, Maps or Motion](docs/content/developers/extensions.md#included-plugins) on native CSS or Tailwind sites. All five are optional.
+- Add [reader controls](docs/content/editor/reading.md), [progress checklists](docs/content/editor/checklists.md) and [filterable lists, tabs and carousels](docs/content/design/templates.md#filter-a-post-list). Preview [search results and social cards](docs/content/publishing/seo.md) before publishing.
+- Protect accounts with [two-step sign-in](docs/content/admin/accounts.md#two-step-sign-in). Use [local spam checks or optional verification](docs/content/plugins/forms.md#protect-the-inbox) for Forms and [SMTP or sendmail](docs/content/admin/mail.md) for owner alerts.
+- Describe services in one [editable cookie list](docs/content/admin/consent.md) for both the banner and policy page. Google Tag Manager with Consent Mode v2 and [local page counts](docs/content/admin/page-counts.md) are separate options.
+
+For an existing site, [rehearse the upgrade](docs/content/operations/hosting.md#updates) on a backup before switching over. The four [video workshops](https://tlb-labs.github.io/plinth/practice-site.html) include 11 new chapters.
+
 ## Work on the CMS
 
-The online handbook follows `main`. If you installed v0.1.1, use a source checkout to try post-list tabs and carousels, scoped search, copy buttons on code blocks, interactive plugins, fixed-choice forms and the [included plugins](docs/content/developers/extensions.md#included-plugins). The [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) matches that installer.
+The online handbook follows `main`. Each [GitHub release](https://github.com/TLB-Labs/plinth/releases) includes a matching `plinth-docs.zip` for use offline or on a static host.
 
 To run Plinth from source, clone the repository. This starts the Forma Studio example.
 

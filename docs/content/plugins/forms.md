@@ -2,7 +2,7 @@
 
 Use **Plinth Forms** for a contact form, a questionnaire with follow-up questions or a guide that recommends a next step. Each block has its own questions and results. You can save responses on this site or let visitors explore the guide entirely in their browser.
 
-This [included plugin](../developers/extensions.md#included-plugins) requires a source checkout if you use v0.1.1.
+This [included plugin](../developers/extensions.md#included-plugins) ships with Plinth v0.2.0 and later. It starts off.
 
 ## Set up a form
 

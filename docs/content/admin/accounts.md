@@ -6,7 +6,7 @@ Keep the HTTP server on loopback. Hosted single sites require a configured HTTPS
 
 ## Two-step sign-in
 
-**Requires the current source checkout.** The v0.1.1 release predates this feature. Every account can add an authenticator app, including the owner and subscribers. Start with administrators. Repeat setup on each site you use.
+**Available in v0.2.0 or later.** Every account can add an authenticator app, including the owner and subscribers. Start with administrators. Repeat setup on each site you use.
 
 1. Open **People → My profile → Two-step sign-in** and choose **Set up authenticator**. Enter your current password.
 2. Scan the QR code with your authenticator app. Alternatively, enter the **Manual setup key** in the app and choose a time-based code with six digits, SHA-1 and a 30-second interval. Plinth generates the QR code locally. Keep the QR image and key private.

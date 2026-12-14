@@ -2,7 +2,7 @@
 
 Turn a venue plan, floor plan or illustrated trail into a numbered guide. Visitors can select a pin or read the same stops in a list. The map runs on your site with a local image or the built-in garden plan. It uses no external map tiles or location permissions.
 
-This [included plugin](../developers/extensions.md#included-plugins) requires a source checkout if you use v0.1.1.
+This [included plugin](../developers/extensions.md#included-plugins) ships with Plinth v0.2.0 and later. It starts off.
 
 ## Build a route
 

@@ -110,7 +110,7 @@ Before using the site for a real business, replace the example address, email, h
 
 Morrow puts out a second tray of focaccia at 11 am. Would Saturday visitors come in for the first tray or wait for the second? Ask them on **Visit us**. Keep the email link for large orders. This form helps the bakers plan how much to make, without reserving any bread.
 
-Start with the finished Morrow site. If you used the v0.1.1 installer, you’ll need a [source checkout](../developers/extensions.md#included-plugins) for this chapter.
+Start with the finished Morrow site. Use the [included Forms plugin](../developers/extensions.md#included-plugins) in v0.2.0 or later. If you started with v0.1.1, [upgrade your practice project](../operations/hosting.md#updates) first.
 
 1. Open **Plugins** and choose **Activate** beside **Plinth Forms**. Open **Pages → Visit us**. In **Layers**, select **Enquiries**, the yellow section just above the footer.
 2. Choose **Insert**, search for **Plinth Forms** and insert it below the email link. Open **Content**. Set **Form title** to “Saturday collections” and **Introduction** to “Help us plan the bake. Your choice won’t reserve any bread.” Leave **Save responses in the inbox** on.

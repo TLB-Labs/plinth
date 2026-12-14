@@ -2,7 +2,7 @@
 
 Let visitors turn a product, sculpture or other object as they scroll. They can also inspect it from different angles and zoom in. Try the three built-in shapes before preparing your own 3D file.
 
-This [included plugin](../developers/extensions.md#included-plugins) requires a source checkout if you use v0.1.1.
+This [included plugin](../developers/extensions.md#included-plugins) ships with Plinth v0.2.0 and later. It starts off.
 
 ## Add a viewer
 

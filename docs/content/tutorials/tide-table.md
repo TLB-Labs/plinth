@@ -112,7 +112,7 @@ In the dashboard, open **Pages → Quick edit** for **Home**. Under **SEO → SE
 
 You can now change the [shared header](../design/patterns.md#share-headers-and-footers) in one place. Keep the linked blocks in position if you return to the code editor.
 
-In Plinth 0.1.1 the confirmation counts five other layouts here, including the post template. The original recording uses 0.1.0, which counts only the four other entries in its message. On that version, share both parts before creating the query card so the card stays free of the site header and footer.
+In Plinth 0.1.1 and later the confirmation counts five other layouts here, including the post template. The original recording uses 0.1.0, which counts only the four other entries in its message. On that version, share both parts before creating the query card so the card stays free of the site header and footer.
 
 ## Design one card for all the lists
 
@@ -207,7 +207,7 @@ Check the picture in the preview and resolve the note once you’re happy with i
 
 ## Compare three bird counts
 
-The extra chapters use the [included plugins](../developers/extensions.md#included-plugins) from a source checkout. If you installed v0.1.1, use [these setup steps](../start/quickstart.md#work-on-plinth-itself) before continuing.
+The extra chapters use [plugins included with Plinth](../developers/extensions.md#included-plugins) from v0.2.0 onwards. If you started with v0.1.1, [upgrade your practice project](../operations/hosting.md#updates) before continuing.
 
 [Add a chart to Mara’s field note](../videos/tide-table-charts.mp4)
 

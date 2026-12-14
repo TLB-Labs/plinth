@@ -2,7 +2,7 @@
 
 Use **Service quote** to price a session, rental or other service sold in whole units. Choose **Materials by area** when customers need to buy complete packs to cover a measured space. Each block keeps its own settings, so the same page can offer both.
 
-This [included plugin](../developers/extensions.md#included-plugins) requires a source checkout if you use v0.1.1.
+This [included plugin](../developers/extensions.md#included-plugins) ships with Plinth v0.2.0 and later. It starts off.
 
 ## Add a calculator
 

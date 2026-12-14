@@ -49,12 +49,14 @@ If you use [Google Tag Manager](../admin/consent.md), limit who can publish the 
 
 Startup can change SQLite tables and rebuilds the published cache. Keep the previous application, lockfile, runtime version, environment and operator extensions together until the new installation is verified.
 
-For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In that copy, update the runtime URL and lockfile with the following command, replacing `v0.1.1` with the target tag.
+For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In that copy, update the runtime URL and lockfile with the following command, replacing `v0.2.0` with the target tag.
 
 ```sh
-npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-cms.tgz
+npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/plinth-cms.tgz
 npm run typecheck
 ```
+
+When upgrading from v0.1.1, check for custom plugins named `PlinthForms`, `PlinthCalculator`, `PlinthCharts`, `PlinthMaps` or `PlinthMotion`. The [included plugins](../developers/extensions.md#included-plugins) use those IDs. Resolve any name conflict and check existing block references on the copy before starting the new runtime. The five plugins, page counts and cookie banner start off. Before enabling [two-step sign-in](../admin/accounts.md#two-step-sign-in), plan a separate backup for the [authenticator key](backup.md#authenticator-key).
 
 Review the manifest and lockfile changes together. Build any Tailwind output again with `npm run build:css`. Keep both project versions until you have completed the rehearsal. For a CMS source checkout, prepare a separate checkout of the release with its own lockfile and the matching operator files.
 

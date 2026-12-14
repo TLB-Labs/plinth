@@ -161,7 +161,7 @@ Before adapting this project for a real audience, replace the sample details and
 
 ## Plan a festival route
 
-The extra chapters use the [included plugins](../developers/extensions.md#included-plugins) from a source checkout. If you installed v0.1.1, use [these setup steps](../start/quickstart.md#work-on-plinth-itself) before continuing.
+The extra chapters use [plugins included with Plinth](../developers/extensions.md#included-plugins) from v0.2.0 onwards. If you started with v0.1.1, [upgrade your practice project](../operations/hosting.md#updates) before continuing.
 
 [Plan a festival route](../videos/low-signal-map.mp4)
 

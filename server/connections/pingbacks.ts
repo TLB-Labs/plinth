@@ -1,6 +1,7 @@
 import type {DB,Discussion,Publication,Site,Entry,Block,Request,Send,Body} from '../types.ts'
 import type {Submission} from '../content/discussion.ts'
 import {errorStatus} from '../input.ts'
+import {requestAddress} from '../api/request-origin.ts'
 import {Parser} from 'htmlparser2'
 import {createHash} from 'node:crypto'
 import {setImmediate as nextTurn} from 'node:timers/promises'
@@ -78,7 +79,7 @@ export function createPingbacks({db,discussion,origin,peers,live}:Options) {
     if(req.method!=='POST' || !receives(live()?.site)) return send(404,{error:'Not found'})
     const reply=(result:string|{faultCode:number;faultString:string},status=200)=>send(status,rpcResponse(result,typeof result==='object'),'text/xml; charset=utf-8')
     const fault=(faultCode:number,faultString:string,status?:number)=>reply({faultCode,faultString},status)
-    if(!allowSubmission(recent,req.socket.remoteAddress) || checking.size>=4) return fault(49,'Try again later.',429)
+    if(!allowSubmission(recent,requestAddress(req)) || checking.size>=4) return fault(49,'Try again later.',429)
     if(!/^(?:text|application)\/xml(?:\s*;\s*charset\s*=\s*(?:"utf-?8"|utf-?8))?$/i.test(req.headers['content-type']||'')) {
       return fault(-32600,'Expected XML.',415)
     }

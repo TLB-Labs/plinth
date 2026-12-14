@@ -44,8 +44,9 @@ function context(t:TestContext,legacy='',registration?:()=>boolean,profileChange
   const accounts = createAccounts(db,registration,profileChanged)
   if (saved === undefined) delete process.env.PLINTH_PASSWORD
   else process.env.PLINTH_PASSWORD = saved
-  async function call(route:string,data?:object,cookie?:string|null,headers:Record<string,string>={}) {
+  async function call(route:string,data?:object,cookie?:string|null,headers:Record<string,string>={},source='127.0.0.1') {
     const req=accountRequest(cookie,headers.authorization)
+    Object.defineProperty(req.socket,'remoteAddress',{value:source})
     req.url+=route
     req.method=data===undefined?'GET':'POST'
     Object.assign(req.headers,{host:'localhost:5000',origin:'http://localhost:5000','x-plinth':'editor'},headers)
@@ -203,6 +204,30 @@ test('unknown addresses and wrong passwords share the same login error and retry
     assert.equal(unknown.error,wrong.error)
   }
   assert.equal((await call('/login',writer)).status,429)
+  assert.equal((await call('/login',writer,null,{},'192.0.2.2')).status,429)
+  assert.equal((await call('/login',owner)).status,200)
+})
+
+test('one source cannot fill the password workers, and completed checks return their slots',async t=>{
+  const {call}=context(t)
+  await call('/setup',owner)
+  const login=(source:string)=>call('/login',owner,null,{},source)
+  const a='192.0.2.1',b='192.0.2.2',c='192.0.2.3'
+  const results=await Promise.all([login(a),login(a),login(a),login(b),login(b),login(c)])
+  assert.deepEqual(results.map(result=>result.status),[200,200,429,200,200,429])
+  assert.equal((await login(c)).status,200)
+})
+
+test('a full minute of requests from one source leaves account links usable elsewhere',async t=>{
+  const {call}=context(t)
+  const setup=await call('/setup',owner)
+  const invite=await call('/invites',writer,setup.cookie)
+  const claim=redemption(invite)
+  for(let i=0;i<30;i++) {
+    assert.equal((await call('/redeem',{...claim,token:'expired-fixture-'+i})).status,400)
+  }
+  assert.equal((await call('/redeem',claim)).status,429)
+  assert.equal((await call('/redeem',claim,null,{},'192.0.2.2')).status,200)
 })
 
 function redemption(result:{link?:string},password=next) {

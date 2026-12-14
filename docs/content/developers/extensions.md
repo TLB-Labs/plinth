@@ -314,7 +314,7 @@ const response = await fetch('/api/forms/Brief', {
 if (!response.ok) throw Error('The brief was not saved. Please try again.')
 ```
 
-A successful request returns HTTP 201 with `{"received":true}`. The API accepts requests only while the plugin is active in the published site. To rehearse without saving, handle the demonstration locally when `location.pathname` is `/admin` or `/admin/preview`. The form accepts up to 20 fields in a JSON body of at most 16 KiB. Field names can contain up to 100 characters and choices up to 180. Form requests share a limit of ten attempts per IP and 120 per site each minute.
+A successful request returns HTTP 201 with `{"received":true}`. The API accepts requests only while the plugin is active in the published site. To rehearse without saving, handle the demonstration locally when `location.pathname` is `/admin` or `/admin/preview`. The form accepts up to 20 fields in a JSON body of at most 16 KiB. Field names can contain up to 100 characters and choices up to 180. Form requests share a limit of ten attempts per [source IP](../operations/hosting.md#visitor-addresses-behind-a-proxy) and 120 per site each minute. With the default settings, requests from one proxy share its IP allowance.
 
 Administrators can open **Plugins → Responses** beside the plugin name. The inbox holds up to 100 responses per plugin. A full inbox returns HTTP 409 instead of overwriting earlier responses. Select responses and choose **Delete selected** to remove them permanently. Deactivating and publishing closes the form. Review the inbox before removing the operator files. The inbox stores the answers and submission time in SQLite independently of releases. Database backups include these records. Keep choices free of personal data.
 

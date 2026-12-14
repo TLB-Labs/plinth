@@ -46,6 +46,8 @@ Article and posts-index pagination stay in preview. Other links and search go to
 - **Private** uses signed-in role checks. **Password protected** requires a page password. Neither appears in public lists, the sitemap, REST listings or search. Protecting a page does not restrict direct access to its uploaded media. Media URLs are public.
 - **History** keeps page revisions and recent site releases. Restore into a draft and review before publishing. Site rollback does not change account records, moderation or files.
 
+For a protected page in v0.2.1 and later, Plinth allows up to ten failed or pending checks per [source address](../operations/hosting.md#visitor-addresses-behind-a-proxy) and 20 across all visitors for that password in one minute. Other page passwords and sign-in have independent limits. A successful unlock sets a site cookie for up to 24 hours. Restarting Plinth clears those passes.
+
 ## Long-form writing
 
 Insert **Classic editor** for a single visual writing area. **Custom HTML** and Classic blocks both support source editing. Use **Open visual editor**, select a range, and format it. The output accepts structural HTML, inline formatting, tables, local images and checked links. Scripts, forms, styles, remote image loads and embedded documents are excluded. A saved visual edit normalises the source. **Convert to blocks** extracts supported structures and can lose other markup. Undo restores the original block.

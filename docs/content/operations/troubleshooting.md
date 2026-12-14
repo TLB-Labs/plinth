@@ -18,6 +18,8 @@ Use the same scheme, hostname and port where you created the account. Check the 
 
 For [two-step sign-in](../admin/accounts.md#two-step-sign-in), wait for a fresh code and synchronise your device clock. If the sign-in expires, enter your password again. After too many attempts, wait a minute. A missing authenticator key after a restore requires the [original key file](backup.md#authenticator-key). Password resets leave two-step sign-in enabled.
 
+If several people see a limit at once, check [how the proxy supplies visitor addresses](hosting.md#visitor-addresses-behind-a-proxy). A busy password checker can also return HTTP 429. Retry shortly. Use [Sign-in security](health.md#sign-in-security) to check the counts.
+
 ## The editor reports a conflict
 
 Another writer or tab may have changed the draft. Open the change review and compare the incoming and local versions. Save a separate copy of important text before replacing it. For a reopened tab, check [recovering unsaved edits](../publishing/revisions.md#recover-unsaved-edits). A local recovery copy is tied to the editing session.

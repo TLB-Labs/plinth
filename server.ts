@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http'
 import type {Request, Send, Extensions, MediaPolicy, Store, Accounts, SiteSetup} from './server/types.ts'
 import type {MailOptions} from './server/admin/mail.ts'
 import {record,errorStatus,message} from './server/input.ts'
+import {requestAddress} from './server/api/request-origin.ts'
 import { gzip } from 'node:zlib'
 import { randomUUID } from 'node:crypto'
 import { promisify } from 'node:util'
@@ -66,6 +67,7 @@ async function json(req:Request,max=32*1024*1024) {
 
 export interface CMSOptions extends SiteSetup {
   origin?:string
+  trustedProxy?:string
   child?:boolean
   networkOrigins?:string
   pingbackOrigins?:string
@@ -85,6 +87,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   const endpoint=options.origin?new URL(options.origin):null
   const hosted=endpoint && !options.child
   if(hosted) check(endpoint.protocol==='https:' && endpoint.origin===options.origin,'PLINTH_ORIGIN must be a complete HTTPS origin without a trailing slash.')
+  if(options.trustedProxy) check(hosted && options.trustedProxy==='loopback','PLINTH_TRUSTED_PROXY requires loopback and an HTTPS PLINTH_ORIGIN.')
   const origins=networkOrigins(options.origin,options.networkOrigins)
   const peers=hosted && !safeMode && referencePeers(endpoint.origin,options.pingbackOrigins)
   const destinations=hosted && !safeMode && referencePeers(endpoint.origin,options.trackbackOrigins,'PLINTH_TRACKBACK_ORIGINS')
@@ -150,6 +153,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         try {path=decodeURI(rawPath).normalize('NFC')} catch {check(false,'Invalid URL')}
       }
       const host=req.headers.host
+      if(options.trustedProxy==='loopback') req.plinthProxy=options.trustedProxy
       if(network?.dispatch(req,res)) return
       check(endpoint?host===endpoint.host:
         ['127.0.0.1:', 'localhost:'].some(prefix=>host===prefix+port(server)),'Invalid host',403)
@@ -221,7 +225,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
       if(path==='/xmlrpc.php') return await xmlrpc(req,send,body)
       if(path==='/api/unlock' && req.method==='POST') {
         check(req.headers.origin===req.plinthOrigin,'Open the password form on this site',403)
-        return await access.unlock(new URLSearchParams((await body(req,4096)).toString()),res,send)
+        return await access.unlock(new URLSearchParams((await body(req,4096)).toString()),requestAddress(req),res,send)
       }
       if(path==='/api/privacy' || path.startsWith('/api/privacy/')) return await privacy(req,res,send,body)
       if(path.startsWith('/api/account') && await accounts.handle(req,res,path,send,body)) return
@@ -398,7 +402,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
           requirePermission(user,'upload')
           const {password}=await json(req,2048)
           check(typeof password==='string' && password.trim() && password.length<=256,'Choose a page password, up to 256 characters')
-          return send(201,{id:store.addProtection(await passwordHash(password))})
+          return send(201,{id:store.addProtection(await passwordHash(password,undefined,requestAddress(req)))})
         }
         if(path==='/api/draft' || path==='/api/publish') {
           const input=await json(req)
@@ -434,7 +438,8 @@ if (fileURLToPath(import.meta.url) === process.argv[1]) {
   check(name===undefined || typeof name==='string' && name.trim() && name.length<=120,'Choose a site name of up to 120 characters.')
   check(theme===undefined || typeof theme==='string' && /^[\w-]+$/.test(theme),'Choose a theme name in package.json.')
   const server = createCMS(process.env.PLINTH_DATA || join(projectRoot,'data'),{
-    starter,initialSiteName:name,initialTheme:theme,origin:process.env.PLINTH_ORIGIN,networkOrigins:process.env.PLINTH_NETWORK_ORIGINS,
+    starter,initialSiteName:name,initialTheme:theme,origin:process.env.PLINTH_ORIGIN,trustedProxy:process.env.PLINTH_TRUSTED_PROXY,
+    networkOrigins:process.env.PLINTH_NETWORK_ORIGINS,
     pingbackOrigins:process.env.PLINTH_PINGBACK_ORIGINS,trackbackOrigins:process.env.PLINTH_TRACKBACK_ORIGINS})
   for(const signal of ['SIGINT','SIGTERM']) process.once(signal,()=>server.close())
   server.listen(Number(process.env.PORT || 4090), '127.0.0.1', () =>

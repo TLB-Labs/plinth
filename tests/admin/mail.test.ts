@@ -67,7 +67,7 @@ test('mail is opt-in, requires HTTPS and passes a single plain text message to a
   assert.equal(await missing!.send('signup','owner@example.test'),false)
 })
 
-async function start(t:TestContext,{hosted=true,enabled=true}={}) {
+async function start(t:TestContext,{hosted=true,enabled=true,trustedProxy=false}={}) {
   const dir=mkdtempSync(join(tmpdir(),'plinth-fake-mail-'))
   const db=new DatabaseSync(join(dir,'plinth.sqlite'))
   const fake=fakeTransport()
@@ -83,7 +83,7 @@ async function start(t:TestContext,{hosted=true,enabled=true}={}) {
     db.prepare('INSERT INTO accounts (id,email,name,password,role,owner,disabled) VALUES (?,?,?,?,?,?,?)')
       .run(id,identity(id).email,id,hash,['owner','admin'].includes(id)?'administrator':'author',Number(id==='owner'),Number(id==='inactive'))
   }
-  server=createCMS(dir,{origin:hosted?origin:undefined,mail:enabled?fake.options:{}})
+  server=createCMS(dir,{origin:hosted?origin:undefined,mail:enabled?fake.options:{},trustedProxy:trustedProxy?'loopback':undefined})
   await new Promise<void>(done=>server.listen(0,'127.0.0.1',done))
   const address=server.address()
   assert.ok(address && typeof address==='object')
@@ -154,6 +154,25 @@ test('self-service recovery gives identical responses, ignores spoofed recipient
   assert.equal((await call('/redeem',redeem)).status,400)
   assert.equal((await call('',null,writer)).user,null)
   assert.equal((await call('/login',{...identity('writer'),password:next})).status,200)
+})
+
+test('self-service delivery stays bounded across visitors and preserves eligible requests for manual review',async t=>{
+  const {fake,db,call,login}=await start(t,{trustedProxy:true})
+  const add=db.prepare("INSERT INTO accounts (id,email,name,password,role) SELECT ?,?,name,password,role FROM accounts WHERE id='writer'")
+  for(let i=0;i<30;i++) add.run('reader-'+i,identity('reader-'+i).email)
+  const first={'x-real-ip':'192.0.2.1'}
+  const batch=await Promise.all(Array.from({length:30},(_,i)=>call('/recover',identity('reader-'+i),null,first)))
+  assert.ok(batch.every(response=>response.status===202))
+  assert.equal(fake.outbox.length,30)
+  assert.equal((await call('/recover',identity('writer'),null,first)).status,429)
+  const accepted=await call('/recover',identity('writer'),null,{'x-real-ip':'192.0.2.2'})
+  assert.deepEqual(accepted,batch[0])
+  assert.equal(fake.outbox.length,30)
+  const cookie=await login('owner')
+  const people=await call('/users',null,cookie)
+  assert.deepEqual(people.users.filter(person=>person.recoveryRequested).map(person=>person.id),['writer'])
+  assert.equal((await call('/invites',{...invite,delivery:'email'},cookie)).status,201)
+  assert.equal(fake.outbox.length,31)
 })
 
 test('only the owner can receive and use an owner reset link, even with another administrator',async t=>{

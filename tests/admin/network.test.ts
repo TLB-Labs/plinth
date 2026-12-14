@@ -34,7 +34,7 @@ type Body<P extends string>=P extends '/api/site'?EditorState:
   P extends '/api/account'|'/api/account/login'|'/api/account/setup'?{user:User}:
   {site:NetworkSite,link:string,expires:number,members:User[],invites:Invitation[]}
 type Result<P extends string>=Body<P>&{status:number,cookie:string,cookieHeader:string,bytes:Buffer,error:string}
-async function network(t:TestContext,dir=mkdtempSync(join(tmpdir(),'plinth-network-')),options:{origin?:string,networkOrigins?:string,mail?:null}={}) {
+async function network(t:TestContext,dir=mkdtempSync(join(tmpdir(),'plinth-network-')),options:{origin?:string,networkOrigins?:string,trustedProxy?:string,mail?:null}={}) {
   const server = createCMS(dir,options)
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
   const address=server.address()
@@ -422,7 +422,7 @@ test('the primary owner provisions only mapped HTTPS sites, and requests require
   const local=await network(t)
   await local.root('/api/account/setup',null,primary)
   await local.close()
-  const {root,child,at,port,dir}=await network(t,local.dir,hosted)
+  const {root,child,at,port,dir}=await network(t,local.dir,{...hosted,trustedProxy:'loopback'})
   const other=at(pressOrigin)
   assert.equal((await child('/admin/login')).status,403)
   assert.equal((await other('/')).status,403)
@@ -495,7 +495,12 @@ test('the primary owner provisions only mapped HTTPS sites, and requests require
   assert.equal((await other('/')).status,302)
   const unlock=Buffer.from(new URLSearchParams({id:priv.id,password}).toString())
   assert.equal((await child('/api/unlock',null,unlock,{origin:primaryOrigin})).status,403)
-  const pass=await child('/api/unlock',null,unlock)
+  const guest={'x-real-ip':'192.0.2.1'}
+  const stale=Buffer.from(new URLSearchParams({id:priv.id,password:'expired fixture'}).toString())
+  for(let i=0;i<10;i++) assert.equal((await child('/api/unlock',null,stale,guest)).status,403)
+  assert.equal((await child('/api/unlock',null,unlock,guest)).status,429)
+  assert.equal((await child('/api/account/login',null,owner,guest)).status,200)
+  const pass=await child('/api/unlock',null,unlock,{'x-real-ip':'192.0.2.2'})
   assert.equal(pass.status,303)
   secureCookie(pass)
   assert.match((await child('/'+priv.slug,pass.cookie)).bytes.toString(),/Child restricted post/)

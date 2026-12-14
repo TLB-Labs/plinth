@@ -7,7 +7,7 @@ import { lstatSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { can, createAccounts, newPassword, person } from './accounts.ts'
-import { requestOrigin } from '../api/request-origin.ts'
+import { requestAddress, requestOrigin } from '../api/request-origin.ts'
 import { uploadedBytes } from '../media/media.ts'
 
 type NetworkOptions={db:DB;dir:string;accounts:Accounts;createCMS:typeof CMS;origin:()=>string;origins?:ReturnType<typeof networkOrigins>}
@@ -195,7 +195,7 @@ export function createNetwork({db,dir,accounts,createCMS,origin,origins}:Network
     check(record(input.owner),'Enter the site owner’s details.')
     const owner = person(input.owner)
     check(!find.get(slug),'This site address is already in use.',409)
-    const password = await newPassword(input.owner.password)
+    const password = await newPassword(input.owner.password,requestAddress(req))
     check(accounts.current(req)?.id===user.id,'Sign in again to create a site.',401)
     check(!find.get(slug),'This site address is already in use.',409)
     mkdirSync(root,{recursive:true,mode:0o700})

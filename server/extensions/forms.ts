@@ -1,6 +1,7 @@
 import type {DB,Input,Request,Site} from '../types.ts'
 import type {ServerPlugin} from './server-extensions.ts'
 import {check} from '../input.ts'
+import {requestAddress} from '../api/request-origin.ts'
 import {select} from '../sqlite.ts'
 import {allowSubmission,type Submission} from '../content/discussion.ts'
 import {createFormVerifier} from '../../plugins/official/forms/verify.ts'
@@ -34,7 +35,7 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
     check(req.plinthOrigin && req.headers.origin===req.plinthOrigin && req.headers['x-plinth']==='form' &&
       (!req.headers['sec-fetch-site'] || req.headers['sec-fetch-site']==='same-origin'),'Only same-origin form submissions are allowed.',403)
     check(req.headers['content-type']?.split(';')[0].trim().toLowerCase()==='application/json','Send JSON.',415)
-    check(allowSubmission(recent,req.socket.remoteAddress),'Try again in a minute.',429)
+    check(allowSubmission(recent,requestAddress(req)),'Try again in a minute.',429)
     const input=await body()
     const site=active(id)
     let answers

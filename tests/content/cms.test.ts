@@ -8,7 +8,7 @@ import {port} from '../helpers/http.ts'
 import test from 'node:test'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {request} from 'node:http'
+import {Agent,createServer,request} from 'node:http'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -381,6 +381,8 @@ test('an HTTPS deployment needs an owner, checks its configured origin and uses 
   const {dir,post,close}=await start(t)
   const origin='https://cms.example.test'
   assert.throws(()=>createCMS(dir,{origin:'http://cms.example.test'}),/HTTPS origin/)
+  assert.throws(()=>createCMS(dir,{trustedProxy:'loopback'}),/PLINTH_TRUSTED_PROXY/)
+  assert.throws(()=>createCMS(dir,{origin,trustedProxy:'all'}),/PLINTH_TRUSTED_PROXY/)
   assert.throws(()=>createCMS(dir,{origin}),/owner account/)
   const identity={name:'Owner',email:'admin@cms.example.test',password:'a disposable owner passphrase'}
   assert.equal((await post('account/setup',identity)).ok,true)
@@ -418,6 +420,63 @@ test('an HTTPS deployment needs an owner, checks its configured origin and uses 
   } finally {await new Promise<void>(resolve=>server.close(()=>resolve()))}
 })
 
+
+test('two visitors behind the same trusted proxy have independent limits on one backend connection',async t=>{
+  const {serverPlugins}=await import('../../server/extensions/installed.ts')
+  serverPlugins.Quote={formChoices:{Topic:['Design']}}
+  t.after(()=>{delete serverPlugins.Quote})
+  const {dir,get,post,close}=await start(t)
+  const {site,version}:EditorState=await (await get('/api/site')).json()
+  const article=required(site.pages.find(page=>page.type==='post'))
+  assert.equal((await post('publish',{site,version})).status,200)
+  const owner={name:'Owner',email:'owner@example.test',password:'a disposable owner passphrase'}
+  assert.equal((await post('account/setup',owner)).status,201)
+  await close()
+  const origin='https://cms.example.test'
+  const server=createCMS(dir,{origin,trustedProxy:'loopback'})
+  const agent=new Agent({keepAlive:true,maxSockets:1})
+  let connections=0
+  server.on('connection',()=>connections++)
+  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(async()=>{
+    agent.destroy()
+    await new Promise<void>(resolve=>server.close(()=>resolve()))
+  })
+  // Each listener represents a different visitor. The proxy replaces any supplied address.
+  async function visitor(address:string) {
+    const proxy=createServer((req,res)=>{
+      const upstream=request({agent,host:'127.0.0.1',port:port(server),path:req.url,method:req.method,
+        headers:{...req.headers,host:'cms.example.test','x-real-ip':address}},response=>{
+        res.writeHead(response.statusCode??502,response.headers)
+        response.pipe(res)
+      })
+      upstream.on('error',error=>res.destroy(error))
+      req.pipe(upstream)
+    })
+    await new Promise<void>(resolve=>proxy.listen(0,'127.0.0.1',resolve))
+    t.after(()=>new Promise<void>(resolve=>proxy.close(()=>resolve())))
+    return async (route:string,data:object,claim=address)=>{
+      const response=await fetch('http://127.0.0.1:'+port(proxy)+'/api/'+route,{method:'POST',
+        headers:{origin,'content-type':'application/json','x-real-ip':claim,'x-plinth':route.startsWith('forms/')?'form':'editor'},
+        body:JSON.stringify(data)})
+      await response.text()
+      return response.status
+    }
+  }
+  const first=await visitor('192.0.2.10'),second=await visitor('192.0.2.11')
+  const enquiry={Topic:'Design'}
+  const comment={name:'Guest',email:'guest@example.test',pageId:article.id,text:'Hello'}
+  for(let i=0;i<10;i++) {
+    assert.equal(await first('forms/Quote',enquiry),201)
+    assert.equal(await first('comments',comment),201)
+  }
+  assert.equal(await first('forms/Quote',enquiry,'192.0.2.11'),429)
+  assert.equal(await first('comments',comment,'192.0.2.11'),429)
+  assert.equal(await second('forms/Quote',enquiry),201)
+  assert.equal(await second('comments',comment),201)
+  assert.equal(await second('account/login',owner),200)
+  assert.equal(connections,1)
+})
 
 test('renamed public URLs resolve directly to the latest release, respect privacy and survive restart',async t=>{
   const {get,post,dir,close}=await start(t)

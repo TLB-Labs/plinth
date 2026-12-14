@@ -13,7 +13,7 @@ Open **Tools → Sign-in security** at `/admin/tools#security` in v0.2.0 or late
 - Close public registration in **Settings → Membership** and publish if visitors no longer need it. Use [HTTPS](hosting.md) for remote sign-in.
 - Failed password and code checks include reauthentication for account changes. Plinth counts blocked attempts and uses of recovery codes separately. Review unexplained increases with the team and secure affected accounts.
 
-Counters start with this site’s server process and reset on restart. They provide aggregate indicators without a persistent audit trail. Passwords and second factors have separate limits of six failed or pending checks per account and thirty per site in a rolling minute. Requests over the limit receive HTTP 429. Wait a minute before retrying. Use a single Plinth process per site and apply additional request limits at the trusted hosting proxy.
+Counters start with this site’s server process and reset on restart. They provide aggregate indicators without a persistent audit trail. In v0.2.1 and later, passwords and second factors have separate limits of six failed or pending checks per account and 30 per [source address](hosting.md#visitor-addresses-behind-a-proxy) in a rolling minute. Wait a minute after hitting one of those limits. A process also runs at most four password hashes at once, including up to two per source across all sites and protected pages. Both limits return HTTP 429. If all the password workers are busy, retry once capacity is available. Use a single Plinth process per site and apply additional request limits at the trusted hosting proxy.
 
 ## Data permissions
 

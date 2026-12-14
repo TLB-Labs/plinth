@@ -10,6 +10,7 @@ Plinth binds to `127.0.0.1`. Start one server per data directory. The default ed
 | `PLINTH_DATA` | Site directory, default `data/` in the project root |
 | `PLINTH_PASSWORD` | Optional initial HTTP Basic password for the username `admin`. The first owner account supersedes this credential. |
 | `PLINTH_ORIGIN` | Exact public HTTPS origin for the primary site behind a local reverse proxy. Requires an existing owner. |
+| `PLINTH_TRUSTED_PROXY=loopback` | Optional [visitor address handling](#visitor-addresses-behind-a-proxy) for one local proxy. Requires `PLINTH_ORIGIN`. Leave unset by default. |
 | `PLINTH_PINGBACK_ORIGINS` | Optional comma-separated list of approved HTTPS peers on the primary site. [Pingbacks](../publishing/discussion.md#pingbacks-between-approved-blogs) also require publication of the relevant Discussion options. |
 | `PLINTH_TRACKBACK_ORIGINS` | Optional comma-separated list of HTTPS recipients for [manual Trackbacks](../publishing/discussion.md#send-a-trackback) by administrators on the primary site. Leave unset to disable sending. |
 | `PLINTH_NETWORK_ORIGINS` | Optional list of approved child sites such as `studio=https://atelier.example,press=https://press.example`. Requires `PLINTH_ORIGIN`. See [site network](../admin/network.md). |
@@ -44,6 +45,32 @@ Do not cache the editor, API, sign-in, private pages or password responses at th
 For [Forms spam protection](../plugins/forms.md#protect-the-inbox), local checks require no keys. Keep any provider secret in protected service settings. Each provider has one key pair per running process. For a [network](../admin/network.md), register every participating hostname or run separate processes for independent credentials. Restart Plinth and test the published form. Check the provider’s script and frame requirements at the proxy and allow outgoing verification requests over HTTPS.
 
 If you use [Google Tag Manager](../admin/consent.md), limit who can publish the container. Review third-party requests and any Content Security Policy at your proxy. Keep live containers out of rehearsals and staging copies, including copies restored from a database backup. Review your proxy logs separately from Plinth's [page counts](../admin/page-counts.md).
+
+## Visitor addresses behind a proxy
+
+By default Plinth uses the address of the direct connection. On a hosted site that is usually the proxy, so all visitors share each per-address limit. The editor, guest comments, [Forms](../plugins/forms.md#protect-the-inbox) and incoming references have separate limits. Two people using the same public IP can share an allowance even with the setting below.
+
+In v0.2.1 and later, enable `PLINTH_TRUSTED_PROXY=loopback` only when a proxy you control is the sole way clients can reach Plinth. Keep the listener private. Any other process that can reach it over loopback could supply an address too. The proxy must **replace** any incoming `X-Real-IP` with exactly one verified IPv4 or IPv6 address on every route and hostname.
+
+For one [Caddy reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#headers) accepting visitors directly, set the upstream header from the [remote host](https://caddyserver.com/docs/caddyfile/concepts#placeholders).
+
+```text
+studio.example {
+    reverse_proxy 127.0.0.1:4090 {
+        header_up X-Real-IP {remote_host}
+    }
+}
+```
+
+After configuring the proxy, start the site with the existing owner and HTTPS origin.
+
+```sh
+PLINTH_DATA=/srv/plinth/studio PLINTH_ORIGIN=https://studio.example PLINTH_TRUSTED_PROXY=loopback PORT=4090 npm start
+```
+
+Plinth accepts that header only from a loopback peer on the hosted listener. A missing, repeated or invalid value falls back to the connection address. Plinth ignores `Forwarded` and `X-Forwarded-For` for these limits. Host and Origin checks stay in force. With another upstream service such as a CDN, this example sees that service’s address. Leave the setting off until your proxy independently verifies the visitor address. See [MDN’s guidance on forwarded addresses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For#security_and_privacy_concerns).
+
+Rehearse on a disposable copy. Use two different source networks, confirm that a client-supplied header is overwritten and check a second visitor can still sign in, comment and submit after the first reaches a limit. Apply traffic limits at the proxy as well. Plinth keeps its request counters in memory and resets them on restart.
 
 ## Updates
 

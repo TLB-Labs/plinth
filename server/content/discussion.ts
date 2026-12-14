@@ -2,7 +2,7 @@ import type {Request,Response,Body,Send,DB,Accounts,Entry,Site,User,Block,Input}
 import type {DiscussionSettings} from '../../types/content.ts'
 import {select,type Row} from '../sqlite.ts'
 import {errorStatus} from '../input.ts'
-import {requestOrigin} from '../api/request-origin.ts'
+import {requestAddress,requestOrigin} from '../api/request-origin.ts'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { can, requirePermission } from '../admin/accounts.ts'
 import { pageDate, permalink, postsIndex } from '../../public/site/content.ts'
@@ -197,7 +197,7 @@ export function createDiscussion(db:DB,accounts:Partial<Pick<Accounts,'current'|
     const reply=(ok:boolean|undefined,status=200)=>send(status,'<?xml version="1.0" encoding="UTF-8"?>\n<response>'+
       (ok?'<error>0</error>':'<error>1</error><message>Trackback not accepted.</message>')+'</response>','text/xml; charset=utf-8')
     if (req.method!=='POST' || path.includes('//') || !/\/trackback\/?$/.test(path) || published()?.settings?.discussion?.trackbacks!==true) return reply(false)
-    if (!allowSubmission(recentTrackbacks,req.socket.remoteAddress)) return reply(false,429)
+    if (!allowSubmission(recentTrackbacks,requestAddress(req))) return reply(false,429)
     if (!/^application\/x-www-form-urlencoded(?:\s*;\s*charset\s*=\s*(?:"utf-?8"|utf-?8))?$/i.test(req.headers['content-type'] || '')) return reply(false,415)
     let raw
     try {raw=await body(req,16*1024)} catch (error) {
@@ -250,7 +250,7 @@ export function createDiscussion(db:DB,accounts:Partial<Pick<Accounts,'current'|
       check(depth && parent && !parent.erased,'Reply to a visible comment on this page.')
       check(depth<depthLimit(site),'This comment has reached the reply limit.')
     }
-    if (!moderator) check(allowSubmission(recent,actor?.id || req?.socket.remoteAddress),
+    if (!moderator) check(allowSubmission(recent,actor?.id || req && requestAddress(req)),
       'Please wait a minute before posting another comment.',429)
     // A guest address is unverified. Require the same consenting browser too.
     const remember=!actor && settings.approveReturning && input.remember===true

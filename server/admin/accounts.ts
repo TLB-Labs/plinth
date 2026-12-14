@@ -1,9 +1,10 @@
 import type {DB,Entry,User,Role,SiteSettings,Store,Request,Response,Send,Body,Input} from '../types.ts'
 import type {Mail} from './mail.ts'
 import {isRole,select,type Row} from '../sqlite.ts'
-import {jsonObject} from '../input.ts'
+import {errorStatus,jsonObject} from '../input.ts'
+import {attemptWindow} from './attempts.ts'
 import {createTwoFactor} from './two-factor.ts'
-import {requestOrigin} from '../api/request-origin.ts'
+import {requestAddress,requestOrigin} from '../api/request-origin.ts'
 import { relink } from '../../public/site/content.ts'
 import { privacyURL } from '../../public/admin/privacy-policy.ts'
 import {adminLanguages} from '../../public/admin/admin-i18n.ts'
@@ -50,15 +51,22 @@ export function requirePermission<T extends Identity>(user:T|null|undefined, act
   check(can(user, action, page), 'You do not have permission to do that.', 403)
 }
 
-export async function passwordHash(password:string, salt=randomBytes(16).toString('hex')) {
-  const key = await new Promise<Buffer>((resolve,reject)=>scrypt(password,salt,32,{N:32768,r:8,p:3,maxmem:64*1024*1024},
-    (error,key)=>error?reject(error):resolve(key)))
-  return 'scrypt$' + salt + '$' + key.toString('hex')
+// scrypt uses about 32 MiB per job. Share a bounded pool across sites and
+// password forms, leaving capacity for other visitors without a waiting queue.
+const hashing:string[]=[]
+export async function passwordHash(password:string,salt=randomBytes(16).toString('hex'),source='local') {
+  check(hashing.length<4 && hashing.filter(key=>key===source).length<2,'Too many simultaneous password checks. Try again shortly.',429)
+  hashing.push(source)
+  try {
+    const key = await new Promise<Buffer>((resolve,reject)=>scrypt(password,salt,32,{N:32768,r:8,p:3,maxmem:64*1024*1024},
+      (error,key)=>error?reject(error):resolve(key)))
+    return 'scrypt$' + salt + '$' + key.toString('hex')
+  } finally {hashing.splice(hashing.indexOf(source),1)}
 }
-export function newPassword(password:unknown) {
+export function newPassword(password:unknown,source?:string) {
   check(typeof password === 'string' && [...password].length >= 15 && password.length <= 256,
     'Use a password between 15 and 256 characters.')
-  return passwordHash(password)
+  return passwordHash(password,undefined,source)
 }
 function validEmail(value:unknown) {
   const email = emailOf(value)
@@ -159,32 +167,31 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
   const basic = process.env.PLINTH_PASSWORD && digest('Basic ' + Buffer.from('admin:' + process.env.PLINTH_PASSWORD).toString('base64'))
   const factors=createTwoFactor(db)
   const activity={since:Date.now(),passwordFailures:0,codeFailures:0,limited:0,recoveries:0}
-  const attempts:{time:number;scope:string;email:string}[] = []
-  function throttle(email:string,scope='login') {
-    const now = Date.now()
-    while (attempts.length && attempts[0].time < now - 60000) attempts.shift()
-    const recent = attempts.filter(item=>item.scope===scope)
-    if(recent.length>=30 || recent.filter(item=>item.email===email).length>=6) {
+  const attempts={login:attemptWindow(),factor:attemptWindow(),legacy:attemptWindow(),register:attemptWindow(),
+    recover:attemptWindow(),redeem:attemptWindow(),outgoing:attemptWindow()}
+  const resetMail=attemptWindow()
+  function throttle(target:string,scope:keyof typeof attempts,source:string) {
+    const release=attempts[scope](digest(target),source)
+    if(!release) {
       if(scope==='login' || scope==='factor') activity.limited++
       check(false,'Too many attempts. Try again in a minute.',429)
     }
-    const attempt = {email,scope,time:now}
-    attempts.push(attempt)
-    return () => {
-      const index = attempts.indexOf(attempt)
-      if (index >= 0) attempts.splice(index,1)
-    }
+    return release
   }
-  async function verify(row:AccountRow|undefined,email:string,password:unknown) {
-    const success = throttle(email)
+  async function verify(row:AccountRow|undefined,email:string,password:unknown,source:string) {
+    const release=throttle(email,'login',source)
     const stored = row?.password || 'scrypt$' + '0'.repeat(32) + '$' + '0'.repeat(64)
-    const candidate = await passwordHash(typeof password === 'string' ? password : '', stored.split('$')[1])
+    const candidate=await passwordHash(typeof password==='string'?password:'',stored.split('$')[1],source).catch(error=>{
+      release()
+      if(errorStatus(error)===429) activity.limited++
+      throw error
+    })
     if(!timingSafeEqual(Buffer.from(candidate),Buffer.from(stored)) || !row || row.disabled ||
       account.get(row.id)?.password!==stored) {
       activity.passwordFailures++
       check(false,'Incorrect email or password.',401)
     }
-    success()
+    release()
   }
   function cookie(req:Request) {
     const prefix = 'plinth_' + owner.one().id + '='
@@ -200,7 +207,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + (id ? lifetime : 0) + (requestOrigin(req).startsWith('https://') ? '; Secure' : ''))
   }
   function confirmFactor(req:Request,res:Response,id:string,action:'enable'|'disable'|'codes'|'login',code:unknown,session:string) {
-    const success=throttle(id,'factor')
+    const success=throttle(id,'factor',requestAddress(req))
     try {
       const result=factors.change(id,action,code,session,()=>setSession(req,res,id))
       success()
@@ -219,7 +226,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       if (!basic) return local
       if (!auth) return null
       if (timingSafeEqual(Buffer.from(basic), Buffer.from(digest(auth)))) return local
-      throttle('legacy')
+      throttle('legacy','legacy',requestAddress(req))
       return null
     }
     if (auth?.startsWith('Bearer ')) return applicationUser(auth.slice(7))
@@ -273,7 +280,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
   async function deliverLink(actor:{id:string},kind:'invite'|'reset',target:Recipient,delivery:unknown='copy') {
     if (delivery==='copy') return issueLink(actor,kind,target)
     check(delivery==='email' && mail,'Email delivery is unavailable. Create a private link instead.')
-    if (actor.id!==target.id) throttle(target.email,'outgoing')
+    if (actor.id!==target.id) throttle(target.email,'outgoing','site')
     const {link,expires}=issueLink(actor,kind,target)
     if (await mail.send(kind,target.email,link)) return {sent:true,expires}
     // A second request may already have replaced this link while the mailer ran.
@@ -281,13 +288,13 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
     if (removed.changes && kind==='reset') requestReset.run(Date.now(),target.email)
     check(false,'Email could not be queued. Create a new private link or try again.',502)
   }
-  async function redeem(input:Input) {
+  async function redeem(input:Input,source:string) {
     const invalid = 'This link is invalid or has expired. Ask an administrator for a new one.'
     check((input.kind==='reset' || input.kind==='invite') && typeof input.token==='string',invalid)
     const key = digest(input.token)
-    throttle(key,'redeem')
+    throttle(key,'redeem',source)
     check(linkByHash.get(key,input.kind,Date.now()),invalid)
-    const password = await newPassword(input.password)
+    const password = await newPassword(input.password,source)
     // Hashing yields to other requests. Recheck the link under the write lock.
     db.exec('BEGIN IMMEDIATE')
     try {
@@ -432,11 +439,12 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
     if (read && !route) return reply(200, {user:actor,registration:registrationOpen(),mailEnabled:!!mail,
       privacyURL:privacyURL(contentStore?.().published()?.site) || undefined})
     check(!actor?.application, 'Sign in through the browser to manage accounts.', 403)
+    const source=requestAddress(req)
     if (!read && route==='/register') {
       check(registrationOpen(),'Registration is closed.',403)
       const {name,email} = person(input)
-      throttle(email,'register')
-      const password = await newPassword(input.password)
+      throttle(email,'register',source)
+      const password = await newPassword(input.password,source)
       check(registrationOpen(),'Registration is closed.',403)
       if (!hasInvitation(email)) {
         const result=db.prepare("INSERT OR IGNORE INTO accounts (id,name,email,password,role) VALUES (?,?,?,?,'subscriber')")
@@ -447,7 +455,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
     }
     if (!read && route==='/recover') {
       const email = validEmail(input.email)
-      throttle(email,'recover')
+      throttle(email,'recover',source)
       await new Promise(done=>setTimeout(done,100))
       // Respond before looking up the address or waiting for a mail process.
       reply(202,{ok:true})
@@ -456,19 +464,20 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
         const target=visible(find.get(email))
         if (target && !target.disabled && !pendingReset.get(target.id,Date.now())) {
           // Public requests never invalidate a usable link or reveal delivery failures.
-          void deliverLink(target,'reset',target,'email').catch(()=>{})
+          if(resetMail(target.id,'site')) void deliverLink(target,'reset',target,'email').catch(()=>{})
+          else requestReset.run(Date.now(),email)
         }
       }
       return true
     }
     if (!read && route==='/redeem') {
-      await redeem(input)
+      await redeem(input,source)
       return reply(200,{ok:true})
     }
     if (!read && route === '/login') {
       const email = emailOf(input.email)
       const row = find.get(email)
-      await verify(row,email,input.password)
+      await verify(row,email,input.password,source)
       check(row,'Incorrect email or password.',401)
       const user = self(account.get(row.id))
       check(user && !user.disabled && user.email === email, 'Incorrect email or password.', 401)
@@ -493,7 +502,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       check(actor.local, 'An owner already exists.', 409)
       const {name,email} = person(input)
       const language=checkedLanguage(input.adminLanguage===undefined?'en':input.adminLanguage)
-      const password = await newPassword(input.password)
+      const password = await newPassword(input.password,source)
       check(!owner.get(), 'An owner already exists.', 409)
       const id = randomUUID()
       db.prepare("INSERT INTO accounts (id,name,email,password,role,owner,adminLanguage) VALUES (?,?,?,?,'administrator',1,?)").run(id,name,email,password,language)
@@ -520,7 +529,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       check(action==='setup' || action==='enable' || action==='disable' || action==='codes','Not found.',404)
       const session=digest(cookie(req)||'')
       if(action!=='enable') {
-        await verify(account.get(actor.id),actor.email,input.currentPassword)
+        await verify(account.get(actor.id),actor.email,input.currentPassword,source)
         stillSignedIn()
       }
       if(action==='setup') return reply(200,factors.setup(actor.id,session,actor.email,new URL(requestOrigin(req)).host))
@@ -553,8 +562,8 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       const change = route === '/password'
       const {email} = change ? actor : person(input)
       const sensitive = change || email !== actor.email
-      if (sensitive) await verify(account.get(actor.id),actor.email,input.currentPassword)
-      const password = change ? await newPassword(input.password) : null
+      if (sensitive) await verify(account.get(actor.id),actor.email,input.currentPassword,source)
+      const password = change ? await newPassword(input.password,source) : null
       stillSignedIn()
       saveProfile(actor,change ? {...actor} : input,email,password)
       if (sensitive) setSession(req,res,actor.id)
@@ -564,7 +573,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       if (read) return reply(200,{apps:db.prepare('SELECT id,name,created FROM application_passwords WHERE userId=? ORDER BY created DESC').all(actor.id)})
       const name = clean(input.name)
       check(name && name.length <= 80, 'Enter an application name of up to 80 characters.')
-      await verify(account.get(actor.id),actor.email,input.currentPassword)
+      await verify(account.get(actor.id),actor.email,input.currentPassword,source)
       stillSignedIn()
       const password = 'plinth_' + token()
       db.prepare('INSERT INTO application_passwords VALUES (?,?,?,?,?)').run(randomUUID(),actor.id,name,digest(password),new Date().toISOString())
@@ -614,7 +623,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
       const {name,email} = person(input)
       check(isRole(input.role), 'Choose a valid role.')
       check(input.disabled === undefined || typeof input.disabled === 'boolean', 'Choose a valid account status.')
-      const password = !edit || input.password ? await newPassword(input.password) : null
+      const password = !edit || input.password ? await newPassword(input.password,source) : null
       stillSignedIn()
       unique(email,id)
       if (target) {
@@ -634,5 +643,5 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
   }
   return {current,applicationUser,requireUser,handle,byId,listAuthors,publicProfile,recoveryKey,changeAccess,removeUser,inviteUser,inviteNetworkMember,
     updateProfile:(actor:CurrentUser,input:Input)=>saveProfile(actor,input),notifyModeration:()=>notify('moderation'),notifyForms:()=>notify('forms'),
-    limitOutgoing:(email:string)=>throttle(email,'outgoing')}
+    limitOutgoing:(email:string)=>throttle(email,'outgoing','site')}
 }

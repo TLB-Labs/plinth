@@ -15,7 +15,7 @@ export type {DatabaseSync as DB} from 'node:sqlite'
 export type {User,Author,Role,MediaItem,MediaKind} from '../types/admin.ts'
 export type {Site,Entry,SiteSettings,Term,Taxonomy,Template,Pattern,Menu,MenuItem} from '../types/content.ts'
 export type {Block,Mark} from '../types/blocks.ts'
-export type Request=IncomingMessage & {url:string;method:string;plinthOrigin?:string}
+export type Request=IncomingMessage & {url:string;method:string;plinthOrigin?:string;plinthProxy?:'loopback'}
 export type Response=ServerResponse
 export type Send<T=void>=(status:number,data:unknown,mime?:string,cache?:string)=>T
 export type Body=(req:Request,max:number)=>Promise<Buffer>

@@ -11,6 +11,7 @@ import { postRows, searchForm, searchType } from '../../public/blocks/dynamic.ts
 import {consentHTML} from './consent.ts'
 import { readerRoutes } from './reader-routes.ts'
 import { can, passwordHash } from '../admin/accounts.ts'
+import {attemptWindow} from '../admin/attempts.ts'
 import { check } from './content-store.ts'
 import { resolveExtensions } from '../../public/extensions/extensions.ts'
 import { splitEntry,partURL,partNavigation } from '../../public/blocks/story.ts'
@@ -370,7 +371,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
 
 export function pageAccess(store:Store,accounts:Pick<Accounts,'current'>,secure=false) {
   const passes=new Map<string,{page:string;key:string;expires:number}>()
-  let attempts:number[]=[]
+  const attempts=attemptWindow(20,10)
   function allowed(req:Request,page:Entry) {
     if(page.visibility==='private') {
       const user=accounts.current(req)
@@ -381,7 +382,7 @@ export function pageAccess(store:Store,accounts:Pick<Accounts,'current'>,secure=
     const pass=token && passes.get(token)
     return pass && pass.page===page.id && pass.key===page.passwordId && pass.expires>Date.now()
   }
-  async function unlock(data:URLSearchParams,res:Response,send:Send) {
+  async function unlock(data:URLSearchParams,source:string,res:Response,send:Send) {
     const published=store.published()
     const id=data.get('id')
     const target=data.get('returnPath')
@@ -389,16 +390,23 @@ export function pageAccess(store:Store,accounts:Pick<Accounts,'current'>,secure=
     const t=(key:string)=>translate(published?.site,key)
     check(entry,t('Page not found'),404)
     const [path,{page}]=entry
-    const now=Date.now()
-    attempts=attempts.filter(time=>time>now-60000)
-    check(attempts.length<20,t('Too many attempts. Please wait a minute.'),429)
-    attempts.push(now)
     const expected=page.passwordId && store.protection(page.passwordId)
     check(page.passwordId && expected,t('Page unavailable'),404)
-    const actual=await passwordHash(data.get('password')||'',expected.split('$')[1])
+    const release=attempts(page.passwordId,page.passwordId+':'+source)
+    check(release,t('Too many attempts. Please wait a minute.'),429)
+    const actual=await passwordHash(data.get('password')||'',expected.split('$')[1],source).catch(error=>{
+      release()
+      throw error
+    })
     if(!timingSafeEqual(Buffer.from(actual),Buffer.from(expected))) return send(403,published.prompt(page,true,path),'text/html; charset=utf-8')
+    release()
+    const now=Date.now()
     const token=randomBytes(32).toString('base64url')
-    for(const [key,pass] of passes) if(pass.expires<now) passes.delete(key)
+    // Keep the previous daily upper bound on in-memory passes. Oldest expire first.
+    for(const [key,pass] of passes) {
+      if(pass.expires>now && passes.size<20*1440) break
+      passes.delete(key)
+    }
     passes.set(token,{page:page.id,key:page.passwordId,expires:now+86400000})
     res.writeHead(303,{'Location':path,'Cache-Control':'no-store','Set-Cookie':'plinth_view_'+id+'='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400'+(secure?'; Secure':'')})
     res.end()

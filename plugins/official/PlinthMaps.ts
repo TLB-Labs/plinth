@@ -63,7 +63,7 @@ const css=`
 .site .plinth-map [data-tools] button:is(:hover,[aria-pressed=true]):enabled {color:var(--map-text);background:var(--map-pin)}
 .site .plinth-map [data-tools] button:disabled {opacity:.5;cursor:default}
 .site .plinth-map [data-tools] [data-scale] {min-width:4ch;text-align:center;font-variant-numeric:tabular-nums}
-.site .plinth-map :is(button,a,[data-viewport]):focus-visible {outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px white}
+.site .plinth-map :is(button,a,ol,[data-viewport]):focus-visible {outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px white}
 .site .plinth-map [data-help] {display:block;margin-top:.65em}
 .site .plinth-map [role=status] {margin-top:.7em;font-weight:600}
 .site .plinth-map ol {margin:0;padding:0;list-style:none;max-height:clamp(20rem,54cqw,42rem);overflow:auto}
@@ -116,7 +116,7 @@ export default {
       '<span data-scale>100%</span><button type="button" data-more aria-label="Zoom in">+</button><button type="button" data-reset>Reset view</button>'+
       (route?'<button type="button" data-toggle aria-pressed="'+(v.route==='true')+'">Route</button>':'')+'</div>'+
       '<small data-help hidden>Zoom with + or −. Drag or use the arrow keys to move. Press Home to reset.</small><p role="status"></p></div>'+
-      '<ol aria-label="Map stops">'+list+'</ol></div></section>'
+      '<ol aria-label="Map stops"'+(edit?' tabindex="0"':'')+'>'+list+'</ol></div></section>'
   },
   async mount(element,signal) {
     const {mountMap}=await import('./maps/controls.ts')

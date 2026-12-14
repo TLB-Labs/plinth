@@ -14,7 +14,7 @@ export function icon(name:string) {
   return icons.get(name)!
 }
 
-const brand=`<a class="brand" href="index.html" aria-label="Plinth Docs home"><img src="assets/plinth.svg" width="29" height="29" alt="">Plinth<span>Docs</span></a>`
+const brand=`<a class="brand" href="index.html"><img src="assets/plinth.svg" width="29" height="29" alt="">Plinth <span>Docs</span></a>`
 function frame(title:string,description:string,content:string,guide?:Guide) {
   const active=['developers','operations','tutorials'].includes(guide?.section.id||'')?guide!.section.id:'guides'
   const nav=(id:string,href:string,text:string)=>`<a href="${href}" ${id===active?'class="current"':''}>${text}</a>`
@@ -39,7 +39,7 @@ function frame(title:string,description:string,content:string,guide?:Guide) {
   </div>
   <nav aria-label="Main">${nav('guides','index.html#guides','Guides')}${nav('tutorials','index.html#workshops','Tutorials')}${nav('developers','architecture.html','Developers')}${nav('operations','hosting.html','Hosting')}</nav>
   <div class="actions">
-    <button class="search-toggle" aria-label="Search documentation" aria-keyshortcuts="Meta+k Control+k" data-dialog="search" hidden>${icon('search')}<span>Search docs</span><kbd>⌘ K</kbd></button>
+    <button class="search-toggle" aria-label="Search docs" aria-keyshortcuts="Meta+k Control+k" data-dialog="search" hidden>${icon('search')}<span>Search docs</span><kbd aria-hidden="true">⌘ K</kbd></button>
     <button class="theme" type="button" aria-label="Change color theme" hidden>${icon('moon')}${icon('sun')}</button>
     <button class="menu" type="button" data-dialog="menu" aria-label="All guides" hidden>${icon('menu')}</button>
     <noscript><a href="index.html#guides">All guides</a></noscript>
@@ -49,7 +49,7 @@ ${content}
 <footer class="footer"><div class="wrap"><span>Plinth documentation</span><a href="assets/plinth-license.txt">© TLB Labs · MIT</a><a href="index.html#guides">All guides</a><a href="troubleshooting.html">Troubleshooting</a><a href="#main">Back to top ${icon('arrow-up')}</a></div></footer>
 <dialog id="menu" aria-label="All guides"><div class="drawer"><strong>All guides</strong><button data-close aria-label="Close navigation">${icon('x')}</button></div></dialog>
 <dialog id="search" aria-label="Search documentation">
-  <div class="search-field">${icon('search')}<input autofocus type="search" placeholder="Search all guides…" aria-label="Search all guides" role="combobox" aria-controls="results" aria-expanded="true" aria-autocomplete="list" autocomplete="off"><button data-close aria-label="Close search"><kbd>Esc</kbd></button></div>
+  <div class="search-field">${icon('search')}<input autofocus type="search" placeholder="Search all guides…" aria-label="Search all guides" role="combobox" aria-controls="results" aria-expanded="true" aria-autocomplete="list" autocomplete="off"><button data-close aria-label="Esc · Close search"><kbd>Esc</kbd></button></div>
   <div class="search-label" role="status" aria-live="polite">Loading guides…</div>
   <div id="results" role="listbox" aria-label="Results"></div>
   <div class="search-help"><kbd>↑</kbd> <kbd>↓</kbd> Navigate <kbd>↵</kbd> Open guide</div>

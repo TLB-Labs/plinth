@@ -1,7 +1,7 @@
 import type {Topic} from './guides.ts'
+import {indexTopics,matches,normalize} from './search.ts'
 
 declare global {interface Window {plinthTopics:Topic[]}}
-interface SearchTopic extends Topic {heading:string;name:string;text:string}
 
 const root=document.documentElement
 const theme=document.querySelector<HTMLButtonElement>('.theme')!
@@ -26,9 +26,8 @@ const status=search.querySelector('[role="status"]')!
 const results=search.querySelector<HTMLElement>('#results')!
 const searchToggle=document.querySelector<HTMLButtonElement>('.search-toggle')!
 if(!/Mac|iPhone|iPad/.test(navigator.platform)) searchToggle.querySelector('kbd')!.textContent='Ctrl K'
-let topics:SearchTopic[]|undefined
+let topics:ReturnType<typeof indexTopics>|undefined
 let selected=0
-const normalize=(text:string)=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[-_/]+/g,' ')
 function loadTopics() {
   if(topics) return renderResults()
   if(document.querySelector('script[data-search]')) return
@@ -36,7 +35,7 @@ function loadTopics() {
   data.src='assets/search.js'
   data.dataset.search=''
   data.onload=()=>{
-    topics=window.plinthTopics.map(item=>({...item,heading:normalize(item.title),name:normalize(item.guide),text:normalize(item.body)}))
+    topics=indexTopics(window.plinthTopics)
     renderResults()
   }
   data.onerror=()=>{
@@ -50,26 +49,6 @@ function loadTopics() {
   document.head.append(data)
 }
 
-function matches(topics:SearchTopic[],query:string) {
-  if(!query) return ['quickstart','tour','first-page','first-plugin','architecture','migration'].flatMap(id=>topics.filter(row=>row.url===id+'.html'))
-  const words=[...new Set(query.split(/\s+/).filter(Boolean))].slice(0,12)
-  const ranked:{row:SearchTopic;score:number}[]=[]
-  for(const row of topics) {
-    let score=row.heading===query?100:row.heading.includes(query)?44:0
-    if(row.name.includes(query)) score+=row.url.includes('#')?6:32
-    if(row.text.includes(query)) score+=8
-    let hits=0
-    for(const word of words) {
-      if(row.heading.includes(word)) score+=12
-      else if(row.name.includes(word)) score+=4
-      else if(row.text.includes(word)) score+=1
-      else continue
-      hits++
-    }
-    if(hits===words.length) ranked.push({row,score})
-  }
-  return ranked.sort((a,b)=>b.score-a.score).slice(0,20).map(match=>match.row)
-}
 function select(index:number,scroll:boolean) {
   const items=results.children
   if(!items.length) return
@@ -170,6 +149,12 @@ for(const figure of document.querySelectorAll('.lesson')) {
     }
   }
 }
+const codeSize=new ResizeObserver(entries=>{
+  for(const {target} of entries) {
+    if(target.scrollWidth>target.clientWidth || target.scrollHeight>target.clientHeight) target.setAttribute('tabindex','0')
+    else target.removeAttribute('tabindex')
+  }
+})
 for(const pre of document.querySelectorAll('article pre')) {
   const layout=pre.closest('.layouts details')
   const title=layout?.querySelector('summary')?.textContent
@@ -177,7 +162,8 @@ for(const pre of document.querySelectorAll('article pre')) {
   const copy=document.createElement('button')
   copy.textContent=prompt
   copy.className='copy'
-  copy.setAttribute('aria-label',title?prompt+' · '+title:'Copy code')
+  const label=title?prompt+' · '+title:'Copy code'
+  copy.setAttribute('aria-label',label)
   copy.setAttribute('aria-live','polite')
   copy.onclick=async()=>{
     try {
@@ -191,12 +177,14 @@ for(const pre of document.querySelectorAll('article pre')) {
       selection.addRange(range)
       copy.textContent='Selected'
     }
-    setTimeout(()=>copy.textContent=prompt,1800)
+    copy.removeAttribute('aria-label')
+    setTimeout(()=>{copy.textContent=prompt;copy.setAttribute('aria-label',label)},1800)
   }
   const wrapper=document.createElement('div')
   wrapper.className='code'
   pre.replaceWith(wrapper)
   wrapper.append(copy,pre)
+  codeSize.observe(pre)
 }
 
 const anchors=[...document.querySelectorAll<HTMLAnchorElement>('.outline nav a')]

@@ -35,6 +35,8 @@ The dashboard starts in `public/admin/manage.ts`. Lists can load a summary of th
 
 ## Shared content model
 
+Page hierarchy determines a path, while each page controls its own visibility. `public/content/entry-address.ts` guides parent selection and conflict repair. The server checks the complete tree again. For a site release, `server/content/publication-review.ts` compares the proposed addresses with the committed site and saved redirects. For a single page the dashboard and builder ask `POST /api/publish/paths` for an editor-only preview against the committed neighbours. Neither preview writes a release or changes a redirect. See [what publishing a parent changes](../publishing/publishing.md#move-or-withdraw-a-parent).
+
 | Type | Purpose | Definition |
 | --- | --- | --- |
 | `Site` | The pages, active theme and plugins, settings, terms, menus and design library. | `types/content.ts` |

@@ -17,7 +17,7 @@ To reuse a form on several pages, select it and choose **Patterns → Save selec
 
 ## Make a contact form
 
-Remove the sample result and second question, then change the first question to **Name** with answer type **Short text**. Add **Email** and **Message** questions using the matching types. Leave both condition fields blank to show these to everyone. Turn off **Required** on fields visitors may skip.
+Remove the sample result and second question, then change the first question to **Name** with answer type **Short text**. Add **Email** and **Message** questions using the matching types. Leave **Show only for earlier question** set to **Always show** to show these to everyone. Turn off **Required** on fields visitors may skip.
 
 Keep inbox saving on. A suitable default result is “We received your message.” The plugin stores responses locally. An email question checks the address format only. It sends no confirmation to the visitor.
 
@@ -25,11 +25,13 @@ Keep inbox saving on. A suitable default result is “We received your message.�
 
 Try the starter questions before editing them. Choosing **In person** reveals **Preferred time**. Switching to **Online** clears that answer and skips the question.
 
-- On a follow-up, enter the exact label of a preceding choice question in **Show only for earlier question** and one of its choices in **Selected choice**. For **Choose several**, the answer matches if it includes that choice.
-- Under **Results, first match wins**, match a question and choice to a result message. Put more specific results first. A hidden question cannot select a result. If nothing matches, visitors see **Default result**.
+- On a follow-up, select a preceding choice question in **Show only for earlier question**, then pick an answer in **Selected choice**. For **Choose several**, the answer matches if it includes that choice. Selecting **Always show** clears the condition.
+- Under **Results, first match wins**, select **Question to match** and **Selected choice**, then write the result message. You can match any choice question on the form. Put more specific results first. A hidden question cannot select a result. If nothing matches, visitors see **Default result**.
 - Turn on **One question at a time** for a guided flow with **Back** and **Next**. Turn off **Save responses in the inbox** for a browser-only guide. Visitors can start again after seeing the result.
 
-Update references when you rename a question or choice. The editor lets you save unfinished work and points out broken references before publication. All choices and result messages are part of the page sent to the browser. Keep private information out of the form design.
+After you rename, move or remove a question or edit its choices, check both **Questions** and **Results**. A broken condition opens in the inspector with the old value marked **(unavailable)**. Select a valid question, then check the answer. If a follow-up needs a question farther down the form, move that question above it first. You can save the draft while you work. Publication stays blocked until you fix every condition. Try [repairing the bakery form](../tutorials/morrow.md#repair-the-bakery-form).
+
+All choices and result messages are part of the page sent to the browser. Keep private information out of the form design.
 
 ## Protect the inbox
 
@@ -57,7 +59,9 @@ Select a Plinth Forms block and open **Content → Spam protection**. This setti
 - The visitor's browser connects directly to that provider. Check what it receives and stores. Include relevant details in the [privacy policy](../admin/privacy.md) and [service list](../admin/consent.md#describe-each-service). Forms loads its own widget independently of Tag Manager. Listing a service in the banner does not gate the widget. Choose local checks if an external request would be inappropriate.
 - Plinth verifies the token on the server and checks the hostname. For [Turnstile](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/), it also checks the action `plinth_forms`. The verification request omits answers and the visitor's IP address. The inbox and email never include the token.
 
-If a check expires or fails, try a fresh check. The answers stay in the open form. A provider outage, invalid response or missing key prevents saving and sending a notification. Check both keys, the allowed hostname, outbound HTTPS and any Content Security Policy. To return to local checks, change the form and publish before removing the keys from the host.
+If an answer needs correction, the form takes visitors to that field. If sending fails, keyboard focus moves to the message and the answers stay in the open form. If a check expires or fails, complete a fresh check before trying again.
+
+A provider outage, invalid response or missing key prevents saving and sending a notification. Check both keys, the allowed hostname, outbound HTTPS and any Content Security Policy. To return to local checks, change the form and publish before removing the keys from the host.
 
 ## Review and remove responses
 

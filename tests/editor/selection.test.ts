@@ -3,7 +3,7 @@ import type {Entry} from '../../types/content.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {block,section,starter} from '../../public/blocks/model.ts'
-import {arrangeLayers,layerIssue,pickSiblings} from '../../public/editor/selection.ts'
+import {arrangeLayers,layerIssue,nestingTarget,pickSiblings} from '../../public/editor/selection.ts'
 import {patternCopy,savePattern,syncPatterns} from '../../public/design/patterns.ts'
 import {walkBlocks} from '../../public/site/content.ts'
 
@@ -16,6 +16,38 @@ function fixture() {
   return {rows:[...rows],parent,page,state}
 }
 const order=(parent:Section)=>parent.children.map(b=>b.text || b.name).join('')
+
+test('keyboard nesting keeps siblings in order, respects design and navigation boundaries and exits after the parent',()=>{
+  const {rows:[a,b,c],state,parent,page}=fixture()
+  const target=section('Container',[])
+  parent.children=[target,a,b,c]
+  const picked=state(a,c)
+  const into=nestingTarget('indent',picked,{})
+  assert.ok(into)
+  target.contentOnly=true
+  assert.match(layerIssue('indent',picked,into),/Edit design/)
+  delete target.contentOnly
+  target.syncId='linked'
+  assert.match(layerIssue('indent',picked,into),/linked pattern/)
+  delete target.syncId
+  a.locked=true
+  assert.match(layerIssue('indent',picked,into),/Unlock/)
+  delete a.locked
+  assert.equal(layerIssue('indent',picked,into),'')
+  arrangeLayers('indent',picked,into)
+  assert.deepEqual(target.children,[a,c])
+  const nested={...picked,parent:target,chain:[target,parent]}
+  const out=nestingTarget('outdent',nested,{})
+  assert.equal(layerIssue('outdent',nested,out),'')
+  arrangeLayers('outdent',nested,out)
+  assert.deepEqual(parent.children,[target,a,c,b])
+  assert.equal(nestingTarget('outdent',{...picked,items:[parent],parent:page,chain:[]},{}),undefined)
+  const nav=block('nav',{children:[],menuId:'main'})
+  parent.children=[nav,a]
+  const one=state(a)
+  assert.match(layerIssue('indent',one,nestingTarget('indent',one,{})),/Only links/)
+  assert.equal(nestingTarget('indent',one,{menus:[{id:'main',name:'Menu',items:[]}]}),undefined)
+})
 
 test('toggle and range selections follow document order and stay within one parent',()=>{
   const {rows}=fixture(), [a,b,c,d,e]=rows

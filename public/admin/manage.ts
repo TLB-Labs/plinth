@@ -7,11 +7,12 @@ import {assigned,taxonomyFor} from '../content/taxonomies.ts'
 import {bulkChanges,bulkEdit,listGroups,listPreferences,screenOptions,selectableEntry} from '../content/entry-list.ts'
 import {termBranch} from '../site/content.ts'
 import {api,entryDialog,revisionDialog} from '../content/entry.ts'
-import {publicationPayload,reviewPlaceholder,reviewPublication} from '../content/publication-review.ts'
+import {entryWarnings,publicationPayload,reviewPlaceholder,reviewPublication} from '../content/publication-review.ts'
+import {addressError,childNotice,childPaths,pageParents} from '../content/entry-address.ts'
 import {escape as esc,mediaURL,coverImage} from '../site/render.ts'
 import {copy} from '../blocks/model.ts'
 import {dateLabel,permalink,relink,nextSlug,status,pageDate} from '../site/content.ts'
-import {icon,action,link,heading,empty,option,modal,notify,include,required,formValues} from './manage-ui.ts'
+import {icon,action,link,heading,empty,option,modal,notify,include,required,formValues,confirmDiscard,warnBeforeUnload} from './manage-ui.ts'
 import {account} from './account-request.ts'
 import {renderPeople} from './accounts.ts'
 import {activityPanel,mountDashboard} from './dashboard.ts'
@@ -19,6 +20,7 @@ import {activityPanel,mountDashboard} from './dashboard.ts'
 const route=location.pathname.split('/').at(-1)!
 const params=new URLSearchParams(location.search)
 const root=required(document,'#content')
+window.addEventListener('beforeunload',warnBeforeUnload)
 const {user:actor}=await account()
 if(!actor) throw Error(t('Sign in again to continue.'))
 const user=actor
@@ -256,7 +258,8 @@ function results(all:Entry[]) {
       action('bulk:draft',t('Move to draft'),'file-pen-line')+action('bulk:trash',t('Trash'),'trash-2','red'))+
     action('bulk:clear',t('Clear selection'),'x','icon-only flat')+'</div>'
   const columns:[string,string,(entry:Entry)=>string][]=[['status',t('Status'),badge],['author',t('Author'),p=>esc(getAuthor(p.authorId))],
-    ['updated',t(trash?'Trashed':filter==='Scheduled'?'Scheduled':'Updated'),p=>esc(displayDate(p.trashedAt || (pageLabel(p)==='Scheduled'?p.publishAt:p.updatedAt)))]]
+    ['updated',t(trash?'Trashed':filter==='Scheduled'?'Scheduled':'Updated'),p=>esc(pageLabel(p)==='Scheduled'?
+      displayDate(p.publishAt,true)+' '+(site.settings?.timezone || 'UTC'):displayDate(p.trashedAt || p.updatedAt))]]
   for(const group of listGroups(site,type)) {
     const key='term:'+group.slug
     if(!prefs.columns.includes(key)) continue
@@ -272,7 +275,7 @@ function results(all:Entry[]) {
     <td><div class="m-row m-end">${trash?action('restore:'+p.id,t('Restore'),'archive-restore','flat'):
       action('edit:'+p.id,t('Quick edit {title}',{title:p.title}),'sliders-horizontal','icon-only flat')+action('more:'+p.id,t('More actions for {title}',{title:p.title}),'ellipsis','icon-only flat')}</div></td></tr>`
   container.innerHTML=rows.length?toolbar+'<div class="m-table"><table><thead><tr><th>'+selectAll+'</th><th>'+esc(t('Title'))+'</th>'+
-    visibleColumns.map(([,label])=>'<th class="list-meta">'+esc(label)+'</th>').join('')+'<th aria-label="'+esc(t('Actions'))+'"></th></tr></thead><tbody>'+rows.map(row).join('')+'</tbody></table></div>'+
+    visibleColumns.map(([,label])=>'<th class="list-meta">'+esc(label)+'</th>').join('')+'<th scope="col">'+esc(t('Actions'))+'</th></tr></thead><tbody>'+rows.map(row).join('')+'</tbody></table></div>'+
     '<div class="m-row m-pages"><span>'+esc(t(filtered.length===1?'{count} entry':'{count} entries',{count:filtered.length}))+'</span><span>'+esc(t('Page {page} of {total}',{page:pageNum,total:count}))+'</span><button class="mb icon-only" aria-label="'+esc(t('Previous page'))+'" data-do="prev" '+(pageNum===1?'disabled':'')+'>'+icon('chevron-left')+'</button><button class="mb icon-only" aria-label="'+esc(t('Next page'))+'" data-do="next" '+(pageNum===count?'disabled':'')+'>'+icon('chevron-right')+'</button></div>':
     empty(t('No entries found'),t('Try another search or filter.'),query || category || term || author || filter!=='All'?action('clear',t('Clear filters')):action('new:'+(type||'post'),t('Create entry'),'plus'))
   if(!rows.length) return
@@ -318,7 +321,10 @@ function updateRows(mode:string,ids:string[]) {
   if(mode==='clear') {checked.clear();return listScreen()}
   if(mode==='ready' || mode==='draft') {
     const {next}=bulkChanges(current,ids,{workflow:mode})
-    return commit(next,{message:t('Entries updated in the draft')})
+    const save=()=>commit(next,{message:t('Entries updated in the draft')})
+    const warning=mode==='draft' && childNotice(childPaths(next,new Set(ids)))
+    if(warning) return modal(t('Move to draft'),'<p>'+esc(warning)+'</p>',t('Move to draft'),save)
+    return save()
   }
   const next=structuredClone(site)
   const selected=new Set(ids)
@@ -329,14 +335,50 @@ function updateRows(mode:string,ids:string[]) {
     if(mode==='trash') p.trashedAt=new Date().toISOString()
   }
   if(mode==='purge') {
+    const children=site.pages.filter(p=>p.parentId && selected.has(p.parentId) && !selected.has(p.id))
+    if(children.length) return moveChildren(children,selected)
     next.pages=next.pages.filter(p=>!targets.includes(p))
-    for(const p of next.pages) if(p.parentId && ids.includes(p.parentId)) p.parentId=''
-    relink(next,site)
-    return modal(t('Delete permanently?'),'<p>'+esc(t('This removes {count} entries from the draft and moves their children to the top level. Earlier site releases are kept.',{count:targets.length}))+'</p>',t('Delete permanently'),()=>commit(next,{message:t('Removed from draft')}),{danger:true})
+    return modal(t('Delete permanently?'),'<p>'+esc(t('This removes the selected entries from the draft. Earlier releases are kept.'))+'</p><ul>'+
+      targets.map(p=>'<li>'+esc(p.title+' · '+permalink(site,p))+'</li>').join('')+'</ul>',t('Delete permanently'),()=>commit(next,{message:t('Removed from draft')}),{danger:true})
   }
   const save=()=>commit(next,{message:t(mode==='trash'?'Moved to Trash. Publish the site to update live URLs.':mode==='restore'?'Restored from Trash':'Entries updated')})
-  if(mode==='trash') return modal(t('Move to Trash?'),'<p>'+esc(t('You can restore these entries later. Published URLs stay available until the next site release.'))+'</p>',t('Move to Trash'),save,{danger:true})
+  if(mode==='trash') return modal(t('Move to Trash?'),'<p>'+esc(t('You can restore these entries later. Published URLs stay available until the next site release.'))+'</p><p>'+esc(childNotice(childPaths(next,selected)))+'</p>',t('Move to Trash'),save,{danger:true})
   return save()
+}
+function moveChildren(children:Entry[],removing:Set<string>) {
+  const fields=children.map((p,i)=>'<label>'+esc(p.title+' · '+permalink(site,p))+
+    '<select required name="move-'+i+'"><option value="">'+esc(t('Choose a new parent'))+'</option>'+option('/',t('Top level'))+
+    pageParents(site,p).filter(row=>!removing.has(row.id)).map(row=>option(row.id,row.title+' · '+permalink(site,row))).join('')+'</select></label>').join('')
+  const indices=new Map(children.map((p,i)=>[p.id,i]))
+  function preview(values:Record<string,string>) {
+    const moved:Entry[]=[]
+    const pages=site.pages.map(p=>{
+      const i=indices.get(p.id)
+      if(i===undefined) return p
+      const target=values['move-'+i]
+      if(!target) return p
+      const page={...p,parentId:target==='/'?'':target}
+      moved.push(page)
+      return page
+    })
+    return {next:{...site,pages},moved}
+  }
+  const dialog=modal(t('Move child pages first'),'<p>'+esc(t('Choose where to move each child. Then return to Trash to delete the parent.'))+'</p>'+fields+
+    '<div data-paths role="status"></div>',t('Move child pages'),async values=>{
+    const {next,moved}=preview(values)
+    for(const page of moved) {
+      const issue=addressError(next,page)
+      if(issue) throw Error(issue)
+    }
+    const draft=structuredClone(next)
+    relink(draft,site)
+    await commit(draft,{message:t('Child pages moved. The parent is still in Trash.')})
+  },{wide:true})
+  dialog.onchange=()=>{
+    const {next,moved}=preview(formValues(required<HTMLFormElement>(dialog,'form')))
+    const paths=moved.map(p=>permalink(next,p)).concat(childPaths(next,new Set(moved.map(p=>p.id))))
+    required(dialog,'[data-paths]').textContent=paths.join(', ')
+  }
 }
 async function publish(id?:string,off=false) {
   if(id) {
@@ -348,8 +390,9 @@ async function publish(id?:string,off=false) {
     const scheduled=!off && status(p)==='Scheduled'
     const verb=off?'Unpublish':scheduled?'Schedule':'Publish'
     const question=off?'Unpublish {title}?':scheduled?'Schedule {title}?':'Publish {title}?'
-    const detail=scheduled?t('This entry will go live on {date}.',{date:displayDate(p.publishAt,true)}):t('Only this entry changes on the live site.')
-    return modal(t(question,{title:p.title}),'<p>'+esc(detail)+'</p>',t(verb),
+    const detail=scheduled?t('This entry will go live on {date}.',{date:displayDate(p.publishAt,true)+' '+(site.settings?.timezone || 'UTC')}):t('Only this entry changes on the live site.')
+    const warnings=review?await entryWarnings(current.version,user.id,p):''
+    return modal(t(question,{title:p.title}),'<p>'+esc(detail)+'</p>'+warnings,t(verb),
       ()=>commit(next,{message:t(off?'Entry unpublished':scheduled?'Publication scheduled':'Entry published'),publish:true,pageId:id}))
   }
   if(!review) return
@@ -417,7 +460,12 @@ document.addEventListener('click',safe(async (e:MouseEvent)=>{
   const p=getPage(key)
   switch(command) {
     case 'sidebar':document.body.classList.toggle('nav-open');break
-    case 'logout':await account('/logout',{});location.href='/admin/login';break
+    case 'logout':
+      if(!confirmDiscard()) return
+      await account('/logout',{})
+      window.removeEventListener('beforeunload',warnBeforeUnload)
+      location.href='/admin/login'
+      break
     case 'new':case 'edit': {
       const result=await entryDialog(current,p?.type || key,p)
       if(!result) break

@@ -6,9 +6,18 @@ export function mountInteractiveBlocks(root:ParentNode,installed?:Plugins) {
   const checklist=root.querySelector('.site [data-checklist]')
   const reading=root.querySelector('.site [data-reading-controls]')
   const collections=root.querySelector('.site [data-collection]')
-  if(!blocks.length && !checklist && !reading && !collections) return
+  const equations=root.querySelectorAll('.site .node.math[tabindex]')
+  if(!blocks.length && !checklist && !reading && !collections && !equations.length) return
   const controller=new AbortController()
   const {signal}=controller
+  if(equations.length) {
+    // Keep the no-script fallback, but skip equations that fit when tabbing.
+    const resize=new ResizeObserver(entries=>{
+      for(const {target} of entries) target.setAttribute('tabindex',target.scrollWidth>target.clientWidth?'0':'-1')
+    })
+    for(const equation of equations) resize.observe(equation)
+    signal.addEventListener('abort',()=>resize.disconnect(),{once:true})
+  }
   const preview=!!installed || location.pathname==='/admin/preview' || !!root.querySelector('.site[data-preview]')
   async function enhance() {
     if(checklist) {

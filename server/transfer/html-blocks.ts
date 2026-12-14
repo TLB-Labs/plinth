@@ -31,8 +31,15 @@ function inline(nodes:(HTMLNode|string)[]) {
     const start = text.length
     for (const child of node.children) read(child,depth+1)
     if (node.name==='sup' && Object.hasOwn(node.attribs,'data-footnote')) return
+    if (start === text.length) return
+    // Only translate these two inline styles into marks. Never copy style attributes.
+    const style=node.attribs.style || ''
+    if(node.name==='span') {
+      if(/(?:^|;)\s*font-weight\s*:\s*(?:bold|[6-9]00)\s*(?:;|$)/i.test(style)) ranges.push({type:'bold',start,end:text.length})
+      if(/(?:^|;)\s*font-style\s*:\s*italic\s*(?:;|$)/i.test(style)) ranges.push({type:'italic',start,end:text.length})
+    }
     const type = marks.get(node.name)
-    if (!type || start === text.length) return
+    if (!type || type==='bold' && /(?:^|;)\s*font-weight\s*:\s*(?:normal|400)\s*(?:;|$)/i.test(style)) return
     const mark:Mark = {type,start,end:text.length}
     if (type === 'link') {
       const href=node.attribs.href
@@ -44,6 +51,18 @@ function inline(nodes:(HTMLNode|string)[]) {
   }
   for (const node of nodes) read(node,0)
   return ranges.length ? {text,marks:ranges} : {text}
+}
+
+function listRow(value:ReturnType<typeof inline>,depth:number,marker=0) {
+  const body=value.text.slice(marker)
+  const offset=marker+body.length-body.trimStart().length
+  const text=body.trim().replaceAll('\n','\u2028')
+  const marks=[]
+  for(const m of value.marks || []) {
+    const start=Math.max(0,m.start-offset),end=Math.min(text.length,m.end-offset)
+    if(start<end) marks.push({...m,start,end})
+  }
+  return {depth,text,marks}
 }
 
 export function htmlBlocks(html:string):Block[] {
@@ -65,12 +84,19 @@ export function htmlBlocks(html:string):Block[] {
   function group(nodes:HTMLNode[],depth:number,caption='') {
     check(depth < 64,'HTML nesting is too deep.')
     let run:(HTMLNode|string)[] = []
+    const wordRows:Pick<ListRow,'depth'|'text'|'marks'>[]=[]
+    let firstNumber=0
     function flush() {
+      if(wordRows.length) {
+        blocks.push(writeList(block(firstNumber?'ordered-list':'list',{text:'',size:18,start:firstNumber||1}),wordRows))
+        wordRows.length=0
+      }
       paragraph(inline(run),caption)
       run = []
     }
     for (const node of nodes) {
       if (node.type === 'text') {
+        if(wordRows.length && !node.data.trim()) continue
         const parts = node.data.split(/\n[ \t]*\n+/)
         for (const [i,data] of parts.entries()) {
           if (i) flush()
@@ -89,6 +115,22 @@ export function htmlBlocks(html:string):Block[] {
       const tags=children.filter(tag)
       const wrapsImage=['p','a','li','picture'].includes(name) && tags.some(n=>['img','figure','picture','iframe'].includes(n.name) ||
         n.name==='a' && n.children.some(child=>tag(child) && child.name==='img'))
+      if(name==='b' && attribs.id?.startsWith('docs-internal-guid-')) {
+        flush()
+        group(children,depth+1,caption)
+        continue
+      }
+      if(name==='p' && !wrapsImage && (/\bmso-list\s*:/i.test(attribs.style||'') || /\bMsoListParagraph/i.test(attribs.class||''))) {
+        const value=inline(children)
+        const marker=/^\s*(?:[·•\uf0a7]|(\d{1,5})[.)])\s+/.exec(value.text)
+        if(marker) {
+          const number=Number(marker[1]||0)
+          if(run.length || !!firstNumber!==!!number) flush()
+          if(!wordRows.length) firstNumber=number
+          wordRows.push(listRow(value,0,marker[0].length))
+          continue
+        }
+      }
       if (!containers.has(name) && !wrapsImage && !/^(p|h[1-6]|ul|ol|blockquote|pre|hr|img|audio|video|table|details)$/.test(name)) {
         run.push(node)
         continue
@@ -141,15 +183,7 @@ export function htmlBlocks(html:string):Block[] {
           check(level<64,'HTML nesting is too deep.')
           const nested=(n:HTMLNode)=>tag(n) && (n.name==='ul' || n.name==='ol')
           for(const li of nodes.filter(tag).filter(n=>n.name==='li')) {
-            const value=inline(li.children.filter(n=>!nested(n)))
-            const offset=value.text.length-value.text.trimStart().length
-            const text=value.text.trim().replaceAll('\n','\u2028')
-            const marks=[]
-            for (const m of value.marks || []) {
-              const start=Math.max(0,m.start-offset), end=Math.min(text.length,m.end-offset)
-              if (start<end) marks.push({...m,start,end})
-            }
-            rows.push({depth:level,text,marks})
+            rows.push(listRow(inline(li.children.filter(n=>!nested(n))),level))
             for(const child of li.children.filter(tag).filter(nested)) list(child.children,level+1)
           }
         }

@@ -40,6 +40,64 @@ export function rowControls(field:RowsField,value:string,icon:(name:string,size:
     icon('plus',15)+esc(bt('Add {item}',{item}))+'</button></div>'
 }
 
+// Forms saves conditions as labels. Keep a broken reference visible until the
+// editor chooses its replacement, even when the question was moved or removed.
+export function formConditions(root:HTMLElement) {
+  const earlier=new Map<string,string[]>()
+  for(const group of ['questions','results']) {
+    const question=group==='questions'
+    for(const row of root.querySelectorAll<HTMLDetailsElement>('[data-ext-rows="'+group+'"] details')) {
+      const field=(name:string)=>row.querySelector<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('[data-ext="'+name+'"]')!
+      const when=field('when').value.trim(),equals=field('equals').value.trim()
+      const conditional=!question || !!when || !!equals
+      function picker(key:string,value:string,options:string[],placeholder:string,help:string) {
+        const input=field(key)
+        const select=input instanceof HTMLSelectElement?input:document.createElement('select')
+        if(input!==select) {
+          select.dataset.ext=key
+          input.replaceWith(select)
+        }
+        const invalid=conditional && !options.includes(value)
+        select.replaceChildren(new Option(placeholder,''),...options.map(v=>new Option(v,v)))
+        if(invalid && value) {
+          const old=new Option(bt('{value} (unavailable)',{value}),value)
+          old.disabled=true
+          select.add(old)
+        }
+        select.value=value
+        const id='form-'+group+'-'+row.dataset.extRow+'-'+key
+        let note=row.querySelector<HTMLElement>('#'+id)
+        if(invalid) {
+          if(!note) {
+            note=document.createElement('small')
+            note.className='sub'
+            note.id=id
+            select.parentElement!.after(note)
+            row.open=true
+          }
+          note.textContent=help
+          select.setAttribute('aria-describedby',id)
+          select.setAttribute('aria-invalid','true')
+        } else {
+          note?.remove()
+          select.removeAttribute('aria-describedby')
+          select.removeAttribute('aria-invalid')
+        }
+      }
+      picker('when',when,[...earlier.keys()],question?bt('Always show'):bt('Choose a question'),
+        question?bt('Choose an earlier choice question or select Always show.'):bt('Choose a question with listed choices.'))
+      picker('equals',equals,earlier.get(when)||[],bt('Choose an answer'),
+        earlier.has(when)?bt('Choose an answer from this question.'):bt('Choose a question first.'))
+      if(question) {
+        const label=field('label').value.trim()
+        const choices=field('choices').value.split('\n').map(v=>v.trim()).filter(Boolean)
+        if(label && ['choice','multiple'].includes(field('kind').value) && choices.length && choices.length<=20 &&
+          choices.every(choice=>choice.length<=180) && new Set(choices).size===choices.length) earlier.set(label,choices)
+      }
+    }
+  }
+}
+
 export function moveRow(field:RowsField,rows:Record<string,string>[],action:string,index:number) {
   if(action==='plugin-add') {
     rows.push(Object.fromEntries(field.columns.map(c=>[c.key,c.default??''])))

@@ -59,11 +59,15 @@ export interface PageCounts {
 }
 
 export interface PublishedPage extends Pick<Entry,'id'|'updatedAt'|'publishAt'|'visibility'> {url:string}
+export type AddressNotice={path:string;title:string} & (
+  {kind:'inherited'|'moved'} | {kind:'reuse';links:string[]}
+)
 export interface PublicationReview {
   version:number
   review:string
   expiresAt:string
   timezone:string
+  addresses?:AddressNotice[]
   total:number
   entries:{
     id:string

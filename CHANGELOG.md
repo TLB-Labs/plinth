@@ -1,5 +1,31 @@
 # Plinth changes
 
+## v0.6.0
+
+### Upgrade and rollback
+
+- This release stays on database schema 2 and Plugin API 1. [Save and close old tabs, back up each site and test a separate restore](docs/content/operations/hosting.md#updates). Keep the previous runtime, project, authenticator keys and matching snapshots for rollback. Upgrading from before v0.5.0 also requires the database and client changes below.
+- Existing saved menus keep their stored links. Use **Add entry** for automatic visibility checks. Check authored links and cached redirects before [reusing a path](docs/content/publishing/publishing.md#reuse-an-old-address).
+- Review [proxy settings](docs/content/operations/hosting.md#visitor-addresses-behind-a-proxy) and [Forms contact instructions](docs/content/plugins/forms.md#review-and-remove-responses). IPv6 addresses in one /64 share a source limit. Temporary limits are per running process. A full inbox still rejects submissions without deleting accepted answers.
+
+### Operations
+
+- Signed-in password checks and two-step account changes have separate attempt limits from public sign-in. Password work and waiting time are bounded. Comments, incoming references and Forms have separate allowances, with capacity reserved for new sources. Additional limits protect the last spaces in a locally checked Forms inbox.
+- A failed scheduled refresh serves a translated maintenance page when a safe release is unavailable. Administrators can [retry the committed release](docs/content/operations/troubleshooting.md#retry-a-failed-live-release). Replacing a plugin file still requires a restart. Check readiness and affected pages before reopening traffic.
+- [Review project plugin use](docs/content/developers/extensions.md#retire-a-project-plugin) in the draft and release before retirement. Move dependent content first. Empty settings for an inactive, absent plugin no longer freeze unrelated saves. Existing responses, options and history are retained.
+- Backups copy one SQLite snapshot and stop on a sampled time or log growth limit. Site health checks all indexed originals, reports draft bytes and tracks release growth. Cleanup identifies the proposed records. A size refusal distinguishes the request from the complete draft.
+
+### Editing and visitor experience
+
+- Move layers into and out of containers with the keyboard or menu, keep focus on the moved layer and undo the change. Save status remains visible at phone widths. Dashboard forms warn about discarded changes, and common actions return focus after redraw.
+- New starter menus follow their entries. Check public child paths, link reuse and address conflicts before publishing. Move children before deleting a parent. When restoring a revision you can keep the current slug and parent. Scheduled lists show time and zone. Media choices show full paths.
+- Preserve lists, bold and italic when pasting supported Word and Google Docs content. Correct broken Forms conditions in the inspector. Rejected visitor submissions keep answers and focus the error. Starter headings, scrolling equations and keyboard charts work across the native and Tailwind themes.
+
+### Handbook and workshops
+
+- Search for common operator tasks, scroll long examples with the keyboard and follow the [static hosting instructions](docs/content/start/quickstart.md#choose-the-matching-handbook) for interactive previews. Older recordings have targeted caption and overlay corrections.
+- Practise [keyboard nesting](docs/content/tutorials/romy-park.md#nest-a-layer-with-the-keyboard), [form repair](docs/content/tutorials/morrow.md#repair-the-bakery-form), [storage review](docs/content/tutorials/morrow.md#check-the-bakerys-storage) and [giving two Team pages different addresses](docs/content/tutorials/practice-site.md#give-two-team-pages-different-addresses). See [temporary narration](docs/README.md#temporary-workshop-narration) for the replacement list.
+
 ## v0.5.0
 
 ### Upgrade and rollback

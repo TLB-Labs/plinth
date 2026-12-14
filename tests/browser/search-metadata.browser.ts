@@ -42,7 +42,7 @@ test('a writer previews metadata, resolves checks, saves a nested page and publi
   const preview=dialog.locator('.entry-snippet')
   const checks=dialog.locator('[data-checks]')
   await field('Title').fill('Open studio')
-  await dialog.getByLabel('Parent page').selectOption({label:'Projects'})
+  await dialog.getByLabel('Parent page').selectOption({label:'Projects · /projects'})
   await field('Excerpt').fill('Visit the courtyard this Saturday.')
   await button('SEO').click()
   const url='https://studio.example/projects/open-studio'

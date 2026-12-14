@@ -87,7 +87,7 @@ export async function mountDiscussion(main:Pick<HTMLElement,'replaceChildren'>,u
       <div class="dc-tabs" role="group" aria-label="${text('Filter by status')}">
         ${Object.entries(labels).map(([key,label])=>`<button data-comment-action="filter:${key}" aria-pressed="${status===key}">${text(label)} <span>${numberLabel(adminLanguage(),result.counts[key as keyof CommentCounts])}</span></button>`).join('')}
       </div>
-      <p role="status">${esc(message)}</p><p role="alert"></p>
+      <p role="status" tabindex="-1">${esc(message)}</p><p role="alert"></p>
       <div class="dc-card">
         ${comments.length ? `<div class="dc-bulk dc-line">
           <input type="checkbox" aria-label="${text('Select all on page')}" data-check>
@@ -103,6 +103,7 @@ export async function mountDiscussion(main:Pick<HTMLElement,'replaceChildren'>,u
         ${page>1?button('previous','Previous'):''}${text('Page {page} of {total}',{page,total:result.pages})}${page<result.pages?button('next','Next'):''}
       </nav>` : ''}
       <dialog aria-labelledby="dc-title"></dialog>`
+    if(message) required(root,'[role=status]').focus()
   }
   function modal(title:string,html:string,action:string) {
     const dialog = required<HTMLDialogElement>(root,'dialog')

@@ -266,6 +266,40 @@ test('schedule boundaries and elapsed time invalidate confirmation even without 
   assert.deepEqual((await owner.state()).site,state.site)
 })
 
+test('address review finds inherited public paths and literal links before a redirect changes hands',async t=>{
+  const {owner,member,visit}=await setup(t)
+  const initial=await owner.state()
+  const parent={...article('careers'),type:'page'}
+  const team={...article('team'),title:'Careers team',type:'page',parentId:parent.id}
+  const replacement={...article('other'),type:'page',parentId:parent.id}
+  const openings={...article('openings'),type:'page',children:[block('link',{text:'Team',url:'/careers/team?from=jobs#staff'})]}
+  initial.site.pages.push(parent,team,replacement,openings)
+  await owner.publish(initial)
+  const first=await owner.state()
+  const withdraw={version:first.version,patch:{entries:[{...parent,draft:true}]}}
+  const approval=await owner.review(withdraw)
+  assert.deepEqual(approval.addresses?.map(item=>item.path),['/careers/team','/careers/other'])
+  assert.equal(approval.addresses?.[0].kind,'inherited')
+  const single={...withdraw,pageId:parent.id}
+  assert.deepEqual((await (await owner.ok('publish/paths',single)).json()).addresses,approval.addresses)
+  const contributor=await member('contributor')
+  assert.equal((await contributor.call('publish/paths',single)).status,403)
+  assert.equal((await owner.state()).version,first.version)
+  first.site.pages.find(p=>p.id===team.id)!.slug='people'
+  await owner.publish(first)
+  assert.equal((await visit('/careers/team')).status,301)
+  const saved=await owner.state()
+  const proposal={version:saved.version,patch:{entries:[{...replacement,slug:'team'}]}}
+  const reused=await owner.review(proposal)
+  assert.deepEqual(reused.addresses,[{kind:'reuse',path:'/careers/team',title:replacement.title,links:['/openings']}])
+  assert.deepEqual((await (await owner.ok('publish/paths',{...proposal,pageId:replacement.id})).json()).addresses,reused.addresses)
+  assert.equal((await owner.call('publish/paths',single)).status,409)
+  assert.equal((await visit('/careers/team')).status,301)
+  await owner.ok('publish',{...proposal,review:reused.review})
+  assert.equal((await visit('/careers/team')).status,200)
+  assert.match(await (await visit('/openings')).text(),/\/careers\/team\?from=jobs#staff/)
+})
+
 test('a parent move identifies public children and a single-entry release invalidates a site review',async t=>{
   const {owner}=await setup(t)
   const initial=await owner.state()

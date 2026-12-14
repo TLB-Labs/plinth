@@ -1,6 +1,7 @@
 import type {Block,BlockOptions} from '../../types/blocks.ts'
 import type {Site} from '../../types/content.ts'
 import {required} from '../helpers/values.ts'
+import {officePaste} from '../helpers/office-paste.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {htmlBlocks} from '../../server/transfer/html-blocks.ts'
@@ -287,4 +288,26 @@ test('subscript and superscript replace each other on overlapping ranges and sur
   const [converted]=htmlBlocks('<p>'+html+'</p>')
   assert.equal(validMarks(converted),true)
   assert.equal(markup(converted),html)
+})
+
+for(const [source,html] of Object.entries(officePaste)) test(source+' paste keeps inline emphasis and a single editable list',()=>{
+  const blocks=htmlBlocks(html)
+  assert.deepEqual(blocks.map(b=>b.type),['paragraph','list'])
+  assert.equal(markup(blocks[0]),'Plain <strong>bold</strong> <em>italic</em>')
+  assert.equal(markup(blocks[1]),'<strong>One</strong>\n<em>Two</em>')
+  assert.ok(blocks.every(b=>validMarks(b)))
+})
+
+test('office paste recognises only list markers and safe formatting, discarding markup and styling',()=>{
+  const blocks=htmlBlocks(`<p>1. Plain text</p>
+    <p style="mso-list:l0 level1 lfo1"><span style="mso-list:Ignore">3.&nbsp; </span><span style="font-weight:bold;background:url(unsafe)" onclick="unsafe()">Three</span></p>
+    <p class="MsoListParagraph">4. <a href="javascript:unsafe()">Four</a><script>unsafe()</script></p>
+    <p class="MsoListParagraph">• <span style="font-style:italic;color:red">Next</span></p>
+    <p>End</p>`)
+  assert.deepEqual(blocks.map(b=>b.type),['paragraph','ordered-list','list','paragraph'])
+  assert.equal(blocks[0].text,'1. Plain text')
+  assert.equal(blocks[1].start,3)
+  assert.equal(markup(blocks[1]),'<strong>Three</strong>\nFour')
+  assert.equal(markup(blocks[2]),'<em>Next</em>')
+  assert.doesNotMatch(JSON.stringify(blocks),/unsafe|onclick|javascript|color:red|mso-list/)
 })

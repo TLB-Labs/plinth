@@ -1,7 +1,7 @@
 import type {DB,Entry,Site,SiteSettings,User,Block,Pattern,Publication,Extensions,SiteSetup} from '../types.ts'
 import type {Package} from '../../types/extensions.ts'
 import type {DraftPatch,PluginIssue,PluginRecovery,PluginRetirement,PublicationReview} from '../../types/admin.ts'
-import {publicationChanges,sharedChanges} from './publication-review.ts'
+import {addressNotices,publicationChanges,sharedChanges} from './publication-review.ts'
 import type {DraftCopy,ReplacementImpact,ReplacementReview} from '../../types/transfer.ts'
 import {PluginFailure,repairStep} from '../extensions/plugin-recovery.ts'
 import {logOperation} from '../operations.ts'
@@ -116,13 +116,15 @@ function validateHierarchy(items:{slug:string;id?:string;parent?:string;parentId
     const seen=new Set([row[key]])
     let next=row[parent]
     while(next) {
-      check(map.has(next) && !seen.has(next) && seen.size<32,'Choose a valid parent without circular references')
+      check(map.has(next),parent==='parentId'?'Choose an available parent page. Move child pages before deleting their parent.':'Choose an available parent term.')
+      check(!seen.has(next),parent==='parentId'?'This would create a circular parent relationship.':'This would create a circular term relationship.')
+      check(seen.size<32,'Choose a parent closer to the top level.')
       seen.add(next)
       next=map.get(next)?.[parent]
     }
   }
 }
-export function validate(site:Site,extensions:Extensions,unchanged?:Known) {
+export function validate(site:Site,extensions:Extensions,unchanged?:Known,actor?:User) {
   check(record(site))
   check(!['image','fonts','assetRoot','recoveryKey','formSiteKey'].some(key=>Object.hasOwn(site,key)),'Keep editor session and media data separate from site content')
   const {plugins,themes}=resolveExtensions(site,extensions)
@@ -182,7 +184,7 @@ export function validate(site:Site,extensions:Extensions,unchanged?:Known) {
     }
     validateHierarchy(site[kind],'slug','parent')
   }
-  const paths=new Set(reserved)
+  const paths=new Map<string,Entry>()
   if(site.settings?.defaultCategory) check(site.categories?.some(t=>t.slug===site.settings?.defaultCategory),'Choose an existing default category under Settings → Writing.')
   const ids=new Set()
   function register(b:{id:string}) {
@@ -239,12 +241,16 @@ export function validate(site:Site,extensions:Extensions,unchanged?:Known) {
     validatePatterns(designs,validateNode,check)
     ids.clear()
   }
-  const slugsUsed=new Set<string>()
+  const slugsUsed=new Map<string,Entry>()
   for(const p of site.pages) {
     check(record(p) && text(p.title,300) && p.title.trim() && types.has(p.type),'Enter a title and choose a valid content type')
     if(p.parentId) check(p.type==='page' && validID(p.parentId),'Choose a valid parent page')
-    check((p.slug==='' || validSlug(p.slug)) && !reserved.has(p.slug) && !slugsUsed.has(slugKey(p)),'Choose a unique, non-reserved URL')
-    slugsUsed.add(slugKey(p))
+    check(p.slug==='' || validSlug(p.slug),'Use lower-case letters, numbers and single hyphens between words.')
+    check(!reserved.has(p.slug),'This URL slug is reserved by Plinth. Choose another slug.')
+    const existing=slugsUsed.get(slugKey(p))
+    if(existing) check(false,can(actor,'site')?'“'+existing.title+'” and “'+p.title+'” both use the URL slug “'+p.slug+'”. Change the slug or parent and check Trash.':
+      'Another entry already uses this URL slug. Change the slug or parent and check Trash.')
+    slugsUsed.set(slugKey(p),p)
     check(!p.authorId || validID(p.authorId),'Invalid author')
     check(!p.visibility || ['public','private','password'].includes(p.visibility),'Invalid visibility')
     check(!('password' in p),'Set page passwords using the protection control')
@@ -271,8 +277,10 @@ export function validate(site:Site,extensions:Extensions,unchanged?:Known) {
   validateHierarchy(site.pages.filter(p=>p.type==='page'),'id','parentId')
   for(const p of site.pages) {
     const path=permalink(site,p).slice(1)
-    check(!paths.has(path) && !reserved.has(path.split('/')[0]),'A page URL conflicts with another route')
-    paths.add(path)
+    const other=paths.get(path)
+    if(other) check(false,can(actor,'site')?'“'+other.title+'” and “'+p.title+'” both use the URL /'+path+'. Change one address.':'A page URL conflicts with another route')
+    check(!reserved.has(path.split('/')[0]),'A page URL conflicts with another route')
+    paths.set(path,p)
   }
 }
 
@@ -339,7 +347,7 @@ function mergePermissions(before:Site,input:Site,user:User,accounts:ContentAccou
     }
     if(can(user,'site') && (['menus','patterns','templates'] as const).some(key=>!equal(allowed[key],proposed[key]))) {
       // Reproduce the editor's URL and filter updates, then compare every other design field.
-      validate(input,extensions)
+      validate(input,extensions,undefined,user)
       relink({...allowed,pages:next},before,()=>false)
       for(const key of ['categories','tags',...(before.taxonomies||[]).map(t=>t.slug)]) {
         const old=new Set(termsFor(before,key).map(t=>t.slug))
@@ -659,7 +667,7 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     const moved=live && index>=0 && permalink(live,pages[index])!==permalink(next,page)
     const unchanged=releaseChecked && !moved ? new Set(pages) : null
     if(!unchanged) next.pages=structuredClone(next.pages)
-    validate(next,extensions,unchanged)
+    validate(next,extensions,unchanged,user)
     if(moved && live) relink(next,live,p=>p.id!==id)
     detachUnmatched(changedTrees(next,unchanged))
     const local=unchanged && index>0 && sameListing(pages[index],page) &&
@@ -679,7 +687,14 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     const now=Date.now()
     const {next}=prepareChange(user,structuredClone(input),true,false)
     const changes=publicationChanges(live,next,now)
-    return {...changes,version,review:signature(user,input,Date.parse(changes.expiresAt))}
+    const addresses=addressNotices(live,next,now,moved)
+    return {...changes,...(addresses.length?{addresses}:{}),version,review:signature(user,input,Date.parse(changes.expiresAt))}
+  }
+  function reviewEntryPaths(user:User,input:SaveInput) {
+    requirePermission(user,'site')
+    check(typeof input.pageId==='string' && input.pageId,'Choose a single entry.')
+    const {release}=prepareChange(user,structuredClone(input),true,false)
+    return {addresses:addressNotices(live,release!,Date.now(),moved,input.pageId)}
   }
   function publish(user:User,input:SaveInput,review:unknown,beforeCommit:()=>void) {
     if(input.pageId) return save(user,input,true,beforeCommit)
@@ -733,6 +748,10 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       const retained=new Set(next.pages.map(p=>p.id))
       const missing=draft.pages.filter(p=>!retained.has(p.id)).map(p=>p.id)
       check(equal(missing,input.removed??[]),'This save would remove entries. Review the draft and use a replacement action instead.',409)
+      if(missing.length && can(user,'site')) {
+        const child=next.pages.find(p=>p.parentId && previous.has(p.parentId) && !retained.has(p.parentId))
+        if(child) check(false,'Move “'+child.title+'” ('+permalink(draft,previous.get(child.id) || child)+') before deleting its parent.')
+      }
     }
     const changed:Entry[]=[]
     const time=new Date().toISOString()
@@ -772,7 +791,7 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       const stubs=Object.fromEntries(issues.filter(i=>i.draft).map(i=>[i.id,{render:()=>''}]))
       validate(next,{...extensions,plugins:{...extensions.plugins,...stubs}})
     } else {
-      validate(next,extensions,unchanged)
+      validate(next,extensions,unchanged,user)
       recovery?.requireActive(next)
     }
     // A release restore can bring back an exact package removed from the current draft.
@@ -950,7 +969,7 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     db.prepare('INSERT INTO protections VALUES (?,?)').run(id,hash)
     return id
   }
-  return {state,save,publish,reviewPublication,checkBlocks,release,reviewReplacement,reviewRestore,draftCopies,restore,replaceImport,
+  return {state,save,publish,reviewPublication,reviewEntryPaths,checkBlocks,release,reviewReplacement,reviewRestore,draftCopies,restore,replaceImport,
     releaseHistory,packageHistory,styleHistory,revisions,addProtection,refresh,retryRelease,diagnostics,reviewPlugin,retirePlugin,removePlugin,
     nextSlug:(title:string)=>nextSlug(draft,title),
     movedPath(path:string){const id=moved.get(path);return id && published?.paths?.get(id)},

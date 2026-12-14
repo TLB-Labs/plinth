@@ -197,6 +197,7 @@ export function shortcutHTML(mac:boolean,query='') {
       ['Heading',access+' 1–6'],['Paragraph',access+' 0'],
       ['Edit text on canvas','F2'],['Extend selection','Shift ↑ ↓'],
       ['Layer actions','Shift F10'],['Move up',alt+' ↑'],['Move down',alt+' ↓'],
+      ['Move into previous container',alt+' Shift →'],['Move out of container',alt+' Shift ←'],
       ['Group layers',cmd+' G'],['Ungroup',cmd+' Shift G'],['Duplicate',cmd+' D'],
       ['Copy block',cmd+' C'],['Paste block',cmd+' V'],['Copy styles',cmd+' '+alt+' C'],
       ['Paste styles',cmd+' '+alt+' V'],['Delete layers','Delete']
@@ -452,6 +453,8 @@ export function installBuilderTools({context,act,remember,changed,find,insert,se
       (nested && !multiple?row('design-root','View section','lock-keyhole'):
       '<hr>'+row('duplicate','Duplicate','copy-plus',issue('duplicate'))+(multiple?'':row('add-after','Insert after','plus'))+
       row('up','Move up','arrow-up',issue('up'))+row('down','Move down','arrow-down',issue('down'))+
+      row('indent','Move into previous container','arrow-right',issue('indent'))+
+      row('outdent','Move out of container','arrow-left',issue('outdent'))+
       '<hr>'+(multiple?row('end-selection','Clear multi-selection','x'):row('visibility:'+selected.id,selected.hidden?'Show {name}':'Hide {name}',selected.hidden?'eye-off':'eye')+
       (owner?'':row('rename','Layer settings','sliders-horizontal'))+
       (selected.type==='section'?row('design',owner?'Edit design':'Protect design',owner?'lock-open':'lock-keyhole'):'')+

@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.583
+Let’s repair two rules after renaming a question on the bakery form.
+
+00:00:04.583 --> 00:00:08.833
+On Visit us, select Plinth Forms in Layers. Open Content.
+
+00:00:08.833 --> 00:00:13.125
+Under Questions, change the first question to “Which bread will you collect?”
+
+00:00:13.125 --> 00:00:18.958
+Leave the three choices alone. The form disappears because two rules still use the old wording.
+
+00:00:18.958 --> 00:00:24.083
+Look under the second question. The red message asks you to choose an earlier question.
+
+00:00:24.083 --> 00:00:28.375
+Under Show only for earlier question, choose the new wording with “will”.
+
+00:00:28.375 --> 00:00:33.917
+Focaccia is available again. That choice controls when visitors see the tray times.
+
+00:00:33.917 --> 00:00:39.708
+Scroll to Results. This rule chooses the message visitors see after they send their answers.
+
+00:00:39.708 --> 00:00:43.833
+In Question to match, choose the renamed bread question here too.
+
+00:00:43.833 --> 00:00:49.833
+Check that Selected choice says Focaccia and that Saturday collections is back on the canvas.
+
+00:00:49.833 --> 00:00:54.750
+Wait for Saved. Open Publish and check that only Visit us has changed.
+
+00:00:54.750 --> 00:00:59.125
+Choose Publish site on this practice copy. Open the live page.
+
+00:00:59.125 --> 00:01:03.375
+As a visitor, choose Focaccia. Both tray times should appear.
+
+00:01:03.375 --> 00:01:07.042
+Choose eleven in the morning, then select Send my choice.
+
+00:01:07.042 --> 00:01:11.917
+The message thanks us for helping to plan the two trays. Both rules worked.
+
+00:01:11.917 --> 00:01:15.667
+Back in Plugins, open Responses for Plinth Forms.
+
+00:01:15.667 --> 00:01:21.125
+Check the new wording, the bread and the time. The inbox shows our one test response.

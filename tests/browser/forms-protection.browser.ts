@@ -169,6 +169,7 @@ for(const theme of themes.Tailwind?['Forma','Tailwind']:['Forma']) test('public 
           await send.click()
           await form.getByText(/Verification failed/).waitFor()
           assert.ok(await send.isDisabled())
+          assert.ok(await form.getByRole('status').evaluate(node=>node===document.activeElement))
           assert.ok(await form.getByLabel('Online').isChecked())
           await complete.click()
         }

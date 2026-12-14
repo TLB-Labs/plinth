@@ -9,7 +9,9 @@ const actions=new Map([
 // contain arbitrary plugin output, draft text, names, private links or keys.
 const publicMessages=new Set([
   'Enter a title.','Enter a title and choose a valid content type',
-  'Choose a unique URL using lower-case letters, numbers and hyphens.',
+  'Use lower-case letters, numbers and single hyphens between words.',
+  'This URL slug is reserved by Plinth. Choose another slug.',
+  'Another entry already uses this URL slug. Change the slug or parent and check Trash.',
   'Choose a unique, non-reserved URL','A page URL conflicts with another route',
   'Choose a valid parent page','This would create a circular parent relationship.',
   'Set a password on the Publishing tab.','Set the page password first',

@@ -10,7 +10,7 @@ Open the [visual builder](quickstart.md) on a new local site. If you chose the b
 4. Choose **Preview**. Check the heading and hours, then press **Escape** to return. **Saved** means the draft is stored. You can leave it there and come back later.
 5. To share the page, choose **Publish**. Check that the address is `/` and only one entry is ready. Choose **Publish site**, then **View live site** to check the result.
 
-You can stop here. To add a second page, follow the steps below. A blank starter has no sample header, footer or menu. You can add a [Navigation block](../design/navigation.md) to Home when you have another page to link to.
+You can stop here. To add a second page, follow the steps below. A blank starter has no sample header, footer or menu. An entirely empty public page exposes its title to screen readers as a level-one heading. Adding your first block removes that fallback, so include a main heading in your design. You can add a [Navigation block](../design/navigation.md) to Home when you have another page to link to.
 
 ## Create the page
 

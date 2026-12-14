@@ -7,7 +7,11 @@ Open **History → Page revisions** in the visual editor, or **Template revision
 - The slider, **Older**, **Newer** and the first list all select the revision to restore. The second list compares it with the current draft or any of the other available revisions.
 - Plinth lists the most recent 100 earlier snapshots for the entry. Each timestamp records when a save replaced the snapshot. **Replaced by** identifies the person who made that save. Times use the site’s preferences.
 - The comparison matches nested blocks by ID. It shows changes to wording, settings, entry fields, block order, additions and removals. Long fields may be highlighted as a whole. Password references stay hidden.
-- **Restore to draft** always restores the first selection. In the visual editor, use **Undo** or **Redo** to revisit the change. Restoring creates a draft change. Publishing remains a separate action.
+- **Restore to draft** uses the first selection. In the visual editor, use **Undo** or **Redo** to revisit the change. Publishing remains a separate action.
+
+Plinth checks the selected revision against the current draft, even when you compare two older revisions. If its address is taken or its former parent is missing, **Restore to draft** stays unavailable. Choose **Keep current slug and parent** for a page or **Keep current slug** for a post to restore the other changes. The comparison still shows the original snapshots.
+
+Check any child addresses shown above the comparison. For example, restoring a parent’s old slug could change `/studio/team` to `/about/team` when you publish. Public children keep their own visibility even if the parent becomes a draft. Their addresses still include the parent’s slug.
 
 Older records can remain in storage after they leave the list. Administrators can [preview a one-time cleanup](../operations/limits.md#storage-and-retention). This can permanently remove older revisions, releases and saved draft recovery copies. Review media references and verify your backup first.
 

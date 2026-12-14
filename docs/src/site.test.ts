@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {unzipSync} from 'fflate'
 import {guides,projects,type Topic} from './guides.ts'
+import {indexTopics,matches,normalize} from './search.ts'
 
 const output=new URL('../site/',import.meta.url)
 const content=new URL('../content/',import.meta.url)
@@ -10,6 +11,20 @@ const pages=['index',...guides.map(guide=>guide.id)].map(id=>id+'.html')
 const read=(name:string)=>readFileSync(new URL(name,output),'utf8')
 const html=new Map(pages.map(page=>[page,read(page)]))
 const search:Topic[]=JSON.parse(read('assets/search.js').slice('window.plinthTopics='.length))
+
+test('search suggests six current guides and ranks operator tasks ahead of passing mentions',()=>{
+  const topics=indexTopics(search)
+  const suggestions=matches(topics,'')
+  assert.equal(new Set(suggestions.map(row=>row.url)).size,6)
+  for(const row of suggestions) assert.ok(html.has(row.url))
+  for(const [query,url] of [
+    ['backup','backup.html'],['restore','backup.html'],['503','troubleshooting.html#a-plugin-prevents-startup'],
+    ['maintenance','troubleshooting.html#a-plugin-prevents-startup'],['2FA','accounts.html#two-step-sign-in'],
+    ['two-step sign-in','accounts.html#two-step-sign-in'],['cookie banner','consent.html'],['GDPR','privacy.html'],
+    ['safe mode','troubleshooting.html#when-safe-mode-helps'],['plugin API','plugin-api.html'],
+    ['X-Real-IP','hosting.html#visitor-addresses-behind-a-proxy'],['rollback','hosting.html#rollback']
+  ]) assert.equal(matches(topics,normalize(query))[0]?.url,url,query)
+})
 
 test('every page identifies the handbook edition and release kits pin the installer',()=>{
   const tag=process.env.PLINTH_DOCS_VERSION
@@ -20,6 +35,9 @@ test('every page identifies the handbook edition and release kits pin the instal
   }
   for(const id of ['quickstart','practice-site','tide-table','morrow','low-signal']) {
     assert.ok(read(id+'.html').includes('/plinth/releases/'+download+'/create-plinth-cms.tgz'),id)
+  }
+  for(const [,version,label] of read('quickstart.html').matchAll(/\/download\/(v[\d.]+)\/plinth-docs\.zip">([^<]+)<\/a>/g)) {
+    assert.equal(label,version+' handbook')
   }
   if(tag) assert.ok(read('hosting.html').includes('/plinth/releases/download/'+tag+'/plinth-cms.tgz'))
 })

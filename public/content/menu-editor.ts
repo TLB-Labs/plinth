@@ -88,6 +88,7 @@ export function editLink(site:Site,menu:Menu,index:number|undefined,kind:string,
   const sourceField=sources.length?select('source',kind==='entry'?mt('Page, post or other entry'):mt('Archive'),'0',sources.map((s,i)=>[String(i),s.label])):''
   const body=sourceField+input('text',mt('Link label'),item.text || sources[0]?.text,'required maxlength="150"')+
     (sources.length?'':input('url',mt('Destination'),item.url,'required maxlength="4096" placeholder="'+esc(mt('/archive or https://…'))+'"'))+
+    (item.entryId?flag('follow',mt('Follow this entry when its URL or visibility changes'),true):'')+
     select('parent',mt('Parent link'),String(row?.parent ?? -1),[['-1',mt('Top level')],...parents.map(r=>[String(r.index),'— '.repeat(r.depth)+r.item.text])])+
     flag('external',mt('Open in a new tab'),item.external)+
     '<details class="nav-extra"><summary>'+esc(mt('Link options'))+'</summary><div class="m-fields">'+
@@ -102,7 +103,10 @@ export function editLink(site:Site,menu:Menu,index:number|undefined,kind:string,
     if(!validRel(rel)) throw Error(mt('Use space-separated relationship values without opener.'))
     const link={...item,id:item.id || id(),text,url,external:!!values.external,rel,title:values.title.trim(),description:values.description.trim()}
     if(source) link.entryId=source.entryId
-    else if(item.url?.split(/[?#]/)[0]!==url.split(/[?#]/)[0]) delete link.entryId
+    else if(!values.follow || item.url?.split(/[?#]/)[0]!==url.split(/[?#]/)[0]) {
+      delete link.entryId
+      link.literal=true
+    }
     const links=menu.items.slice()
     const start=row?row.index:links.length
     links[start]=link
@@ -111,7 +115,7 @@ export function editLink(site:Site,menu:Menu,index:number|undefined,kind:string,
     if(!result) throw Error(mt('Choose a parent outside this branch and keep the menu within six levels.'))
     menu.items=result
     draw(link.id)
-  })
+  },{protect:true})
   if(sources.length) {
     const fields={source:required<HTMLSelectElement>(dialog,'[name=source]'),text:required<HTMLInputElement>(dialog,'[name=text]')}
     let previous=sources[0].text
@@ -130,7 +134,7 @@ export function menuRows(rows:Row[]) {
       action(move+':'+index,mt(label)+' · '+item.text,symbol,'icon-only flat'):'').join('')
     return '<li class="menu-item" draggable="true" data-row="'+index+'" style="--level:'+depth+'">'+
       '<button type="button" class="nav-grip" aria-label="'+esc(mt('Move {name}, level {level}',{name:item.text,level:depth+1}))+'" aria-describedby="menu-help">'+icon('grip-vertical')+'</button>'+
-      '<div><strong>'+esc(item.text)+(item.external?' ↗':'')+'</strong><small>'+esc(item.url)+'</small></div><div class="m-row">'+controls+
+      '<div><strong>'+esc(item.text)+(item.external?' ↗':'')+'</strong><small>'+(item.entryId?esc(mt('Entry'))+' · ':'')+esc(item.url)+'</small></div><div class="m-row">'+controls+
       action('item:'+index,mt('Edit link')+' · '+item.text,'pencil','icon-only flat')+
       action('remove:'+index,mt('Remove link')+' · '+item.text,'x','icon-only flat red')+'</div></li>'
   }).join('')

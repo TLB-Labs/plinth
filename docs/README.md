@@ -2,6 +2,8 @@
 
 Read the [published handbook](https://tlb-labs.github.io/plinth/) or download [the static site ZIP](https://github.com/TLB-Labs/plinth/releases/latest/download/plinth-docs.zip) from a GitHub release. GitHub Actions publishes the handbook after tests pass on main.
 
+For a downloaded ZIP, open `index.html` directly to read and search. To use the workshop plugins, open a terminal in the extracted folder containing `index.html`, run `python3 -m http.server 4092 --bind 127.0.0.1` with Python 3 and visit [the local handbook](http://127.0.0.1:4092/). For early seeking in videos, use a host with [HTTP byte ranges](#host-independently).
+
 This folder is a standalone TypeScript project. It has its own source files, screenshots, package manifest and lockfile. Building it requires Node.js 24 or newer and npm. Reading the generated pages requires only a browser.
 
 ## Build and preview
@@ -23,7 +25,7 @@ Open [the documentation preview](http://127.0.0.1:4092/). The local preview serv
 A normal build displays **Development** beside the logo. The online handbook follows `main` and can include work ahead of a release. In a checkout of a tagged release, use that tag for a matching static build.
 
 ```sh
-PLINTH_DOCS_VERSION=v0.5.0 npm test
+PLINTH_DOCS_VERSION=v0.6.0 npm test
 ```
 
 The version appears on every guide and the home page. The release build pins the installer commands in the guides and workshops to that release. Check the upgrade example in `content/operations/hosting.md` and the repeatable install in `content/start/quickstart.md` when preparing a new version. The tests check the built download paths. GitHub Actions supplies the tag for the release ZIP. The build never reads the parent project. Unset the variable for development builds.
@@ -77,10 +79,13 @@ The linked WebVTT files contain the complete scripts and timings. The cues liste
 | --- | --- | --- |
 | [Practice site · Recover a saved draft](content/tutorials/practice-site.md#recover-a-saved-draft) | [17 cues](content/videos/recover-draft.vtt) | [recover-draft.mp4](content/videos/recover-draft.mp4) |
 | [Practice site · Review a site before publishing](content/tutorials/practice-site.md#review-a-site-before-publishing) | [13 cues](content/videos/review-publication.vtt) | [review-publication.mp4](content/videos/review-publication.mp4) |
+| [Practice site · Give two Team pages different addresses](content/tutorials/practice-site.md#give-two-team-pages-different-addresses) | [27 cues](content/videos/practice-addresses.vtt) | [practice-addresses.mp4](content/videos/practice-addresses.mp4) |
 | [Tide Table · Chart a public field with a project plugin](content/tutorials/tide-table.md#chart-a-public-field-with-a-project-plugin) | [29 cues](content/videos/tide-table-plugin.vtt) | [tide-table-plugin.mp4](content/videos/tide-table-plugin.mp4) |
 | [Romy Park · Practice a keyboard edit](content/tutorials/romy-park.md#practice-a-keyboard-edit) | [18 cues](content/videos/romy-keyboard.vtt) | [romy-keyboard.mp4](content/videos/romy-keyboard.mp4) |
+| [Romy Park · Nest a layer with the keyboard](content/tutorials/romy-park.md#nest-a-layer-with-the-keyboard) | [15 cues](content/videos/romy-nesting.vtt) | [romy-nesting.mp4](content/videos/romy-nesting.mp4) |
 | [Low Signal · Give festival visitors a choice](content/tutorials/low-signal.md#give-festival-visitors-a-choice) | [20 cues](content/videos/low-signal-privacy.vtt) | [low-signal-privacy.mp4](content/videos/low-signal-privacy.mp4) |
 | [Morrow · Take bakery enquiries](content/tutorials/morrow.md#take-bakery-enquiries) | [Cues 3, 18 and 19 only](content/videos/morrow-forms.vtt) | [morrow-forms.mp4](content/videos/morrow-forms.mp4) |
+| [Morrow · Repair the bakery form](content/tutorials/morrow.md#repair-the-bakery-form) | [17 cues](content/videos/morrow-repair.vtt) | [morrow-repair.mp4](content/videos/morrow-repair.mp4) |
 | [Morrow · Review storage and keep recent responses](content/tutorials/morrow.md#review-storage-and-keep-recent-responses) | [16 cues](content/videos/morrow-retention.vtt) | [morrow-retention.mp4](content/videos/morrow-retention.mp4) |
 | [Morrow · Check the bakery’s storage](content/tutorials/morrow.md#check-the-bakerys-storage) | [18 cues](content/videos/morrow-health.vtt) | [morrow-health.mp4](content/videos/morrow-health.mp4) |
 | [Morrow · Protect the bakery form](content/tutorials/morrow.md#protect-the-bakery-form) | [20 cues](content/videos/morrow-protection.vtt) | [morrow-protection.mp4](content/videos/morrow-protection.mp4) |

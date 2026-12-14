@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { requirePermission } from './accounts.ts'
 import { check } from '../content/content-store.ts'
 import { permalink, reserved, status } from '../../public/site/content.ts'
+import {visibleMenu} from '../../public/content/menu-model.ts'
 import { fieldValues } from '../../public/extensions/extensions.ts'
 import { isEdge, isTemplate, layoutFor, missingSlot } from '../../public/design/layouts.ts'
 import { currentMenu, mediaURL } from '../../public/site/render.ts'
@@ -41,7 +42,7 @@ function scanContent(site:Site,live:Publication|null) {
   const duplicates = finding(), missingAlt = finding(), broken = finding()
   const settings = {href:'/admin/settings',label:'Site settings'}
   const navigation = {href:'/admin/navigation',label:'Navigation'}
-  const menus = new Set()
+  const menus = new Map<string,ReturnType<typeof visibleMenu>>()
   const templates = (site.templates || []).filter(t=>t.enabled)
   const templateAnchors = new Map<Entry,Set<string>>(), incomplete = finding()
   const plugins = new Map((site.packages || []).filter((pkg):pkg is PluginPackage=>pkg.kind==='plugin' && site.plugins.includes(pkg.id)).map(pkg=>[pkg.id,pkg]))
@@ -103,10 +104,11 @@ function scanContent(site:Site,live:Publication|null) {
       for (const mark of node.marks || []) if (mark.type==='link') link(mark.href,source,path)
       const menu = currentMenu(site,node)
       if (menu) {
-        for (const item of menu.items) {
+        const items=menus.get(menu.id) || visibleMenu(site,menu)
+        for (const item of items) {
           if (!menus.has(menu.id) || item.url.startsWith('#')) link(item.url,navigation,path)
         }
-        menus.add(menu.id)
+        menus.set(menu.id,items)
       } else for (const child of node.children || []) visit(child)
     }
     image(page.featuredImage,page.imageAlt)

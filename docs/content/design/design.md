@@ -2,6 +2,8 @@
 
 Open **Appearance** from the dashboard. Choosing a theme changes the design preview. Use **Global styles** to set the body and heading fonts, paper, text and accent colors. Reset a color or select **Theme default** to use the theme's values again.
 
+Choose **Save changes** to keep the design in your draft. If you try to leave with unsaved changes, cancel the browser prompt to keep editing. A failed CSS check leaves the rules in the editor so you can correct them and save again.
+
 ![Appearance showing the draft theme and global style controls](../images/appearance.jpg)
 
 ## Style Book

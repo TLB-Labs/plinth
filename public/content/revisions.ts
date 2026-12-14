@@ -4,7 +4,8 @@ import type {Package} from '../../types/extensions.ts'
 import type {Author} from '../../types/admin.ts'
 import type {api as request} from './entry.ts'
 import { escape as esc } from '../site/render.ts'
-import { dateLabel } from '../site/content.ts'
+import { dateLabel,isPublic,permalink } from '../site/content.ts'
+import { addressError,childNotice,childPaths } from './entry-address.ts'
 import { include,required,errorMessage,replacementSummary } from '../admin/manage-ui.ts'
 import type {DraftCopy,ReplacementReview} from '../../types/transfer.ts'
 
@@ -174,6 +175,28 @@ export function reviewRecovery(site:Site,next:Site,time:number,conflicts:number)
   })
 }
 
+// The entry form writes explicit defaults that older snapshots may omit.
+// Compare their effective values without adding those fields to the restore.
+function revisionValues(entry:Entry) {
+  if(entry.type==='template') return entry
+  return {draft:false,pending:false,visibility:'public',sticky:false,noIndex:false,noFollow:false,footnotesHidden:false,
+    parentId:'',publishAt:'',excerpt:'',description:'',seoTitle:'',canonicalUrl:'',featuredImage:'',imageAlt:'',fields:{},...entry}
+}
+
+function revisionAddress(site:Site,page:Entry,selected:Entry) {
+  if(page.type==='template') return {issue:'',notice:''}
+  const next={...site,pages:site.pages.map(row=>row.id===page.id?selected:row)}
+  const issue=selected.parentId && !next.pages.some(row=>row.id===selected.parentId && row.type==='page')
+    ?'The parent page for “'+selected.slug+'” is no longer available.'
+    :addressError(next,selected)
+  if(issue || page.type!=='page') return {issue,notice:''}
+  const moved=permalink(site,page)!==permalink(next,selected)
+  if(!moved && (!isPublic(page) || isPublic(selected))) return {issue,notice:''}
+  const paths=childPaths(next,new Set([page.id]))
+  const previous=moved?childPaths(site,new Set([page.id])):paths
+  return {issue,notice:childNotice(paths.map((path,i)=>path===previous[i]?path:previous[i]+' → '+path))}
+}
+
 export async function openRevisions(site:Site,page:Entry,onRestore:(page:Entry)=>unknown,api:typeof request) {
   include('revisions')
   const dialog=document.createElement('dialog')
@@ -182,6 +205,7 @@ export async function openRevisions(site:Site,page:Entry,onRestore:(page:Entry)=
   dialog.innerHTML=`<header><div><h2 id="rv-title">Revision history</h2><p>${esc(page.title)}</p></div>
     <button aria-label="Close" data-close>×</button></header>
     <div class="rv-tools"></div><p role="status">Loading history…</p>
+    <label class="rv-address" hidden><input type="checkbox"><span></span></label>
     <div class="rv-body" tabindex="0" aria-label="Changes"></div><p role="alert"></p>
     <footer hidden><small>Restores the selected revision to the draft. Live content stays unchanged.</small>
     <button class="rv-primary" disabled>Restore to draft</button></footer>`
@@ -204,7 +228,8 @@ export async function openRevisions(site:Site,page:Entry,onRestore:(page:Entry)=
       <div class="rv-pair"><label>Revision to restore<select data-left>${choices}</select><small></small></label>
       <label>Compare with<select data-right>${choices}<option value="${current}" selected>Current draft</option></select><small></small></label></div>`
     $('footer').hidden=false
-    const slider=$<HTMLInputElement>('input'), left=$<HTMLSelectElement>('[data-left]'), right=$<HTMLSelectElement>('[data-right]')
+    const slider=$<HTMLInputElement>('input[type=range]'), left=$<HTMLSelectElement>('[data-left]'), right=$<HTMLSelectElement>('[data-right]')
+    const address=$('.rv-address'),keep=$<HTMLInputElement>('.rv-address input')
     const load=(index:number)=>index===current ? structuredClone(page) : api<Entry>(route+'/'+records[index].id)
     const actor=(index:number)=>index===current ? 'Current working copy' : 'Replaced by '+records[index].actor
     let selected:Entry
@@ -212,6 +237,9 @@ export async function openRevisions(site:Site,page:Entry,onRestore:(page:Entry)=
       const id=++ticket
       clearTimeout(timer)
       restore.disabled=true
+      address.hidden=true
+      keep.checked=false
+      keep.onchange=null
       error.textContent=''
       status.textContent='Comparing revisions…'
       const a=Number(slider.value), b=Number(right.value)
@@ -226,12 +254,30 @@ export async function openRevisions(site:Site,page:Entry,onRestore:(page:Entry)=
         try {
           const [from,to]=await Promise.all([load(a),load(b)])
           if (id!==ticket || !dialog.open) return
-          selected=from
-          const changes=compareEntries(from,to)
+          const changes=compareEntries(revisionValues(from),revisionValues(to))
           status.textContent=changes.length+' '+(changes.length===1?'change':'changes')+' · Selected revision → '+(b===current?'current draft':'revision #'+records[b].id)
-          body.innerHTML=changeRows(changes,'Selected',b===current?'Current draft':'Comparison')
-          body.scrollTop=0
-          restore.disabled=a===b || (b===current && !changes.length)
+          body.innerHTML='<p class="rv-children" aria-live="polite"></p>'+changeRows(changes,'Selected',b===current?'Current draft':'Comparison')
+          const summary=$('.rv-children')
+          address.hidden=page.type==='template' || (from.slug===page.slug && (from.parentId||'')===(page.parentId||''))
+          if(!address.hidden) required(address,'span').textContent=page.type==='page'
+            ?'Keep current slug and parent · '+permalink(site,page)
+            :'Keep current slug · '+page.slug
+          function review() {
+            selected={...from}
+            if(keep.checked) {
+              selected.slug=page.slug
+              if(page.parentId) selected.parentId=page.parentId
+              else delete selected.parentId
+            }
+            const {issue,notice}=revisionAddress(site,page,selected)
+            const actual=b===current && !keep.checked?changes:compareEntries(revisionValues(selected),revisionValues(page))
+            error.textContent=issue
+            summary.textContent=keep.checked && !actual.length?'No other changes to restore.':notice
+            body.scrollTop=0
+            restore.disabled=!!issue || a===b || !actual.length
+          }
+          keep.onchange=review
+          review()
         } catch (err) {
           if (id===ticket) {error.textContent=errorMessage(err);status.textContent=''}
         }

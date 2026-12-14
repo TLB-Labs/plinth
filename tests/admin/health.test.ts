@@ -61,6 +61,21 @@ async function setup(t:TestContext,starter?:'blank'|'studio') {
   return {dir,db,request,origin,report,save,...state}
 }
 
+test('link checks ignore withdrawn navigation branches and still flag visible custom destinations',async t=>{
+  const {site,save,report}=await setup(t)
+  site.pages[2].trashedAt=new Date().toISOString()
+  site.menus=[{id:'links',name:'Media',items:[
+    {id:'a',entryId:site.pages[2].id,text:'Studio',url:'/studio'},
+    {id:'b',depth:1,text:'Inside',url:'/unavailable'}
+  ]}]
+  site.primaryMenu='links'
+  const version=await save(site,0)
+  assert.equal((await report()).checks.links.level,'ok')
+  site.menus[0].items.push({id:'c',text:'Outside',url:'/unavailable'})
+  await save(site,version)
+  assert.equal((await report()).checks.links.level,'issue')
+})
+
 test('cleanup requires the same administrator and a fresh review after a save',async t=>{
   const {db,request,origin,site,save}=await setup(t)
   const path='/api/retention',policy={keepReleases:1}

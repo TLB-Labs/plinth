@@ -28,7 +28,7 @@ function axis(values:number[]) {
   return {ticks:Array.from({length:end-start+1},(_,i)=>(start+i)*step),
     y:(n:number)=>214-194*(n/step-start)/(end-start)}
 }
-const marker=(i:number,label:string,esc:Escape)=>' data-point="'+i+'" aria-pressed="'+(i===0)+'" aria-label="'+esc(label)+'"'
+const marker=(i:number,label:string,esc:Escape)=>' data-point="'+i+'" tabindex="'+(i?'-1':'0')+'" aria-pressed="'+(i===0)+'" aria-label="'+esc(label)+'"'
 
 export function cartesian(chart:Chart,esc:Escape) {
   const {points,series,kind}=chart
@@ -55,7 +55,7 @@ export function cartesian(chart:Chart,esc:Escape) {
     }).join('')
     const chars=Array.from(p.label),limit=Math.floor(cell/9)
     const label=chars.length>limit?chars.slice(0,limit-1).join('')+'…':p.label
-    return '<g role="button" tabindex="0"'+marker(i,description(chart,p),esc)+'>'+
+    return '<g role="button"'+marker(i,description(chart,p),esc)+'>'+
       '<rect class="pc-target" x="'+(60+i*cell+1)+'" y="5" width="'+(cell-2)+'" height="240" rx="6"/>'+
       marks+'<text x="'+x(i)+'" y="237" text-anchor="middle">'+esc(label)+'</text></g>'
   }).join('')

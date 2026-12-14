@@ -1,7 +1,7 @@
 import {isDeepStrictEqual as equal} from 'node:util'
-import {permalink,publishable,status} from '../../public/site/content.ts'
+import {permalink,publishable,status,isPublic,walkBlocks} from '../../public/site/content.ts'
 import type {Entry,Site} from '../../types/content.ts'
-import type {PublicationReview} from '../../types/admin.ts'
+import type {AddressNotice,PublicationReview} from '../../types/admin.ts'
 
 type Change=PublicationReview['entries'][number]
 
@@ -14,6 +14,63 @@ function previous(page:Entry|undefined,now:number):Change['previous'] {
 }
 
 function content({createdAt,updatedAt,publishedAt,...entry}:Entry) {return entry}
+
+// A withdrawn page can still supply part of a child's public path. A redirect
+// records the original entry, while a literal link only records its address.
+export function addressNotices(live:Site|null,next:Site,now:number,moved:ReadonlyMap<string,string>,single?:string) {
+  const notices:AddressNotice[]=[]
+  const before=new Map(live?.pages.map(p=>[p.id,p]))
+  const after=new Map(next.pages.map(p=>[p.id,p]))
+  const prior=new Map<string,string>()
+  if(live) for(const page of live.pages) if(isPublic(page,now)) prior.set(permalink(live,page),page.id)
+  const reused=new Map<string,Set<string>>()
+  for(const page of next.pages) {
+    const when=Math.max(now,Date.parse(page.publishAt||'') || now)
+    if(!isPublic(page,when)) continue
+    const path=permalink(next,page)
+    const old=before.get(page.id)
+    const changed=!old || !live || !isPublic(old,when) || permalink(live,old)!==path
+    let hidden=false,withdrawn=false,child=false
+    for(let parent=page.parentId;parent;) {
+      const ancestor=after.get(parent)!
+      if(parent===single) child=true
+      if(!isPublic(ancestor,when)) {
+        hidden=true
+        const previous=before.get(parent)
+        if(previous && isPublic(previous,when)) withdrawn=true
+      }
+      parent=ancestor.parentId
+    }
+    if(single && page.id!==single && !child) continue
+    if(hidden && (changed || withdrawn)) notices.push({kind:'inherited',title:page.title,path})
+    else if(child && changed) notices.push({kind:'moved',title:page.title,path})
+    const owner=prior.get(path) || moved.get(path)
+    if(changed && owner && owner!==page.id) reused.set(path,new Set())
+  }
+  if(!reused.size) return notices
+  function check(value:string|undefined,source:string) {
+    if(!value || typeof value!=='string') return
+    const base=next.settings?.url
+    if(base && value.startsWith(base+'/')) value=value.slice(base.length)
+    if(!value.startsWith('/')) return
+    const path=value.split(/[?#]/)[0].replace(/\/$/,'')
+    try {reused.get(decodeURI(path).normalize('NFC'))?.add(source)} catch {}
+  }
+  for(const item of [...next.pages,...(next.templates||[]),...(next.patterns||[])]) {
+    const source='name' in item?item.name:item.type==='template'?item.title:permalink(next,item)
+    walkBlocks(item,block=>{
+      check(block.url,source)
+      if(Array.isArray(block.marks)) for(const mark of block.marks) check(mark?.href,source)
+      if(Array.isArray(block.items)) for(const link of block.items) check(link?.url,source)
+    })
+  }
+  for(const menu of next.menus||[]) for(const item of menu.items) if(!item.entryId) check(item.url,menu.name)
+  for(const page of next.pages) {
+    const path=permalink(next,page),links=reused.get(path)
+    if(links) notices.push({kind:'reuse',path,title:page.title,links:[...links]})
+  }
+  return notices
+}
 
 // Use the committed snapshot, including withdrawn entries that the visitor index omits.
 export function publicationChanges(live:Site|null,next:Site,now:number) {

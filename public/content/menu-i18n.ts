@@ -16,6 +16,8 @@ const messages={
   "Drag to a row’s center to nest it, or to its edges to reorder. Focus a grip and use the arrow keys to move the entire branch. Up to six levels.":["Déposez un lien au centre d’une ligne pour l’imbriquer ou sur un bord pour le déplacer. Au clavier, sélectionnez la poignée et utilisez les flèches pour déplacer toute la branche. Six niveaux maximum.","Arrastra un enlace al centro de una fila para anidarlo o a sus bordes para reordenarlo. Con el teclado, selecciona el asa y usa las flechas para mover toda la rama. Hasta seis niveles.","Ziehe einen Link in die Zeilenmitte, um ihn unterzuordnen, oder an den Rand, um ihn zu verschieben. Wähle den Griff und verschiebe den ganzen Zweig mit den Pfeiltasten. Bis zu sechs Ebenen."],
   "Add links to start building a menu.":["Ajoutez des liens pour créer un menu.","Añade enlaces para crear un menú.","Füge Links hinzu, um ein Menü zu erstellen."],
   "Add entry":["Ajouter un contenu","Añadir contenido","Eintrag hinzufügen"],
+  "Entry":["Contenu","Contenido","Eintrag"],
+  "Follow this entry when its URL or visibility changes":["Suivre les changements d’adresse ou de visibilité de ce contenu","Seguir los cambios de URL o visibilidad de este contenido","Änderungen an URL oder Sichtbarkeit dieses Eintrags übernehmen"],
   "Archive":["Archive","Archivo","Archiv"],
   "Custom link":["Lien personnalisé","Enlace personalizado","Eigener Link"],
   "Placement":["Emplacement","Ubicación","Platzierung"],

@@ -33,6 +33,7 @@ export interface MenuItem {
   depth?:number
   nested?:boolean
   entryId?:string
+  literal?:boolean
   external?:boolean
   title?:string
   description?:string

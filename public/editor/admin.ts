@@ -22,9 +22,9 @@ import {widgetInspector} from '../blocks/widgets.ts'
 import {isTemplate,isSingle,samples,sampleContext,validScope,layoutFor,missingSlot} from '../design/layouts.ts'
 import {resolveExtensions,loadPlugins} from '../extensions/extensions.ts'
 import {pluginValue,pluginControl,pluginRows,validFieldValue} from '../extensions/plugin-fields.ts'
-import {rowControls,rowTitle,moveRow} from './plugin-rows.ts'
+import {rowControls,rowTitle,moveRow,formConditions} from './plugin-rows.ts'
 import {editing,installBuilderTools,isLocked,layerPathHTML} from './builder-tools.ts'
-import {arrangeLayers,layerIssue,pickSiblings,protectedSection,selectionPanel} from './selection.ts'
+import {arrangeLayers,layerIssue,nestingTarget,pickSiblings,protectedSection,selectionPanel} from './selection.ts'
 import {canvasSize,deviceStyle,deviceHidden,resizeHandles,installResize,installViewport} from '../design/responsive.ts'
 import {installPatterns,detachUnmatched} from '../design/patterns.ts'
 import {startCollaboration} from './collaboration.ts'
@@ -40,10 +40,10 @@ import { pickMedia } from '../media/media.ts'
 import { installMediaDrop } from './drop-media.ts'
 import { pageLabel, permalink, relink, publishable, postsIndex, postFormats, dateLabel, status as pageStatus } from '../site/content.ts'
 import { api as request, entryDialog, revisionDialog, localDate, utcDate } from '../content/entry.ts'
-import {reviewPlaceholder,reviewPublication} from '../content/publication-review.ts'
+import {entryWarnings,reviewPlaceholder,reviewPublication} from '../content/publication-review.ts'
 import {attached,taxonomyFor} from '../content/taxonomies.ts'
 
-import {required,formValues} from '../admin/manage-ui.ts'
+import {required,formValues,errorMessage} from '../admin/manage-ui.ts'
 import type {Block,BlockStyle,TextRange} from '../../types/blocks.ts'
 import type {Entry,Site} from '../../types/content.ts'
 import type {MediaKind,PublicationReview} from '../../types/admin.ts'
@@ -145,7 +145,14 @@ const undo:Snapshot[] = [], redo:Snapshot[] = []
 const snapshots=editorSnapshots()
 let saveTimer:ReturnType<typeof setTimeout>|undefined, pending = Promise.resolve(), change = 0, saved = 0
 let lastField:string|null|undefined, lastTime=0
-const status = (message:string, name:string) => $('#status').innerHTML = icon(name,16) + esc(bt(message))
+function status(message:string,name:string) {
+  const region=$('#status')
+  const text=bt(message)
+  if(region.title===text) return
+  region.title=text
+  region.dataset.icon=name
+  region.innerHTML=icon(name,16)+'<span>'+esc(text)+'</span>'
+}
 status('Saved','cloud-check')
 
 function find(id?:string, parent:BlockParent=page):Location|undefined {
@@ -196,8 +203,8 @@ function historyStep(from:Snapshot[],to:Snapshot[]) {
     const {parent}=find(selected.id)!
     picked=new Set(parent.children.filter(item=>state.picked.includes(item.id)))
     pivot=find(state.pivot)?.item || selected
-    parents(selected).forEach(item=>collapsed.delete(item.id))
   }
+  parents(selected).forEach(item=>collapsed.delete(item.id))
   lastField = null
   changed()
   if (!preview) announceLayer(from===undo?'Undo':'Redo')
@@ -247,7 +254,7 @@ function changed(full=true) {
   collab.checkpoint?.()
   clearTimeout(saveTimer)
   saveTimer = setTimeout(save, 550)
-  status('Saving','cloud-upload')
+  status('Unsaved','pencil-line')
   if (full) render()
   else updateHistory()
 }
@@ -436,9 +443,10 @@ left.addEventListener('keydown',e=>{
   if (!location) return
   const {item,parent,index}=location
   const arrow=e.key==='ArrowUp' || e.key==='ArrowDown'
+  const nesting=e.shiftKey && (e.key==='ArrowLeft' || e.key==='ArrowRight')
   const cmd=e.metaKey || e.ctrlKey
   if (item!==selected && !picked.has(item) && (['Delete','Backspace'].includes(e.key) ||
-    e.altKey && (arrow || /^Digit[0-6]$/.test(e.code)) || cmd && ['d','g','c','v'].includes(e.key.toLowerCase()))) {
+    e.altKey && (arrow || nesting || /^Digit[0-6]$/.test(e.code)) || cmd && ['d','g','c','v'].includes(e.key.toLowerCase()))) {
     e.preventDefault()
     return toast(bt('Press Enter to select this layer first.'))
   }
@@ -953,6 +961,7 @@ function renderRight(keep=false) {
       group('Actions',layerActions())
   }
   right.innerHTML = html
+  if(b.type==='plugin-PlinthForms') formConditions(right)
   if(tab==='Style') showGradient(b)
   const url=right.querySelector<HTMLInputElement>('[data-prop="url"]')
   if (url) {
@@ -1142,6 +1151,8 @@ right.addEventListener('input',e=>{
       const item=row.rows[row.index]
       const previous=item[key]
       item[key]=value
+      const clearCondition=selected.type==='plugin-PlinthForms' && row.key==='questions' && key==='when' && !value
+      if(clearCondition) item.equals=''
       const encoded=JSON.stringify(row.rows)
       if(encoded.length>30000) {
         e.target.value=previous
@@ -1151,6 +1162,8 @@ right.addEventListener('input',e=>{
       selected.values??={}
       selected.values[row.key]=encoded
       row.details.querySelector('summary')!.textContent=rowTitle(row.field,item,row.index)
+      if(clearCondition) row.details.querySelector<HTMLSelectElement>('[data-ext=equals]')!.value=''
+      if(selected.type==='plugin-PlinthForms' && ['label','kind','choices','when','equals'].includes(key)) formConditions(right)
       const marker=row.details.querySelector<HTMLElement>('.ext-point i')
       if(marker && row.field.pointPicker) {
         marker.style.left=item[row.field.pointPicker.x]+'%'
@@ -1327,6 +1340,10 @@ function layerState(item=selected):LayerState {
   const items=!item?[]:picked.has(item)?parent.children.filter(child=>picked.has(child)):[item]
   return {items,parent,chain:parents(item),page,canAdmin}
 }
+function commandIssue(action:string) {
+  const state=layerState()
+  return layerIssue(action,state,nestingTarget(action,state,site))
+}
 function pickLayer(item?:Block,range=false,fromTree=false) {
   if (!item) return
   const location=find(item.id)
@@ -1356,6 +1373,8 @@ function pickLayer(item?:Block,range=false,fromTree=false) {
 function mutateLayer(action:string,state?:LayerState,destination?:Destination,confirmed=false) {
   if (!selected && !state) return
   state ??= layerState()
+  const nesting=action==='indent' || action==='outdent'
+  if(nesting) destination=nestingTarget(action,state,site)
   const issue=layerIssue(action,state,destination)
   if (issue) return toast(esc(issue))
   if (action==='remove' && !confirmed && state.items.some(hasFootnotesBlock)) {
@@ -1369,7 +1388,7 @@ function mutateLayer(action:string,state?:LayerState,destination?:Destination,co
   const items=arrangeLayers(action,state,destination)
   if (confirmed && !hasFootnotesBlock(page)) page.footnotesHidden=true
   clearPicks()
-  selected=items[0]
+  selected=nesting && selected && items.includes(selected)?selected:items[0]
   if (items.length>1) {
     picked=new Set(items)
     pivot=selected
@@ -1378,7 +1397,18 @@ function mutateLayer(action:string,state?:LayerState,destination?:Destination,co
   if (action==='wrap') tab='Style'
   panel='Layers'
   afterSelection=false
+  if(nesting) {
+    preferences.reveal()
+    search=false
+    filter=''
+    document.body.classList.remove('show-right')
+    document.body.classList.add('show-left')
+  }
   changed()
+  if(nesting && destination?.target) {
+    setTreeFocus(layerNode(selected?.id))
+    announceLayer(bt(action==='indent'?'Moved into {name}':'Moved out of {name}',{name:label(destination.target)}))
+  }
   if (['up','down','move'].includes(action)) announceLayer('Moved')
   selectedElement()?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
@@ -1442,7 +1472,7 @@ async function act(command:string) {
       renderCanvas()
       renderRight(true)
       const group=right.querySelector<HTMLElement>('[data-ext-rows="'+key+'"]')!
-      for(const row of group.querySelectorAll('details')) row.open=Number(row.dataset.extRow)===index
+      for(const row of group.querySelectorAll('details')) row.open=Number(row.dataset.extRow)===index || !!row.querySelector('[aria-invalid=true]')
       const focus=index<0?'button:last-child':'[data-ext-row="'+index+'"] '+(action==='plugin-add'?'[data-ext]':'summary')
       group.querySelector<HTMLElement>(focus)?.focus()
       break
@@ -1610,7 +1640,39 @@ async function act(command:string) {
       break
     }
     case 'include': dialog.close();remember();page.draft=false;page.pending=false;changed();return act('publish')
-    case 'publish-one':
+    case 'publish-one': {
+      if(canReview) {
+        const button=dialog.querySelector<HTMLButtonElement>('[data-action="publish-one"]')
+        if(!button || button.disabled) break
+        button.disabled=true
+        try {
+          await waitForSaves()
+          if(!dialog.open || !button.isConnected) break
+          if(change!==saved) await save()
+          if(change!==saved) throw Error(bt('Save the draft before reviewing the site.'))
+          const snapshot=version
+          const warnings=await entryWarnings(snapshot,user.id,{...page,draft:false,pending:false})
+          if(!dialog.open || !button.isConnected) break
+          if(snapshot!==version || change!==saved) throw Error(bt('This review is out of date. Close it and review the site again.'))
+          if(warnings && button.dataset.review!==String(snapshot)) {
+            const body=dialog.querySelector('.dialog-body')!
+            body.innerHTML='<div class="publication-review">'+warnings+'</div>'
+            button.dataset.review=String(snapshot)
+            body.append(button)
+            const title=body.querySelector('h3')!
+            title.tabIndex=-1
+            title.focus()
+            break
+          }
+        } catch(err) {
+          if(dialog.open && button.isConnected) {
+            const status=dialog.querySelector('.publication-review p') || dialog.querySelector('.dialog-body')!.appendChild(document.createElement('p'))
+            status.setAttribute('role','alert')
+            status.textContent=errorMessage(err)
+          }
+          break
+        } finally {button.disabled=false}
+      }
       dialog.close()
       if(page.draft || page.pending) {
         remember()
@@ -1620,6 +1682,7 @@ async function act(command:string) {
       }
       await save(true,page.id)
       break
+    }
     case 'undo': historyStep(undo,redo);break
     case 'redo': historyStep(redo,undo);break
     case 'device':
@@ -1853,7 +1916,7 @@ async function act(command:string) {
       break
     case 'options':tools.menu();break
     case 'rename': dialog.close();tab='Settings';renderRight();break
-    case 'wrap':case 'unwrap':case 'duplicate':case 'remove':case 'up':case 'down': dialog.close();mutateLayer(action);break
+    case 'wrap':case 'unwrap':case 'duplicate':case 'remove':case 'up':case 'down':case 'indent':case 'outdent': dialog.close();mutateLayer(action);break
     case 'add-after':afterSelection=true;showPanel('Insert');break
     case 'start-heading': {
       if (!inserter.emptyPage()?.heading) return
@@ -2123,6 +2186,11 @@ document.addEventListener('keydown',e=>{
     act(e.key==='ArrowUp'?'up':'down')
     return
   }
+  if (e.altKey && e.shiftKey && !cmd && selected && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+    e.preventDefault()
+    act(e.key==='ArrowRight'?'indent':'outdent')
+    return
+  }
   if (cmd && ['z','d'].includes(e.key.toLowerCase())) {
     e.preventDefault()
     act(e.key.toLowerCase()==='d'?'duplicate':e.shiftKey?'redo':'undo')
@@ -2223,7 +2291,7 @@ installMediaDrop({canvas,stage,find,parents,remember,toast,
     finishInsertion(item)
   }
 })
-const tools=installBuilderTools({context:()=>({site,page,selected,picked,preview,user,preferences,canAdmin,canReview,canUpload,plugins}),targets:()=>transformTargets(layerState()),issue:action=>layerIssue(action,layerState()),pickLayer,act,remember,changed,find,insert,select,label,symbol,icon,toast,left,canvas,designOwner})
+const tools=installBuilderTools({context:()=>({site,page,selected,picked,preview,user,preferences,canAdmin,canReview,canUpload,plugins}),targets:()=>transformTargets(layerState()),issue:commandIssue,pickLayer,act,remember,changed,find,insert,select,label,symbol,icon,toast,left,canvas,designOwner})
 const patterns=installPatterns({left,right,invalidate:snapshots.changed,context:()=>({site,page,selected,canAdmin,canUpload,plugins}),remember,changed,insert,select,showPanel,toast,pickMedia,designOwner,
   newPage:template=>editPage(canReview?'page':'post',null,template)})
 const collab=startCollaboration({

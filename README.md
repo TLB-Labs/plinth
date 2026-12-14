@@ -20,11 +20,17 @@ Open the [visual builder](http://127.0.0.1:4090/admin) or [dashboard](http://127
 
 **Anyone who can reach the initial loopback editor has administrator access.** Create an owner in [People](http://127.0.0.1:4090/admin/people) before sharing the site. Uploads, including those used on private pages, have publicly accessible file URLs. Read [hosting and storage](docs/content/operations/hosting.md) before configuring another origin.
 
-## What's new in v0.5.0
+## What's new in v0.6.0
+
+[Move a layer with the keyboard](https://tlb-labs.github.io/plinth/romy-park.html#nest-a-layer-with-the-keyboard), [repair a form after renaming a question](https://tlb-labs.github.io/plinth/morrow.html#repair-the-bakery-form) and [check storage before cleanup](https://tlb-labs.github.io/plinth/morrow.html#check-the-bakerys-storage). [Give two Team pages different addresses](https://tlb-labs.github.io/plinth/practice-site.html#give-two-team-pages-different-addresses) and review the effects of moving their parent. New Forma Studio menus follow the original pages when their addresses change.
+
+Administrators can [retry a failed live release](docs/content/operations/troubleshooting.md#retry-a-failed-live-release) without publishing a draft and [review a project plugin before retiring it](docs/content/developers/extensions.md#retire-a-project-plugin). Read the [upgrade and rollback notes](CHANGELOG.md) before updating. The database stays on schema 2.
+
+## Changes in v0.5.0
 
 See what a site release will make public and [review it before publishing](https://tlb-labs.github.io/plinth/practice-site.html#review-a-site-before-publishing). If you restore an older release or replace a draft from JSON, Plinth keeps a private copy of the saved work. [Try recovering a heading](https://tlb-labs.github.io/plinth/practice-site.html#recover-a-saved-draft) without changing the live site.
 
-**Before upgrading**, [back up each site and its project files](docs/content/operations/hosting.md#updates), close old editor tabs and update [REST clients](docs/content/developers/api.md#review-and-replace-a-draft) that restore or publish a whole site. This release migrates the database to schema 2. See [all changes and rollback notes](CHANGELOG.md).
+**Upgrading from before v0.5.0?** [Back up each site and its project files](docs/content/operations/hosting.md#updates), close old editor tabs and update [REST clients](docs/content/developers/api.md#review-and-replace-a-draft) that restore or publish a whole site. Version 0.5.0 introduced database schema 2. See [all changes and rollback notes](CHANGELOG.md).
 
 ## Changes in v0.4.0
 

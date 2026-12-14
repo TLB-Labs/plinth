@@ -138,7 +138,12 @@ function mount(element:HTMLElement,signal:AbortSignal) {
     }
     if(next!==undefined) return move(next)
     if(config.collect && !preview) {
-      if(check && !widget?.token) return
+      if(check && !widget?.token) {
+        status.textContent='Complete verification before sending your response.'
+        status.focus()
+        return
+      }
+      status.textContent=''
       busy=true
       update()
       try {
@@ -149,9 +154,8 @@ function mount(element:HTMLElement,signal:AbortSignal) {
           widget?.reset()
           if(response.status===409 || response.status===429) {
             const result=await response.json().catch(()=>null)
-            if(typeof result?.error==='string') {
+            if(typeof result?.error==='string' && result.error.trim()) {
               status.textContent=result.error
-              status.focus()
               return
             }
           }
@@ -169,6 +173,7 @@ function mount(element:HTMLElement,signal:AbortSignal) {
       } finally {
         busy=false
         update()
+        if(!signal.aborted && status.textContent) status.focus()
       }
     }
     widget?.remove()

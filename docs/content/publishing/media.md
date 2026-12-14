@@ -14,6 +14,8 @@ Open a file to preview it, copy its public URL or edit its details. Administrato
 
 ## Organize uploads by entry
 
+Check the complete address beside the title in **Attached to**. Two pages named Team might be at `/about/team` and `/careers/team`. The attachment follows the entry even when its path changes.
+
 Administrators and editors can open an upload, choose a saved page, post or custom entry under **Attached to**, then select **Save changes**. Choose **Unattached** to detach it. Filter by entry or **Unattached** in the library. Starter images are excluded from these filters.
 
 ![File details with the Attached to field set to Studio](../images/media-attachment.jpg)
@@ -115,6 +117,8 @@ Permanent deletion removes the original and its local cached sizes. It requires 
 If an original has gone missing, **Restore** in Trash only returns the record to the library. Ask the operator to [recover referenced originals](../operations/backup.md#repair-missing-originals) at the same URLs. For an unreferenced file you no longer need, move it to Trash and choose **Delete permanently** to remove the record even if the original is already gone.
 
 ## HTTP interface
+
+When requesting `parents=1`, use each choice’s `path` for the full display address and `id` for the attachment. The `slug` is only the final name.
 
 The editor sends one raw file per `POST /api/uploads?name=...` request. The name is optional. The response includes `src` and the library record. Public `GET` and `HEAD /uploads/<filename>` support single byte ranges.
 

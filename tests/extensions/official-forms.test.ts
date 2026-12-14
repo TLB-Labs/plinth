@@ -164,3 +164,20 @@ test('invalid references block publication while drafts remain editable and cont
   page.draft=true
   hooks.validate(site,'validatePublication',user)
 })
+
+test('renaming an earlier question requires repairing both follow-up and result conditions',t=>{
+  const {site,values,hooks}=setup(t)
+  const user={id:'owner',name:'Owner',role:'administrator'} as const
+  const rows=structuredClone(questions)
+  rows[0].label='Interest'
+  rows[0].choices='Lessons\nOrders'
+  values.questions=JSON.stringify(rows)
+  hooks.validate(site,'validateDraft',user)
+  assert.throws(()=>hooks.validate(site,'validatePublication',user),/question 2/)
+  rows[1].when='Interest'
+  rows[1].equals='Lessons'
+  values.questions=JSON.stringify(rows)
+  assert.throws(()=>hooks.validate(site,'validatePublication',user),/result 2/)
+  values.results=JSON.stringify([results[0],{...results[1],when:'Interest',equals:'Lessons'}])
+  hooks.validate(site,'validatePublication',user)
+})

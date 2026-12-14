@@ -10,6 +10,8 @@ For submissions from your mail system, configure [Post by email](post-by-email.m
 
 In **Settings → Writing**, choose the initial category and format for new posts. The category also takes effect when the last category is removed. Choose a different default or clear it before deleting the current default category. Selecting a new default format leaves existing posts unchanged.
 
+In **Settings**, choose **Save changes** before switching tabs or leaving the dashboard. In **Content types**, save each type or taxonomy in its dialog. If a warning appears, cancel to keep editing or confirm to discard that tab’s unsaved changes. A failed save leaves the edits in place. Correct the problem and save again before leaving.
+
 Change **Post format** under **Details**. Choose Standard, Aside, Gallery, Link, Image, Quote, Status, Video, Audio or Chat. Add a **Post format** block to show the label and link to its archive. A **Post list** can filter by format. An archive such as `/archive/format/quote` is created when the format has a public post.
 
 The default post URL uses the slug. **Settings → Permalinks** supports literal segments and the tokens `:year`, `:month`, `:day`, `:slug`, `:id`, `:category` and `:author`. A structure must include the slug or ID. Top-level pages, posts and custom entries share one set of slugs. Child pages can reuse a slug under different parents. Every complete URL must remain unique. Latin accents are simplified when generating a slug. Other scripts such as Arabic and Japanese are supported.
@@ -17,11 +19,25 @@ The default post URL uses the slug. **Settings → Permalinks** supports literal
 ## Create two Team pages
 
 1. In the editor, open **Pages → New page**. Enter **About** and save. Repeat for **Careers**.
-2. Create a page titled **Team**, choose **About** under **Parent page** and leave **URL slug** empty. Save, then repeat with **Careers** as the parent.
+2. Create a page titled **Team**, choose **About · /about** under **Parent page** and leave **URL slug** empty. Save, then repeat with **Careers · /careers** as the parent. Plinth leaves the current page and its descendants out of the parent list.
 3. Create **Openings** and choose **Team · /careers/team** as its parent. In the dashboard, open **Pages** and check for `/about/team`, `/careers/team` and `/careers/team/openings`.
 4. Mark the pages **Ready for publication** and publish the site when ready. To try a rename, use **Quick edit** on the `/careers/team` row and change **URL slug** to `people`. Publish again. The old Openings link now redirects to `/careers/people/openings`. The other Team page stays at `/about/team`.
 
-Renaming an entry in the editor updates known internal paths while retaining queries and anchors. On publication, previous public entry addresses redirect directly to the latest public URL. Redirects survive restart and preserve query parameters. They stop working while an entry is private or offline. Another entry can take over an old address. This history belongs to the installation and is included in a full backup.
+To test a conflict before renaming, open **Quick edit** on the second Team and change its parent to **About · /about**. Saving names the page that already uses `/about/team`. Cancel or change the slug. If the conflict is in Trash, restore the other page first to change its address. Use lower-case letters, numbers and single hyphens. Plinth distinguishes a reserved slug such as `admin` from invalid punctuation or an existing address.
+
+## Move or withdraw a parent
+
+Each page has its own visibility. If you unpublish Careers, the public Team and Openings pages can still be found at `/careers/team` and `/careers/team/openings`. The word `careers` is still visible. Check the child paths shown in page settings, Trash and the publication review. To withdraw the entire branch, change the children too and review **Going offline**. To keep them public under a different address, move them first.
+
+1. In **Pages → Trash**, select the unwanted parent and choose **Delete permanently**. If any child would be left without a parent, Plinth names it and opens **Move child pages first**.
+2. Choose a new parent or **Top level** for each remaining child. Check the preview, including deeper paths. If `/team` is already taken, choose a different parent or cancel and edit the conflicting slug.
+3. **Move child pages** saves the new paths to the draft. The parent stays in Trash until you select it again and confirm permanent deletion. Review the site before publishing. Earlier releases and backups keep their own copies.
+
+## Reuse an old address
+
+Renaming an entry in the editor updates known internal paths while retaining queries and anchors. On publication, previous public entry addresses redirect directly to the latest public URL. Redirects survive restart and preserve query parameters. They stop working while an entry is private or offline. This history belongs to the installation and is included in a full backup.
+
+If a different page takes over `/careers/team`, the former redirect gives way to that page. Editors and administrators see **Review these addresses** before publishing. Check **Links to check** for page paths and names of affected menus, patterns or templates. Follow each link and decide which page it should reach. Links in external sites, custom HTML or third-party code may need a separate check. A [menu entry](../design/navigation.md#add-and-arrange-links) follows the original page. A fixed custom link goes to whichever page owns the address.
 
 ## Home and posts pages
 
@@ -49,7 +65,7 @@ Article and posts-index pagination stay in preview. Other links and search go to
 - Mark content **Draft** or **In review** to hold it back. An author can publish their own posts after the initial site release. A contributor submits a public draft for review.
 - Start with **Publish site**. [Review the whole release](#review-a-site-release) before confirming. It includes ready entries, site-wide settings, templates, active plugins and the current design. Entries marked draft, in review or trashed cease to appear in that release.
 - **Publish page** or **Publish post** marks the entry ready and updates it in the existing release. For editors and administrators this also releases the current categories, tags and terms for previously published taxonomies. Unrelated page drafts and design changes stay out. A new content type or a block from a newly installed package can require a site release first.
-- A future **Publish date** uses the site time zone. Set the status to **Ready for publication** and choose **Publish site**, or choose **Schedule** for a single entry after the first release. Plinth serves the released copy when its time arrives and updates indexes together. Later unsent edits remain drafts.
+- A future **Publish date** uses the site time zone. Set the status to **Ready for publication** and choose **Publish site**, or choose **Schedule** for a single entry after the first release. Check the time and named zone in the confirmation and in the **Scheduled** list. Plinth serves the released copy when its time arrives and updates indexes together. Later unsent edits remain drafts.
 - **Private** uses signed-in role checks. **Password protected** requires a page password. Neither appears in public lists, the sitemap, REST listings or search. Protecting a page does not restrict direct access to its uploaded media. Media URLs are public.
 - **History** keeps page revisions and site releases. Administrators can also [recover a saved draft](revisions.md#recover-a-saved-draft) after a whole-draft replacement. Review again before publishing. Site rollback does not change account records, moderation or files.
 
@@ -60,7 +76,7 @@ For a protected page in v0.2.1 and later, Plinth allows up to ten failed or pend
 In the builder, choose **Publish**. From the dashboard, choose **Publish site**. Wait for **Site changes**. Plinth compares the proposed site with the last committed release, including work saved by other people. The ready count includes scheduled and restricted entries. Check each section that appears.
 
 1. Start with **Becoming public now** and **Becoming public later**. Read the titles, addresses and previous access. A restored post can reappear after someone made it private, protected it with a password, moved it to Trash or removed it entirely. For scheduled posts, check the time and the named site time zone.
-2. Review **Going offline**, **Restricted access** and **Updates to published entries**. Look for address changes, including child pages that move with a renamed parent. A page can still be linked from another page or a menu.
+2. Review **Going offline**, **Restricted access** and **Updates to published entries**. If **Review these addresses** appears, check [children of withdrawn pages](#move-or-withdraw-a-parent) and [reused addresses](#reuse-an-old-address). A page can still be linked from another page or a menu.
 3. Check **Shared changes** and **Site templates**. A change to the theme, navigation, settings or a shared template can affect pages whose text you left alone. Open the relevant settings or [compare releases](revisions.md#compare-whole-site-releases) for the detail.
 4. If something is unexpected, close the dialog, correct the draft and check again. To release just one entry after the first site release, choose **Publish page** or **Publish post** instead. To release everything listed, choose **Publish site**. Check the affected addresses, search and feeds as a signed-out visitor.
 

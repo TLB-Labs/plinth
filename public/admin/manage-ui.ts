@@ -56,7 +56,29 @@ export function formValues(form:HTMLFormElement) {
   for(const [key,value] of new FormData(form)) if(typeof value==='string') values[key]=value
   return values
 }
-export function modal(title:string,body:string,button:string,submit:(values:Record<string,string>,form:HTMLFormElement)=>unknown,{danger=false,wide=false}={}) {
+// Only enrolled editors count. Redrawing a saved form replaces its baseline.
+const edits=new WeakMap<HTMLElement,()=>boolean>()
+export function fieldValues(root:HTMLElement) {
+  return Array.from(root.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('input,select,textarea'),
+    field=>field instanceof HTMLInputElement && field.type==='checkbox'?field.checked:field.value)
+}
+export function watchEdits(root:HTMLElement,read=()=>JSON.stringify(fieldValues(root))) {
+  const saved=read()
+  const changed=()=>read()!==saved
+  root.dataset.watchEdits=''
+  edits.set(root,changed)
+  return changed
+}
+export function hasEdits(except?:HTMLElement) {
+  return [...document.querySelectorAll<HTMLElement>('[data-watch-edits]')].some(root=>root!==except && edits.get(root)?.())
+}
+export function confirmDiscard(changed=hasEdits()) {
+  return !changed || confirm(t('Discard unsaved changes?'))
+}
+export function warnBeforeUnload(event:BeforeUnloadEvent) {
+  if(hasEdits()) {event.preventDefault();event.returnValue=true}
+}
+export function modal(title:string,body:string,button:string,submit:(values:Record<string,string>,form:HTMLFormElement)=>unknown,{danger=false,wide=false,protect=false}={}) {
   const el=document.createElement('dialog')
   el.className='m-dialog'+(wide?' wide':'')
   el.setAttribute('aria-label',title)
@@ -65,8 +87,10 @@ export function modal(title:string,body:string,button:string,submit:(values:Reco
     <div class="m-fields">${body}</div>
     <div role="alert"></div>
     <footer><button type="button" class="mb" data-close>${esc(t('Cancel'))}</button><button class="mb ${danger?'danger':'primary'}">${esc(button)}</button></footer></form>`
-  el.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(b=>b.onclick=()=>el.close())
   const form=required<HTMLFormElement>(el,'form')
+  const changed=protect && document.getElementById('workspace-header')?watchEdits(form):()=>false
+  el.oncancel=event=>{if(!confirmDiscard(changed())) event.preventDefault()}
+  el.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(b=>b.onclick=()=>{if(confirmDiscard(changed())) el.close()})
   form.onsubmit=async e=>{
     e.preventDefault()
     const confirm=required<HTMLButtonElement>(form,'footer button:last-child')

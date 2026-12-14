@@ -1,4 +1,5 @@
-import type {PublicationReview} from '../../types/admin.ts'
+import type {PublicationReview,AddressNotice} from '../../types/admin.ts'
+import type {Entry} from '../../types/content.ts'
 import {t,adminLanguage} from '../admin/admin-i18n.ts'
 import {escape as esc} from '../site/render.ts'
 import {api} from './entry.ts'
@@ -16,9 +17,24 @@ const groups={
   restricted:'Restricted access',updated:'Updates to published entries'
 } as const
 
-function changes({entries,shared,templates,timezone}:PublicationReview) {
+function addressWarnings(addresses?:AddressNotice[]) {
+  if(!addresses?.length) return ''
+  return '<h3>'+esc(t('Review these addresses'))+'</h3><ul class="address-notices">'+addresses.map(item=>{
+    const note=item.kind==='reuse'?t('This address belonged to another entry. Reusing it replaces any redirect. Check links to this address.'):
+      item.kind==='inherited'?t('This public address includes a parent that is not public.'):t('This child page will move with its parent.')
+    const links=item.kind==='reuse' && item.links.length?'<div>'+esc(t('Links to check'))+' · '+item.links.map(source=>'<bdi>'+esc(source)+'</bdi>').join(', ')+'</div>':''
+    return '<li><div><strong><bdi>'+esc(item.title)+'</bdi> · <bdi>'+esc(item.path)+'</bdi></strong><div>'+esc(note)+'</div>'+links+'</div></li>'
+  }).join('')+'</ul>'
+}
+
+export async function entryWarnings(version:number,actorId:string,page:Entry) {
+  const result=await api<{addresses:AddressNotice[]}>('publish/paths',{version,actorId,pageId:page.id,patch:{entries:[page]}})
+  return addressWarnings(result.addresses)
+}
+
+function changes({entries,shared,templates,timezone,addresses}:PublicationReview) {
   const format=new Intl.DateTimeFormat(adminLanguage(),{timeZone:timezone,dateStyle:'medium',timeStyle:'short'})
-  let html=''
+  let html=addressWarnings(addresses)
   for(const [kind,label] of Object.entries(groups)) {
     const rows=entries.filter(entry=>entry.kind===kind)
     if(!rows.length) continue

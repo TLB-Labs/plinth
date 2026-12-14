@@ -5,7 +5,8 @@ import {menuDepth,validNavigation,validCollapse} from '../../public/content/menu
 import {outline,moveBranch,removeLink,menuRows} from '../../public/content/menu-editor.ts'
 import {renderPage} from '../../public/site/render.ts'
 import {validate} from '../../server/content/content-store.ts'
-import {starter} from '../../public/blocks/model.ts'
+import {block,blankStarter,starter,homeMenuItems} from '../../public/blocks/model.ts'
+import {relink} from '../../public/site/content.ts'
 import {validBlock} from '../../public/blocks/blocks.ts'
 
 const links=(depths:number[]):MenuItem[]=>depths.map((depth,i)=>({id:'id'+i,text:'Link '+i,url:'/link-'+i,depth}))
@@ -19,6 +20,58 @@ const context=(items:MenuItem[])=>{
 }
 const extensions={plugins:{Quote:{}},themes:{Forma:''},validateBlock:validBlock}
 const pageHTML=(site:Site)=>renderPage(site,site.pages[0],{})
+
+test('the studio menu follows the original entry across withdrawal, path reuse and return',()=>{
+  const site=starter(),project=site.pages[1]
+  const navigation=()=>pageHTML(site).match(/<nav\b.*?<\/nav>/s)?.[0]||''
+  assert.match(navigation(),/href="\/projects"/)
+  project.draft=true
+  assert.doesNotMatch(navigation(),/Projects/)
+  project.draft=false
+  project.trashedAt='2026-12-01T00:00:00.000Z'
+  assert.doesNotMatch(navigation(),/Projects/)
+  const before=structuredClone(site)
+  project.slug='original'
+  site.pages.push({...project,id:'other',title:'Other',slug:'projects',trashedAt:undefined,children:[]})
+  relink(site,before)
+  assert.doesNotMatch(navigation(),/Projects/)
+  delete project.trashedAt
+  assert.match(navigation(),/href="\/original"[^>]*><span>Projects/)
+  assert.doesNotMatch(navigation(),/href="\/projects"/)
+  site.pages.splice(1,1)
+  assert.doesNotMatch(navigation(),/Projects/)
+})
+
+test('navigation imported from local links retains fragments and does not bind off-site or explicit custom links',()=>{
+  const site=starter(),nav=site.pages[0].children[0].children!.find(b=>b.type==='nav')!
+  nav.children=[block('link',{text:'More',url:'/studio?from=home#contact'}),
+    block('link',{text:'Other',url:'https://example.org/studio'}),block('link',{text:'Back',url:'#top'})]
+  const items=homeMenuItems(site)
+  assert.deepEqual(items.map(item=>item.entryId),[site.pages[2].id,undefined,undefined])
+  site.menus![0].items=[...items,{id:'custom',text:'Manual',url:'/studio',literal:true}]
+  const before=structuredClone(site)
+  site.pages[2].slug='workshop'
+  relink(site,before)
+  assert.equal(items[0].url,'/workshop?from=home#contact')
+  assert.match(pageHTML(site),/href="\/studio"><span>Manual/)
+  site.pages[2].draft=true
+  assert.doesNotMatch(pageHTML(site),/from=home/)
+  assert.match(pageHTML(site),/href="\/studio"><span>Manual/)
+  assert.equal(validNavigation(menu([{...items[0],literal:true}])),false)
+})
+
+test('each starter page has a main heading and a custom design keeps its own choice',()=>{
+  for(const site of [starter(),blankStarter()]) for(const page of site.pages) {
+    const html=renderPage(site,page,{},false,{landmarks:true})
+    assert.equal(html.match(/<h1\b/g)?.length,1,page.title)
+    assert.match(html,/<main [^>]*>.*<h1\b/s)
+  }
+  const site=blankStarter(),home=site.pages[0]
+  home.children.push(block('heading',{text:'Custom heading',level:1}))
+  const html=renderPage(site,home,{},false,{landmarks:true})
+  assert.equal(html.match(/<h1\b/g)?.length,1)
+  assert.doesNotMatch(html,/>Home</)
+})
 
 test('navigation keeps legacy nesting, primary selection, explicit menu and local builder children',()=>{
   const items=links([0,1,1,0]).map(({depth,...item})=>({...item,nested:!!depth}))

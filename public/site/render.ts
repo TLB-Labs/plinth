@@ -313,6 +313,7 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
     const fallback=poster && !cover?';background-image:url('+poster+')':''
     let attrs = 'class="' + escape(classes.join(' ')) + '" style="' + escape(styles(b,false,roots.has(item),flow)+fallback) + '"'
     if (edit) attrs += ' data-id="' + escape(b.id) + '"'
+    if (!edit && type==='math') attrs+=' role="region" tabindex="0" aria-label="'+escape(b.name || translate(site,'Equation'))+'"'
     if (b.anchor && !extras.card) attrs += ' id="' + escape(b.anchor) + '"'
     if (tag === 'a') attrs += ' href="' + safeURL(b.url) + '"'+(b.external===true?' target="_blank" rel="noopener noreferrer"':'')
     const options={escape,mediaURL,safeURL,arrow,edit,image:site.image,imageHints,site,toneDefs,reference:notes.reference(b)}
@@ -364,7 +365,7 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
     } else if (type === 'nav') {
       const menu=currentMenu(site,b)
       attrs+=' aria-label="'+escape(menu?.name || b.name || translate(site,'Navigation'))+'"'
-      html=navigationHTML(site,page,b,menu,children,{escape,safeURL,permalink,isPublic,edit,translate})
+      html=navigationHTML(site,page,b,menu,children,{escape,safeURL,edit,translate})
     } else if (type.startsWith('plugin-')) {
       const key = type.slice(7)
       if (!site.plugins.includes(key) || !plugins[key]) return edit ? '<div ' + attrs + '>Plugin disabled</div>' : ''
@@ -381,7 +382,8 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
   const parts=layout.children.map(b=>render(b))
   const footer=colophon?parts.pop():''
   const header=masthead?parts.shift():''
-  const body=placements('beforeContent')+(extras.listing ?? parts.join(''))+notes.append()+placements('afterContent')+(extras.thread||'')
+  const emptyTitle=extras.landmarks && !layout.children.length && !template?'<h1 class="plinth-empty-title">'+escape(page.title)+'</h1>':''
+  const body=placements('beforeContent')+(extras.listing ?? (emptyTitle+parts.join('')))+notes.append()+placements('afterContent')+(extras.thread||'')
   const html=(header||'')+(extras.landmarks?'<main id="plinth-content" tabindex="-1">'+body+'</main>':body)+(footer||'')
   const query=(condition:string,rules:string[])=>rules.length?'@container ('+condition+'){'+rules.join('')+'}':''
   const css=(extras.blockStyles?'':[...blockStyles].join('\n'))+query('width > 900px',desktop)+query('max-width:900px',tablet)+
@@ -453,4 +455,4 @@ ${skipLink(site)}${options.consent || ''}<div class="site"${page.type==='post'?'
 }
 import { localMedia,renderBlock } from '../blocks/blocks.ts'
 import { dynamicContent, searchForm } from '../blocks/dynamic.ts'
-import { isPublic, permalink, queryPosts, textContent } from './content.ts'
+import { permalink, queryPosts, textContent } from './content.ts'

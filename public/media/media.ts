@@ -10,7 +10,7 @@ import { mt, mediaLocale, mediaCount, mediaSize as size, mediaError, mediaCatego
 import { centeredCrop, cropSelection } from './media-crop.ts'
 
 type Allowance={quotaMiB:number,remaining:number|null,allowed:MediaKind[]|null}
-type MediaPage={parents?:Pick<Entry,"id"|"title"|"slug"|"type">[],items:MediaItem[],total:number,page:number,pages:number,months?:string[],allowance?:Allowance}
+type MediaPage={parents?:(Pick<Entry,"id"|"title"|"type"> & {path:string})[],items:MediaItem[],total:number,page:number,pages:number,months?:string[],allowance?:Allowance}
 export type Usage={sources:string[],blockers?:MediaBlocker[],entries:{id:string,title:string,kind:string,href:string,scope:'draft'|'release'|'both',trashed:string|null,template:boolean,roles:string[],releaseRoles?:string[]}[]}
 type Prepared={file:File,select:HTMLSelectElement,copy?:File}
 type PhotoHeader=Awaited<ReturnType<typeof inspectPhoto>>
@@ -357,8 +357,8 @@ export function mountMedia(root:HTMLElement,{kind='',onSelect,multiple=false,rea
         month.dataset.loaded = '1'
       }
       if (attachment && result.parents) {
-        for (const {id,title,slug,type} of result.parents) {
-          const label = (title || mt('Untitled')) + ' · ' + (type==='page'?mt('Page'):type==='post'?mt('Post'):type) + (slug?' /'+slug:'')
+        for (const {id,title,path,type} of result.parents) {
+          const label = (title || mt('Untitled')) + ' · ' + (type==='page'?mt('Page'):type==='post'?mt('Post'):type) + ' '+path
           parents.set(id,label)
           attachment.add(new Option(label,id))
         }

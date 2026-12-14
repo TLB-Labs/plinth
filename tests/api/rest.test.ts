@@ -246,7 +246,7 @@ test('page creation and edits use the parent for generated slugs and the entry I
   const path='/pages/'+detail(second).id
   const conflict=await write(path,{version:3,parentId:projects.id},'editor','PATCH')
   assert.equal(conflict.status,400)
-  assert.match(conflict.error || '',/URL/)
+  assert.match(conflict.error || '',/Team.*URL slug “team”/)
   assert.equal((await write(path,{version:3,parentId:'',publish:true},'editor','PATCH')).status,200)
   assert.equal(detail(await call(path)).url,'/team')
   assert.equal(detail(await edit(path)).parentId,'')
@@ -258,6 +258,7 @@ test('REST entry and permalink updates relink existing menus and content in the 
   const {publish,edit,write}=await setup(t)
   await publish(site=>{
     site.menus=[{id:'main',name:'Main',items:[{id:'link',text:'Read',url:'/designing-for-light#intro'}]}]
+    site.primaryMenu='main'
     site.pages[0].children.push(block('link',{text:'Read',url:'/designing-for-light?q=1'}))
   })
   const {items,version}=await edit('/posts')

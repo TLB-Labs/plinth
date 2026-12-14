@@ -69,15 +69,18 @@ function mount(element:HTMLElement,signal:AbortSignal) {
     size.observe(plot)
     signal.addEventListener('abort',()=>{size.disconnect();hint.remove()},{once:true})
   }
-  function select(index:number) {
-    for(const [i,item] of targets.entries()) item.setAttribute('aria-pressed',String(i===index))
+  function select(index:number,hover=false) {
+    for(const [i,item] of targets.entries()) {
+      item.setAttribute('aria-pressed',String(i===index))
+      if(!hover) item.tabIndex=i===index?0:-1
+    }
     for(const slice of element.querySelectorAll<SVGElement>('[data-slice]')) slice.classList.toggle('pc-active',Number(slice.dataset.slice)===index)
     output!.textContent=targets[index].getAttribute('aria-label')
   }
   function activate(event:Event) {
     if(!(event.target instanceof Element)) return
     const item=event.target.closest<HTMLElement|SVGElement>('[data-point],[data-slice]')
-    if(item) select(Number(item.dataset.point??item.dataset.slice))
+    if(item) select(Number(item.dataset.point??item.dataset.slice),event.type==='pointerover')
   }
   for(const type of ['click','focusin','pointerover']) element.addEventListener(type,activate,{signal})
   element.addEventListener('keydown',event=>{
@@ -148,6 +151,13 @@ export default {
 .site .plinth-chart table{width:100%;border-collapse:collapse;font-size:.92em}
 .site .plinth-chart :is(th,td){padding:.65em .45em;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:end}
 .site .plinth-chart th:first-child{text-align:start}
+@media (forced-colors:active){
+  .site .plinth-chart :is(i,polyline,[data-slice],[data-point] [fill]){forced-color-adjust:none}
+  .site .plinth-chart i{outline:2px solid CanvasText}
+  .site .plinth-chart .pc-legend span+span i{outline-style:dashed}
+  .site .plinth-chart [data-point] rect[fill]{stroke:CanvasText;stroke-width:2}
+  .site .plinth-chart [data-point] rect[fill]+rect[fill]{stroke-dasharray:5 3}
+}
 @container plinth-chart (max-width:440px){.site .plinth-chart .pc-round{grid-template-columns:minmax(0,1fr)}.site .plinth-chart .pc-round svg{max-width:215px}}
 `
 } satisfies Plugin

@@ -1,6 +1,8 @@
 # Navigation menus
 
-Open **Navigation** at `/admin/navigation` as an administrator. When you first open this screen, Plinth prepares **Main navigation** from the first Navigation block on the home page. On a blank site the menu starts empty. Choose **New menu** if you need a separate set of links.
+Open **Navigation** at `/admin/navigation` as an administrator. New Forma Studio sites start with **Main navigation** linked to Projects, Studio and Journal. On a blank site the menu starts empty. Choose **New menu** for a separate set of links.
+
+If there’s no saved menu, Plinth prepares one from the first Navigation block on Home. A matching internal page path becomes an **Entry** link. Check the labels before **Save menus**. To keep a fixed destination, edit the link and clear **Follow this entry when its URL or visibility changes**. Existing saved menus are left intact. If an older menu still has ordinary links to pages, replace those links with **Add entry** to hide them automatically during withdrawal.
 
 ## Show a menu on a blank site
 
@@ -13,7 +15,7 @@ Open **Navigation** at `/admin/navigation` as an administrator. When you first o
 
 - **Add entry** links to a page, post or custom entry. The link follows permalink changes. If the entry is unavailable to the public, the published menu hides its entire branch.
 - **Archive** lists categories, tags, custom taxonomy terms and custom content type archives. **Search** adds the site search page.
-- **Custom link** accepts paths, anchors, web addresses, email and telephone links. These links use the supplied label and URL. Use **Add entry** for automatic visibility checks.
+- **Custom link** accepts paths, anchors, web addresses, email and telephone links. New custom links keep the supplied URL even when a page moves. A new page at that address will receive the clicks. Use **Add entry** if the link should follow the original page.
 - Choose a parent while adding or editing a link. **Link options** includes a visible description, title attribute and space-separated relationship values such as `nofollow sponsored`. Opening a new tab adds `noopener`.
 
 Drag to the top or bottom edge of a row to place a branch before or after it. Drop in the center to make it a child. Keyboard users can focus the grip and use Up or Down to swap sibling branches, Right to nest under the previous sibling and Left to move after the parent. The row buttons provide the same actions. A branch cannot move inside itself or extend beyond six levels. Removing a link promotes its children by one level.
@@ -35,3 +37,9 @@ To let visitors type a query inside the menu, select **Include a search form** u
 Parent links stay clickable. Use the adjacent button to expand or collapse a branch. Tab follows the links and controls in order. Enter or Space operates a button, Down enters a branch and Escape closes the current level and returns focus to its button. Moving focus or clicking outside closes open menus.
 
 Existing menus using `nested: true` retain their second level. Reordering writes an explicit zero-based depth for each item while retaining IDs and link options.
+
+## Save menu changes
+
+**Save link** updates the menu you’re working on. You can switch between menus, move a branch or rename a menu without losing the other edits. Choose **Save menus** to save all those changes in the site draft, then publish the site when you’re ready.
+
+If you close a link with unfinished edits or try to leave Navigation before saving the menus, cancel the warning to keep editing. If a save fails, your changes stay on the open screen. Check the message and try again before closing the tab.

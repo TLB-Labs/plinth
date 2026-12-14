@@ -48,10 +48,16 @@ Tab enters the tree once, even on a long page. If [Safari on Mac](https://suppor
 | F2 | Edit the focused layer’s text at the end of the passage. On a Mac you may need **Fn + F2**. |
 | Escape while writing | Finish the edit and return to Layers. |
 | Shift + F10 | Open layer actions, including **Hide** or **Show** for that layer. |
+| Option/Alt + Shift + → | **Move into previous container** appends the selection to the container immediately above it at the same level. |
+| Option/Alt + Shift + ← | **Move out of container** places the selection immediately after its parent. |
 
 For a collapsed or deeply nested block, use **⌘/Ctrl + K** and search for a few words from its text. To explore with a pointer, click the chevron beside a section to expand or collapse it. Click the eye to hide or show that layer across devices. Hidden layers remain in the tree.
 
 Try [editing Romy Park’s biography](../tutorials/romy-park.md#practice-a-keyboard-edit) using just the keyboard.
+
+To [nest a layer](../tutorials/romy-park.md#nest-a-layer-with-the-keyboard), press **Enter** to select the focused row. Use the shortcuts above or choose the same commands from **Layer actions**. If the previous sibling is a paragraph, use **Option/Alt + ↑** or **↓** until the selection is immediately below a section or group. A local navigation block accepts links only. Edit a shared menu under **Navigation**.
+
+The destination opens in Layers. Focus follows the moved selection and the screen reader status reports the container and new position. Press **⌘/Ctrl + Z** to undo one move. The toolbar shows **Unsaved** until the save starts, **Saving** during the request and **Saved** on confirmation. If you see **Save failed**, keep the tab open and follow the recovery message.
 
 ## Inspect the page
 
@@ -93,7 +99,7 @@ On touch screens, choose **Select multiple layers** in the Layers header. Tap th
 | Delete the selection | Delete or Backspace |
 | Undo the last arrangement | ⌘/Ctrl + Z |
 
-Drag any selected row to move the selection together. Drop between rows to reorder or in the middle of another section to nest. Each move, duplication, deletion, grouping or ungrouping creates one undo step. Ordinary typing and text selections keep their normal shortcuts.
+Use **Move into previous container** or **Move out of container** to move the selection together in document order. You can also drag any selected row. Drop between rows to reorder or in the middle of another section to nest. Each move, duplication, deletion, grouping or ungrouping creates one undo step. Ordinary typing and text selections keep their normal shortcuts.
 
 Use [Transform to](blocks.md#transform-a-block) to combine adjacent text layers into a list or images into a gallery.
 

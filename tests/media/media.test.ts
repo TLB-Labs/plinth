@@ -527,18 +527,25 @@ test('attachments are explicit, independent of usage and restricted to administr
   const page={id:'a',title:'Internal plan',slug:'plan',type:'page'}
   const work={id:'b',title:'Work',slug:'work',type:'project'}
   const removed={id:'c',title:'Deleted',slug:'deleted',type:'post',trashedAt:'yesterday'}
-  db.prepare('INSERT INTO site VALUES(?)').run(JSON.stringify({pages:[{...page,visibility:'private',children:[{text:'secret'}]},work,removed]}))
+  const initial=JSON.stringify({pages:[{...page,visibility:'private',children:[{text:'secret'}]},work,removed]})
+  db.prepare('INSERT INTO site VALUES(?)').run(initial)
   const path='/api/media/'+file.id
   const fields={title:'Plan',alt:'',description:'',caption:''}
   const save=(values:Record<string,unknown>,role='editor',id=file.id)=>request('/api/media/'+id,
     {method:'POST',headers:{role},body:JSON.stringify({...fields,...values})})
-  const library=async (query=''):Promise<{items:MediaItem[],parents?:typeof page[]}>=>{
+  const library=async (query=''):Promise<{items:MediaItem[],parents?:(typeof page & {path:string})[]}>=>{
     const response=await request('/api/media?attachments=1&'+query,{headers:{role:'editor'}})
     assert.equal(response.status,200)
     return response.json()
   }
   const choices=await library('parents=1&attachedTo=')
-  assert.deepEqual(choices.parents,[page,work])
+  assert.deepEqual(choices.parents,[{...page,path:'/plan'},{...work,path:'/project/work'}])
+  const team={title:'Team',slug:'team',type:'page',children:[]}
+  db.prepare('UPDATE site SET draft=?').run(JSON.stringify({pages:[page,{...page,id:'second',slug:'careers'},
+    {...team,id:'p1',parentId:'a'},{...team,id:'p2',parentId:'second'}]}))
+  const paths=await library('parents=1')
+  assert.deepEqual(paths.parents?.filter(item=>item.title==='Team').map(item=>item.path).sort(),['/careers/team','/plan/team'])
+  db.prepare('UPDATE site SET draft=?').run(initial)
   assert.deepEqual(choices.items.map(row=>row.id),[file.id])
   assert.equal(choices.items[0].attachedTo,'')
   const assign={previousAttachment:'',attachedTo:page.id}
@@ -564,7 +571,7 @@ test('attachments are explicit, independent of usage and restricted to administr
   db.prepare('UPDATE site SET draft=?').run(JSON.stringify({pages:[{...page,trashedAt:'today'},work]}))
   assert.equal((await save({title:'Renamed'})).status,200)
   const unavailable=await library('parents=1&attachedTo=a')
-  assert.deepEqual(unavailable.parents,[work])
+  assert.deepEqual(unavailable.parents,[{...work,path:'/project/work'}])
   assert.equal(unavailable.items[0].attachedTo,page.id)
   assert.equal((await save({previousAttachment:page.id,attachedTo:work.id})).status,200)
   const detach={previousAttachment:work.id,attachedTo:''}

@@ -27,6 +27,7 @@ The toolbar offers bold, italic, underline, strikethrough, highlight, inline cod
 - Press **Backspace** at the beginning or **Delete** at the end to join adjacent paragraphs and headings in the same container. Joining keeps the first block’s styling unless it’s an empty, unanchored line. It never removes an explicit anchor, crosses a hidden or locked block, or joins synced or dynamically bound text.
 - Press **⌘/Ctrl + Z** to undo a split or join and restore the previous caret or selection. Add **Shift** to redo. Escape leaves text editing.
 - The **Content** text field edits the underlying plain text. On the canvas, pasting supported HTML keeps inline links, bold, italics, underline, strikethrough, highlighting, inline code, subscript and superscript. Pasting over a whole paragraph can create separate headings, paragraphs, quotes, lists, code, preformatted text and separators. In a partial selection the pasted lines stay in the same block. An embed URL pasted into an empty paragraph still creates an embed.
+- For a list from Word or Google Docs, double-click a paragraph on the canvas, select all its text and paste. Check the bold and italic words and the list items. Plinth recognises common clipboard formats, including Word paragraphs with bullet or number markers. If the layout needs work, **⌘/Ctrl + Z** undoes the whole paste. Use **⌘/Ctrl + Shift + V** to paste plain text.
 - Formatting is stored separately from the words. If conversion fails or you continue typing before it finishes, the pasted plain text remains. Raw HTML and scripts are never inserted into the editable page.
 
 ## Transform a block
@@ -126,7 +127,7 @@ In either block, edit titles and multiline text under **Content**. Use the arrow
 
 **Social icons** lets you choose a network, enter its destination and optionally replace its name. Use **Show text labels** to display names alongside the symbols. You can add, remove or reorder links. Dim symbols indicate missing or unsupported destinations. Those entries are omitted from published pages.
 
-Both blocks accept the same link formats as rich text. **Open in new tab** opens links independently of the current page.
+Both blocks accept the same link formats as rich text. For an external site, type the full address, such as `https://example.org`. Plinth leaves the text you typed in place when a link needs correction. For local destinations, use a path like `/about/team` or an anchor like `#contact`. **Open in new tab** opens links independently of the current page.
 
 ## Math
 
@@ -140,6 +141,8 @@ Enter a formula under **Content** without surrounding dollar signs. Plinth build
 | Functions and text | `\sin(x)`, `\log(x)`, `\text{Area}` |
 
 Use braces to group expressions. The editor accepts 2,048 characters and up to 32 nested groups. Incomplete formulas and unsupported commands show as literal text, with a notice in the inspector. Custom macros, packages and HTML commands are unsupported.
+
+If an equation is wider than its column, visitors can press **Tab** to focus it, then use the **Left** and **Right** arrow keys to scroll across it.
 
 ## Images, files and video
 

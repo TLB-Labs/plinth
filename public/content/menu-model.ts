@@ -1,7 +1,7 @@
 import type {Site,Entry,Menu,MenuItem} from '../../types/content.ts'
 import type {Block} from '../../types/blocks.ts'
 import type {escape,safeURL as safeURLFn} from '../site/render.ts'
-import type {permalink as link,isPublic as published} from '../site/content.ts'
+import {permalink,isPublic} from '../site/content.ts'
 import type {translate as tr} from '../site/i18n.ts'
 import {searchForm} from '../blocks/dynamic.ts'
 // Menus stay in document order so link updates and older two-level drafts keep working.
@@ -21,30 +21,44 @@ export function validNavigation(menu:Pick<Menu,'items'|'collapse'|'showSearch'>)
     const depth=menuDepth(item,index)
     if(!Number.isInteger(depth) || depth<0 || depth>5 || depth>previous+1) return false
     previous=depth
-    return (['nested','external'] as const).every(key=>item[key]===undefined || typeof item[key]==='boolean') &&
+    return (['nested','external','literal'] as const).every(key=>item[key]===undefined || typeof item[key]==='boolean') &&
+      !(item.literal && item.entryId) &&
       (['description','title'] as const).every(key=>item[key]===undefined || typeof item[key]==='string' && item[key].length<=300) &&
       (item.rel===undefined || validRel(item.rel)) &&
       (item.entryId===undefined || typeof item.entryId==='string' && /^[\w-]{1,100}$/.test(item.entryId))
   })
 }
 
-export function navigationHTML(site:Site,page:Entry,b:Pick<Block,'collapse'>,menu:Menu|undefined,children:()=>string,{escape:esc,safeURL,permalink,isPublic,edit,translate}:{escape:typeof escape,safeURL:typeof safeURLFn,permalink:typeof link,isPublic:typeof published,edit?:boolean,translate:typeof tr}) {
+export function visibleMenu(site:Site,menu:Menu) {
+  const items:MenuItem[]=[]
+  let hidden=Infinity
+  for(const [index,item] of menu.items.entries()) {
+    const depth=menuDepth(item,index)
+    if(depth>hidden) continue
+    hidden=Infinity
+    if(!item.entryId) items.push(item)
+    else {
+      const entry=site.pages.find(p=>p.id===item.entryId && isPublic(p))
+      if(!entry) hidden=depth
+      else items.push({...item,url:permalink(site,entry)+(item.url.match(/[?#].*$/)?.[0] || '')})
+    }
+  }
+  return items
+}
+
+export function navigationHTML(site:Site,page:Entry,b:Pick<Block,'collapse'>,menu:Menu|undefined,children:()=>string,{escape:esc,safeURL,edit,translate}:{escape:typeof escape,safeURL:typeof safeURLFn,edit?:boolean,translate:typeof tr}) {
   const collapse=b.collapse || menu?.collapse || 'phone'
   const current=page?.id && permalink(site,page)
   const mode=validCollapse(collapse)?collapse:'phone'
+  const items=menu?visibleMenu(site,menu):[]
   let index=0
   function list(depth:number):string {
     if(!menu) return ''
     let html=''
-    while(index<menu.items.length && menuDepth(menu.items[index],index)===depth) {
-      const item=menu.items[index++]
+    while(index<items.length && menuDepth(items[index],index)===depth) {
+      const item=items[index++]
       const branch=depth<5?list(depth+1):''
-      let url=item.url
-      if(item.entryId) {
-        const entry=site.pages.find(p=>p.id===item.entryId && isPublic(p))
-        if(!entry) continue
-        url=permalink(site,entry)+(url.match(/[?#].*$/)?.[0] || '')
-      }
+      const url=item.url
       const href=safeURL(url)
       if(href==='#') continue
       const rel=new Set(validRel(item.rel)?item.rel.toLowerCase().split(/\s+/).filter(Boolean):[])

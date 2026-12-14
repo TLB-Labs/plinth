@@ -77,7 +77,7 @@ export function lesson(file:string,title:string) {
       <track src="${url}.vtt" kind="captions" srclang="en" label="English">
     </video>
     <figcaption><strong>${escape(title)}</strong><span>${duration}</span>
-      <a href="${url}.mp4" download aria-label="Download ${escape(title)}">${icon('download')} MP4</a></figcaption>
+      <a href="${url}.mp4" download aria-label="MP4 · Download ${escape(title)}">${icon('download')} MP4</a></figcaption>
     <details><summary>Transcript${icon('chevron-down')}</summary><ol>${transcript}</ol></details>
   </figure>`
 }

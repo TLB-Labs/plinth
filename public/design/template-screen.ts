@@ -148,10 +148,17 @@ export function templatesScreen(root:HTMLElement,current:EditorState,commit:Comm
         const target=root.querySelector<HTMLElement>('[data-do="toggle-layout:'+id+'"]')
         ;(target?.closest('[hidden]')?root.querySelector<HTMLSelectElement>('.layout-toolbar select'):target)?.focus()
       } else if(cmd==='delete-layout' && found) {
-        modal(tr('Delete {title}?',{title:found.title}),'<p>'+esc(tr('Entries keep their content and use the next available layout. Publish the site to update live pages.'))+'</p>',tr('Delete'),async()=>{
+        const visible=()=>[...root.querySelectorAll<HTMLElement>('.layout-card:not([hidden]) .layout-open')]
+        const index=visible().findIndex(link=>link.getAttribute('href')===open(id))
+        const dialog=modal(tr('Delete {title}?',{title:found.title}),'<p>'+esc(tr('Entries keep their content and use the next available layout. Publish the site to update live pages.'))+'</p>',tr('Delete'),async()=>{
           next.templates=next.templates!.filter(t=>t!==found)
           for(const p of next.pages) if(p.layoutId===id) delete p.layoutId
           await commit(next,{message:tr('Template removed from draft')})
+          dialog.addEventListener('close',()=>{
+            const links=visible()
+            const target=links[index] || links.at(-1) || required(root,'.layout-toolbar input')
+            target.focus()
+          },{once:true})
         },{danger:true})
       } else if(['add-layout','edit-layout','copy-layout'].includes(cmd)) {
         const duplicate=cmd==='copy-layout' && !!found

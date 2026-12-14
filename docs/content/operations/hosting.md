@@ -87,7 +87,9 @@ Rehearse on a disposable copy. Use two source networks and confirm that the prox
 
 ## Updates
 
-**Upgrading to v0.5.0.** Ask editors to save and close their tabs first. Verify a [separate restore](backup.md#upgrade-and-roll-back) of every site before the first startup with schema 2. Update REST clients to review and confirm both [whole-site publication](../developers/api.md#review-and-publish-a-site) and [draft replacement](../developers/api.md#review-and-replace-a-draft). Version-only requests now receive a conflict. Single-entry publication is unchanged. An older editor cannot save through the new draft endpoint. Download unsaved work before reloading it.
+**Upgrading to v0.6.0.** Ask editors to save and close their tabs. Back up the database, uploads and project files for every site, then [restore each snapshot privately](backup.md#upgrade-and-roll-back). Version 0.6.0 keeps schema 2 and Plugin API 1. Check [visitor addresses](#visitor-addresses-behind-a-proxy), a shared-network sign-in and [Forms](../plugins/forms.md#review-and-remove-responses) before resuming traffic. Recheck existing [navigation links](../design/navigation.md). New Forma Studio sites use entry links by default.
+
+**Upgrading from before v0.5.0.** Update REST clients to review and confirm both [whole-site publication](../developers/api.md#review-and-publish-a-site) and [draft replacement](../developers/api.md#review-and-replace-a-draft). Version-only requests receive a conflict. Single-entry publication stays available. An older editor cannot save through the new draft endpoint. Download unsaved work before reloading it.
 
 **Upgrading from before v0.4.0.** Review [API 1 and plugin IDs](../developers/plugin-api.md#upgrade-and-recover) before starting the new runtime. Check for local modules beginning with `Plinth` in any letter case, unsupported `apiVersion` declarations and invalid field definitions or route permissions. Migrate conflicting blocks and settings on a copy while the previous release still runs. Check any tools that install older JSON packages through [REST](../developers/api.md). A REST PATCH replacing a JSON plugin or theme with an older version requires `allowDowngrade: true`. Draft replacement has its own review. Check older package IDs and versions there and compare the installed project files before publishing.
 
@@ -101,16 +103,16 @@ Before restoring a published version or recovery copy, or choosing **Replace ent
 
 **Upgrading from v0.2.x or earlier.** Move publishing clients to the [Plinth API](../developers/api.md) before switching. The former WordPress REST and XML-RPC publishing routes, file converters and export options have been removed. Existing pages, patterns, themes and uploads stay in place. Native [draft JSON](transfer.md) still works. Test custom CSS that targeted `main.site` or direct children of the site wrapper against the [updated landmarks](../design/navigation.md#placement-and-interaction). Check scripts that relied on globally unique slugs. Use entry IDs or complete paths.
 
-Version 0.5.0 [migrates each database](backup.md#upgrade-and-roll-back) from schema 0 or 1 to schema 2. Keep the matching pre-upgrade snapshots, project files and authenticator keys for rollback. Never start an older runtime against the migrated database. Before first startup, check each project plugin and companion against the working installation. Earlier releases did not record required companions or validators. Plinth can only detect their later disappearance once it has seen them.
+Version 0.5.0 and later [migrate each database](backup.md#upgrade-and-roll-back) from schema 0 or 1 to schema 2. Keep the matching pre-upgrade snapshots, project files and authenticator keys for rollback. Never start an older runtime against the migrated database. Before first startup, check each project plugin and companion against the working installation. Earlier releases did not record required companions or validators. Plinth can only detect their later disappearance once it has seen them.
 
 [Proxy trust](#visitor-addresses-behind-a-proxy) stays off until enabled. Review [storage permissions](health.md#data-permissions), [draft transfer warnings](transfer.md#plinth-json) and [missing originals](backup.md#repair-missing-originals) before switching traffic.
 
 Startup can change SQLite tables and rebuilds the published cache. Keep the previous application, lockfile, runtime version, environment and operator extensions together until the new installation is verified.
 
-For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In the project copy, update the runtime URL and lockfile with the following command, replacing `v0.5.0` with the target tag once its downloads are available.
+For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In the project copy, update the runtime URL and lockfile with the following command, replacing `v0.6.0` with the target tag once its downloads are available.
 
 ```sh
-npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.5.0/plinth-cms.tgz
+npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.6.0/plinth-cms.tgz
 npm run typecheck
 ```
 

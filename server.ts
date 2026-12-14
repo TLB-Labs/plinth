@@ -474,7 +474,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
           check(typeof password==='string' && password.trim() && password.length<=256,'Choose a page password, up to 256 characters')
           return send(201,{id:store.addProtection(await passwordHash(password,undefined,requestAddress(req)))})
         }
-        if(path==='/api/draft' || path==='/api/publish' || path==='/api/publish/review') {
+        if(path==='/api/draft' || path==='/api/publish' || path==='/api/publish/review' || path==='/api/publish/paths') {
           const input=await json(req)
           const verify=()=>{
             const active=accounts.current(req)
@@ -483,6 +483,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
           verify()
           check(typeof input.version==='number','A newer draft exists. Reload before editing further.',409)
           const proposed={...input,version:input.version}
+          if(path==='/api/publish/paths') return send(200,store.reviewEntryPaths(user,proposed))
           if(path==='/api/publish/review') return send(200,store.reviewPublication(user,proposed))
           if(path==='/api/publish') return send(200,await store.publish(user,proposed,input.review,verify))
           // Older builders send restored releases through the same unmarked route as edits.

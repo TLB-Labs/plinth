@@ -129,9 +129,11 @@ jobs:
           npm run dev
           ```
 
-          [Review the whole site before publishing](https://tlb-labs.github.io/plinth/practice-site.html#review-a-site-before-publishing) and [recover a saved draft](https://tlb-labs.github.io/plinth/practice-site.html#recover-a-saved-draft) after a release restore or JSON replacement. Public summaries no longer use raw plugin block values.
+          In four new workshop lessons, [give two Team pages different addresses](https://tlb-labs.github.io/plinth/practice-site.html#give-two-team-pages-different-addresses), [nest a layer by keyboard](https://tlb-labs.github.io/plinth/romy-park.html#nest-a-layer-with-the-keyboard), [repair a form condition](https://tlb-labs.github.io/plinth/morrow.html#repair-the-bakery-form) and [check storage](https://tlb-labs.github.io/plinth/morrow.html#check-the-bakerys-storage).
 
-          **Before upgrading**, save and close editor tabs, back up every site and its project files, and update [REST clients](https://tlb-labs.github.io/plinth/api.html#review-and-replace-a-draft) that restore or publish a whole site. Schema 2 requires pre-upgrade snapshots for rollback.
+          Editors can check [reused addresses and public child pages](https://tlb-labs.github.io/plinth/publishing.html#reuse-an-old-address) before publishing. Administrators can [retry a failed release](https://tlb-labs.github.io/plinth/troubleshooting.html#retry-a-failed-live-release) without publishing the draft and [review a project plugin](https://tlb-labs.github.io/plinth/extensions.html#retire-a-project-plugin) before retiring it.
+
+          **Before upgrading**, save and close editor tabs, back up every site and its project files, and test a restore. Database schema 2 and Plugin API 1 are unchanged from v0.5.0. Check proxy settings and Forms contact instructions on shared networks.
 
           Read the [change list and rollback notes](https://github.com/TLB-Labs/plinth/blob/'"$GITHUB_REF_NAME"'/CHANGELOG.md), [installation guide](https://tlb-labs.github.io/plinth/quickstart.html) and [upgrade instructions](https://tlb-labs.github.io/plinth/hosting.html#updates). The CMS runtime is pinned to this release.
 

@@ -6,7 +6,17 @@ If a teammate has already set up Plinth, ask them for the site address and your 
 
 ## Choose the matching handbook
 
-The **Development** handbook follows the `main` branch and can describe changes before they ship. A version number beside **Plinth Docs** identifies a release build. Choose a handbook that matches your installed version. Each [GitHub release](https://github.com/TLB-Labs/plinth/releases) includes its own `plinth-docs.zip`. Download the [v0.5.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.5.0/plinth-docs.zip), [v0.4.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.4.0/plinth-docs.zip), [v0.3.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.3.0/plinth-docs.zip), [v0.2.2 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.2/plinth-docs.zip), [v0.2.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.1/plinth-docs.zip), [v0.2.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/plinth-docs.zip) or the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) to match an existing installation.
+The **Development** handbook follows the `main` branch and can describe changes before they ship. A version number beside **Plinth Docs** identifies a release build. Choose a handbook that matches your installed version. Each [GitHub release](https://github.com/TLB-Labs/plinth/releases) includes its own `plinth-docs.zip`. Download the [v0.6.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.6.0/plinth-docs.zip), [v0.5.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.5.0/plinth-docs.zip), [v0.4.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.4.0/plinth-docs.zip), [v0.3.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.3.0/plinth-docs.zip), [v0.2.2 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.2/plinth-docs.zip), [v0.2.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.1/plinth-docs.zip), [v0.2.0 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.2.0/plinth-docs.zip) or the [v0.1.1 handbook](https://github.com/TLB-Labs/plinth/releases/download/v0.1.1/plinth-docs.zip) to match an existing installation.
+
+Unzip the download and open `index.html` to read and search offline. The interactive workshop previews need HTTP to load their plugin modules. From the extracted folder containing `index.html`, run this command with Python 3, then open [the local handbook](http://127.0.0.1:4092/).
+
+```sh
+python3 -m http.server 4092 --bind 127.0.0.1
+```
+
+Keep the terminal open while you explore. Stop the server with **Ctrl + C**. For immediate jumps to video timestamps, use a server with HTTP byte ranges. Otherwise, wait for the video to load before seeking.
+
+Version 0.6.0 adds [keyboard nesting](../tutorials/romy-park.md#nest-a-layer-with-the-keyboard), [form condition repair](../tutorials/morrow.md#repair-the-bakery-form), [address checks](../tutorials/practice-site.md#give-two-team-pages-different-addresses) and [live recovery](../operations/troubleshooting.md#retry-a-failed-live-release). Use the [upgrade checklist](../operations/hosting.md#updates) for an existing installation.
 
 Version 0.5.0 adds [publication review](../tutorials/practice-site.md#review-a-site-before-publishing) and [saved draft recovery](../tutorials/practice-site.md#recover-a-saved-draft). Before upgrading, [back up each site](../operations/hosting.md#updates) and update REST clients that publish or restore a whole site.
 
@@ -32,10 +42,10 @@ npm run dev
 
 Choose **blank** or **studio**, then **native** or **tailwind**. Press Enter twice for a blank site with native CSS. The installer creates the project and downloads the matching CMS version. Leave optional dependencies enabled for Sharp and esbuild. If you chose Tailwind, the installer also builds your stylesheet.
 
-For a repeatable setup, choose a published tag from GitHub Releases and pass the choices after the project name. This example uses v0.5.0. Check that both installer and runtime downloads are available for your chosen tag first. The first `--yes` belongs to npx. The second accepts defaults for any remaining installer questions.
+For a repeatable setup, choose a published tag from GitHub Releases and pass the choices after the project name. This example uses v0.6.0. Check that both installer and runtime downloads are available for your chosen tag first. The first `--yes` belongs to npx. The second accepts defaults for any remaining installer questions.
 
 ```sh
-npx --yes https://github.com/TLB-Labs/plinth/releases/download/v0.5.0/create-plinth-cms.tgz studio --starter studio --css tailwind --name "Studio North" --yes
+npx --yes https://github.com/TLB-Labs/plinth/releases/download/v0.6.0/create-plinth-cms.tgz studio --starter studio --css tailwind --name "Studio North" --yes
 ```
 
 The `--name` option sets the site title. The studio sample’s **Brand** blocks still say Forma. Edit those separately on the canvas.

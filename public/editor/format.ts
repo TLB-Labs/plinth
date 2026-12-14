@@ -539,7 +539,7 @@ function editRun(span:HTMLElement,block:TextBlock,options:WritingOptions,caret?:
     e.preventDefault()
     const href = url.value.trim()
     if (!href || (safeURL(href)==='#' && href!=='#') || /[\u0000-\u001f]/.test(href)) {
-      url.setCustomValidity(bt('Use a page path, anchor, http(s), mailto or tel link.'))
+      url.setCustomValidity(bt('Include https:// for a website, or use a page path, anchor, http://, mailto: or tel: link.'))
       url.reportValidity()
     } else run('link',href)
   })

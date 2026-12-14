@@ -2,6 +2,7 @@ import type {Entry,Site,Term} from '../../types/content.ts'
 import type {EditorState,User,Author} from '../../types/admin.ts'
 import {escape as esc} from '../site/render.ts'
 import {relink} from '../site/content.ts'
+import {childPaths,childNotice} from './entry-address.ts'
 import {t as tr} from '../admin/admin-i18n.ts'
 import {assigned} from './taxonomies.ts'
 import {flag,input,modal,select} from '../admin/manage-ui.ts'
@@ -146,7 +147,8 @@ export function bulkEdit(current:ListContext,ids:Iterable<string>,commit:(site:S
   }).join('')
   const selection='<details class="list-terms"><summary>'+esc(tr('Selected entries ({count})',{count:pages.length}))+'</summary><ul>'+
     pages.map(p=>'<li>'+esc(p.title)+'</li>').join('')+'</ul></details>'
-  modal(tr('Bulk edit'),selection+'<div class="list-properties">'+options+'</div>'+terms+
+  const paths=childNotice(childPaths(site,new Set(pages.map(p=>p.id))))
+  modal(tr('Bulk edit'),selection+'<div class="list-properties">'+options+'</div>'+terms+(paths?'<p>'+esc(paths)+'</p>':'')+
     '<small>'+esc(tr('Only selected settings and terms change. Saving updates the draft and keeps existing schedules and visibility. Publish separately.'))+'</small>',
     tr('Save to draft'),async values=>{
       const {next,count}=bulkChanges(current,ids,values)

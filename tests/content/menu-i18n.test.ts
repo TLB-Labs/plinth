@@ -33,7 +33,7 @@ test('menu actions and movement feedback use the dashboard language while link t
 
 test('navigation settings keep the authored menu name and placement values when the interface changes',async ctx=>{
   Object.defineProperty(globalThis,'document',{configurable:true,value:{documentElement:{},querySelector:()=>true,getElementById:()=>null,
-    createElement:()=>({querySelector:(key:string)=>key==='.menu-tabs'?{querySelector:()=>null}:null})}})
+    createElement:()=>({dataset:{},querySelector:(key:string)=>key==='.menu-tabs'?{querySelector:()=>null}:null})}})
   Object.defineProperty(globalThis,'location',{configurable:true,value:{hash:'#example'}})
   ctx.after(()=>{Reflect.deleteProperty(globalThis,'document');Reflect.deleteProperty(globalThis,'location');setAdminLanguage('en')})
   const {settingsScreen}=await import('../../public/admin/settings.ts')

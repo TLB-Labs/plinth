@@ -114,7 +114,7 @@ Start with the finished Morrow site. This lesson uses the [included Forms plugin
 
 1. Open **Plugins** and choose **Activate** beside **Plinth Forms**. Choose **Configure Plinth Forms**. Under **Contact instructions when the inbox is full**, enter “Email hello@morrow.example instead.” Choose **Save settings**. Use a public address you monitor on a real site.
 2. Open **Pages → Visit us**. In **Layers**, select **Enquiries**, the yellow section just above the footer. Choose **Insert**, search for **Plinth Forms** and insert it below the email link. Open **Content**. Set **Form title** to “Saturday collections” and **Introduction** to “Help us plan the bake. Your choice won’t reserve any bread.” Leave **Save responses in the inbox** on.
-3. Under **Questions**, change the first **Question** to “Which bread would you collect?” In **Choices, one per line**, replace the sample answers with the three lines below. A message about the earlier question appears while the old rules still refer to the workshop.
+3. Under **Questions**, change the first **Question** to “Which bread would you collect?” In **Choices, one per line**, replace the sample answers with the three lines below. The follow-up and result open with their old workshop answers marked **(unavailable)**.
 
 ```text
 Morrow sourdough
@@ -122,9 +122,9 @@ Rye tin
 Focaccia
 ```
 
-4. Expand the second question, **Preferred time**. Change **Question** to “Which tray would you prefer?” Enter `8 am` and `11 am` on separate lines. Keep both questions set to **Choose one** and **Required**.
-5. In **Show only for earlier question**, enter “Which bread would you collect?” Include the question mark. Set **Selected choice** to `Focaccia`. The other two breads won’t need a collection time.
-6. Under **Results, first match wins**, enter the same question and choice in **Question to match** and **Selected choice**. Set **Result message** to “Thanks. That helps us plan the two focaccia trays.” The form should reappear on the canvas.
+4. In the second question, **Preferred time**, change **Question** to “Which tray would you prefer?” Enter `8 am` and `11 am` on separate lines. Keep both questions set to **Choose one** and **Required**.
+5. In **Show only for earlier question**, select **Which bread would you collect?** Set **Selected choice** to **Focaccia**. The other two breads won’t need a collection time.
+6. Under **Results, first match wins**, select the same question and choice in **Question to match** and **Selected choice**. Set **Result message** to “Thanks. That helps us plan the two focaccia trays.” The form should reappear on the canvas.
 7. Set **Default result** to “Thanks. That helps us plan Saturday’s loaves.” Change **Finish button text** to “Send my choice”.
 
 Choose **Preview** on Desktop and select **Focaccia**. Check both tray times appear. Switch to **Mobile**, choose **Focaccia** again if needed, then select **Rye tin**. The time question disappears. Choose **Send my choice** to see the reply for loaves. Preview saves no answers.
@@ -132,6 +132,17 @@ Choose **Preview** on Desktop and select **Focaccia**. Check both tray times app
 Return to **Desktop**, exit Preview and choose **Publish → Publish site** to release the plugin and page together. On your local practice site, open **View live site** and send one sample response for **Focaccia → 11 am**. Back in **Plugins**, choose **Responses** beside **Plinth Forms**. Look for **Saturday collections**, **Visit us** and both answers in the [response inbox](../plugins/forms.md#review-and-remove-responses). The handbook preview lets you try the questions without adding an inbox entry.
 
 If this is your first response, the shared count reads **1 of 100 responses**. Choose **Export responses (JSON)** and open the downloaded file to check the bread and time. The sample stays in the inbox. All the bakery’s forms share those 100 slots. At 90, **Dashboard** warns administrators. At 100, visitors see that their choice was not saved and can use the bakery email address you entered.
+
+## Repair the bakery form
+
+[Repair the bakery form](../videos/morrow-repair.mp4)
+
+Try a wording change on your local practice site. Both the tray question and the thank-you message depend on the name of the bread question.
+
+1. On **Visit us**, select **Saturday collections** and open **Content**. Change the first **Question** from “Which bread would you collect?” to “Which bread will you collect?” Keep the three choices.
+2. Look for **(unavailable)** in the tray question and the result. The draft can save, but you can’t publish the broken conditions. The live form still uses the original wording.
+3. In **Show only for earlier question**, select **Which bread will you collect?** Under **Results, first match wins**, select it again in **Question to match**. Check that **Selected choice** reads **Focaccia** in both places. The form returns to the canvas.
+4. Choose **Publish → Publish site**. Open the live **Visit us** page, check the new wording and send **Focaccia → 11 am**. Check for the thank-you message about the two trays and the new question in **Plugins → Responses**.
 
 ## Email the bakery owner
 

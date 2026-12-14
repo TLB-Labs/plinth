@@ -13,7 +13,9 @@ Use a fresh copy of Plinth to follow a complete build or open a finished project
 | [Low Signal](low-signal.md) | A festival with a programme and six artist profiles | Compile a Tailwind theme, change utility classes and link times to performers. |
 | [Tide Table](tide-table.md) | An illustrated journal with three stories | Create a reusable story design, feature the latest post and chart public fields with a project plugin. |
 
-Each tutorial includes a working site preview, a download and short narrated chapters. Watch full screen to see the inspector. In **Transcript**, choose a timestamp to replay a step. The captions are also visible when the sound is off. The recordings use synthetic narration. The [draft recovery](#recover-a-saved-draft), [publication review](#review-a-site-before-publishing), [project chart](tide-table.md#chart-a-public-field-with-a-project-plugin), [keyboard editing](romy-park.md#practice-a-keyboard-edit), [festival privacy](low-signal.md#give-festival-visitors-a-choice), [bakery spam protection](morrow.md#protect-the-bakery-form), [bakery storage checks](morrow.md#check-the-bakerys-storage) and [storage review](morrow.md#review-storage-and-keep-recent-responses) chapters use temporary voices, as do three new steps in [bakery enquiries](morrow.md#take-bakery-enquiries).
+Each tutorial includes a working site preview, a download and short narrated chapters. If you downloaded the handbook ZIP, [serve the extracted handbook over HTTP](../start/quickstart.md#choose-the-matching-handbook) before opening **View site**. Plugin previews need a local server.
+
+Watch full screen to see the inspector. In **Transcript**, choose a timestamp to replay a step. The captions are also visible when the sound is off. The recordings use synthetic narration. The [draft recovery](#recover-a-saved-draft), [publication review](#review-a-site-before-publishing), [page addresses](#give-two-team-pages-different-addresses), [project chart](tide-table.md#chart-a-public-field-with-a-project-plugin), [keyboard editing](romy-park.md#practice-a-keyboard-edit), [nesting a layer](romy-park.md#nest-a-layer-with-the-keyboard), [festival privacy](low-signal.md#give-festival-visitors-a-choice), [bakery form repair](morrow.md#repair-the-bakery-form), [bakery spam protection](morrow.md#protect-the-bakery-form), [bakery storage checks](morrow.md#check-the-bakerys-storage) and [storage review](morrow.md#review-storage-and-keep-recent-responses) chapters use temporary voices, as do three new steps in [bakery enquiries](morrow.md#take-bakery-enquiries).
 
 The rest of this guide covers the three projects that use prepared layouts. You can build along with the recordings or import a complete draft in a separate practice site.
 
@@ -87,6 +89,23 @@ Try the exercise on a disposable copy of the published [Romy Park portfolio](rom
 3. In the builder, open **Studio notes → Publish**. This is where the recording starts. Look under **Becoming public now**. An unlinked page can still be visible in search or at its address. Find Home under **Updates to published entries** and **Settings** under **Shared changes**.
 4. Choose **Publishing options → Publishing**. Set **Visibility** back to **Private** and save. Open **Publish** again. Check that Studio notes appears under **Restricted access**, that Home has changed and that the settings change is still included.
 5. Choose **Publish site**. As a signed-out visitor, open `/studio-notes`. You should see **Page not found**. Return home to check the new heading.
+
+## Give two Team pages different addresses
+
+[Give two Team pages different addresses](../videos/practice-addresses.mp4)
+
+Start in the builder on a [fresh blank site](../start/quickstart.md) running locally on v0.6.0 or later. Leave Home as it is. You only need page titles and parents for this exercise.
+
+Each time you open **Pages → New page**, leave **URL slug** empty. After entering the title and choosing the parent, open **Publishing**, set **Status** to **Ready for publication**, keep **Visibility** set to **Public** and choose **Save**.
+
+1. Create **About** and **Careers** separately. Leave **Parent page** set to **None** for both.
+2. Create **Team** with **About · /about** as its parent. Check for `/about/team` below the field before you save. Create another **Team** with **Careers · /careers** as its parent. Expect `/careers/team`.
+3. Create **Openings**. Choose **Team · /careers/team** as its parent and check for `/careers/team/openings`.
+4. Open **Publish**. Review all six pages, including Home, and the shared changes. Check both Team addresses and Openings, then choose **Publish site**.
+5. Open **Dashboard → Pages**. On the **Careers** row, choose **More actions → Move to Trash**. Read the warning. Both child pages would stay public with `careers` in their addresses. Choose **Cancel**.
+6. Find the Team row with `/careers/team`. Choose **Quick edit**, change **Parent page** to **About · /about** and choose **Save**. The other Team already uses `/about/team`. Choose **Cancel** and check that both Team pages and Openings still have their original addresses.
+
+To try a rename and check the redirect, follow [Create two Team pages](../publishing/publishing.md#create-two-team-pages) from step 4.
 
 ## Recover a saved draft
 

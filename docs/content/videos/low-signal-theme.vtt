@@ -13,7 +13,7 @@ Plinth stores classes in a database. Tailwind scans files.
 Open themes/tailwind/theme.css and find the inline rules.
 
 00:00:14.910 --> 00:00:18.100
-Add @source inline("tw:underline! tw:underline-offset-4"); and save.
+Add these two utilities and save.
 
 00:00:18.100 --> 00:00:21.100
 Our development server rebuilds the theme.

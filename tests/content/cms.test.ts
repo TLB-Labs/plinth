@@ -525,6 +525,19 @@ test('two visitors behind the same trusted proxy have independent limits on one 
   assert.equal(connections,1)
 })
 
+test('permanent removal identifies the child that still needs a parent',async t=>{
+  const {get,post}=await start(t)
+  const {site,version}:EditorState=await (await get('/api/site')).json()
+  const parent=site.pages[1],child=site.pages[2]
+  child.parentId=parent.id
+  assert.equal((await post('draft',{site,version,intent:'edit'})).status,200)
+  site.pages.splice(1,1)
+  const response=await post('draft',{site,version:version+1,removed:[parent.id],intent:'edit'})
+  assert.equal(response.status,400)
+  assert.match((await response.json()).error,/Move.*Studio.*\/projects\/studio/)
+  assert.equal((await (await get('/api/site')).json()).site.pages[1].id,parent.id)
+})
+
 test('same-name child pages keep distinct layouts, links and redirects when one branch moves',async t=>{
   const {get,post}=await start(t,undefined,{starter:'blank'})
   const {site}:EditorState=await (await get('/api/site')).json()

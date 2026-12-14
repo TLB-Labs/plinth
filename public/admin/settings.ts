@@ -1,6 +1,5 @@
 import type {Site,Term,Taxonomy,ContentType} from '../../types/content.ts'
 import type {EditorState,Commit} from '../../types/admin.ts'
-import type {Block} from '../../types/blocks.ts'
 import type {Font,StyleHistory} from '../../types/design.ts'
 import {fontChoices,mountFonts} from '../design/fonts.ts'
 import {api} from '../content/entry.ts'
@@ -16,9 +15,9 @@ import {escape as esc, themeCSS, mediaURL} from '../site/render.ts'
 import {fonts as fontOptions,resolveExtensions} from '../extensions/extensions.ts'
 import {pluginScreen,themeTools} from '../extensions/package-ui.ts'
 import {dateLabel, permalink, relink, slugify, nextSlug, slugs, walkBlocks, isPublic, postFormats} from '../site/content.ts'
-import {id} from '../blocks/model.ts'
+import {homeMenuItems,id} from '../blocks/model.ts'
 import {pickMedia} from '../media/media.ts'
-import {heading, icon, action, empty, input, flag, select, option, link, modal, notify, include, required, formValues, errorMessage} from './manage-ui.ts'
+import {heading, icon, action, empty, input, flag, select, option, link, modal, notify, include, required, formValues, errorMessage,watchEdits,fieldValues,confirmDiscard} from './manage-ui.ts'
 
 const card=(title:string,body:string,extra='')=>'<section class="m-card setting-card"><div class="m-panel-header"><h2>'+esc(title)+'</h2>'+extra+'</div><div class="setting-body">'+body+'</div></section>'
 const row=(title:string,description:string,buttons='')=>'<div class="setting-row"><div><strong>'+esc(title)+'</strong><small>'+esc(description)+'</small></div><div class="m-row">'+buttons+'</div></div>'
@@ -109,7 +108,7 @@ function taxonomyDialog(site:Site,commit:Commit,existing?:Taxonomy) {
       if(existing) next.taxonomies![site.taxonomies!.indexOf(existing)]=result
       else (next.taxonomies??=[]).push(result)
       await commit(next,{message:tr('Taxonomy saved')})
-    })
+    },{protect:true})
 }
 function typeDialog(site:Site,commit:Commit,existing?:ContentType) {
   modal(existing?tr('Edit content type'):tr('New content type'),
@@ -124,7 +123,7 @@ function typeDialog(site:Site,commit:Commit,existing?:ContentType) {
       const result={slug,name:values.name.trim(),singular:values.singular.trim(),fields}
       const types=existing?site.types!.map(t=>t===existing?result:t):[...(site.types||[]),result]
       await commit({...site,types},{message:tr('Content type saved')})
-    })
+    },{protect:true})
 }
 function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<EditorState,'site'|'mailEnabled'|'user'|'pingbacks'>,commit:Commit) {
   const s=site.settings || {}, discussion=s.discussion || {}, zone=s.timezone||'UTC'
@@ -270,13 +269,17 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
     path.oninput=()=>{structure.value='custom';example()}
     example()
   }
+  watchEdits(form,()=>JSON.stringify([fieldValues(form),pictures]))
   root.onclick=guard(async e=>{
     if(!(e.target instanceof Element)) return
     const button=e.target.closest('button')
     if(!button) return
     if(button.dataset.tab) {
+      if(button.getAttribute('aria-pressed')==='true' || !confirmDiscard()) return
       history.replaceState(null,'','#'+button.dataset.tab)
       settings(root,{site,mailEnabled,user,pingbacks},commit)
+      root.querySelector<HTMLElement>('[data-tab][aria-pressed=true]')?.focus()
+      return
     }
     const [command,key]=button.dataset.do?.split(':')||[]
     if((command==='choose'||command==='clear') && (key==='icon'||key==='logo')) {
@@ -374,13 +377,12 @@ async function navigation(root:HTMLElement,{site}:EditorState,commit:Commit) {
   next.menus??=[]
   let menu=next.menus!.find(m=>m.id===location.hash.slice(1)) || next.menus![0]
   if(!menu) {
-    let source:Block|undefined
-    walkBlocks(site.pages[0],b=>{if(!source && b.type==='nav') source=b})
-    menu={id:id(),name:mt('Main navigation'),items:(source?.children||[]).filter(b=>b.type==='link').map(b=>({id:id(),text:b.text || '',url:b.url || '',external:!!b.external}))}
+    menu={id:id(),name:mt('Main navigation'),items:homeMenuItems(site)}
     next.menus!.push(menu)
     next.primaryMenu=menu.id
   }
   let rows:ReturnType<typeof outline>
+  watchEdits(root,()=>JSON.stringify([next.menus,next.primaryMenu]))
   function draw(focusId?:string) {
     rows=outline(menu?.items || [])
     const chosen=menu && next.primaryMenu===menu.id
@@ -441,7 +443,7 @@ async function navigation(root:HTMLElement,{site}:EditorState,commit:Commit) {
             next.menus!.push(menu)
           } else menu.name=name.trim()
           draw()
-        })
+        },{protect:true})
         break
       case 'remove-menu':
         modal(mt('Remove {name}?',{name:menu.name}),'<p>'+esc(mt('Blocks using it will return to their local links when you save the menus.'))+'</p>',mt('Remove'),()=>{
@@ -591,4 +593,5 @@ function appearance(root:HTMLElement,current:EditorState,commit:Commit) {
   }})
   themeTools(root,current,commit,next,themes)
   preview()
+  watchEdits(form,()=>JSON.stringify([next.theme,styles,css.value]))
 }

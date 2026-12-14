@@ -1,6 +1,6 @@
 import type {Author,User,Role} from '../../types/admin.ts'
 import type {Labels} from './admin-i18n.ts'
-import {required,errorMessage,formValues} from './manage-ui.ts'
+import {required,errorMessage,formValues,watchEdits,hasEdits,confirmDiscard,warnBeforeUnload} from './manage-ui.ts'
 import {account} from './account-request.ts'
 import { escape as esc, mediaURL } from '../site/render.ts'
 import { t, adminLanguages, adminLanguage, saveLocalLanguage } from './admin-i18n.ts'
@@ -249,10 +249,14 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
     const ids = new Set([...root.querySelectorAll<HTMLInputElement>('[data-member]:checked')].map(el=>el.dataset.member))
     return users.filter(person=>ids.has(person.id))
   }
+  function watchForms() {
+    for(const form of root.querySelectorAll<HTMLFormElement>('form[data-route]')) watchEdits(form)
+  }
   async function draw(message='') {
     document.title=t(personal && !user.local?'My profile':'People')+' — Plinth'
     if (user.local) {
       root.innerHTML = setup()
+      watchForms()
       return
     }
     let content
@@ -277,10 +281,14 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
       for (const [key,value] of Object.entries(filters)) required<HTMLInputElement|HTMLSelectElement>(root,'[name='+key+']').value=value
       drawResults()
     }
+    watchForms()
   }
   function modal(html:string) {
     const dialog = required<HTMLDialogElement>(root,'dialog')
     dialog.innerHTML = html
+    const form=dialog.querySelector('form')
+    const changed=form?watchEdits(form):()=>false
+    dialog.oncancel=event=>{if(!confirmDiscard(changed())) event.preventDefault()}
     dialog.onclose=()=>dialog.replaceChildren()
     if (!dialog.open) dialog.showModal()
     dialog.querySelector<HTMLElement>('input:not([hidden],[readonly]),select,textarea')?.focus()
@@ -329,8 +337,9 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
     if (!button) return
     const [key,id] = button.dataset.account!.split(':')
     try {
-      if (key === 'close') required<HTMLDialogElement>(root,'dialog').close()
+      if (key === 'close') required<HTMLDialogElement>(root,'dialog').requestClose()
       if (key === 'profile' || key === 'team') {
+        if(!confirmDiscard()) return
         personal = key === 'profile'
         history.replaceState(null,'',location.pathname + (personal ? '#profile' : ''))
         await draw()
@@ -343,6 +352,7 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
       if (key==='bulk') modal(changeAccess(selectedPeople()))
       if (key==='remove') {
         const form=button.closest('form')!
+        if(!confirmDiscard()) return
         try {modal(removal(await account<Removal>('/users/'+id+'/removal'),users))}
         catch (error) {required(form,'[role=alert]').textContent=errorMessage(error)}
       }
@@ -376,7 +386,9 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
         <p>${label('This browser will stay signed in. Application passwords will keep working.')}</p>
         <input type="hidden" name="id" value="${id}">${submit('Sign out')}</form>`)
       if (key === 'logout') {
+        if(!confirmDiscard()) return
         await account('/logout',{})
+        window.removeEventListener('beforeunload',warnBeforeUnload)
         location.replace('/admin/login')
       }
       if(key==='factor') {
@@ -404,6 +416,7 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
     const form = event.target
     if(!(form instanceof HTMLFormElement) || !form.dataset.route) return
     const route = form.dataset.route
+    if(route!=='/local-language' && !confirmDiscard(hasEdits(form))) return
     const fields=formValues(form)
     const data:Record<string,unknown> = {...fields}
     if (/^\/users\/[\w-]+$/.test(route)) data.disabled = !!data.disabled
@@ -446,8 +459,10 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
         return
       }
       if (route==='/profile' && user.email!==result.user?.email) clearRecovery()
-      if (route === '/setup') return location.reload()
-      if (route==='/profile' && (user.name!==result.user?.name || user.avatar!==result.user?.avatar || user.adminLanguage!==result.user?.adminLanguage)) return location.reload()
+      if (route==='/setup' || route==='/profile' && (user.name!==result.user?.name || user.avatar!==result.user?.avatar || user.adminLanguage!==result.user?.adminLanguage)) {
+        window.removeEventListener('beforeunload',warnBeforeUnload)
+        return location.reload()
+      }
       if (result.sent) {
         return await draw(t(route==='/invites'?'Invitation email queued. The link expires {date}.':'Password reset email queued. The link expires {date}.',{date:datetime(result.expires!)}))
       }
@@ -474,6 +489,10 @@ export async function renderPeople(main:HTMLElement,user:User,renderShell:()=>vo
     }
   })
   if (admin && !user.local) window.addEventListener('hashchange',()=>{
+    if(!confirmDiscard()) {
+      history.replaceState(null,'',location.pathname+(personal?'#profile':''))
+      return
+    }
     personal=location.hash==='#profile'
     document.body.classList.remove('nav-open')
     draw().catch(error=>required(root,'[role=status]').textContent=errorMessage(error))

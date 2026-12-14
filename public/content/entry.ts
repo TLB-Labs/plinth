@@ -9,7 +9,8 @@ import {block,section,copy,id} from '../blocks/model.ts'
 import {escape as esc} from '../site/render.ts'
 import {pickMedia} from '../media/media.ts'
 import {appendErrorDetails} from '../editor/error-details.ts'
-import {nextSlug,pageLabel,relink,slugKey,slugs,reserved,slugify,postFormats} from '../site/content.ts'
+import {nextSlug,permalink,relink,slugify,postFormats,isPublic} from '../site/content.ts'
+import {addressError,childNotice,childPaths,pageParents} from './entry-address.ts'
 
 export function api(path:'site'):Promise<EditorState>
 export function api<T=unknown>(path:string,data?:object,method?:string):Promise<T>
@@ -123,7 +124,8 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
     type==='post'?tr('New post'):type==='page'?tr('New page'):tr('New {type}',{type:site.types?.find(t=>t.slug===type)?.singular || tr('Entry')})
   const visibility=p.visibility || 'public'
   const defaultStatus=p.pending?'pending':p.draft?'draft':'ready'
-  const parents=site.pages.filter(row=>row.type==='page' && row.id!==p.id && row.slug && !row.trashedAt)
+  const parents=type==='page' && !home?pageParents(site,p):[]
+  const oldParent=p.parentId && !parents.some(row=>row.id===p.parentId)?option(p.parentId,tr('Keep current parent'),p.parentId):''
   dialog.setAttribute('aria-label',title)
   const fieldKeys=site.types?.find(t=>t.slug===type)?.fields || []
   const taxonomies=attached(site,type)
@@ -135,7 +137,7 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
       <div data-section="general">
         ${input('title',tr('Title'),existing?.title,'maxlength="300" autofocus required')}
         ${home?'<small>'+esc(tr('This is your home page.'))+'</small>':input('slug',tr('URL slug'),existing?.slug,'placeholder="'+esc(tr('Generated from title'))+'" maxlength="250"')}
-        ${!home && type==='page'?'<label>'+esc(tr('Parent page'))+'<select name="parentId">'+option('',tr('None'),p.parentId)+parents.map(row=>option(row.id,pageLabel(site,row),p.parentId)).join('')+'</select></label>':''}
+        ${!home && type==='page'?'<label>'+esc(tr('Parent page'))+'<select name="parentId">'+option('',tr('None'),p.parentId)+oldParent+parents.map(row=>option(row.id,row.title+' · '+permalink(site,row),p.parentId)).join('')+'</select></label><small data-entry-path></small>':''}
         ${!existing?templateSelect(site,template):''}
         ${site.templates?.length?'<label>'+esc(tr('Site layout'))+'<select name="layoutId">'+option('',tr('Automatic'),p.layoutId||'')+option('standalone',tr('Use this entry alone'),p.layoutId)+site.templates.filter(t=>t.slug==='custom').map(t=>option(t.id,t.title+(t.enabled?'':' '+tr('(inactive)')),p.layoutId)).join('')+'</select></label>':''}
         ${textArea('excerpt',tr('Excerpt'),p.excerpt)}
@@ -164,7 +166,8 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
       </div>
       <div data-section="seo" hidden></div>
     </div>
-    <div role="alert" class="entry-error"></div>
+    <div class="entry-children" role="status" tabindex="0" hidden></div>
+    <div role="alert" id="entry-error" class="entry-error"></div>
     <footer><button type="button" data-close class="entry-secondary">${esc(tr('Cancel'))}</button><button class="entry-primary">${esc(tr('Save'))}</button></footer></form>`
   document.body.append(dialog)
   const form=required<HTMLFormElement>(dialog,'form')
@@ -201,10 +204,36 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
       (image?'<button type="button" data-clear>'+esc(tr('Remove'))+'</button></div>'+input('alt',tr('Image description'),alt):'</div>')
   }
   cover()
+  function previewAddress() {
+    const label=form.querySelector<HTMLElement>('[data-entry-path]')
+    if(!label) return
+    const values=formValues(form)
+    const parentId=values.parentId || ''
+    const row={...p,parentId,slug:values.slug.trim() || nextSlug(site,values.title,parentId)}
+    const path=permalink(site,row)
+    label.textContent=path
+    const changed=path!==permalink(site,p)
+    const notice=required(form,'.entry-children')
+    const warnings:string[]=[]
+    if(existing && (changed || values.state!=='ready' || values.visibility!=='public' || values.publishAt)) {
+      const pages=site.pages.map(item=>item.id===p.id?row:item)
+      const children=childNotice(childPaths({...site,pages},new Set([p.id])))
+      if(children) warnings.push(children)
+    }
+    const parent=site.pages.find(page=>page.id===parentId)
+    if(parent && !isPublic(parent) && values.state==='ready' && values.visibility==='public')
+      warnings.push(tr('This public address includes a parent that is not public.')+' '+path)
+    const message=warnings.join(' ')
+    if(notice.textContent!==message) notice.textContent=message
+    notice.hidden=!message
+  }
+  previewAddress()
   form.oninput=e=>{
     if(!(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement)) return
     if(e.target.name==='visibility') required(dialog,'[data-password]').hidden=e.target.value!=='password'
     if(e.target.name==='alt') alt=e.target.value
+    if(['title','slug','parentId','visibility','state','publishAt'].includes(e.target.name)) previewAddress()
+    if(e.target.name==='slug') e.target.removeAttribute('aria-invalid')
   }
   form.addEventListener('invalid',e=>{if(e.target instanceof Element) show(e.target.closest<HTMLElement>('[data-section]')!.dataset.section!)},true)
   form.onclick=async e=>{
@@ -238,16 +267,10 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
         if(!home) {
           if(type==='page') entry.parentId=values.parentId||''
           entry.slug=values.slug.trim() || nextSlug(next,entry.title,entry.parentId)
-          if(!slugs.test(entry.slug) || reserved.has(entry.slug) || next.pages.some(row=>row.id!==p.id && slugKey(row)===slugKey(entry))) throw Error(tr('Choose a unique URL using lower-case letters, numbers and hyphens.'))
           entry.draft=values.state!=='ready'
           entry.pending=values.state==='pending'
           entry.visibility=values.visibility==='password'||values.visibility==='private'?values.visibility:'public'
           entry.publishAt=utcDate(values.publishAt,timezone)
-          let parent=entry.parentId
-          while(parent) {
-            if(parent===entry.id) throw Error(tr('This would create a circular parent relationship.'))
-            parent=next.pages.find(r=>r.id===parent)?.parentId
-          }
         }
         if(values.layoutId) entry.layoutId=values.layoutId
         else delete entry.layoutId
@@ -290,6 +313,17 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
           if(!key && !value) continue
           if(!/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(key) || Object.hasOwn(entry.fields,key)) throw Error(tr('Use unique field keys beginning with a letter.'))
           entry.fields[key]=value
+        }
+        if(!home) {
+          const issue=addressError(next,entry)
+          if(issue) {
+            show('general')
+            const field=required(form,'[name=slug]')
+            field.setAttribute('aria-invalid','true')
+            field.setAttribute('aria-describedby','entry-error')
+            field.focus()
+            throw Error(issue)
+          }
         }
         if(entry.visibility==='password') {
           if(values.password) entry.passwordId=(await api<{id:string}>('protection',{password:values.password})).id

@@ -42,6 +42,7 @@
 .site .verse .copy {white-space:break-spaces;line-height:inherit}
 .site .verse {font-family:var(--display);line-height:1.65}
 .site .math {width:100%;overflow-x:auto}
+.site .math:focus-visible {outline:2px solid currentColor;outline-offset:-2px}
 .site .math math {min-width:max-content;margin:.35em auto}
 .site .math code {white-space:pre-wrap;font-size:.75em}
 .site .node.icon {display:inline-flex;align-items:center;justify-content:center;width:auto;height:auto;background:transparent;mask:none;pointer-events:auto;flex:none}

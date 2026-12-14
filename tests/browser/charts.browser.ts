@@ -57,6 +57,10 @@ test('charts respond to pointer, touch and keyboard while previews and entry dat
   await chart.getByRole('table',{name:'Visitor count'}).getByRole('cell',{name:'73'}).waitFor()
   await donut.getByRole('button',{name:/hall · Visitors/}).tap()
   await donut.locator('output').getByText('hall · Visitors 30 · 75%').waitFor()
+  await donut.getByRole('button',{name:/hall · Visitors/}).press('ArrowLeft')
+  await donut.locator('output').getByText('garden · Visitors 10 · 25%').waitFor()
+  await live.keyboard.press('Tab')
+  assert.ok(await donut.locator('summary').evaluate(el=>el.matches(':focus')))
   assert.equal(await donut.getByText(/draft-venue/).count(),0)
   assert.equal(await live.evaluate(()=>document.documentElement.scrollWidth),390)
 

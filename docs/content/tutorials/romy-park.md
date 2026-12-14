@@ -110,6 +110,18 @@ Try this on the practice site in Plinth v0.3.0 or later. Open **About** in the e
 
 On a longer page, the [Layers shortcuts](../editor/builder-tools.md#navigate-layers-with-the-keyboard) let you move between sections without tabbing through every block.
 
+## Nest a layer with the keyboard
+
+[Nest a layer with the keyboard](../videos/romy-nesting.mp4)
+
+On **About**, try moving the biography out of its column and back again. This exercise finishes with the original layout. Start outside a text field.
+
+1. Press **⌘/Ctrl + K**, type `bright little room` and press **Enter**. Check that the **Paragraph** row has focus in **Column two**, between **Heading** and **Button**.
+2. Press **Option/Alt + Shift + ←**. The paragraph moves up one level, immediately after **Column two**. Its row keeps the focus outline. The status reports “Moved out of Column two. Paragraph, 3 of 3.”
+3. Press **⌘/Ctrl + Z** once. The paragraph returns to the second position in **Column two**, still selected and focused.
+4. Press **Shift + F10**, use the arrow keys to reach **Move out of container** and press **Enter**. Check that the paragraph is back at the same level as **Column two**.
+5. Press **Option/Alt + Shift + →** to move into the preceding container. The paragraph now follows **Button** inside **Column two**. Press **Option/Alt + ↑** once to return the paragraph to its original position. Wait for **Saved**.
+
 ## Estimate a commission
 
 The extra chapters use [plugins included with Plinth](../developers/extensions.md#included-plugins) from v0.2.0 onwards. If you started with v0.1.1, [upgrade your practice project](../operations/hosting.md#updates) before continuing.

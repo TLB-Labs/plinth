@@ -24,7 +24,7 @@ test('sign-in, invitation and recovery instructions follow the selected interfac
 
 test('settings localize controls while preserving weekday numbers, site language, identifiers and authored labels',async ctx=>{
   Object.defineProperty(globalThis,'document',{configurable:true,value:{documentElement:{},querySelector:()=>true,getElementById:()=>null,
-    createElement:()=>({querySelector:(key:string)=>key==='form'?{}:null})}})
+    createElement:()=>({querySelector:(key:string)=>key==='form'?{dataset:{},querySelectorAll:()=>[]}:null})}})
   Object.defineProperty(globalThis,'location',{configurable:true,value:{hash:'#general',origin:'https://example.test'}})
   ctx.after(()=>{Reflect.deleteProperty(globalThis,'document');Reflect.deleteProperty(globalThis,'location');setAdminLanguage('en')})
   const {settingsScreen}=await import('../../public/admin/settings.ts')

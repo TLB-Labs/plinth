@@ -227,5 +227,5 @@ export function relink(site:Site, previous:PageSet, includePage:(page:Entry)=>bo
   }
   for (const page of site.pages) if(includePage(page)) walkBlocks(page,visit)
   for (const tree of [...(site.patterns||[]),...(site.templates||[])]) walkBlocks(tree,visit)
-  for (const menu of site.menus || []) for (const item of menu.items) update(item,'url')
+  for (const menu of site.menus || []) for (const item of menu.items) if(!item.literal) update(item,'url')
 }

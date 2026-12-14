@@ -45,6 +45,8 @@ for(const theme of ['Forma','Tailwind']) test('all five official plugins under '
   site.pages[0].children=[section('Try the tools',[
     block('heading',{text:'Field notes'}),
     block('paragraph',{text:'Observations from the coast'}),
+    block('math',{formula:'x+1',size:26}),
+    block('math',{formula:'x+'.repeat(80)+'x',size:26}),
     block('button',{text:'Read the log',href:'/'}),
     block('plugin-PlinthForms',{width:100,cssClass,values:{title:'Workshop guide',collect:'false',steps:'true'}}),
     block('plugin-PlinthCalculator',{width:100,cssClass,values:{tax:'20',fee:'10'}}),
@@ -116,6 +118,15 @@ for(const theme of ['Forma','Tailwind']) test('all five official plugins under '
       getComputedStyle(el).getPropertyValue('--'+key).trim()))
     assert.deepEqual(tokens,['#fffaf0','#152f32','#006a61','Arial','Georgia'])
     const activate=(target:Locator)=>mobile?target.tap():target.click()
+    const equations=page.getByRole('region',{name:'Equation'})
+    await page.locator('.math[tabindex="-1"]').waitFor()
+    assert.equal(await equations.first().getAttribute('tabindex'),'-1')
+    const wideEquation=equations.last()
+    assert.equal(await wideEquation.getAttribute('tabindex'),'0')
+    await wideEquation.press('ArrowRight')
+    await page.waitForFunction(()=>document.activeElement?.matches('.math:focus-visible') && document.activeElement.scrollLeft>0)
+    assert.equal(await wideEquation.evaluate(el=>getComputedStyle(el).outlineStyle),'solid')
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width)
     const form=page.getByRole('form',{name:'Workshop guide'})
     await form.getByLabel('In person').check()
     await activate(form.getByRole('button',{name:'Next'}))
@@ -160,6 +171,24 @@ for(const theme of ['Forma','Tailwind']) test('all five official plugins under '
     assert.equal(await quote.locator('[data-total]').innerText(),'£486.00')
 
     const chart=page.locator('.plinth-chart')
+    await chart.locator('[data-point][tabindex="0"]').press('End')
+    const last=chart.getByRole('button',{name:/May · Visitors/})
+    assert.ok(await last.evaluate(el=>el.matches(':focus')))
+    assert.equal(await chart.locator('[data-point][tabindex="0"]').count(),1)
+    await page.keyboard.press('Tab')
+    assert.ok(await chart.locator('summary').evaluate(el=>el.matches(':focus')))
+    await page.keyboard.press('Shift+Tab')
+    assert.ok(await last.evaluate(el=>el.matches(':focus')))
+    await page.emulateMedia({forcedColors:'active'})
+    const swatches=await chart.locator('.pc-legend i').evaluateAll(items=>items.map(item=>{
+      const style=getComputedStyle(item)
+      return [style.backgroundColor,style.outlineStyle]
+    }))
+    assert.deepEqual(swatches,[['rgb(18, 106, 104)','solid'],['rgb(194, 92, 42)','dashed']])
+    assert.deepEqual(await last.locator('rect[fill]').evaluateAll(items=>items.map(item=>getComputedStyle(item).fill)),swatches.map(([color])=>color))
+    assert.notEqual(await last.locator('rect[fill]').last().evaluate(el=>getComputedStyle(el).strokeDasharray),'none')
+    assert.notEqual(await last.locator('.pc-target').evaluate(el=>getComputedStyle(el).stroke),'none')
+    await page.emulateMedia({forcedColors:null})
     await activate(chart.getByRole('button',{name:/Feb · Visitors/}))
     await chart.locator('output').getByText('Feb · Visitors 58 · Previous 37').waitFor()
     assert.equal(await chart.locator('svg').evaluate(el=>getComputedStyle(el).display),'block')

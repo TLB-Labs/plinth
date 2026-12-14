@@ -4,6 +4,8 @@ Open **People** at `/admin/people` to create the owner account. Plinth signs you
 
 Keep the HTTP server on loopback. Hosted single sites require a configured HTTPS origin, an existing owner and a trusted reverse proxy. Keep the database and backups private. A site-specific cookie name lets multiple local installations coexist, but cookies on the same hostname are shared across ports.
 
+Save each form before leaving **People**. **Save profile** and **Change password** are separate actions. If you edit both forms, saving one asks whether to discard changes in the other. Cancel to return to the forms. When you close a person’s details or an invitation with unfinished edits, cancel the warning to keep editing.
+
 ## Two-step sign-in
 
 **Available in v0.2.0 or later.** Every account can add an authenticator app, including the owner and subscribers. Start with administrators. Repeat setup on each site you use.

@@ -6,6 +6,7 @@ import {join} from 'node:path'
 import test from 'node:test'
 import {chromium,type Page} from 'playwright'
 import {createCMS} from '../../server.ts'
+import {themes} from '../../server/extensions/installed.ts'
 import {block} from '../../public/blocks/model.ts'
 import type {EditorState} from '../../types/admin.ts'
 import {port,publishSite} from '../helpers/http.ts'
@@ -136,6 +137,7 @@ test('edit and preview a conditional form, explore a local guide and review a li
   await contact.getByLabel('Message').fill('Please keep this text')
   await contact.getByRole('button',{name:'Send response'}).click()
   await contact.getByText('The inbox is full. Your response was not saved. '+contactRoute).waitFor()
+  assert.ok(await contact.getByRole('status').evaluate(node=>node===document.activeElement))
   assert.equal(await contact.getByLabel('Message').inputValue(),'Please keep this text')
   assert.equal(await contact.locator('[role=status] b').count(),0)
   assert.equal(await live.evaluate(()=>document.documentElement.scrollWidth),390)
@@ -157,5 +159,99 @@ test('edit and preview a conditional form, explore a local guide and review a li
   assert.ok(await wait.evaluate(node=>node===document.activeElement))
   assert.equal(await contact.getByLabel('Message').inputValue(),'Waiting to send')
   assert.equal(db.prepare('SELECT count(*) AS n FROM form_responses').get()!.n,99)
+  assert.deepEqual(errors,[])
+})
+
+for(const theme of themes.Tailwind?['Forma','Tailwind']:['Forma']) test('repair Forms conditions and retry rejected answers on '+theme,async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'plinth-conditions-'))
+  const server=createCMS(dir,{starter:'blank',initialTheme:theme})
+  t.after(async()=>{
+    if(server.listening) await new Promise<void>(done=>server.close(()=>done()))
+    rmSync(dir,{recursive:true,force:true})
+  })
+  await new Promise<void>(done=>server.listen(0,'127.0.0.1',done))
+  const origin='http://127.0.0.1:'+port(server)
+  const state=async():Promise<EditorState>=>(await fetch(origin+'/api/site')).json()
+  const {site,version}=await state()
+  site.plugins=['PlinthForms']
+  site.pages[0].children=[block('plugin-PlinthForms',{values:{title:'Saturday collections'}})]
+  const published=await publishSite(origin,{site,version})
+  assert.equal(published.status,200,await published.text())
+  const browser=await chromium.launch()
+  t.after(()=>browser.close())
+  const editor=await browser.newPage({viewport:{width:1440,height:960}})
+  editor.setDefaultTimeout(6000)
+  const errors:string[]=[]
+  editor.on('pageerror',error=>errors.push(error.message))
+  await editor.goto(origin+'/admin')
+  await editor.locator('#canvas').getByRole('heading',{name:'Saturday collections'}).click()
+  await editor.getByRole('button',{name:'Content',exact:true}).click()
+  const first=editor.locator('[data-ext-rows=questions] [data-ext-row="0"]')
+  const second=editor.locator('[data-ext-rows=questions] [data-ext-row="1"]')
+  const result=editor.locator('[data-ext-rows=results] [data-ext-row="0"]')
+  const bread='Which bread would you collect?',tray='Which tray would you prefer?'
+  await first.getByLabel('Question',{exact:true}).fill(bread)
+  await first.getByLabel('Choices, one per line').fill('Morrow sourdough\nRye tin\nFocaccia')
+  const follow=second.getByLabel('Show only for earlier question')
+  const match=result.getByLabel('Question to match')
+  for(const field of [follow,match]) {
+    assert.equal(await field.inputValue(),'How will you join?')
+    assert.equal(await field.getAttribute('aria-invalid'),'true')
+    assert.ok(await editor.locator('#'+await field.getAttribute('aria-describedby')).isVisible())
+    assert.equal(await field.locator('option:checked').textContent(),'How will you join? (unavailable)')
+  }
+  assert.deepEqual(await follow.locator('option:enabled').allTextContents(),['Always show',bread])
+  await first.getByLabel('Answer type').selectOption('text')
+  assert.deepEqual(await follow.locator('option:enabled').allTextContents(),['Always show'])
+  await first.getByLabel('Answer type').selectOption('choice')
+  await second.getByLabel('Question',{exact:true}).fill(tray)
+  await second.getByLabel('Choices, one per line').fill('8 am\n11 am')
+  await editor.getByText('Saved',{exact:true}).waitFor()
+  const invalid=await state()
+  const blocked=await publishSite(origin,{site:invalid.site,version:invalid.version})
+  assert.equal(blocked.status,422,await blocked.text())
+  for(const [i,field] of [follow,match].entries()) {
+    await field.selectOption(bread)
+    assert.equal(await field.getAttribute('aria-invalid'),null)
+    const choice=(i?result:second).getByLabel('Selected choice')
+    assert.equal(await choice.getAttribute('aria-invalid'),'true')
+    assert.deepEqual(await choice.locator('option:enabled').allTextContents(),['Choose an answer','Morrow sourdough','Rye tin','Focaccia'])
+    await choice.selectOption('Focaccia')
+    assert.equal(await choice.getAttribute('aria-describedby'),null)
+  }
+  const thanks='Thanks. That helps us plan the two focaccia trays.'
+  await result.getByLabel('Result message').fill(thanks)
+  const revised='Which bread will you collect?'
+  await first.getByLabel('Question',{exact:true}).fill(revised)
+  await follow.selectOption(revised)
+  await match.selectOption(revised)
+  assert.equal(await second.getByLabel('Selected choice').inputValue(),'Focaccia')
+  assert.equal(await result.getByLabel('Selected choice').inputValue(),'Focaccia')
+  assert.equal(await editor.locator('.ext-rows [aria-invalid=true]').count(),0)
+  await editor.getByRole('button',{name:'Publish',exact:true}).click()
+  await editor.getByRole('dialog').getByRole('button',{name:'Publish site'}).click()
+  await editor.getByRole('status').filter({hasText:'Site published'}).waitFor()
+  await editor.goto(origin+'/')
+  const form=editor.getByRole('form',{name:'Saturday collections'})
+  assert.ok(await form.getByLabel('11 am').isHidden())
+  await form.getByLabel('Focaccia').check()
+  await form.getByLabel('11 am').check()
+  const send=form.getByRole('button',{name:'Send response'})
+  const status=form.getByRole('status')
+  const endpoint='**/api/forms/PlinthForms'
+  for(const [code,message] of [[400,/Check your answers/],[403,/Verification failed/],[404,/no longer available/],
+    [413,/Shorten your answers/],[429,/wait a minute/],[503,/Verification is unavailable/],[500,/Could not send/],[0,/Check your connection/]] as const) {
+    await editor.route(endpoint,route=>code?route.fulfill({status:code}):route.abort(),{times:1})
+    await send.press('Enter')
+    await status.filter({hasText:message}).waitFor()
+    assert.ok(await status.evaluate(node=>node===document.activeElement))
+    assert.ok(await form.getByLabel('Focaccia').isChecked())
+    assert.ok(await form.getByLabel('11 am').isChecked())
+  }
+  await send.press('Enter')
+  await status.filter({hasText:thanks}).waitFor()
+  const inbox=await (await fetch(origin+'/api/form-inbox/PlinthForms')).json()
+  assert.equal(inbox.length,1)
+  assert.deepEqual(inbox[0].answers.slice(2),[[revised,'Focaccia'],[tray,'11 am'],['Result',thanks]])
   assert.deepEqual(errors,[])
 })

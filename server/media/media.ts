@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createImageSizes } from './responsive-image.ts'
 import { imageInfo } from '../../public/site/responsive-image.ts'
-import { walkBlocks } from '../../public/site/content.ts'
+import { permalink,walkBlocks } from '../../public/site/content.ts'
 import { can, requirePermission } from '../admin/accounts.ts'
 
 const types = {
@@ -421,8 +421,13 @@ export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,
       .all(...args,(page-1)*24)
     const months = params.get('months') === '1' ? select(db,'SELECT DISTINCT substr(created,1,7) AS month FROM media WHERE starter=0 ORDER BY month DESC',{month:'text'})
       .all().map(row=>row.month) : undefined
-    const choices = parents ? select(db,entries+' ORDER BY title COLLATE NOCASE,slug',
-      {id:'text',title:'text',slug:'text',type:'text'}).all() : undefined
+    let choices
+    if(parents) {
+      const site:Site=JSON.parse(select(db,'SELECT draft FROM site LIMIT 1',{draft:'text'}).one().draft)
+      choices=site.pages.filter(p=>!p.trashedAt).map(p=>({
+        id:p.id,title:p.title,slug:p.slug,type:p.type,path:permalink(site,p)
+      })).sort((a,b)=>a.title.localeCompare(b.title) || a.path.localeCompare(b.path))
+    }
     const files = items.map(details)
     if (attachments) for (const file of files) {
       if (!file.starter) file.attachedTo = attachment.get(file.id)?.entryId || ''

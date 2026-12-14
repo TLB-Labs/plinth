@@ -6,7 +6,7 @@ import { adminLanguage } from './admin-i18n.ts'
 import { numberLabel } from '../site/i18n.ts'
 import { t } from './community-i18n.ts'
 import { postsIndex, status } from '../site/content.ts'
-import { icon, link, modal, notify, select, required, errorMessage } from './manage-ui.ts'
+import { icon, link, modal, notify, select, required, errorMessage, confirmDiscard, warnBeforeUnload } from './manage-ui.ts'
 
 export function privacySettings(site:Site) {
   const selected=site.settings?.privacyPageId || ''
@@ -46,6 +46,7 @@ export function bindPrivacySettings(form:HTMLFormElement,site:Site,commit:(site:
   field.onchange=display
   display()
   create.onclick=async()=>{
+    if(!confirmDiscard()) return
     create.disabled=true
     try {
       const {blankEntry}=await import('../content/entry.ts')
@@ -54,6 +55,7 @@ export function bindPrivacySettings(form:HTMLFormElement,site:Site,commit:(site:
       const paragraph=body?.children?.find(b=>b.type==='paragraph')
       if(paragraph) paragraph.text=''
       await commit({...site,pages:[...site.pages,page],settings:{...site.settings,privacyPageId:page.id}},{stay:false})
+      window.removeEventListener('beforeunload',warnBeforeUnload)
       location.href='/admin?page='+page.id
     } catch (error) {notify(error,true);create.disabled=false}
   }
@@ -145,7 +147,7 @@ export async function mountPrivacy(root:HTMLElement,canPrivacy=true) {
     <div class="pv-link m-form" hidden><label>${text('Confirmation link')}<input readonly></label>
       <small>${text('Share privately with the verified requester. On a local site, open this link on the computer running Plinth.')}</small>
       <div class="m-row"><button type="button" class="mb" data-copy>${text('Copy link')}</button><button type="button" class="mb flat" data-hide>${text('Hide link')}</button></div></div>
-    <p role="status"></p><div class="pv-list"></div>
+    <p role="status" tabindex="-1"></p><div class="pv-list"></div>
     </section>`
   const $ = <T extends HTMLElement=HTMLElement>(selector:string)=>required<T>(root,selector)
   const form = $<HTMLFormElement>('form'), notice = $('[role=status]'), list = $('.pv-list'), box = $('.pv-link'), link = $<HTMLInputElement>('.pv-link input')
@@ -221,11 +223,12 @@ export async function mountPrivacy(root:HTMLElement,canPrivacy=true) {
       }
       const preview = await request<PrivacyPreview>('/'+id+'/preview')
       const erase = preview.action==='erase'
-      modal(t(erase?'Review erasure':'Review export'),review(preview),t(erase?'Erase personal data':'Download JSON'),async()=>{
+      const dialog=modal(t(erase?'Review erasure':'Review export'),review(preview),t(erase?'Erase personal data':'Download JSON'),async()=>{
         const result = await request<{retained?:string}>('/'+id+'/'+preview.action,{stamp:preview.stamp,confirm:true})
         if (!erase) download(result)
         report(erase ? t('Erasure complete.')+' '+(result.retained || '') : t('Export prepared. Keep the downloaded file private.'))
         await refresh()
+        dialog.addEventListener('close',()=>notice.focus(),{once:true})
       },{danger:erase,wide:true})
     } catch (error) {failed(error)}
   }

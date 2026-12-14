@@ -1,5 +1,6 @@
 import type {Block,BlockOptions,Elements,Section} from '../../types/blocks.ts'
-import type {Entry,Site} from '../../types/content.ts'
+import type {Entry,Site,MenuItem} from '../../types/content.ts'
+import {permalink,walkBlocks} from '../site/content.ts'
 import { commentElements } from './comment-blocks.ts'
 import { storyElements } from './story.ts'
 import { widgetElements } from './widgets.ts'
@@ -41,15 +42,15 @@ const tile = (title:string,src:string) => section(title,[heading(title,25)],{
   slides:[src],overlay:38,color:'#ffffff',justify:'end',padding:[24,24,24,24],minHeight:270
 })
 const projects = (all = false) => section(all ? 'Projects' : 'Selected projects', [
-  section('Section title', all ? [heading('Projects', 60)] :
+  section('Section title', all ? [{...heading('Projects', 60),level:1}] :
     [heading('Selected projects', 39), link('All projects', '/projects', { arrow: true })],
   { row: true, align: 'center', justify: 'space-between', padding: [0,0,0,0] }),
   section('Project grid', [project('Courtyard House', images[1]), project('Woodland Retreat', images[2])],
     { row: true, grid: true, padding: [0,0,0,0] }),
   ...(all ? [project('Coastal Residence', images[0])] : [])
 ], { gap: 32, anchor: 'projects', padding: [60,65,60,65] })
-const studio = () => section('Studio', [
-  heading('Studio'), paragraph('Forma is an independent architecture and interiors practice based in California. We design quiet, enduring spaces in close collaboration with the people who inhabit them.'), link('Get in touch', '#contact', { arrow: true })
+const studio = (level=2) => section('Studio', [
+  {...heading('Studio'),level}, paragraph('Forma is an independent architecture and interiors practice based in California. We design quiet, enduring spaces in close collaboration with the people who inhabit them.'), link('Get in touch', '#contact', { arrow: true })
 ], { bg: '#f1f0ea' })
 
 export function newPage(title:string, slug:string, sections:Block[], type = 'page'):Entry {
@@ -60,17 +61,29 @@ export function blankStarter():Site {
     { id:id(), title:'Home', slug:'', type:'page', description:'', children:[] }
   ] }
 }
+export function homeMenuItems(site:Site):MenuItem[] {
+  let source:Block|undefined
+  walkBlocks(site.pages[0],b=>{if(!source && b.type==='nav') source=b})
+  const entries=new Map(site.pages.map(page=>[permalink(site,page),page.id]))
+  return (source?.children||[]).filter(b=>b.type==='link').map(b=>{
+    const url=b.url || ''
+    return {id:id(),text:b.text || '',url,external:!!b.external,entryId:entries.get(url.split(/[?#]/)[0])}
+  })
+}
 export function starter():Site {
-  return { name: 'Forma Studio', theme: 'Forma', plugins: ['Quote'], pages: [
+  const site:Site={ name: 'Forma Studio', theme: 'Forma', plugins: ['Quote'], pages: [
     newPage('Home', '', [hero(), projects(), studio()]),
     newPage('Projects', 'projects', [projects(true)]),
-    newPage('Studio', 'studio', [studio(), image(images[0], 'Our work on the California coast')]),
-    newPage('Journal', 'journal', [section('Journal', [heading('Journal', 60), block('posts')])]),
+    newPage('Studio', 'studio', [studio(1), image(images[0], 'Our work on the California coast')]),
+    newPage('Journal', 'journal', [section('Journal', [{...heading('Journal',60),level:1}, block('posts')])]),
     newPage('Designing for light', 'designing-for-light', [section('Article', [
-      heading('Designing for light', 58), image(images[2], 'Soft light in the living room'),
+      {...heading('Designing for light',58),level:1}, image(images[2], 'Soft light in the living room'),
       paragraph('We begin with the path of the sun. In this woodland home, a deep overhang softens the midday glare while letting late afternoon light reach the far wall. The grain of the timber comes alive as the light moves across the room.')
     ])], 'post')
   ] }
+  site.primaryMenu=id()
+  site.menus=[{id:site.primaryMenu,name:'Main navigation',items:homeMenuItems(site)}]
+  return site
 }
 export const elements:Elements = {
   ...blockElements(block,images),

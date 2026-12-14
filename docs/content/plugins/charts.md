@@ -34,6 +34,8 @@ Preview uses the eligible entries in your working copy. The live chart reads the
 
 ## Explore the data
 
-Hover over or tap a category to read its full label and value. On a circular chart, use the slices or the key. With a keyboard, tab to a category and use the arrow keys to move between points. **Home** and **End** jump to the first and last points.
+Hover over or tap a category to read its full label and value. On a circular chart, use the slices or the key. Press **Tab** to enter the plot, then use the arrow keys to move between points. **Home** and **End** jump to the first and last points. Press **Tab** again to reach **View data table**.
+
+In forced colours, the first series has a solid outline in the key. The second has a dashed outline, matching its dashed bar borders or line.
 
 When a bar or line chart is wider than the available space, a hint below the plot tells you how many categories to expect. Scroll sideways to reveal the rest. Open **View data table** for full labels and values, including when JavaScript is unavailable.

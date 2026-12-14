@@ -1,5 +1,5 @@
 import type {Block} from '../../types/blocks.ts'
-import type {Entry} from '../../types/content.ts'
+import type {Entry,Site} from '../../types/content.ts'
 export type LayerState={page:Entry,parent:Block|Entry,items:Block[],chain:Block[],canAdmin:boolean}
 export type Destination={parent:Block|Entry,chain:Block[],pos?:string,target?:Block}
 import {bt} from './builder-i18n.ts'
@@ -7,7 +7,7 @@ import {transformTargets} from './transforms.ts'
 import {isLocked} from './builder-tools.ts'
 import {isEdge,isTemplate} from '../design/layouts.ts'
 import {copy,section} from '../blocks/model.ts'
-import {escape as esc} from '../site/render.ts'
+import {currentMenu,escape as esc} from '../site/render.ts'
 
 // The anchor stays fixed across Shift-clicks, including when the range reverses.
 export function pickSiblings(siblings:Block[],current:Block[],target:Block,anchor:Block|false|undefined|null,range:boolean) {
@@ -35,6 +35,19 @@ export function protectedSection(item:Block|null|undefined,chain:Block[]) {
   return owner
 }
 
+export function nestingTarget(action:string,{parent,items,chain,page}:LayerState,site:Pick<Site,'menus'|'primaryMenu'>):Destination|undefined {
+  if(action==='outdent' && chain.length) {
+    const [target,...ancestors]=chain
+    return {parent:ancestors[0] || page,chain:ancestors,pos:'bottom',target}
+  }
+  if(action==='indent' && parent.children) {
+    const target=parent.children[parent.children.indexOf(items[0])-1]
+    if(target?.children && (target.type==='section' || target.type==='nav' && !currentMenu(site,target))) {
+      return {parent:target,chain:[target,...chain],pos:'in',target}
+    }
+  }
+}
+
 export function layerIssue(action:string,{page,parent,items,chain,canAdmin}:LayerState,destination?:Destination) {
   const siblings=parent.children
   if (!items.length || !siblings || items.some(item=>!siblings.includes(item))) return 'Select layers with the same parent.'
@@ -58,7 +71,9 @@ export function layerIssue(action:string,{page,parent,items,chain,canAdmin}:Laye
   }
   if (action==='up' && items.every((item,i)=>item===siblings[i])) return 'Already at the top.'
   if (action==='down' && items.every((item,i)=>item===siblings[siblings.length-items.length+i])) return 'Already at the bottom.'
-  if (action==='move' && destination) {
+  if(action==='indent' && !destination) return bt('Move the selection just below a container first.')
+  if(action==='outdent' && !destination) return bt('These layers are already at page level.')
+  if (destination && ['move','indent','outdent'].includes(action)) {
     if (destination.chain.some(item=>items.includes(item))) return 'A layer cannot contain itself.'
     if (shared(chain)!==shared(destination.chain)) return 'Keep layers within the same linked pattern.'
     if (destination.parent!==page && items.some(isEdge)) return 'Keep headers and footers at page level.'
@@ -111,7 +126,7 @@ export function arrangeLayers(action:string,{page,parent,items}:LayerState,desti
     parent.children.splice(first,0,group)
     return [group]
   }
-  if (action==='move' && destination) {
+  if (destination && ['move','indent','outdent'].includes(action)) {
     const next=destination.parent.children!
     const index=destination.pos==='in'?next.length:next.indexOf(destination.target!)+Number(destination.pos==='bottom')
     next.splice(index,0,...items)

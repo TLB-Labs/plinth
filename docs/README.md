@@ -23,7 +23,7 @@ Open [the documentation preview](http://127.0.0.1:4092/). The local preview serv
 A normal build displays **Development** beside the logo. The online handbook follows `main` and can include work ahead of a release. In a checkout of a tagged release, use that tag for a matching static build.
 
 ```sh
-PLINTH_DOCS_VERSION=v0.2.1 npm test
+PLINTH_DOCS_VERSION=v0.2.2 npm test
 ```
 
 The version appears on every guide and the home page. The release build pins the installer commands in the guides and workshops to that release. Check the upgrade example in `content/operations/hosting.md` and the repeatable install in `content/start/quickstart.md` when preparing a new version. The tests check the built download paths. GitHub Actions supplies the tag for the release ZIP. The build never reads the parent project. Unset the variable for development builds.
@@ -70,11 +70,12 @@ The four projects are fictional. The bakery photographs and the journal and port
 
 ## Temporary workshop narration
 
-The linked WebVTT files are the complete scripts with cue timings. These chapters use the original local Kokoro voice (`bf_emma`) while final narration is on hold. Leave the other recordings unchanged.
+The linked WebVTT files contain the complete scripts and timings. The cues listed below use the local Kokoro voice (`bf_emma`) while final narration is on hold. Keep the existing Alice narration in the other cues and chapters.
 
 | Workshop chapter | Script and timings | Track to replace |
 | --- | --- | --- |
 | [Low Signal · Give festival visitors a choice](content/tutorials/low-signal.md#give-festival-visitors-a-choice) | [20 cues](content/videos/low-signal-privacy.vtt) | [low-signal-privacy.mp4](content/videos/low-signal-privacy.mp4) |
+| [Morrow · Take bakery enquiries](content/tutorials/morrow.md#take-bakery-enquiries) | [Cues 3, 18 and 19 only](content/videos/morrow-forms.vtt) | [morrow-forms.mp4](content/videos/morrow-forms.mp4) |
 | [Morrow · Protect the bakery form](content/tutorials/morrow.md#protect-the-bakery-form) | [20 cues](content/videos/morrow-protection.vtt) | [morrow-protection.mp4](content/videos/morrow-protection.mp4) |
 
 When narration resumes, replace the temporary audio with Alice. Keep a short pause between sentences and align each cue with the action on screen. Retain the complete 1440×900 picture above the 88-pixel caption bar. If timings change, update the burned-in captions and WebVTT together. Check the transcript links, listen through the chapter, then run `npm run check:videos` and `npm test` in this folder. Remove the row only after the replacement passes.

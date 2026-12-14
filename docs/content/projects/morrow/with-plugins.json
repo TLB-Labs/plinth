@@ -7,6 +7,11 @@
     "plugins": [
       "PlinthForms"
     ],
+    "pluginSettings": {
+      "PlinthForms": {
+        "fullContact": "Email hello@morrow.example instead."
+      }
+    },
     "styles": {
       "heading": "Georgia",
       "body": "Inter",

@@ -110,10 +110,10 @@ Before using the site for a real business, replace the example address, email, h
 
 Morrow puts out a second tray of focaccia at 11 am. Would Saturday visitors come in for the first tray or wait for the second? Ask them on **Visit us**. Keep the email link for large orders. This form helps the bakers plan how much to make, without reserving any bread.
 
-Start with the finished Morrow site. Use the [included Forms plugin](../developers/extensions.md#included-plugins) in v0.2.0 or later. If you started with v0.1.1, [upgrade your practice project](../operations/hosting.md#updates) first.
+Start with the finished Morrow site. This lesson uses the [included Forms plugin](../developers/extensions.md#included-plugins) in v0.2.2 or later. If you started with an earlier version, [upgrade your practice project](../operations/hosting.md#updates) first.
 
-1. Open **Plugins** and choose **Activate** beside **Plinth Forms**. Open **Pages → Visit us**. In **Layers**, select **Enquiries**, the yellow section just above the footer.
-2. Choose **Insert**, search for **Plinth Forms** and insert it below the email link. Open **Content**. Set **Form title** to “Saturday collections” and **Introduction** to “Help us plan the bake. Your choice won’t reserve any bread.” Leave **Save responses in the inbox** on.
+1. Open **Plugins** and choose **Activate** beside **Plinth Forms**. Choose **Configure Plinth Forms**. Under **Contact instructions when the inbox is full**, enter “Email hello@morrow.example instead.” Choose **Save settings**. Use a public address you monitor on a real site.
+2. Open **Pages → Visit us**. In **Layers**, select **Enquiries**, the yellow section just above the footer. Choose **Insert**, search for **Plinth Forms** and insert it below the email link. Open **Content**. Set **Form title** to “Saturday collections” and **Introduction** to “Help us plan the bake. Your choice won’t reserve any bread.” Leave **Save responses in the inbox** on.
 3. Under **Questions**, change the first **Question** to “Which bread would you collect?” In **Choices, one per line**, replace the sample answers with the three lines below. A message about the earlier question appears while the old rules still refer to the workshop.
 
 ```text
@@ -130,6 +130,8 @@ Focaccia
 Choose **Preview** on Desktop and select **Focaccia**. Check both tray times appear. Switch to **Mobile**, choose **Focaccia** again if needed, then select **Rye tin**. The time question disappears. Choose **Send my choice** to see the reply for loaves. Preview saves no answers.
 
 Return to **Desktop**, exit Preview and choose **Publish → Publish site** to release the plugin and page together. On your local practice site, open **View live site** and send one sample response for **Focaccia → 11 am**. Back in **Plugins**, choose **Responses** beside **Plinth Forms**. Look for **Saturday collections**, **Visit us** and both answers in the [response inbox](../plugins/forms.md#review-and-remove-responses). The handbook preview lets you try the questions without adding an inbox entry.
+
+If this is your first response, the shared count reads **1 of 100 responses**. Choose **Export responses (JSON)** and open the downloaded file to check the bread and time. The sample stays in the inbox. All the bakery’s forms share those 100 slots. At 90, **Dashboard** warns administrators. At 100, visitors see that their choice was not saved and can use the bakery email address you entered.
 
 ## Email the bakery owner
 
@@ -152,7 +154,7 @@ Keep `PLINTH_SMTP_USER` and `PLINTH_SMTP_PASSWORD` in the hosting service’s pr
 3. Choose **View site → Visit us**. Under **Saturday collections**, select **Focaccia → 8 am** and choose **Send my choice**. Use the published page for this test. Preview leaves the inbox untouched and sends no email.
 4. Look for **New Plinth Forms response** at the owner’s saved address. The message leaves out the bread and time. Follow the link and sign in if asked. Check the response shows **Focaccia** and **8 am**. Select just the practice response and choose **Delete selected** when you have finished.
 
-The bakery can receive several choices in five minutes, with just one attempt to email the owner. If a message goes missing, open **Plugins → Responses** beside **Plinth Forms**. Plinth saves each accepted response before trying to send a notice. Check the [inbox and its limits](../plugins/forms.md#review-and-remove-responses) regularly.
+Plinth attempts one ordinary notice per five minutes. From 90 responses, a new choice triggers **Plinth Forms inbox capacity warning** instead, with its own five-minute limit. If a message goes missing, open **Plugins → Responses** beside **Plinth Forms**. Plinth saves each accepted response before trying to send a notice. Check the [inbox and its limits](../plugins/forms.md#review-and-remove-responses) regularly.
 
 ## Protect the bakery form
 

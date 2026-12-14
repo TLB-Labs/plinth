@@ -17,7 +17,8 @@ export async function api(path:string,data?:object,method=data?'POST':'GET') {
   const site=globalThis.location?.host || 'primary'
   const reportAction=path==='site' || path.startsWith('site?')?'load':path==='draft'?'draft':path==='publish'?(data && 'pageId' in data && data.pageId?'publishEntry':'publish'):undefined
   try {
-    const response=await fetch('/api/'+path,{method,headers:{'X-Plinth':'editor','Content-Type':'application/json'},body:data?JSON.stringify(data):undefined})
+    const body=data && JSON.stringify(path==='draft'?{...data,intent:'edit'}:data)
+    const response=await fetch('/api/'+path,{method,headers:{'X-Plinth':'editor','Content-Type':'application/json'},body})
     let result
     try {result=await response.json()}
     catch {throw Object.assign(new Error('The server returned an unexpected response.'),{status:response.status})}

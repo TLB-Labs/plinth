@@ -26,6 +26,14 @@ If several people see a limit at once, check [how the proxy supplies visitor add
 
 Another writer or tab may have changed the draft. Open the change review and compare the incoming and local versions. Save a separate copy of important text before replacing it. For a reopened tab, check [recovering unsaved edits](../publishing/revisions.md#recover-unsaved-edits). A local recovery copy is tied to the editing session.
 
+## I need the draft from before a replacement
+
+On v0.5.0 or later, ask an administrator to open **History → Draft recovery copies** in the builder. Use the copy number from the restore or import message. Otherwise match the time and reason. [Review the saved draft](../publishing/revisions.md#recover-a-saved-draft) before restoring it. This replaces the whole working draft and leaves the live release alone.
+
+If a comparison has gone stale, save or reconcile the latest edits and compare again. If storage or validation prevents the restore, leave the existing draft and copy in place. Check disk space, current permissions and the project files required by the selected snapshot. A lost response can mean the server committed the change. Check the current draft and copy list before trying again.
+
+If work never reached the server, check [unsaved edits in the original browser](../publishing/revisions.md#recover-unsaved-edits). For an older installation or a copy removed during cleanup, inspect a [backup in a separate directory](backup.md#restore-to-a-new-location).
+
 ## The public page looks different
 
 1. Check for **Saved**, then open **Preview in a new tab**.

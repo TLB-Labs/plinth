@@ -1,3 +1,4 @@
+import type {DraftPatch} from '../../types/admin.ts'
 import type {Site,Entry,Pattern} from '../../types/content.ts'
 
 // Stored snapshots are immutable. Share unchanged page trees between undo steps.
@@ -39,18 +40,23 @@ export function editorSnapshots() {
   return {capture:(site:Site,previous?:Site)=>captureSite(site,previous,copies),changed:(page:Entry|Pattern)=>'type' in page && copies.delete(page),restore}
 }
 
-export function draftPayload(base:Site,site:Site) {
-  if(base.pages.length<10) return {site}
+type DraftPayload=({site:Site;patch?:never}|{site?:never;patch:DraftPatch}) & {removed?:string[]}
+export function draftPayload(base:Site,site:Site):DraftPayload {
   const {pages,...metadata}=site
   const {pages:old,...previous}=base
+  const orderChanged=old.length!==pages.length || pages.some((page,i)=>old[i].id!==page.id)
+  const remaining=orderChanged && new Set(pages.map(p=>p.id))
+  const removed=remaining?old.filter(p=>!remaining.has(p.id)).map(p=>p.id):[]
+  const changes=removed.length?{removed}:{}
+  if(old.length<10) return {site,...changes}
   const before=new Map(old.map(p=>[p.id,p]))
   const entries=pages.filter(page=>{
     const original=before.get(page.id)
     return original!==page && (!original || JSON.stringify(original)!==JSON.stringify(page))
   })
-  if(entries.length===pages.length) return {site}
-  const patch:{entries:Entry[],order?:string[],metadata?:Omit<Site,'pages'>}={entries}
-  if(old.length!==pages.length || pages.some((page,i)=>old[i].id!==page.id)) patch.order=pages.map(p=>p.id)
+  if(entries.length===pages.length) return {site,...changes}
+  const patch:DraftPatch={entries}
+  if(orderChanged) patch.order=pages.map(p=>p.id)
   if(JSON.stringify(metadata)!==JSON.stringify(previous)) patch.metadata=metadata
-  return {patch}
+  return {patch,...changes}
 }

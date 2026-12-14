@@ -236,22 +236,24 @@ export function createREST({db,store,accounts,extensions,media,discussion}:Optio
     const version = state?.version
     const live = editing ? null : store.published()?.site
     const site:Site = state?.site || (live ? {...live,pages:live.pages.filter(p=>isPublic(p))} : {name:'',theme:'',plugins:[],pages:[]})
-    const respond = (item:unknown) => send(200,{item:found(item),version})
+    const respond = (item:unknown,updated=version) => send(200,{item:found(item),version:updated})
     const list = <T>(rows:T[],serialize?:(item:T)=>unknown) => send(200,paginate(rows,params,version,serialize))
+    const verify=()=>{
+      const active=accounts.current(req)
+      check(user && active?.id===user.id && active.role===user.role,'Sign in again to save.',401)
+    }
     const save = async (item:object,created=false,publish=false,draft=site,review?:unknown) => {
       check(user && version!==undefined,'Sign in again to save.',401)
       check(accounts.current(req)?.id===user.id,'Sign in again to save.',401)
-      const proposed={site:draft,version,pageId:publish && 'id' in item && typeof item.id==='string'?item.id:undefined}
-      const verify=()=>{
-        const active=accounts.current(req)
-        check(active?.id===user.id && active.role===user.role,'Sign in again to save.',401)
-      }
+      const id='id' in item && typeof item.id==='string'?item.id:undefined
+      const proposed={site:draft,version,pageId:publish?id:undefined,
+        removed:id && 'deleted' in item && item.deleted && (resource==='posts' || resource==='pages' || resource==='content')?[id]:undefined}
       const saved=publish?await store.publish(user,proposed,review,verify):store.save(user,proposed,false,verify)
       send(created?201:200,{item,version:saved.version})
     }
     if(designRoutes.includes(resource)) {
       check(user && state,'Use authenticated edit context for the design API.',401)
-      return designResource({resource,parts,params,editing,user,origin:req.plinthOrigin,action:req.method,read,site,extensions,state,store,respond,list,save,
+      return designResource({resource,parts,params,editing,user,origin:req.plinthOrigin,action:req.method,read,site,extensions,state,store,respond,list,save,verify,
       input:async (keys:string[])=>{
         const data=await input(req,body,keys,version)
         const active=accounts.current(req)

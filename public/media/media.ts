@@ -31,6 +31,7 @@ function blockerList(blockers:MediaBlocker[]) {
   const title=h('References blocking deletion ({count})',{count:blockers.length})
   const list=blockers.map(row=>{
     const label=row.kind==='draft'?h('Saved draft · version {version}',{version:row.version}):
+      row.kind==='recovery'?h('Recovery copy #{id} · draft version {version}',{id:String(row.id),version:String(row.version)}):
       row.kind==='release'?h(row.latest?'Latest release':'Release')+' #'+row.id:
       row.kind==='revision'?h('Revision')+' #'+row.id+' · '+esc(row.pageId):
       row.kind==='package'?h('Previous package')+' · '+esc(row.packageKind+'/'+row.id+' · '+row.version):
@@ -718,7 +719,7 @@ function details(item:MediaItem,readOnly:boolean,parents:Map<string,string>,refr
     }).join('')
     usage.innerHTML = `<strong>${h('File usage')}</strong><p>` + (protectedFile ?
       h('Referenced by {sources}.',{sources:new Intl.ListFormat(mediaLocale()).format(sources.map(source=>mt(source)))}) + (purge ? ' '+h('Permanent deletion is blocked.') : '') :
-      h(purge ? 'No references in the saved draft, profiles, releases or revisions.' : 'No references in the saved draft, latest release or profiles.')) +
+      h(purge ? 'No references in the saved draft, recovery copies, profiles, releases, revisions or previous packages.' : 'No references in the saved draft, latest release or profiles.')) +
       '</p>' + (links ? `<ul tabindex="0" aria-label="${h('File usage')}">${links}</ul>` : '') +
       (entries.some(entry=>entry.scope==='release')?`<p>${h('Latest release only means this reference is absent or different in the saved draft. Publishing updates the release.')}</p>`:'') +
       blockerList(blockers)

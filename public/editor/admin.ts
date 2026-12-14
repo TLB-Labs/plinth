@@ -106,6 +106,11 @@ function syncExtensions() {
 }
 syncExtensions()
 const canAdmin=user.role==='administrator'
+if(canAdmin && Number.isSafeInteger(history.state?.restoredCopy)) {
+  const {restoredCopy:id,version:restored}=history.state
+  history.replaceState(null,'')
+  if(version===restored) toast(bt('Draft restored. The previous draft is saved as recovery copy {id}. The live site is unchanged.',{id}))
+}
 const canReview=canAdmin || user.role==='editor'
 const canUpload=canReview || user.role==='author'
 const params=new URLSearchParams(location.search)
@@ -200,6 +205,14 @@ function historyStep(from:Snapshot[],to:Snapshot[]) {
     const span=selectedElement()?.querySelector<HTMLElement>(state.writing.item===undefined?'.copy':'[data-block-text="item:'+state.writing.item+'"]')
     if(span) beginWriting(span,selected,state.writing)
   }
+}
+async function waitForSaves() {
+  // Another autosave may join the queue while the previous save is in flight.
+  let saving:Promise<void>
+  do {
+    saving=pending
+    await saving
+  } while(saving!==pending)
 }
 function save(publish=false,pageId?:string,approval?:PublicationReview) {
   clearTimeout(saveTimer)
@@ -378,7 +391,8 @@ function renderLeft(focusId?:string) {
     html += '<div class="stack"><strong class="truncate">'+esc(page.title)+'</strong><button class="secondary" data-action="revisions">'+icon('history',15)+bt(isTemplate(page)?'Template revisions':'Page revisions')+'</button></div>'
     if(canAdmin) html += '<div class="stack"><div class="sub">'+bt('Published versions')+'</div>'+ (releases.slice(0,3).map(r=>
       `<div class="card"><strong>${bt('Version {id}',{id:r.id})}</strong>${esc(dateLabel(site,r.created,true))}<button class="secondary" data-action="restore:${r.id}">${bt('Compare')}</button></div>`).join('') || bt('Publish your site to create the first version.'))+
-      (releases.length?'<button class="secondary" data-action="restore">'+bt('Browse all releases')+'</button>':'')+'</div>'
+      (releases.length?'<button class="secondary" data-action="restore">'+bt('Browse all releases')+'</button>':'')+'</div>'+
+      '<div class="stack"><button class="secondary" data-action="draft-copies">'+bt('Draft recovery copies')+'</button></div>'
   }
   left.innerHTML = html
   left.setAttribute('aria-label',bt(panel))
@@ -1572,12 +1586,7 @@ async function act(command:string) {
       openDialog(bt(template?'Publish site':'Publish'),body)
       if(!canReview) break
       const confirm=dialog.querySelector<HTMLButtonElement>('[data-publish-site]')!
-      // Another autosave may join the queue while the previous save is in flight.
-      let saving:Promise<void>
-      do {
-        saving=pending
-        await saving
-      } while(saving!==pending)
+      await waitForSaves()
       if(!dialog.open || !confirm.isConnected) break
       if(change!==saved) await save()
       if(!dialog.open || !confirm.isConnected) break
@@ -1891,23 +1900,23 @@ async function act(command:string) {
       render()
       break
     case 'theme':remember();site.theme=key;changed();break
-    case 'restore': {
+    case 'restore':case 'draft-copies': {
       if(!canAdmin) break
-      if(change!==saved) await save()
-      if(change!==saved) return toast(bt('Wait for the draft to save before restoring a release.'))
       const {openReleases}=await import('../content/revisions.ts')
-      const reviewed=version
-      openReleases(site,reviewed,key,(release,id)=>{
-        if(reviewed!==version || change!==saved) throw Error('The draft changed. Reopen release history.')
-        remember()
-        clearPicks()
-        site=release
-        page=site.pages[0]
-        setLocation()
-        selected=page.children[0]
-        changed()
-        toast('Version '+id+' restored to draft')
-      },request,authors)
+      await waitForSaves()
+      if(change!==saved) await save()
+      if(change!==saved) return toast(bt('Save the draft before restoring a version or recovery copy.'))
+      if(document.querySelector('dialog[open]')) break
+      const reviewed=version,revision=change
+      const source=action==='draft-copies'?'draft-copies':'releases'
+      openReleases(site,reviewed,key,async(id,review)=>{
+        await waitForSaves()
+        if(reviewed!==version || revision!==change || change!==saved) throw Error('The draft changed. Reopen History and review it again.')
+        const result=await request<{version:number,copyId:number}>(source+'/'+id+'/restore',{version,review})
+        if(!Number.isSafeInteger(result?.copyId) || !(result.version>reviewed)) throw Error('Restore not confirmed. Reload and check the saved draft.')
+        history.replaceState({restoredCopy:result.copyId,version:result.version},'','/admin')
+        location.reload()
+      },request,authors,source)
       break
     }
   }

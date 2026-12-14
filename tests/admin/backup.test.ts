@@ -65,7 +65,7 @@ test('retention previews exact records, keeps live and retained references, and 
   delete home.featuredImage
   await post('publish',{site,version:1})
   home.title='Draft edition'
-  await post('draft',{site,version:2})
+  await post('draft',{intent:'edit',site,version:2})
   await post('media/'+upload.id+'/trash',{})
   const review=async (instance:typeof original)=>instance.post('retention',{policy:{}})
   const empty=await review(original)
@@ -209,7 +209,7 @@ test('CLI snapshots an open WAL site, restores the release, draft, history, medi
   const post = site.pages.find(p=>p.type==='post')!
   await original.post('comments',{pageId:post.id,text:'A published comment'})
   site.pages[0].title='Draft only'
-  await original.post('draft',{site,version:1})
+  await original.post('draft',{intent:'edit',site,version:1})
   await original.post('media/'+upload.id+'/trash',{})
   const run = (...args:string[])=>{
     const result=spawnSync(process.execPath,[cli,...args],{encoding:'utf8',env:{...process.env,PLINTH_DATA:data}})
@@ -253,12 +253,13 @@ test('CLI snapshots an open WAL site, restores the release, draft, history, medi
   assert.ok((await (await restored.get('/api/revisions/'+site.pages[0].id)).json()).length)
 })
 
-test('the first schema migration rolls back a blocked commit and can be retried and reopened',async t=>{
-  const {data,backup,target}=await fixture(t)
+for(const schema of [0,1]) test('schema '+schema+' upgrades atomically and leaves a usable rollback snapshot',async t=>{
+  const {root,data,backup,target}=await fixture(t)
   const source=new DatabaseSync(join(data,'plinth.sqlite'))
   try {
-    assert.equal(source.prepare('PRAGMA user_version').get()?.user_version,1)
-    source.exec('PRAGMA user_version=0; DROP TABLE plugin_requirements; ALTER TABLE network_sites DROP COLUMN mediaPolicy')
+    assert.equal(source.prepare('PRAGMA user_version').get()?.user_version,2)
+    source.exec('DROP TABLE draft_copies; PRAGMA user_version='+schema)
+    if(schema===0) source.exec('DROP TABLE plugin_requirements; ALTER TABLE network_sites DROP COLUMN mediaPolicy')
     await createBackup(data,backup)
     await restoreBackup(backup,target)
   } finally { source.close() }
@@ -267,23 +268,88 @@ test('the first schema migration rolls back a blocked commit and can be retried 
   const reader=new DatabaseSync(file,{readOnly:true})
   const policy="SELECT 1 FROM pragma_table_info('network_sites') WHERE name='mediaPolicy'"
   const requirements="SELECT 1 FROM sqlite_schema WHERE name='plugin_requirements'"
+  const copies="SELECT 1 FROM sqlite_schema WHERE name='draft_copies'"
   try {
     // The self-contained snapshot uses a rollback journal. A reader blocks COMMIT.
     reader.exec('BEGIN')
-    assert.equal(reader.prepare('PRAGMA user_version').get()?.user_version,0)
+    assert.equal(reader.prepare('PRAGMA user_version').get()?.user_version,schema)
     assert.throws(()=>openDatabase(file).close(),/locked/)
     reader.exec('COMMIT')
-    assert.equal(reader.prepare('PRAGMA user_version').get()?.user_version,0)
-    assert.equal(reader.prepare(policy).get(),undefined)
-    assert.equal(reader.prepare(requirements).get(),undefined)
+    assert.equal(reader.prepare('PRAGMA user_version').get()?.user_version,schema)
+    assert.equal(!!reader.prepare(policy).get(),schema===1)
+    assert.equal(!!reader.prepare(requirements).get(),schema===1)
+    assert.equal(reader.prepare(copies).get(),undefined)
     openDatabase(file).close()
-    assert.equal(reader.prepare('PRAGMA user_version').get()?.user_version,1)
+    assert.equal(reader.prepare('PRAGMA user_version').get()?.user_version,2)
     assert.ok(reader.prepare(policy).get())
     assert.ok(reader.prepare(requirements).get())
+    assert.ok(reader.prepare(copies).get())
     const migrated=readFileSync(file)
     openDatabase(file).close()
     assert.deepEqual(readFileSync(file),migrated)
+    const rollback=join(root,'rollback')
+    await restoreBackup(backup,rollback)
+    const previous=new DatabaseSync(join(rollback,'plinth.sqlite'),{readOnly:true})
+    try {
+      assert.equal(previous.prepare('PRAGMA user_version').get()?.user_version,schema)
+      assert.equal(previous.prepare(copies).get(),undefined)
+      assert.deepEqual(previous.prepare('SELECT * FROM site').get(),reader.prepare('SELECT * FROM site').get())
+    } finally { previous.close() }
   } finally { reader.close() }
+})
+
+test('backup and restore retain private draft copies separately from the current draft and release',async t=>{
+  const {data,backup,target,original}=await fixture(t)
+  const {site}:EditorState=await (await original.get('/api/site')).json()
+  await original.post('publish',{site,version:0})
+  site.pages[0].title='Unpublished studio brief'
+  await original.post('draft',{intent:'edit',site,version:1})
+  const db=new DatabaseSync(join(data,'plinth.sqlite'))
+  const copies='SELECT * FROM draft_copies ORDER BY id'
+  try {
+    const insert=db.prepare('INSERT INTO draft_copies(version,created,actor,source,content) SELECT version,?,?,?,draft FROM site')
+    for(const source of ['release','import','recovery']) insert.run(new Date().toISOString(),'local',source)
+    site.pages[0].title='Current working title'
+    await original.post('draft',{intent:'edit',site,version:2})
+    await createBackup(data,backup)
+    await restoreBackup(backup,target)
+    const restored=new DatabaseSync(join(target,'plinth.sqlite'),{readOnly:true})
+    try {
+      assert.deepEqual(restored.prepare(copies).all(),db.prepare(copies).all())
+      assert.equal(restored.prepare("SELECT count(*) AS n FROM draft_copies WHERE json_extract(content,'$.pages[0].title')=?").get('Unpublished studio brief')?.n,3)
+    } finally { restored.close() }
+  } finally { db.close() }
+  const candidate=await listen(t,target)
+  const state:EditorState=await (await candidate.get('/api/site')).json()
+  assert.equal(state.site.pages[0].title,'Current working title')
+  assert.doesNotMatch(await (await candidate.get('/')).text(),/Unpublished studio brief|Current working title/)
+  const listing=await candidate.get('/api/draft-copies')
+  assert.equal(listing.status,200)
+  assert.equal((await listing.json()).copies.length,3)
+})
+
+test('schema 2 rejects corrupt or missing draft copies even with a matching snapshot checksum',async t=>{
+  const {root,data,backup,target}=await fixture(t)
+  await createBackup(data,backup)
+  const file=join(backup,'plinth.sqlite')
+  const path=join(backup,'manifest.json')
+  const manifest=JSON.parse(readFileSync(path,'utf8'))
+  const item=manifest.files.find((f:{path:string})=>f.path==='plinth.sqlite')
+  const copy=join(root,'copy')
+  for(const sql of [`INSERT INTO draft_copies(version,created,actor,source,content)
+    VALUES(1,'2026-01-02T12:00:00.000Z','local','release','incomplete')`,
+    "UPDATE draft_copies SET content='{}'",'DROP TABLE draft_copies']) {
+    const db=new DatabaseSync(file)
+    try { db.exec(sql) } finally { db.close() }
+    const bytes=readFileSync(file)
+    item.size=bytes.length
+    item.sha256=createHash('sha256').update(bytes).digest('hex')
+    writeFileSync(path,JSON.stringify(manifest))
+    await assert.rejects(restoreBackup(backup,target),/Plinth draft cop/)
+    await assert.rejects(createBackup(backup,copy),/Plinth draft cop/)
+    assert.equal(existsSync(target),false)
+    assert.equal(existsSync(copy),false)
+  }
 })
 
 test('startup refuses an unrelated unversioned database before initializing a site',t=>{

@@ -6,7 +6,7 @@ import type {api as request} from './entry.ts'
 import { escape as esc } from '../site/render.ts'
 import { dateLabel } from '../site/content.ts'
 import { include,required,errorMessage,replacementSummary } from '../admin/manage-ui.ts'
-import type {ReplacementImpact} from '../../types/transfer.ts'
+import type {DraftCopy,ReplacementReview} from '../../types/transfer.ts'
 
 type Comparable={id?:string,name?:string,title?:string,type?:string,children?:Block[]}
 type Item=Comparable & {id:string}
@@ -16,7 +16,7 @@ type Format=(key:string,value:unknown,side:0|1)=>string
 type Change={kind:'Added'|'Removed'|'Edited'|'Moved',name:string,before?:string,after?:string}
 type Group={category:string,title:string,kind:Change['kind'],changes:()=>Change[]}
 type Version={id:number,created:string}
-type Batch={before:number|null,releases:Version[]}
+type Batch={before:number|null,records:(Version|DraftCopy)[]}
 const valueAt=(source:unknown,key:string):unknown=>source && typeof source==='object' && Object.hasOwn(source,key)?Reflect.get(source,key):undefined
 
 const omitted=new Set(['children','id','createdAt','publishedAt','updatedAt'])
@@ -441,8 +441,17 @@ function browseChanges(body:HTMLElement,groups:Group[],rightLabel:string) {
   draw()
 }
 
-export async function openReleases(site:Site,version:number,key:string|number|undefined,onRestore:(release:Site,id:string)=>unknown,api:typeof request,authors:Author[]=[]) {
+export async function openReleases(site:Site,version:number,key:string|number|undefined,onRestore:(id:string,review:string)=>Promise<void>,api:typeof request,authors:Author[]=[],source:'releases'|'draft-copies'='releases') {
   include('revisions')
+  const copies=source==='draft-copies'
+  const loading=copies?'Loading draft recovery copies…':'Loading releases…'
+  const item=copies?'copy':'version'
+  const zone=site.settings?.timezone || 'UTC'
+  const reasons={release:'Before a release restore',import:'Before a JSON replacement',recovery:'Before a recovery copy restore'}
+  async function load(before?:number|null):Promise<Batch> {
+    const result=await api<{before:number|null}&({copies:DraftCopy[]}|{releases:Version[]})>(source+(before?'?before='+before:''))
+    return {before:result.before,records:'copies' in result?result.copies:result.releases}
+  }
   const dialog=document.createElement('dialog')
   dialog.className='rv-dialog rv-releases'
   dialog.setAttribute('aria-labelledby','rv-site-title')
@@ -450,18 +459,19 @@ export async function openReleases(site:Site,version:number,key:string|number|un
     <label>${name}<select disabled></select></label>
     <div class="rv-batch"><button data-older disabled>Older</button><button data-newer disabled>Newer</button></div>
   </div>`
-  dialog.innerHTML=`<header><div><h2 id="rv-site-title">Site release history</h2>
-    <p>Compare published versions and your working draft.</p></div><button data-close aria-label="Close">×</button></header>
-    <div class="rv-tools rv-pair">${picker('left','Version to restore')}${picker('right','Compare with')}</div>
-    <p role="status">Loading releases…</p><div class="rv-body" tabindex="0" aria-label="Site changes"></div>
-    <p role="alert"></p><footer><small><strong data-impact aria-live="polite"></strong>
-      This replaces the whole draft. Undo is limited to this tab and can be lost on reload. Check a backup first.</small>
+  dialog.innerHTML=`<header><div><h2 id="rv-site-title">${copies?'Draft recovery copies':'Site release history'}</h2>
+    <p>${copies?'Compare a saved copy with the current draft.':'Compare published versions and your working draft.'}</p></div><button data-close aria-label="Close">×</button></header>
+    <div class="rv-tools rv-pair">${picker('left',copies?'Draft copy to restore':'Version to restore')}${copies?'<p data-copy></p>':picker('right','Compare with')}</div>
+    <p role="status">${loading}</p><div class="rv-body" tabindex="0" aria-label="Site changes"></div>
+    <p data-impact role="region" aria-live="polite" tabindex="0" aria-label="Impact on the current draft"></p>
+    <p role="alert"></p><footer><small>This replaces the whole draft and reloads the builder. The live site stays unchanged.</small>
     <button class="rv-primary" disabled>Restore to draft</button></footer>`
   const $=<T extends HTMLElement=HTMLElement>(selector:string)=>required<T>(dialog,selector)
   const body=$('.rv-body'), status=$('[role=status]'), error=$('[role=alert]'), restore=$<HTMLButtonElement>('.rv-primary')
-  let ticket=0,current:{id:string,site:Site,impact:ReplacementImpact}|undefined
+  let ticket=0,current:{id:string,review:string}|undefined,restoring=false
   const impact=$('[data-impact]')
   $('[data-close]').onclick=()=>dialog.close()
+  dialog.oncancel=e=>{if(restoring) e.preventDefault()}
   dialog.onclose=()=>{ticket++;dialog.remove()}
   document.body.append(dialog)
   dialog.showModal()
@@ -469,11 +479,12 @@ export async function openReleases(site:Site,version:number,key:string|number|un
     const host=$('[data-side='+side+']')
     const field=required<HTMLSelectElement>(host,'select'), older=required<HTMLButtonElement>(host,'[data-older]'), newer=required<HTMLButtonElement>(host,'[data-newer]')
     const cursors:(number|null)[]=[null]
-    let cursor:number|null
+    let cursor:number|null,records:Batch['records']=[]
     function fill(batch:Batch,id?:string|number) {
       cursor=batch.before
-      field.innerHTML=(side==='right'?'<option value="">Current draft</option>':'')+batch.releases.map(record=>
-        '<option value="'+record.id+'">Version '+record.id+' · '+esc(dateLabel(site,record.created,true))+'</option>').join('')
+      records=batch.records
+      field.innerHTML=(side==='right'?'<option value="">Current draft</option>':'')+batch.records.map(record=>
+        '<option value="'+record.id+'">'+(copies?'Copy ':'Version ')+record.id+' · '+esc(dateLabel(site,record.created,true))+'</option>').join('')
       if (id!=null) field.value=String(id)
       field.disabled=false
       older.disabled=!cursor
@@ -484,13 +495,13 @@ export async function openReleases(site:Site,version:number,key:string|number|un
       const id=++ticket
       const enabled=[...dialog.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('.rv-tools :is(button,select):enabled,.rv-primary:enabled')]
       const previousStatus=status.textContent
-      const pending=!body.hasChildNodes() && left.field.value && left.field.value!==right.field.value
-      status.textContent='Loading releases…'
+      const pending=!body.hasChildNodes() && left.field.value && left.field.value!==right?.field.value
+      status.textContent=loading
       error.textContent=''
       for (const el of enabled) el.disabled=true
       let batch
       try {
-        batch=await api<Batch>('releases'+(next?'?before='+next:''))
+        batch=await load(next)
       } catch (err) {
         if (id!==ticket) return
         if (pending) await compare()
@@ -503,37 +514,41 @@ export async function openReleases(site:Site,version:number,key:string|number|un
       if (id!==ticket || !dialog.open) return
       if (previous) cursors.pop()
       else cursors.push(next??null)
-      fill(batch,batch.releases[0]?.id)
+      fill(batch,batch.records[0]?.id)
       compare()
     }
     older.onclick=()=>move(false)
     newer.onclick=()=>move(true)
     field.onchange=compare
-    return {field,fill}
+    return {field,fill,selected:()=>records[field.selectedIndex]}
   }
-  const left=selector('left'),right=selector('right')
+  const left=selector('left'),right=copies?undefined:selector('right')
   async function compare() {
     const id=++ticket
-    const a=left.field.value,b=right.field.value
+    const a=left.field.value,b=right?.field.value || ''
+    const record=left.selected()
+    if(record && 'source' in record) $('[data-copy]').textContent=reasons[record.source]+' · Draft version '+record.version+
+      ' · '+record.bytes.toLocaleString()+' bytes · '+dateLabel(site,record.created,true)+' '+zone
+    current=undefined
     restore.disabled=true
-    restore.textContent='Restore version '+a
+    restore.textContent='Restore '+item+' '+a
     impact.textContent=''
     body.replaceChildren()
     error.textContent=''
     if (!a || a===b) {status.textContent='Choose two different versions.';return}
-    status.textContent='Comparing releases…'
+    status.textContent=copies?'Comparing drafts…':'Comparing releases…'
     try {
       const [review,to]=await Promise.all([
-        api<{site:Site,version:number,impact:ReplacementImpact}>('releases/'+a+'?review=1'),
+        api<ReplacementReview>(source+'/'+a+'?review=1'),
         b?api<Site>('releases/'+b):site
       ])
       if (id!==ticket || !dialog.open) return
-      if(review.version!==version) throw Error('The draft changed. Close this window and reopen release history.')
-      current={id:a,site:review.site,impact:review.impact}
+      if(review.version!==version || !review.review) throw Error('The draft changed. Close this window and reopen History.')
+      current={id:a,review:review.review}
       impact.textContent=replacementSummary(review.impact)
       const groups=compareReleases(review.site,to,authors)
       const rightName=b?'Version '+b:'Current draft'
-      status.textContent='Version '+a+' → '+rightName+' · '+groups.length+' changed '+(groups.length===1?'section':'sections')
+      status.textContent=(copies?'Copy ':'Version ')+a+' → '+rightName+' · '+groups.length+' changed '+(groups.length===1?'section':'sections')
       if (groups.length) browseChanges(body,groups,rightName)
       else body.innerHTML='<p class="rv-empty">No changes to content or settings.</p>'
       restore.disabled=b?!compareReleases(review.site,site,authors).length:!groups.length
@@ -542,17 +557,32 @@ export async function openReleases(site:Site,version:number,key:string|number|un
     }
   }
   restore.onclick=async()=>{
-    if (!current || restore.disabled || !confirm('Replace your entire draft with version '+current.id+'? '+replacementSummary(current.impact)+' The live site stays unchanged.')) return
+    if (!current || restore.disabled || !confirm('Replace your entire draft with '+item+' '+current.id+'? '+impact.textContent+' The live site stays unchanged.')) return
+    restoring=true
     restore.disabled=true
-    try {await onRestore(structuredClone(current.site),current.id);dialog.close()}
-    catch (err) {error.textContent=errorMessage(err);restore.disabled=false}
+    const close=$<HTMLButtonElement>('[data-close]')
+    close.disabled=true
+    $('.rv-tools').inert=body.inert=true
+    status.textContent='Saving a recovery copy and restoring the draft…'
+    try {await onRestore(current.id,current.review)}
+    catch (err) {
+      restoring=close.disabled=false
+      $('.rv-tools').inert=body.inert=false
+      status.textContent=''
+      error.textContent=errorMessage(err)
+      close.focus()
+    }
   }
   try {
-    const latest=await api<Batch>('releases')
+    const latest=await load()
     if (!dialog.open) return
-    if (!latest.releases.length) {status.textContent='Publish the site to create the first version.';return}
-    left.fill(latest,key || latest.releases[0].id)
-    right.fill(latest,'')
+    if (!latest.records.length) {
+      status.textContent=copies?'No draft recovery copies yet. Plinth saves one before replacing a draft.':'Publish the site to create the first version.'
+      $('.rv-tools').hidden=$('footer').hidden=true
+      return
+    }
+    left.fill(latest,key || latest.records[0].id)
+    right?.fill(latest,'')
     await compare()
   } catch (err) {status.textContent='';error.textContent=errorMessage(err)}
 }

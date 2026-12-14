@@ -18,7 +18,7 @@ async function setup(t:TestContext,starter:'blank'|'studio'='blank') {
   const accounts = {byId:(id?:string)=>{
     const person=users.find(u=>u.id===id)
     return person?{...person,email:'',avatar:'',bio:'',url:''}:null
-  },listAuthors:()=>users}
+  },listAuthors:()=>users,current:()=>({...user,email:'',avatar:'',bio:'',url:''})}
   const extensions = {plugins:{Quote:{}},themes:{Forma:''},validateBlock:validBlock}
   const store = createContentStore(db,accounts,extensions,site=>({site}),{starter})
   const transfer = createTransfer(store,accounts,extensions)
@@ -78,7 +78,8 @@ test('a replacement counts removed and overwritten work from every author, but a
   const file=JSON.stringify(copy)
   assert.equal((await preview(file)).impact,undefined)
   const replace=await preview(file,'replace')
-  assert.deepEqual(replace.impact,{removed:1,overwritten:2,unpublished:2})
+  assert.ok(replace.impact && replace.impact.bytes>0)
+  assert.deepEqual([replace.impact.removed,replace.impact.overwritten,replace.impact.unpublished],[1,2,2])
   const logs:string[]=[]
   t.mock.method(console,'error',(line:string)=>logs.push(line))
   assert.equal((await apply(file,replace.token,'replace')).status,200)

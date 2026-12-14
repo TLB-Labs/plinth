@@ -8,8 +8,8 @@ import type {Accounts,Entry,Extensions,Request,Response,Send,Site,Store,Term,Use
 import type {ImportReport} from '../../types/transfer.ts'
 import {logOperation} from '../operations.ts'
 
-type TransferAccounts=Pick<Accounts,'byId'>
-type TransferStore=Pick<Store,'state'|'save'|'protection'|'reviewReplacement'>
+type TransferAccounts=Pick<Accounts,'byId'|'current'>
+type TransferStore=Pick<Store,'state'|'save'|'protection'|'reviewReplacement'|'replaceImport'>
 
 const maxFile = 34 * 1024 * 1024
 
@@ -164,6 +164,11 @@ export function createTransfer(store:TransferStore,accounts:TransferAccounts,ext
   }
   async function importFile(req:Request,send:Send,user:User,action:string,mode:string) {
     const source=await readFile(req)
+    const verify=()=>{
+      const active=accounts.current(req)
+      check(active?.id===user.id && active.role===user.role,'Sign in again before importing.',401)
+    }
+    verify()
     const {site,version}=store.state(user)
     const report:ImportReport={entries:[],format:'Plinth JSON',mode,added:0,skipped:0,protected:0,reassigned:0,replaced:0,terms:0}
     let next:Site
@@ -183,7 +188,7 @@ export function createTransfer(store:TransferStore,accounts:TransferAccounts,ext
     check(req.headers['x-transfer-preview']===token,'File, draft or import mode changed. Preview again.',409)
     check(req.headers['x-transfer-confirm']===mode,'Confirm this import first.',409)
     check(report.added || report.terms,'No changes to import.')
-    const saved = store.save(user,{site:next,version})
-    return send(200,{...report,version:saved.version})
+    const saved=mode==='replace'?store.replaceImport(user,next,version,verify):store.save(user,{site:next,version},false,verify)
+    return send(200,{...report,version:saved.version,copyId:saved.copyId})
   }
 }

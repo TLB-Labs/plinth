@@ -40,7 +40,7 @@ test('public choices gate GTM, disclose custom services and track consent separa
   const origin='http://127.0.0.1:'+port(server)
   async function publish(consent:CookieConsent) {
     const {site,version}:EditorState=await (await fetch(origin+'/api/site')).json()
-    const privacy=newPage('Privacy','privacy',[block('cookie-details')])
+    const privacy=site.pages.find(page=>page.slug==='privacy')??newPage('Privacy','privacy',[block('cookie-details')])
     site.pages=[site.pages[0],privacy]
     site.settings={...site.settings,pageCounts:true,consent,privacyPageId:privacy.id}
     const result=await publishSite(origin,{site,version})

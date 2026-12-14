@@ -9,7 +9,7 @@ function summary(report:ImportReport) {
   const {added,skipped,protected:locked,reassigned,replaced,terms,entries} = report
   const messages = [
     report.impact && replacementSummary(report.impact),
-    replaced && `This replaces the current draft (${count(replaced,'entry','entries')}) and the site configuration. Cookie consent and page counts start off. Any imported Tag Manager ID is removed. There is no Undo here. Check a full backup first.`,
+    replaced && `This replaces the current draft (${count(replaced,'entry','entries')}) and the site configuration. Cookie consent and page counts start off. Any imported Tag Manager ID is removed. To recover the saved draft, open History → Draft recovery copies in the builder.`,
     locked && `${count(locked,'protected entry will become a private draft','protected entries will become private drafts')}. Set a new password before making protected content available.`,
     reassigned && `${count(reassigned,'entry has an unavailable author','entries have unavailable authors')}. Imported drafts will be assigned to you.`,
     report.homeReassigned && 'The homepage author is unavailable. The homepage will stay public and be assigned to you.',
@@ -19,7 +19,7 @@ function summary(report:ImportReport) {
     <p>${count(added,'entry','entries')} to import · ${count(skipped,'conflict','conflicts')} skipped${terms ? ' · '+count(terms,'term or schema change','term or schema changes') : ''}</p>
     ${messages.map(message=>`<p class="tr-warning">${esc(message)}</p>`).join('')}
     ${entries.length ? `<details><summary>View ${added>entries.length ? 'first '+entries.length : 'entries'}</summary>
-    <ul>${entries.map(entry=>`<li><strong>${esc(entry.title)}</strong><span>${esc(entry.type)} · ${esc(entry.url)}</span></li>`).join('')}</ul></details>` : ''}
+    <ul tabindex="0" aria-label="Entries to import">${entries.map(entry=>`<li><strong>${esc(entry.title)}</strong><span>${esc(entry.type)} · ${esc(entry.url)}</span></li>`).join('')}</ul></details>` : ''}
     ${added || terms ? `<label class="tr-check"><input type="checkbox" required>
       ${replaced ? 'I understand this replaces the current draft, including settings and all existing content.' : 'I have reviewed the changes to the draft.'}</label>
       <button type="button" class="tr-apply" disabled>${replaced ? 'Replace draft' : 'Import into draft'}</button>` : '<p>No changes to import.</p>'}`
@@ -71,10 +71,12 @@ export function mountTransfer(root:HTMLElement,onImported?:(result:ImportReport)
       if (!response.ok) throw Error(result.error || 'Could not import this file.')
       if (token) {
         form.reset()
-        notice.textContent = 'Saved the draft with ' + count(result.added,'imported entry','imported entries') + '. The published site is unchanged.'
+        notice.textContent = 'Saved the draft with ' + count(result.added,'imported entry','imported entries') + '. The published site is unchanged.'+
+          (result.copyId?' Find the previous draft in the builder under History → Draft recovery copies → Copy '+result.copyId+'.':'')
         onImported?.(result)
         return
       }
+      if(choice==='replace' && !result.impact) throw Error('Could not review the replacement. Preview the import again.')
       notice.textContent = ''
       preview.innerHTML = summary(result)
       const confirm = preview.querySelector<HTMLInputElement>('input[type=checkbox]')

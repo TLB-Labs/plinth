@@ -93,8 +93,10 @@ test('administrator permissions, metadata, file size, table directory and compre
 test('fonts referenced by global styles, nested blocks, responsive overrides or history cannot be removed',async t=>{
   const {db,post,remove}=setup(t)
   const [face]=await post()
+  db.exec('CREATE TABLE draft_copies(content TEXT)')
   for(const [table,data] of [['site',{styles:{body:face.key}}],['site',{styles:{heading:face.key}}],
-    ['releases',{templates:[{children:[{font:face.key}]}]}],['revisions',{children:[{mobile:{font:face.key}}]}]]) {
+    ['releases',{templates:[{children:[{font:face.key}]}]}],['revisions',{children:[{mobile:{font:face.key}}]}],
+    ['draft_copies',{patterns:[{children:[{mobile:{font:face.key}}]}]}]]) {
     db.prepare('INSERT INTO '+table+' VALUES(?)').run(JSON.stringify(data))
     await assert.rejects(remove(face.id),{status:409})
     db.exec('DELETE FROM '+table)

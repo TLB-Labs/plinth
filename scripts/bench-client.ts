@@ -40,7 +40,7 @@ try {
   }
   async function save(action:'draft'|'publish',version:number,input:Omit<SaveInput,'version'>={site}) {
     const headers={...auth,origin,'x-plinth':'editor'}
-    let body=JSON.stringify({...input,version})
+    let body=JSON.stringify({...input,version,intent:action==='draft'?'edit':undefined})
     if(action==='publish' && !input.pageId) {
       const start=performance.now()
       const response=await fetch(origin+'/api/publish/review',{method:'POST',redirect:'error',headers,body})

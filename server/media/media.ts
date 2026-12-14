@@ -438,7 +438,7 @@ export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,
     const refs = []
     if (hasAvatars()) refs.push(['accounts','avatar','a profile'])
     if (item.trashed) refs.push(['releases','content','a saved release'],['revisions','content','a revision'],
-      ['package_history','content','a previous package'])
+      ['package_history','content','a previous package'],['draft_copies','content','a draft recovery copy'])
     for (const [table,column,label] of refs) {
       if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?").get(table)) continue
       const older = table==='releases' ? 'rowid < (SELECT max(rowid) FROM releases) AND ' : ''
@@ -467,6 +467,13 @@ export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,
         {id:'number',pageId:'text',created:'text?',content:'text'})
       for(const {id,pageId,created,content} of rows.iterate(src)) {
         blockers.push({kind:'revision',id,pageId,created,locations:mediaPaths(content,src)})
+      }
+    }
+    if(sources.includes('a draft recovery copy')) {
+      const rows=select(db,'SELECT id,version,created,content FROM draft_copies WHERE instr(content,?) ORDER BY id DESC',
+        {id:'number',version:'number',created:'text',content:'text'})
+      for(const {id,version,created,content} of rows.iterate(src)) {
+        blockers.push({kind:'recovery',id,version,created,locations:mediaPaths(content,src)})
       }
     }
     if(sources.includes('a previous package')) {

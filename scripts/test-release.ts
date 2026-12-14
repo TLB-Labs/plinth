@@ -99,7 +99,7 @@ async function checkChart(origin:string,html:string) {
   }
 }
 const image=readFileSync(join(root,'public/images/interior.webp'))
-function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean,chart:boolean,reviewRequired:boolean) {
+function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean,chart:boolean,schema:number) {
   return running(cwd,join(cwd,'data'),async origin=>{
     const get=(path:string)=>fetch(origin+path,{redirect:'error'})
     const post=(path:string,data:object,cookie='')=>fetch(origin+'/api/'+path,{method:'POST',headers:{origin,cookie,'x-plinth':'editor'},
@@ -147,8 +147,8 @@ function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean,chart:boole
     const form=block('plugin-PlinthForms')
     site.pages[0].children.push(form,block('plugin-StudioNote',{text:note}))
     const candidate={version:state.version,site}
-    const review=reviewRequired?(await (await post('publish/review',candidate)).json()).review:undefined
-    if(reviewRequired) assert.equal(typeof review,'string')
+    const review=schema>=2?(await (await post('publish/review',candidate)).json()).review:undefined
+    if(schema>=2) assert.equal(typeof review,'string')
     const published=await post('publish',{...candidate,review})
     assert.equal(published.status,200,await published.text())
     const live=await (await get('/')).text()
@@ -160,7 +160,16 @@ function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean,chart:boole
       gallery.fields!.visits='999'
     }
     site.name='Unpublished studio'
-    assert.equal((await post('draft',{version:state.version+1,site})).status,200)
+    assert.equal((await post('draft',{version:state.version+1,site,intent:'edit'})).status,200)
+    if(schema>=2) {
+      const transfer=await (await get('/api/transfer/json')).json()
+      transfer.site.settings={...transfer.site.settings,tagline:'Replacement draft'}
+      const {token}=await (await post('transfer/preview?mode=replace',transfer)).json()
+      assert.equal(typeof token,'string')
+      const imported=await fetch(origin+'/api/transfer/import?mode=replace',{method:'POST',headers:{
+        origin,'x-plinth':'editor','x-transfer-preview':token,'x-transfer-confirm':'replace'},body:JSON.stringify(transfer)})
+      assert.equal(imported.status,200,await imported.text())
+    }
     const upload:{src:string}=await (await post('uploads?name=studio.webp',image)).json()
     assert.match(upload.src,/^\/uploads\//)
     const setup=await post('account/setup',owner)
@@ -174,7 +183,7 @@ function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean,chart:boole
       assert.equal((await post('account/two-factor/enable',{code:authenticator(secret)},cookie)).status,200)
     }
     npm(cwd,'run','backup','--','create','../backup')
-    return {secret,upload:upload.src,entry:site.pages[0].id,form:form.id,legacy,chart}
+    return {secret,upload:upload.src,entry:site.pages[0].id,form:form.id,legacy,chart,schema}
   })
 }
 
@@ -182,7 +191,8 @@ function savedContent(dir:string,schema:number) {
   const db=new DatabaseSync(join(dir,'plinth.sqlite'),{readOnly:true})
   try {
     assert.equal(db.prepare('PRAGMA user_version').get()?.user_version,schema)
-    return {draft:db.prepare('SELECT version,draft FROM site').get(),releases:db.prepare('SELECT id,content FROM releases ORDER BY id').all()}
+    return {draft:db.prepare('SELECT version,draft FROM site').get(),releases:db.prepare('SELECT id,content FROM releases ORDER BY id').all(),
+      copies:schema>=2?db.prepare('SELECT * FROM draft_copies ORDER BY id').all():[]}
   } finally {db.close()}
 }
 
@@ -197,8 +207,9 @@ async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typ
       writeFileSync(join(dir,key),readFileSync(join(prior || cwd,'data',key)),{flag:'wx',mode:0o600})
     }
   }
-  const schema=prior && ['0.2.0','0.2.1'].includes(installedVersion(prior))?0:1
+  const {schema}=fixture
   const saved=savedContent(join(prior||cwd,'data'),schema)
+  assert.equal(saved.copies.length,schema>=2?1:0)
   assert.deepEqual(savedContent(resolve(cwd,'../backup'),schema),saved)
   restore(cwd,data)
   assert.deepEqual(savedContent(data,schema),saved)
@@ -284,6 +295,9 @@ async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typ
       return
     }
     if(project===cwd) {
+      const copies=await fetch(origin+'/api/draft-copies',{headers:{cookie}})
+      assert.equal(copies.status,200)
+      assert.equal((await copies.json()).copies.length,saved.copies.length)
       const entry=await fetch(origin+'/api/v1/pages/'+fixture.entry)
       assert.equal(entry.status,200)
       assert.equal((await entry.json()).item.id,fixture.entry)
@@ -310,7 +324,7 @@ async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typ
     renameSync(path+'.disabled',path)
     assert.deepEqual(readFileSync(path),chartFiles['StudioChart.ts'])
   }
-  assert.deepEqual(savedContent(data,1),saved)
+  assert.deepEqual(savedContent(data,2),saved)
   await running(cwd,data,async origin=>{
     assert.equal((await fetch(origin+'/api/ready')).status,200)
     const html=await (await fetch(origin)).text()
@@ -321,7 +335,7 @@ async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typ
       body:JSON.stringify({entry:fixture.entry,block:fixture.form,answers:{'How will you join?':'Online'}})})
     assert.equal(submitted.status,201,await submitted.text())
   })
-  assert.deepEqual(savedContent(data,1),saved)
+  assert.deepEqual(savedContent(data,2),saved)
   if(studio) {
     // Exercise failures only in the candidate installation, with the previous project intact.
     const unavailable=(phase:string,id='StudioNote')=>check(cwd,data,{id,phase})
@@ -365,7 +379,7 @@ async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typ
       assert.doesNotMatch(message,/private rejection/)
       assert.ok((await (await fetch(origin)).text()).includes(note))
     })
-    assert.deepEqual(savedContent(data,1),saved)
+    assert.deepEqual(savedContent(data,2),saved)
     writeFileSync(validator,'export default {validatePublication(){return true}}')
     await check()
   }
@@ -427,7 +441,8 @@ for(const starter of ['blank','studio'] as const) {
         assert.match(await (await fetch(origin+'/admin')).text(),/dev-reload/)
       },false,'scripts/dev.js')
     }
-    const fixture=await verify(cwd,starter,tailwind,chart,!previous || major>0 || minor>=5)
+    const schema=!previous || major>0 || minor>=5?2:['0.2.0','0.2.1'].includes(installedVersion(cwd))?0:1
+    const fixture=await verify(cwd,starter,tailwind,chart,schema)
     const candidate=previous?join(stage,'candidate'):cwd
     if(previous) {
       mkdirSync(candidate)

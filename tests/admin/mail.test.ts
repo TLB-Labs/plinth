@@ -279,7 +279,7 @@ test('published Forms alerts follow storage, omit answers and never block or ret
   assert.equal(release.status,200)
   assert.equal((await submit()).status,201)
   site.settings={...site.settings,notifyForms:true}
-  const draft=await call('/api/draft',{site,version:release.version},owner)
+  const draft=await call('/api/draft',{intent:'edit',site,version:release.version},owner)
   assert.equal(draft.status,200)
   assert.equal((await submit()).status,201)
   assert.equal((await publishSite({site,version:draft.version},owner)).status,200)

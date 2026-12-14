@@ -202,6 +202,45 @@ test('erasure rejects stale previews and preserves content, replies and other us
   assert.equal((await call('/api/site',undefined,'member')).status,401)
 })
 
+test('recovering a saved site keeps editorial work without undoing a later privacy erasure',async t=>{
+  const {api,call,confirm,db,page}=await setup(t)
+  const {site,version}=(await call<EditorState>('/api/site')).result
+  const entry=site.pages.find(p=>p.id===page.id)!
+  entry.title='An editorial correction'
+  assert.equal((await call('/api/draft',{site,version,intent:'edit'})).status,200)
+  async function restore(path:string) {
+    const preview=await call<{version:number,review:string}>(path+'?review=1')
+    assert.equal(preview.status,200)
+    const {version,review}=preview.result
+    const result=await call<{copyId:number}>(path+'/restore',{version,review})
+    assert.equal(result.status,200)
+    return result.result.copyId
+  }
+  const copyId=await restore('/api/releases/1')
+  const {id,stamp}=await confirm('erase')
+  assert.equal((await api('/'+id+'/erase',{stamp,confirm:true})).status,200)
+  await restore('/api/draft-copies/'+copyId)
+  const recovered=(await call<EditorState>('/api/site')).result
+  assert.equal(recovered.site.pages.find(p=>p.id===page.id)?.title,entry.title)
+  assert.equal(recovered.releases.length,1)
+  assert.equal((await call('/api/site',undefined,'member')).status,401)
+  assert.equal((await call<{item:User}>('/api/v1/users/member')).result.item.name,'Former editor')
+  assert.equal(db.prepare("SELECT count(*) AS n FROM comments WHERE erased=1 AND email='' AND userId IS NULL").get()!.n,2)
+  assert.equal(db.prepare("SELECT text FROM editorial_notes WHERE id='note'").get()!.text,'[Note removed]')
+  assert.equal(db.prepare('SELECT count(*) AS n FROM note_anchors').get()!.n,0)
+  assert.equal(db.prepare("SELECT 1 FROM application_passwords WHERE userId='member'").get(),undefined)
+  recovered.site.pages.find(p=>p.id===page.id)!.authorId='another'
+  assert.equal((await call('/api/draft',{site:recovered.site,version:recovered.version,intent:'edit'})).status,200)
+  const path='/api/draft-copies/'+copyId
+  const again=(await call<{version:number,review:string}>(path+'?review=1')).result
+  const denied=await call<{error:string}>(path+'/restore',{version:again.version,review:again.review})
+  assert.equal(denied.status,400)
+  assert.match(denied.result.error,/active author/)
+  const current=(await call<EditorState>('/api/site')).result
+  assert.equal(current.site.pages.find(p=>p.id===page.id)?.authorId,'another')
+  assert.equal(current.version,again.version)
+})
+
 test('guest requests, owner retention, account changes and transaction rollback',async t=>{
   const {api,confirm,db}=await setup(t)
   const guest=await confirm('erase','elsewhere@example.test')
@@ -246,13 +285,13 @@ test('policy links require a public page, never a posts index or a restricted en
 
 test('account and comment links follow released settings, nested page URLs and availability',async t=>{
   const {call,origin,page}=await setup(t)
-  const {site,version}= (await call<EditorState>('/api/site')).result
+  const {site,version}=(await call<EditorState>('/api/site')).result
   const policy=site.pages.find(p=>p.slug==='studio')!
   policy.parentId=site.pages.find(p=>p.slug==='projects')!.id
   site.settings={...site.settings,privacyPageId:policy.id,registration:true}
   let revision=version
   async function save(path='/api/publish',pageId?:string) {
-    const {result,status}=await call<{version:number,error?:string}>(path,{site,version:revision,pageId})
+    const {result,status}=await call<{version:number,error?:string}>(path,{site,version:revision,pageId,intent:path==='/api/draft'?'edit':undefined})
     assert.equal(status,200,result.error)
     revision=result.version
   }
@@ -282,7 +321,7 @@ test('account and comment links follow released settings, nested page URLs and a
   await checkLinks()
   for (const id of ['no-such-page',page.id]) {
     site.settings.privacyPageId=id
-    assert.equal((await call('/api/draft',{site,version:revision})).status,400)
+    assert.equal((await call('/api/draft',{intent:'edit',site,version:revision})).status,400)
   }
 })
 

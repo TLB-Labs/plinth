@@ -52,6 +52,10 @@
 }
 
 .rv-releases .rv-batch,.rv-releases .rv-pager,.rv-releases .rv-section,.rv-releases .rv-find {display:flex;gap:8px;align-items:center}
+.rv-releases [data-copy] {align-self:center;color:var(--gray)}
+.rv-releases [data-impact] {padding:12px 24px;border-top:1px solid var(--line);max-height:24dvh;overflow:auto;flex:none;color:var(--ink)}
+.rv-releases [data-impact]:empty {display:none}
+.rv-releases [data-impact]:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 .rv-releases .rv-batch {margin-top:7px;justify-content:space-between}
 .rv-releases .rv-batch button {min-height:28px;padding:4px 10px;font-size:12px}
 .rv-releases .rv-pager {justify-content:space-between;margin-top:14px}
@@ -67,6 +71,7 @@
   .rv-releases header {padding-block:13px 8px}
   .rv-releases header p {display:none}
   .rv-releases .rv-batch {margin-top:4px}
+  .rv-releases [data-impact] {padding:10px 15px}
   .rv-releases :is(.rv-body,[role=status],footer) {padding-block:10px}
   .rv-releases .rv-find input {flex:1.6;font-size:16px}
 }

@@ -13,7 +13,7 @@ import {withPackage,withoutPackage} from '../../public/extensions/package-ui.ts'
 import {renderPage} from '../../public/site/render.ts'
 import {logOperation} from '../operations.ts'
 
-export const designRoutes=['statuses','block-types','block-renderer','catalog','plugins','themes','templates','patterns','menus','styles','releases','publish']
+export const designRoutes=['statuses','block-types','block-renderer','catalog','plugins','themes','templates','patterns','menus','styles','releases','draft-copies','publish']
 const statuses=['ready','draft','pending','private','protected','scheduled','trash'].map(id=>({id,title:id==='pending'?'In review':id[0].toUpperCase()+id.slice(1)}))
 type Design=Menu|Pattern|Template
 type DesignSection='menus'|'patterns'|'templates'
@@ -23,7 +23,8 @@ type Options={
   origin?:string
   resource:string;parts:string[];params:URLSearchParams;editing:boolean;user:User;action:string;read:boolean;site:Site;extensions:Extensions
   state:{version:number;releases:{id:number;created:string}[]};store:Store
-  respond:(value:unknown)=>void
+  respond:(value:unknown,version?:number)=>void
+  verify:()=>void
   list:<T>(rows:T[],serialize?:(row:T)=>unknown)=>void
   input:(keys:string[])=>Promise<Input>
   save:(item:object,created?:boolean,publish?:boolean,draft?:Site,review?:unknown)=>Promise<void>
@@ -164,7 +165,7 @@ function updateDesign(site:Site,resource:DesignSection,item:Design|undefined,dat
   return item
 }
 
-export async function designResource({resource,parts,params,editing,user,origin,action,read,site,extensions,state,store,respond,list,input,save}:Options) {
+export async function designResource({resource,parts,params,editing,user,origin,action,read,site,extensions,state,store,respond,list,input,save,verify}:Options) {
   check(editing,'Use authenticated edit context for the design API.',401)
   const [key,sub,revision]=parts
   const methodGet=()=>method(read)
@@ -182,20 +183,22 @@ export async function designResource({resource,parts,params,editing,user,origin,
     const entries=store.revisions(user,key)
     return list(entries)
   }
-  if(resource==='releases' && sub==='restore' && parts.length===2) {
+  if((resource==='releases' || resource==='draft-copies') && sub==='restore' && parts.length===2) {
     requirePermission(user,'admin')
+    check(/^[1-9]\d*$/.test(key),'Choose a saved version.')
+    const source=resource==='releases'?'release':'recovery'
+    if(read) return respond(store.reviewRestore(user,source,Number(key)))
     method(action==='POST')
+    const operation=source==='release'?'REST release restore':'REST draft recovery'
     try {
-      await input([])
-      check(/^[1-9]\d*$/.test(key),'Choose a release.')
-      const previous=store.release(user,Number(key))
-      await save({id:Number(key),restored:true},false,false,previous)
+      const data=await input(['review'])
+      const saved=store.restore(user,source,Number(key),data,verify)
+      logOperation(origin,operation,'saved',{actorId:user.id})
+      return respond({id:Number(key),restored:true,copyId:saved.copyId},saved.version)
     } catch(error) {
-      logOperation(origin,'REST release restore','failed',{actorId:user.id})
+      logOperation(origin,operation,'failed',{actorId:user.id})
       throw error
     }
-    logOperation(origin,'REST release restore','saved',{actorId:user.id})
-    return
   }
   check(parts.length<=1,'Resource not found.',404)
   if(resource==='statuses') {
@@ -225,6 +228,11 @@ export async function designResource({resource,parts,params,editing,user,origin,
     return respond({html:renderPage(site,sample,plugins,false,{fragment:true})})
   }
   requirePermission(user,'admin')
+  if(resource==='draft-copies') {
+    methodGet()
+    check(!key,'Choose a draft recovery copy to review.',404)
+    return respond(store.draftCopies(user,params.get('before')))
+  }
   if(resource==='catalog') {
     methodGet()
     const kind=params.get('kind')

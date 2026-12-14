@@ -3,6 +3,10 @@ import {closeSync, openSync, statSync} from 'node:fs'
 import {check,record} from './input.ts'
 import type {Role,MediaKind} from '../types/admin.ts'
 
+export const createDraftCopies=`CREATE TABLE draft_copies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,version INTEGER NOT NULL,created TEXT NOT NULL,
+  actor TEXT NOT NULL,source TEXT NOT NULL CHECK(source IN ('release','import','recovery')),content TEXT NOT NULL)`
+
 // Append migrations in order. The array position plus one is the on-disk version.
 const migrations = [
   (db:DatabaseSync)=>{
@@ -17,6 +21,9 @@ const migrations = [
       }
     }
     db.exec('CREATE TABLE IF NOT EXISTS plugin_requirements (plugin TEXT PRIMARY KEY, draft INTEGER NOT NULL, publication INTEGER NOT NULL)')
+  },
+  (db:DatabaseSync)=>{
+    db.exec(createDraftCopies)
   }
 ]
 

@@ -118,9 +118,10 @@ Use authenticated `?context=edit` on these GET routes. Each mutation requires th
 | `/patterns` | Administrators can POST a `name`, `kind` and `children`. Use a single root for `pattern` and `synced`, or multiple blocks for `template`. PATCH the name or children by ID. Preserve existing `syncKey` values when updating synced defaults so customized instances retain their values. |
 | `/menus` | Administrators can POST a `name`, optional `primary` flag, `collapse` breakpoint and `items`. Each link has `text` and `url`. Use `depth` from 0 to 5 in display order. PATCH the same fields by ID. |
 | `/publish` | Administrators [review the proposed site](#review-and-publish-a-site) with GET in edit context, then POST the version and review together. |
-| `/releases` | Administrators can list recent releases or fetch one by ID. POST to `/{id}/restore` to replace the working draft with the saved release. Review it before publishing. |
+| `/releases` | Administrators can list recent releases or fetch one by ID. [Review and restore](#review-and-replace-a-draft) with GET and POST to `/{id}/restore`. |
+| `/draft-copies` | Administrators can list saved recovery copies. [Review and restore](#review-and-replace-a-draft) with GET and POST to `/{id}/restore`. |
 
-**Before restoring a release**, save local edits, reconcile work with other authors and [verify a backup](../operations/backup.md). The REST request has no interactive warning or tab-level Undo. Pause unattended whole-draft replacement jobs. A later publication can bring previously withdrawn content back online. The server logs the time, site, internal actor ID, operation and outcome for restore attempts without including the draft.
+Draft copies and release comparisons can contain private site content. Keep responses and review strings out of caches, logs and shared links.
 
 JSON plugins and themes may declare `"apiVersion": 1`. Omitting it also selects API 1. Other values return 400. New plugin IDs cannot begin with `Plinth` in any letter case. Existing JSON plugins keep their IDs.
 
@@ -129,6 +130,18 @@ When you PATCH a plugin or theme, the top-level `version` identifies the draft. 
 Template, menu and pattern collections also accept GET and DELETE by ID. Omitted IDs on new children and menu items are generated automatically. Include existing IDs for stable identity across edits. Delete a pattern to detach its placed copies. Delete a menu to fall back to local links. Deleting a template removes its assignments.
 
 Errors use `{error}`. Common statuses include 400 for invalid data, 401 for missing authentication, 403 for disallowed access, 404 for missing or inaccessible entries, 405 for unsupported methods, 409 for conflicting changes and 413 for oversized requests.
+
+## Review and replace a draft
+
+**Client change in v0.5.0.** A version-only restore now returns 409. Stop any job that used it until it can present a review and obtain approval. Ask editors to save and pause, reconcile outstanding edits and [verify a backup](../operations/backup.md). These requests require administrator access.
+
+1. Pick a release or list previous drafts with GET `/api/v1/draft-copies?context=edit`. The latter returns `item.copies` with up to 30 records in descending ID order. Each has an `id`, UTC `created` time, draft `version`, `source` (the operation that displaced it, one of `release`, `import` or `recovery`) and `bytes`. Pass a non-null `item.before` as `&before=…` for the next batch.
+2. GET `/api/v1/releases/7/restore?context=edit` or `/api/v1/draft-copies/3/restore?context=edit`, substituting the selected ID. Keep the returned `version` and `item.review`. Compare `item.site` with the current saved draft.
+3. Show `item.impact` to the administrator. It counts `removed` and `overwritten` entries and the affected subset with `unpublished` work. Also show `shared` changes, `templates`, package `downgrades` (kind, ID, from and to) and `bytes` needed for the new copy. A zero count of affected entries can still mean a settings change.
+4. Once approved, POST `{"version":12,"review":"…"}` to the same restore path with the actual version and review string. Success returns the new `version` and `item` containing the selected `id`, `restored: true` and the new `copyId` of the displaced draft. The operation log records time, site, internal actor ID and outcome without draft contents.
+5. If the version, actor, selected snapshot or running server changes, get a fresh review and ask for approval again. Never retry a conflict automatically. A missing copy or release returns 404. A failed replacement leaves the saved draft unchanged.
+
+Restoring a copy creates another copy. Neither action publishes. A later whole-site publication can make withdrawn entries public again. Follow the separate publication flow below. See [recovery and retention](../publishing/revisions.md#recover-a-saved-draft) for storage and removal.
 
 ## Review and publish a site
 

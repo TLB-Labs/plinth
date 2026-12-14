@@ -154,7 +154,7 @@ async function historySite(t:TestContext) {
   const base='http://127.0.0.1:'+address.port+'/api/'
   const get=(path:string,role='administrator')=>fetch(base+path,{headers:{cookie:'plinth_administrator='+role}})
   const save=(site:Site,version:number)=>fetch(base+'draft',{method:'POST',headers:{origin:new URL(base).origin,'x-plinth':'editor',
-    cookie:'plinth_administrator=administrator'},body:JSON.stringify({site,version})})
+    cookie:'plinth_administrator=administrator'},body:JSON.stringify({site,version,intent:'edit'})})
   return {db,get,save}
 }
 
@@ -202,7 +202,8 @@ test('an administrator reviews a release against the current draft even when com
     assert.equal((await get(url,'editor')).status,403)
     const review=await (await get(url)).json()
     assert.equal(review.version,version+1)
-    assert.deepEqual(review.impact,{removed:1,overwritten:1,unpublished:2})
+    assert.ok(review.impact.bytes>0)
+    assert.deepEqual([review.impact.removed,review.impact.overwritten,review.impact.unpublished],[1,1,2])
     assert.doesNotMatch(JSON.stringify(review),/Private draft|Changed since those versions/)
   }
 })

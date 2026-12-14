@@ -27,7 +27,7 @@ Use a dedicated, unprivileged service account. Point `PLINTH_DATA` at an absolut
 
 The directory contains `plinth.sqlite`, SQLite write-ahead log files and `uploads/`. If anyone uses two-step sign-in, protect and [back up the site’s authenticator key](backup.md#authenticator-key) separately. The [site network](../admin/network.md) stores additional sites under `sites/`. Each site needs its own [backup](backup.md). Monitor available space for uploads, generated image sizes, database growth and backups.
 
-Check [readiness](health.md#traffic-checks) and request a known published page after starting the service. On the released v0.4.0 runtime, a linked server script can exit successfully without starting a listener. This includes some package managers’ linked `node_modules/plinth-cms` layouts. Use a physical runtime installation on that release and verify [backup and restore](backup.md#create-a-snapshot) separately. A working development server alone cannot confirm those commands ran.
+Check [readiness](health.md#traffic-checks) and request a known published page after starting the service. From v0.5.0, the server and backup commands handle linked entry scripts. On v0.4.0, a linked server script can exit successfully without starting a listener. This includes some package managers’ linked `node_modules/plinth-cms` layouts. Use a physical runtime installation on that release and verify [backup and restore](backup.md#create-a-snapshot) separately. A working development server alone cannot confirm those commands ran.
 
 ## An HTTPS origin
 
@@ -85,30 +85,30 @@ Rehearse on a disposable copy. Use two source networks and confirm that the prox
 
 ## Updates
 
-**Upgrading to v0.5.0.** Update any clients that publish the entire site. They need to [request and confirm a review](../developers/api.md#review-and-publish-a-site) for the version being released. Reload open editor tabs after saving work and before publishing. Older clients sending only the version will get a conflict.
+**Upgrading to v0.5.0.** Ask editors to save and close their tabs first. Verify a [separate restore](backup.md#upgrade-and-roll-back) of every site before the first startup with schema 2. Update REST clients to review and confirm both [whole-site publication](../developers/api.md#review-and-publish-a-site) and [draft replacement](../developers/api.md#review-and-replace-a-draft). Version-only requests now receive a conflict. Single-entry publication is unchanged. An older editor cannot save through the new draft endpoint. Download unsaved work before reloading it.
 
-**Upgrading to v0.4.0.** Review [API 1 and plugin IDs](../developers/plugin-api.md#upgrade-and-recover) before starting the new runtime. Check for local modules beginning with `Plinth` in any letter case, unsupported `apiVersion` declarations and invalid field definitions or route permissions. Migrate conflicting blocks and settings on a copy while the previous release still runs. Check any tools that install older JSON packages through [REST](../developers/api.md). A REST PATCH replacing a JSON plugin or theme with an older version requires `allowDowngrade: true`. An authorised whole-draft save, release restore or native Replace import can restore older packages without this confirmation. Compare package IDs and versions before publishing.
+**Upgrading from before v0.4.0.** Review [API 1 and plugin IDs](../developers/plugin-api.md#upgrade-and-recover) before starting the new runtime. Check for local modules beginning with `Plinth` in any letter case, unsupported `apiVersion` declarations and invalid field definitions or route permissions. Migrate conflicting blocks and settings on a copy while the previous release still runs. Check any tools that install older JSON packages through [REST](../developers/api.md). A REST PATCH replacing a JSON plugin or theme with an older version requires `allowDowngrade: true`. Draft replacement has its own review. Check older package IDs and versions there and compare the installed project files before publishing.
 
 ### Protect shared drafts
 
-Pause unattended release restores and whole-draft replacements until you have durable recovery for the draft. A REST client can replace it without seeing an interactive warning. Identify the account that issued each [application password](../admin/accounts.md) and the named client using it. Clients inherit the issuer’s permissions. An account ID alone may cover several clients. Keep credentials, request bodies and draft content out of incident reports.
+Keep automated replacement jobs paused until they show a current review, check it against an approved change and stop on conflicts. Identify the account that issued each [application password](../admin/accounts.md) and the named client using it. Clients inherit the issuer’s permissions. An account ID alone may cover several clients. Keep credentials, request bodies and draft content out of incident reports.
 
-Before **Restore release** or **Replace**, save local edits, pause other writers, reconcile their work and verify a [current backup](backup.md). Undo and entry revisions may leave gaps. Restoring a release into the draft leaves the live site unchanged, but the next full publication can bring back withdrawn items in pages and feeds. Review what will become public immediately and later, including schedules, private entries and unrelated edits.
+Before restoring a published version or recovery copy, or choosing **Replace entire draft**, save local edits, pause other writers, reconcile their work and verify a [current backup](backup.md). Plinth saves a [private recovery copy](../publishing/revisions.md#recover-a-saved-draft) in the same transaction. Budget for each whole draft and decide [how many to keep](limits.md#storage-and-retention). The next full publication can bring withdrawn items back to pages and feeds. Review what will become public immediately and later, including schedules, private entries and unrelated edits.
 
 ### Prepare the installation
 
 **Upgrading from v0.2.x or earlier.** Move publishing clients to the [Plinth API](../developers/api.md) before switching. The former WordPress REST and XML-RPC publishing routes, file converters and export options have been removed. Existing pages, patterns, themes and uploads stay in place. Native [draft JSON](transfer.md) still works. Test custom CSS that targeted `main.site` or direct children of the site wrapper against the [updated landmarks](../design/navigation.md#placement-and-interaction). Check scripts that relied on globally unique slugs. Use entry IDs or complete paths.
 
-Version 0.4.0 keeps schema 1 from v0.2.2 and v0.3.0 and [upgrades each v0.2.0 or v0.2.1 database](backup.md#upgrade-and-roll-back) to schema 1. Back up every site and preserve the matching authenticator keys separately. Before first startup, check each project plugin and companion against the working installation. Earlier releases did not record required companions or validators. Plinth can only detect their later disappearance once it has seen them.
+Version 0.5.0 [migrates each database](backup.md#upgrade-and-roll-back) from schema 0 or 1 to schema 2. Keep the matching pre-upgrade snapshots, project files and authenticator keys for rollback. Never start an older runtime against the migrated database. Before first startup, check each project plugin and companion against the working installation. Earlier releases did not record required companions or validators. Plinth can only detect their later disappearance once it has seen them.
 
 [Proxy trust](#visitor-addresses-behind-a-proxy) stays off until enabled. Review [storage permissions](health.md#data-permissions), [draft transfer warnings](transfer.md#plinth-json) and [missing originals](backup.md#repair-missing-originals) before switching traffic.
 
 Startup can change SQLite tables and rebuilds the published cache. Keep the previous application, lockfile, runtime version, environment and operator extensions together until the new installation is verified.
 
-For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In the project copy, update the runtime URL and lockfile with the following command, replacing `v0.4.0` with the target tag once its downloads are available.
+For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In the project copy, update the runtime URL and lockfile with the following command, replacing `v0.5.0` with the target tag once its downloads are available.
 
 ```sh
-npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.4.0/plinth-cms.tgz
+npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.5.0/plinth-cms.tgz
 npm run typecheck
 ```
 

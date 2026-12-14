@@ -82,9 +82,9 @@ export function createFonts(db:DB) {
   }
   function remove(face:Font) {
     const refs=[['site','draft','the draft'],['releases','content','a release'],['revisions','content','a revision']]
-    if(db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='package_history'").get()) {
-      refs.push(['package_history','content','a previous package'])
-    }
+    const tableExists=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?")
+    if(tableExists.get('package_history')) refs.push(['package_history','content','a previous package'])
+    if(tableExists.get('draft_copies')) refs.push(['draft_copies','content','a draft recovery copy'])
     for(const [table,column,label] of refs) {
       const used=db.prepare(`SELECT 1 FROM ${table} WHERE instr(${column},?) AND EXISTS
         (SELECT 1 FROM json_tree(${column}) WHERE key IN ('font','body','heading') AND value=?) LIMIT 1`).get(face.key,face.key)

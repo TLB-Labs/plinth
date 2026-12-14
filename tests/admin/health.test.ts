@@ -52,7 +52,7 @@ async function setup(t:TestContext,starter?:'blank'|'studio') {
     return {info:data.info,checks}
   }
   async function save(site:Site,version:number,path='/api/draft') {
-    const response=await request(path,{site,version})
+    const response=await request(path,{site,version,intent:path==='/api/draft'?'edit':undefined})
     const data=await response.json()
     assert.equal(response.status,200,data.error)
     return data.version

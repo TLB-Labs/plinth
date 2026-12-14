@@ -54,6 +54,10 @@ These interfaces describe data used by the program. HTTP payloads, uploaded pack
 4. The store checks the draft version and permissions again before committing. A competing save can cause a conflict. The previous published copy stays available if the new release fails.
 5. After the transaction commits, the new in-memory release becomes current. A restart reconstructs it from SQLite. Scheduled content can trigger a refresh when its release time arrives.
 
+The internal builder marks ordinary saves as edits and identifies deliberately removed entries. Older unmarked draft saves receive a conflict. Use the [versioned API](api.md) for integrations.
+
+A [whole-draft replacement](api.md#review-and-replace-a-draft) is a separate administrator action. The store binds a release or recovery review to the account, draft version, selected source, ID and saved content. A JSON replacement uses the transfer preview tied to the file, mode, impact and draft version. During replacement SQLite copies the previous saved draft into `draft_copies`, verifies the copy, writes the replacement and rechecks authorisation in one transaction. This does not create a release or change the public cache. Each network site has its own database. [Retention](../operations/limits.md#storage-and-retention) is explicit.
+
 ### Rebuild and recovery
 
 On restart, Plinth compiles the last committed release. Ordinary publication builds a candidate before replacing the live pages. A failed validation or render keeps the saved draft and release in place. After a version conflict the publisher reviews the intervening changes before deciding whether to publish again.
@@ -90,7 +94,7 @@ Use one process per data directory. A working site has a 32 MiB JSON limit. SQLi
 
 Administrators manage [storage and retention](../operations/limits.md#storage-and-retention) in Tools. `server/admin/retention.ts` signs a preview of the records selected by the administrator’s policy. Confirmation rebuilds the list in a write transaction and rejects stale previews. No scheduled task runs. Trimming history never purges uploads. The media library checks remaining references separately before permanently removing an original.
 
-`server/sqlite.ts` checks SQLite’s `PRAGMA user_version` before enabling WAL or initializing features. Empty databases and unversioned v0.2.0 and v0.2.1 sites start at zero. Schema 1 adds `plugin_requirements` for server companions and their draft and publication validators. The site remembers requirements while the plugin is active in either the draft or the latest release. Append future migrations in order. Plinth commits the pending migrations and their version numbers in one transaction. A failed migration rolls back the whole transaction. Reopening a current database skips migrations.
+`server/sqlite.ts` checks SQLite’s `PRAGMA user_version` before enabling WAL or initializing features. Empty databases and unversioned v0.2.0 and v0.2.1 sites start at zero. Schema 1 adds `plugin_requirements` for server companions and their draft and publication validators. The site remembers requirements while the plugin is active in either the draft or the latest release. Schema 2 adds the site’s private `draft_copies` table. Append future migrations in order. Plinth commits the pending migrations and their version numbers in one transaction. A failed migration rolls back the whole transaction. Reopening a current database skips migrations.
 
 Each [network site](../admin/network.md) has separate storage and accounts. A child migrates on startup or when the primary site first writes to its database. Backup and restore preserve the schema version. Startup, network access, password resets and backup tools reject newer schemas. Follow the [rollback instructions](../operations/backup.md#upgrade-and-roll-back) to return to an earlier release.
 

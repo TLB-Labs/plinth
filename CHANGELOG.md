@@ -1,5 +1,24 @@
 # Plinth changes
 
+## v0.5.0
+
+### Upgrade and rollback
+
+- **Back up before starting.** [Rehearse a restore](docs/content/operations/backup.md#upgrade-and-roll-back) for every site, including network children. Startup migrates schema 0 or 1 to schema 2. For rollback, restore the pre-upgrade snapshots into new directories with their original project, runtime and keys. Keep newer data separate and reconcile later writes.
+- **Update clients.** Save work and close editor tabs before upgrading. Reload stale editors after preserving local edits. REST clients must [review whole-site publication](docs/content/developers/api.md#review-and-publish-a-site) and [review release restores](docs/content/developers/api.md#review-and-replace-a-draft) before confirming. Version-only requests return 409. Single-entry publication keeps its existing scope.
+- **Review public copy.** Plinth no longer uses raw plugin block values to build public text such as automatic descriptions, feeds, search or REST excerpts. Check summaries that depended on them and write public descriptions where needed.
+
+### Publishing and recovery
+
+- Check titles, paths, access changes, schedules, edits to live pages and shared design changes before a site release. [Practise catching a private page](docs/content/tutorials/practice-site.md#review-a-site-before-publishing) before it goes public.
+- Administrators can compare a release, a recovery copy or a Plinth JSON replacement against the saved draft. The review includes unpublished work, shared changes and package downgrades. Restoring or replacing saves the displaced draft in the same transaction. The live site stays unchanged. [Recover a heading](docs/content/tutorials/practice-site.md#recover-a-saved-draft) after a reload.
+- [Review storage and retention](docs/content/operations/limits.md#storage-and-retention). Recovery copies stay private, protect referenced media and fonts, and remain in the database and subsequent backups until an administrator explicitly removes them. Copies do not include uploaded files or unsaved browser changes.
+
+### Editing and operation
+
+- Text editing respects printable keyboard input and the builder keeps controls visible in forced colours. Publication diagnostics distinguish a failed release from an unconfirmed response. [Check the live site](docs/content/operations/troubleshooting.md#publication-failed-or-was-not-confirmed) after a failed withdrawal.
+- Server and backup commands work through linked entry scripts. The [hosting guide](docs/content/operations/hosting.md) covers emergency containment and recovery on a private copy.
+
 ## v0.4.0
 
 ### Plugin compatibility

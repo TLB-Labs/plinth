@@ -1,7 +1,7 @@
 import type {MediaItem,MediaPolicy} from '../../server/types.ts'
 import type {ImageInfo} from '../../types/content.ts'
 import type {Usage} from '../../public/media/media.ts'
-import {isRole} from '../../server/sqlite.ts'
+import {createDraftCopies,isRole} from '../../server/sqlite.ts'
 import {errorStatus,message} from '../../server/input.ts'
 import type {TestContext} from 'node:test'
 import test from 'node:test'
@@ -346,9 +346,11 @@ test('only administrators see every retained record and field blocking a purge, 
   db.exec(`ALTER TABLE site ADD COLUMN version INTEGER;
     CREATE TABLE accounts(id TEXT, email TEXT, avatar TEXT);
     CREATE TABLE package_history(kind TEXT,id TEXT,content TEXT)`)
+  db.exec(createDraftCopies)
   const created='2026-05-07T01:02:03.000Z'
   const doc=JSON.stringify({pages:[{id:'post',title:'Note',featuredImage:src,children:[{type:'paragraph',text:'secret '+src}]}]})
   db.prepare('INSERT INTO site VALUES(?,9)').run(doc)
+  db.prepare('INSERT INTO draft_copies VALUES(?,?,?,?,?,?)').run(51,5,created,'secret-actor','release',doc)
   for(const id of [20,30,40]) db.prepare('INSERT INTO releases(rowid,content,created) VALUES(?,?,?)').run(id,doc,created)
   db.prepare('INSERT INTO revisions(rowid,content,pageId,created) VALUES(1,?,?,?)')
     .run(JSON.stringify({children:[{src}],pluginSettings:{'person@example.test':{url:src}},private:'secret'}),'post',created)
@@ -360,7 +362,7 @@ test('only administrators see every retained record and field blocking a purge, 
   await post('media/'+id+'/trash')
   const editor=await usage('editor')
   assert.equal(editor.blockers,undefined)
-  assert.deepEqual(editor.sources,['the draft','the latest release','a profile','a saved release','a revision','a previous package'])
+  assert.deepEqual(editor.sources,['the draft','the latest release','a profile','a saved release','a revision','a previous package','a draft recovery copy'])
   assert.doesNotMatch(JSON.stringify(editor),/account-id|example.test|secret/)
   const admin=await usage()
   const locations=['pages[0].featuredImage','pages[0].children[0].text']
@@ -369,14 +371,20 @@ test('only administrators see every retained record and field blocking a purge, 
     ...[40,30,20].map(id=>({kind:'release',id,created,latest:id===40,locations})),
     {kind:'revision',id:2,pageId:'@styles',created:null,locations:['styles.customCSS']},
     {kind:'revision',id:1,pageId:'post',created,locations:['children[0].src','pluginSettings[#0].url']},
+    {kind:'recovery',id:51,version:5,created,locations},
     {kind:'package',packageKind:'theme',id:'blue',version:'1.0',locations:['patterns[0].children[0].src']},
     {kind:'profile',id:'account-id',locations:['avatar']}
   ])
   assert.doesNotMatch(JSON.stringify(admin),/person@example.test|secret|\/uploads\//)
   db.exec('DELETE FROM site; DELETE FROM releases; DELETE FROM revisions; DELETE FROM accounts')
-  assert.equal((await usage()).blockers?.length,1)
+  assert.equal((await usage()).blockers?.length,2)
   assert.equal((await request(path,{method:'DELETE'})).status,409)
   db.exec('DELETE FROM package_history')
+  assert.deepEqual(await usage('editor'),{sources:['a draft recovery copy'],entries:[]})
+  const blocked=await request(path,{method:'DELETE'})
+  assert.equal(blocked.status,409)
+  assert.match(await blocked.text(),/a draft recovery copy/)
+  db.exec('DELETE FROM draft_copies')
   assert.deepEqual((await usage()).blockers,[])
   assert.equal((await request(path,{method:'DELETE'})).status,200)
 })

@@ -63,7 +63,7 @@ Usage includes files in Trash. Only permanent deletion frees their space. Starte
 
 ## Storage and recovery
 
-The primary database stores the network directory, registered owner IDs and suspension states. Each site has its own SQLite database and uploads in `<primary data directory>/sites/<key>/`. Drafts, revisions, releases, comments, accounts and credentials stay in that directory. All sites use the same trusted theme and plugin code installed in the running process. Each site chooses its own theme and active plugins. The process and operating system account are shared, so run only mutually trusted sites together.
+The primary database stores the network directory, registered owner IDs and suspension states. Each site has its own SQLite database and uploads in `<primary data directory>/sites/<key>/`. Drafts, recovery copies, revisions, releases, comments, accounts and credentials stay in that directory. All sites use the same trusted theme and plugin code installed in the running process. Each site chooses its own theme and active plugins. The process and operating system account are shared, so run only mutually trusted sites together.
 
 Back up the primary directory and each child as **separate sites**. A primary backup contains the directory records only. To back up a child using the default primary data path, choose a new destination for each backup.
 

@@ -70,7 +70,7 @@ test('only released public HTML GETs count and only administrators can change, s
   const save=async(path:string,update:(site:EditorState['site'])=>void,cookie=owner)=>{
     const {site,version}=await state(cookie)
     update(site)
-    return path==='publish'?publishSite(origin,{version,site},{cookie}):post(path,{version,site},cookie)
+    return path==='publish'?publishSite(origin,{version,site},{cookie}):post(path,{version,site,intent:'edit'},cookie)
   }
   const protection=await (await post('protection',{password},owner)).json()
   assert.ok((await save('publish',site=>{

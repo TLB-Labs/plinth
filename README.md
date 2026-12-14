@@ -20,7 +20,13 @@ Open the [visual builder](http://127.0.0.1:4090/admin) or [dashboard](http://127
 
 **Anyone who can reach the initial loopback editor has administrator access.** Create an owner in [People](http://127.0.0.1:4090/admin/people) before sharing the site. Uploads, including those used on private pages, have publicly accessible file URLs. Read [hosting and storage](docs/content/operations/hosting.md) before configuring another origin.
 
-## What's new in v0.4.0
+## What's new in v0.5.0
+
+See what a site release will make public and [review it before publishing](https://tlb-labs.github.io/plinth/practice-site.html#review-a-site-before-publishing). If you restore an older release or replace a draft from JSON, Plinth keeps a private copy of the saved work. [Try recovering a heading](https://tlb-labs.github.io/plinth/practice-site.html#recover-a-saved-draft) without changing the live site.
+
+**Before upgrading**, [back up each site and its project files](docs/content/operations/hosting.md#updates), close old editor tabs and update [REST clients](docs/content/developers/api.md#review-and-replace-a-draft) that restore or publish a whole site. This release migrates the database to schema 2. See [all changes and rollback notes](CHANGELOG.md).
+
+## Changes in v0.4.0
 
 Try [Plugin API 1](docs/content/developers/plugin-api.md). [Install the chart example](https://tlb-labs.github.io/plinth/plugin-api.html#install-the-chart) in a native CSS or Tailwind project. Read public entry fields through the package, check your block controls and style the result using the [theme CSS reference](docs/content/developers/theme-api.md). Check local plugin IDs and field definitions [before upgrading](docs/content/operations/hosting.md#updates).
 
@@ -139,7 +145,7 @@ When you publish a body or excerpt edit to one entry, Plinth reuses previously r
 
 The public site and editor each use versioned URLs for scripts, styles and the bundled font. Each screen loads one combined stylesheet. The browser preloads shared editor code and gets common toolbar icons with the stylesheet. The canvas uses the available image sizes for its current zoom and the dashboard requests smaller previews. A new version is generated when the files change. Browsers can cache the versioned files for a year. Text assets support Brotli and gzip. Public HTML and the editor shell revalidate with ETags. Draft responses use `no-store`.
 
-The working site has a 32 MiB JSON limit. The editor can send changed entries on larger sites. The database retains complete draft state, per-entry revisions and release snapshots. Media files are separate. A [full backup](docs/content/operations/backup.md) includes the original files and SQLite data. Keep operator-installed code with it.
+The working site has a 32 MiB JSON limit. The editor can send changed entries on larger sites. The database retains complete draft state, recovery copies from whole-draft replacements, per-entry revisions and release snapshots. Administrators can [review the space they use and approve cleanup](docs/content/operations/limits.md#storage-and-retention). Media files are separate. A [full backup](docs/content/operations/backup.md) includes the original files and SQLite data. Keep operator-installed code with it.
 
 ## License
 

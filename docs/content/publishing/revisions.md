@@ -9,7 +9,7 @@ Open **History → Page revisions** in the visual editor, or **Template revision
 - The comparison matches nested blocks by ID. It shows changes to wording, settings, entry fields, block order, additions and removals. Long fields may be highlighted as a whole. Password references stay hidden.
 - **Restore to draft** always restores the first selection. In the visual editor, use **Undo** or **Redo** to revisit the change. Restoring creates a draft change. Publishing remains a separate action.
 
-Older records can remain in storage after they leave the list. Administrators can [preview a one-time cleanup](../operations/limits.md#storage-and-retention). This can permanently remove older revisions and releases. Review media references and verify your backup first.
+Older records can remain in storage after they leave the list. Administrators can [preview a one-time cleanup](../operations/limits.md#storage-and-retention). This can permanently remove older revisions, releases and saved draft recovery copies. Review media references and verify your backup first.
 
 ## Compare whole-site releases
 
@@ -19,10 +19,23 @@ Administrators can open **History → Published versions** and choose **Compare*
 2. Read the changes from the first selection to the second. For example, **Added** means the item exists only in the second selection. Search by name, filter by area and open a section to inspect its changes. Use **All changes** to return to the list. Sections and individual changes appear 12 at a time. Long fields show an excerpt around the first difference.
 3. Review page, post, template and pattern changes, including nested blocks and ordering. Site sections cover preferences, global styles, active themes and plugins, package versions and changes to menus and content types. Passwords, private discussion terms, custom field values, embedded HTML and plugin configuration values stay hidden in this view.
 4. Check the counts beside **Restore version**. They always compare the first selection with the **current draft**, even when you compare two old releases. Removed entries disappear. Overwritten entries keep their IDs but change content. The count of affected entries with unpublished work includes edits by other authors.
-5. Check a current [backup](../operations/backup.md) before replacing the whole draft. If the draft changes, reopen the comparison. **Undo** is limited to this editing tab and can be lost on reload. A draft-only entry may have no revision to recover.
+5. Check shared changes, template names and any package downgrades. Save local edits, pause other writers and verify a current [backup](../operations/backup.md). Choose **Restore version** and confirm. If the draft changes, reopen the comparison. Plinth saves a [recovery copy](#recover-a-saved-draft) and reloads the editor with an empty Undo history.
 6. The public site stays unchanged until publication. Review previously withdrawn pages, scheduled entries and settings before anyone publishes the whole site. A page that was public in an old release can become public again, including in feeds.
 
 A release covers the site content and configuration saved at publication. Restoring it does not roll back accounts, comments, uploaded files or operator-installed code. This is not a full [backup](../operations/backup.md).
+
+## Recover a saved draft
+
+From v0.5.0, replacing a draft with a published version, a recovery copy or a [JSON replacement](../operations/transfer.md#plinth-json) saves the previous **whole server draft** in the same database transaction. If Plinth cannot save the copy, the replacement fails. You can recover even a draft-only entry saved just once. This works after a restart and before a first publication.
+
+1. As an administrator, ask editors to save and pause. Open **History → Draft recovery copies** in the builder. Find the copy number from the confirmation, or match its time and reason. Use **Older** or **Newer** to browse in batches of 30.
+2. Open a change to check the saved version on the left against the current draft. Check removed and overwritten entries, unpublished work, shared settings, templates and older packages. Restoring replaces everything in the draft. It does not merge individual changes.
+3. Choose **Restore copy**, check the number and confirm. Plinth checks permissions, authors, referenced page passwords, installed extensions and draft validation again. Resolve any error before retrying. If another editor saved, reopen the comparison.
+4. The builder reloads. Check the restored work and note the new copy number. The previous draft remains recoverable. Visitors see no change. A publisher must [review the site again](publishing.md#review-a-site-release) before publishing it.
+
+Only administrators can inspect or restore these copies. They contain private content and settings. They share the database with the site and reference uploaded files. They exclude accounts, form responses and unsaved browser edits. Keep independent [backups](../operations/backup.md). Ordinary saves, merges, permanent deletions and retention cleanup do not create copies. Existing copies can still hold older material and block media deletion. They stay until an administrator [previews and approves cleanup](../operations/limits.md#storage-and-retention).
+
+[Practise recovering a heading](../tutorials/practice-site.md#recover-a-saved-draft) in a short video.
 
 ## Recover unsaved edits
 
@@ -35,6 +48,8 @@ If a tab closes or reloads before its save finishes, reopen the visual editor in
 Recovery is best effort. A crash before encryption finishes, a full browser storage quota or clearing site data can prevent recovery. Keep the tab open until the editor says **Saved**. A recovery warning does not prevent normal server saves.
 
 ## Privacy and retention
+
+The 24-hour limit below applies to unsaved edits in the browser. The server keeps [saved draft recovery copies](#recover-a-saved-draft) until an administrator approves cleanup.
 
 The browser uses local storage, Web Locks and Web Crypto in a secure context, including localhost. It encrypts the changed entry trees, their previous versions, page order and changed site fields using [AES-GCM](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams) with a fresh random IV per write. The key comes from the current site and editing session and stays out of local storage, draft content and published pages. Before owner setup, all local editors share one local administrator identity.
 

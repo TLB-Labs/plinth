@@ -133,21 +133,21 @@ test('draft persistence, optimistic saves, publishing, history and restart',asyn
   assert.equal((await get('/')).status,302)
   const {site,version}:EditorState=await (await get('/api/site')).json()
   site.pages[0].title='First release'
-  assert.equal((await post('draft',{site,version})).status,200)
+  assert.equal((await post('draft',{intent:'edit',site,version})).status,200)
   assert.equal((await post('publish',{site,version})).status,409)
   assert.equal((await get('/projects')).status,404)
   const first:Pick<EditorState,'releases'>=await (await post('publish',{site,version:1})).json()
   assert.equal(first.releases.length,1)
   assert.match(await (await get('/journal')).text(),/href="\/designing-for-light"/)
   site.pages[0].title='Unpublished changes'
-  assert.equal((await post('draft',{site,version:2})).status,200)
+  assert.equal((await post('draft',{intent:'edit',site,version:2})).status,200)
   assert.match(await (await get('/')).text(),/First release/)
   await close()
   const second=await start(t,dir)
   assert.match(await (await second.get('/')).text(),/First release/)
   assert.equal((await (await second.get('/api/site')).json()).site.pages[0].title,'Unpublished changes')
-  site.pages.splice(1,1)
-  assert.equal((await second.post('publish',{site,version:3})).status,200)
+  const [deleted]=site.pages.splice(1,1)
+  assert.equal((await second.post('publish',{site,version:3,removed:[deleted.id]})).status,200)
   assert.equal((await second.get('/projects')).status,404)
   assert.equal((await (await second.get('/api/releases/1')).json()).pages[0].title,'First release')
 })
@@ -257,7 +257,7 @@ test('scheduled pages enter search, feed, archive, sitemap and journal together,
   for(const url of paths) assert.doesNotMatch(await (await get(url)).text(),/Sunlit atrium/)
   assert.doesNotMatch(await (await get('/sitemap.xml')).text(),/designing-for-light/)
   article.title='Still in progress'
-  assert.equal((await post('draft',{site,version:1})).status,200)
+  assert.equal((await post('draft',{intent:'edit',site,version:1})).status,200)
   t.mock.timers.setTime(date+60001)
   for(const url of [...paths,path,'/archive/2026/01']) {
     const html=await (await get(url)).text()
@@ -340,7 +340,7 @@ test('accounts gate dashboard data, protect private posts, isolate authors and e
       assert.ok(content.pages.length>3)
       assert.equal((await member(preview)).status,200)
       content.theme='Midnight'
-      assert.equal((await member('/api/draft',{site:content,version})).status,403)
+      assert.equal((await member('/api/draft',{intent:'edit',site:content,version})).status,403)
       continue
     }
     assert.equal(content.pages.length,0)
@@ -355,7 +355,7 @@ test('accounts gate dashboard data, protect private posts, isolate authors and e
       assert.equal((await member('/api/publish',{site:content,version,pageId:entry.id})).status,403)
       entry.draft=true
       entry.pending=true
-      assert.equal((await member('/api/draft',{site:content,version})).status,200)
+      assert.equal((await member('/api/draft',{intent:'edit',site:content,version})).status,200)
       assert.equal((await get('/contributor-post')).status,404)
       assert.match(await (await member('/admin/preview?entry='+entry.id)).text(),/My contributor post/)
     } else {
@@ -392,10 +392,10 @@ test('editors can update a page URL in shared links without gaining control of m
   assert.equal(required(next.menus)[0].items[0].url,'/work?from=menu#work')
   const forged=structuredClone(next)
   required(forged.menus)[0].items[0].text='Override'
-  assert.equal((await call(editor,'draft',{version,site:forged})).status,403)
+  assert.equal((await call(editor,'draft',{intent:'edit',version,site:forged})).status,403)
   const altered=structuredClone(next)
   required(altered.patterns)[0].children[0].url='https://example.org'
-  assert.equal((await call(editor,'draft',{version,site:altered})).status,403)
+  assert.equal((await call(editor,'draft',{intent:'edit',version,site:altered})).status,403)
   assert.equal((await call(editor,'publish',{version,site:next,pageId:project.id})).status,200)
   assert.match(await (await get('/')).text(),/href="\/work\?from=menu#work"/)
   assert.equal((await get('/work')).status,200)
@@ -548,7 +548,7 @@ test('renamed public URLs resolve directly to the latest release, respect privac
   studio.parentId=projects.id
   assert.equal((await post('publish',{site,version:0})).status,200)
   projects.slug='作品'
-  assert.equal((await post('draft',{site,version:1})).status,200)
+  assert.equal((await post('draft',{intent:'edit',site,version:1})).status,200)
   assert.equal((await get('/projects/studio')).status,200)
   assert.equal((await post('publish',{site,version:2,pageId:projects.id})).status,200)
   const moved=await get('/projects/studio?src=old')
@@ -684,7 +684,7 @@ for(const [theme,fullFeed] of [['Forma',false],[themes.Tailwind?'Tailwind':'Foli
       {id:id(),type:'post',title:'lockedmarker',slug:'locked',visibility:'password',passwordId,children:[chart()]})
     assert.equal((await first.post('publish',{site,version})).status,200)
     article.title='draftmarker'
-    assert.equal((await first.post('draft',{site,version:version+1})).status,200)
+    assert.equal((await first.post('draft',{intent:'edit',site,version:version+1})).status,200)
     await first.close()
 
     const {get}=await start(t,first.dir)
@@ -728,7 +728,7 @@ test('server-only native plugins publish scoped routes without exposing modules,
   assert.equal((await get(path)).status,404)
   assert.equal((await get('/plugins/ReadingTime.server.js')).status,404)
   site.plugins.push('ReadingTime')
-  assert.equal((await post('draft',{site,version})).status,200)
+  assert.equal((await post('draft',{intent:'edit',site,version})).status,200)
   assert.equal((await get(path)).status,404)
   assert.equal((await post('publish',{site,version:1})).status,200)
   const reading=await (await get(path)).json()
@@ -1026,7 +1026,7 @@ test('editor previews use responsive sizes only for referenced images and leave 
   const unused:MediaItem=await (await post('uploads',bytes)).json()
   const draft:EditorState=await (await get('/api/site')).json()
   draft.site.pages[0].featuredImage=used.src
-  assert.equal((await post('draft',draft)).status,200)
+  assert.equal((await post('draft',{...draft,intent:'edit'})).status,200)
   const data:EditorState=await (await fetch(origin+'/api/site',{headers:{...auth,'X-Plinth':'editor'}})).json()
   assert.ok(data.imageSizes)
   const paths=data.imageSizes.map(i=>i.src)
@@ -1047,7 +1047,7 @@ test('large editor reads are compressed, private and preserve the separate sessi
   const {origin,auth,get,post}=await start(t)
   const before:EditorState=await (await get('/api/site')).json()
   before.site.pages[0].children.push(block('paragraph',{text:'Quiet and bright. '.repeat(10000)}))
-  assert.equal((await post('draft',before)).status,200)
+  assert.equal((await post('draft',{...before,intent:'edit'})).status,200)
   const request=(encoding:string)=>fetch(origin+'/api/site',{headers:{...auth,'X-Plinth':'editor','Accept-Encoding':encoding}})
   const response=await request('gzip')
   assert.equal(response.headers.get('cache-control'),'no-store')
@@ -1077,7 +1077,7 @@ test('draft preview renders one saved entry, active design, part links and inert
   layout.enabled=true
   layout.children.unshift(block('paragraph',{text:'A shared introduction'}))
   site.templates=[layout]
-  const saved=await post('draft',{site,version})
+  const saved=await post('draft',{intent:'edit',site,version})
   assert.equal(saved.status,200,await saved.text())
   const first=await get(url)
   assert.equal(first.status,200)
@@ -1111,7 +1111,7 @@ test('posts index draft preview uses its own page links while a different public
   assert.ok((await post('publish',{site,version})).ok)
   site.settings={homeMode:'latest',postsPerPage:1}
   site.pages.push({id:'fresh',type:'post',slug:'fresh',title:'Fresh writing',sticky:true,children:[]})
-  const saved=await post('draft',{site,version:1})
+  const saved=await post('draft',{intent:'edit',site,version:1})
   assert.equal(saved.status,200,await saved.text())
   const url='/admin/preview?entry='+site.pages[0].id
   const html=await (await get(url)).text()
@@ -1189,7 +1189,7 @@ test('the code editor validates a page without changing its draft, release or re
   assert.equal((await check(blocks,{pageId:'missing'})).status,404)
   assert.equal((await check(blocks,{version:version+1})).status,409)
   page.children=blocks
-  assert.equal((await post('draft',{version,site})).status,200)
+  assert.equal((await post('draft',{intent:'edit',version,site})).status,200)
   assert.equal((await check(blocks)).status,409)
 })
 
@@ -1227,7 +1227,7 @@ test('source editing preserves locked, linked and content-only designs and the r
   page.children[1].contentOnly=true
   const layout=newLayout(site,'single-post','Feature')
   site.templates=[layout]
-  assert.equal((await post('draft',{site,version})).status,200)
+  assert.equal((await post('draft',{intent:'edit',site,version})).status,200)
   const check=(blocks:unknown,pageId=page.id)=>post('blocks/check',{version:version+1,pageId,blocks})
   const next=structuredClone(page.children)
   next.push(block('paragraph',{text:'Additional copy'}))

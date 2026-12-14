@@ -2,6 +2,11 @@ import {adminLanguage,translateAdmin} from './admin-i18n.ts'
 
 const messages:Record<string,string[]>={
   'Storage and retention':['Stockage et conservation','Almacenamiento y conservación','Speicher und Aufbewahrung'],
+  'Draft recovery copies':['Copies de récupération du brouillon','Copias de recuperación del borrador','Wiederherstellungskopien des Entwurfs'],
+  'Recovery copies to keep':['Copies de récupération à conserver','Copias de recuperación a conservar','Wiederherstellungskopien behalten'],
+  'Enter 0 for recovery copies to select them all for deletion.':['Saisissez 0 pour sélectionner toutes les copies de récupération à supprimer.','Escribe 0 para seleccionar todas las copias de recuperación para su eliminación.','Gib 0 ein, um alle Wiederherstellungskopien zum Löschen auszuwählen.'],
+  'You will lose the option to restore the listed draft copies.':['Vous ne pourrez plus restaurer les copies du brouillon indiquées.','Ya no podrás restaurar las copias del borrador indicadas.','Die aufgeführten Entwurfskopien können danach nicht mehr wiederhergestellt werden.'],
+  'Choose a whole number of recovery copies, zero or more.':['Indiquez un nombre entier de copies de récupération, supérieur ou égal à zéro.','Elige un número entero de copias de recuperación igual o superior a cero.','Gib für die Anzahl der Wiederherstellungskopien eine ganze Zahl ab 0 ein.'],
   'Current draft':['Brouillon actuel','Borrador actual','Aktueller Entwurf'],
   'Releases':['Publications','Publicaciones','Veröffentlichungen'],
   'Entry revisions':['Révisions des contenus','Revisiones de contenido','Inhaltsrevisionen'],

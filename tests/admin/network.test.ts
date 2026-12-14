@@ -219,9 +219,9 @@ test('network children upgrade independently and newer children reject visits an
   const file=join(original.dir,'sites',studio.slug,'plinth.sqlite')
   const legacy=new DatabaseSync(file)
   try {
-    assert.equal(legacy.prepare('PRAGMA user_version').get()?.user_version,1)
+    assert.equal(legacy.prepare('PRAGMA user_version').get()?.user_version,2)
     assert.equal(legacy.prepare("SELECT 1 FROM sqlite_schema WHERE name='network_sites'").get(),undefined)
-    legacy.exec('PRAGMA user_version=0; DROP TABLE plugin_requirements')
+    legacy.exec('PRAGMA user_version=0; DROP TABLE plugin_requirements; DROP TABLE draft_copies')
   } finally { legacy.close() }
   const upgraded=await network(t,original.dir)
   assert.equal((await upgraded.root('/api/network',cookie)).sites[0].available,true)
@@ -229,8 +229,9 @@ test('network children upgrade independently and newer children reject visits an
   await upgraded.close()
   const newer=new DatabaseSync(file)
   try {
-    assert.equal(newer.prepare('PRAGMA user_version').get()?.user_version,1)
+    assert.equal(newer.prepare('PRAGMA user_version').get()?.user_version,2)
     assert.ok(newer.prepare("SELECT 1 FROM sqlite_schema WHERE name='plugin_requirements'").get())
+    assert.ok(newer.prepare("SELECT 1 FROM sqlite_schema WHERE name='draft_copies'").get())
     newer.exec('PRAGMA journal_mode=DELETE; PRAGMA user_version=999')
   } finally { newer.close() }
   const before=readFileSync(file)

@@ -394,18 +394,38 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         if(prior) return send(200,store.packageHistory(user,prior[1],prior[2]))
         const release=path.match(/^\/api\/releases\/(\d+)$/)
         if(release) {
-          const site=store.release(user,Number(release[1]))
           if(new URL(req.url,req.plinthOrigin).searchParams.get('review')==='1') {
-            return send(200,{site,...store.reviewReplacement(user,site)})
+            return send(200,store.reviewRestore(user,'release',Number(release[1])))
           }
-          return send(200,site)
+          return send(200,store.release(user,Number(release[1])))
         }
+        if(path==='/api/draft-copies') return send(200,store.draftCopies(user,new URL(req.url,req.plinthOrigin).searchParams.get('before')))
+        const copy=path.match(/^\/api\/draft-copies\/(\d+)$/)
+        if(copy) return send(200,store.reviewRestore(user,'recovery',Number(copy[1])))
         const revision=path.match(/^\/api\/revisions\/([\w-]+)(?:\/(\d+))?$/)
         if(revision) {
           const id=Number(revision[2])
           return send(200,id?store.revisions(user,revision[1],id):store.revisions(user,revision[1]))
         }
       } else if(req.method==='POST') {
+        const restore=path.match(/^\/api\/(releases|draft-copies)\/(\d+)\/restore$/)
+        if(restore) {
+          requirePermission(user,'admin')
+          const source=restore[1]==='releases'?'release':'recovery'
+          const operation=source==='release'?'release restore':'draft recovery'
+          try {
+            const input=await json(req,2048)
+            const saved=store.restore(user,source,Number(restore[2]),input,()=>{
+              const active=accounts.current(req)
+              check(active?.id===user.id && active.role===user.role,'Sign in again before replacing the draft.',401)
+            })
+            logOperation(req.plinthOrigin,operation,'saved',{actorId:user.id})
+            return send(200,saved)
+          } catch(error) {
+            logOperation(req.plinthOrigin,operation,'failed',{actorId:user.id})
+            throw error
+          }
+        }
         if(path==='/api/styles/check') {
           requirePermission(user,'admin')
           const {css}=await json(req,100*1024)
@@ -442,6 +462,8 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
           const proposed={...input,version:input.version}
           if(path==='/api/publish/review') return send(200,store.reviewPublication(user,proposed))
           if(path==='/api/publish') return send(200,await store.publish(user,proposed,input.review,verify))
+          // Older builders send restored releases through the same unmarked route as edits.
+          check(input.intent==='edit','This editor is out of date. Download unsaved work, then reload before saving.',409)
           return send(200,store.save(user,proposed,false,verify))
         }
       }

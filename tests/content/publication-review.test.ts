@@ -52,13 +52,92 @@ async function setup(t:TestContext) {
   const session=(response:Response)=>client(required(response.headers.get('set-cookie')).split(';')[0])
   const guest=client()
   const owner=session(await guest.ok('account/setup',{name:'Owner',email:'owner@example.test',password}))
-  async function member(role:'editor'|'contributor') {
+  async function member(role:'administrator'|'editor'|'contributor') {
     const email=role+'@example.test'
     await owner.ok('account/users',{name:role,email,password,role})
     return session(await guest.ok('account/login',{email,password}))
   }
   return {owner,member,visible,visit}
 }
+
+test('unmarked builder writes and unexplained omissions cannot replace a saved draft',async t=>{
+  const {owner}=await setup(t)
+  await owner.publish(await owner.state())
+  const {site,version}=await owner.state()
+  const edited=structuredClone(site)
+  edited.pages[0].title='Saved after release'
+  await owner.ok('draft',{site:edited,version,intent:'edit'})
+  const latest=version+1
+  for(const data of [{site},{patch:{entries:site.pages}}]) {
+    const stale=await owner.call('draft',{version:latest,...data})
+    assert.equal(stale.status,409)
+    assert.match(await stale.text(),/reload/i)
+  }
+  const extra=article('unreleased')
+  edited.pages.push(extra)
+  await owner.ok('draft',{site:edited,version:latest,intent:'edit'})
+  const current=await owner.state()
+  for(const data of [{site},{patch:{entries:[],order:[site.pages[0].id]}}]) {
+    const proposed={...data,version:current.version,intent:'edit'}
+    assert.equal((await owner.call('draft',proposed)).status,409)
+    assert.equal((await owner.call('draft',{...proposed,removed:[site.pages[0].id]})).status,409)
+    assert.equal((await owner.call('publish/review',proposed)).status,409)
+  }
+  assert.deepEqual((await owner.state()).site,current.site)
+  // Undoing a newly created entry is an explicit edit, not a release restore.
+  await owner.ok('draft',{version:current.version,intent:'edit',patch:{entries:[],order:[site.pages[0].id]},removed:[extra.id]})
+  assert.deepEqual((await owner.state()).site.pages.map(p=>p.title),['Saved after release'])
+  assert.deepEqual((await (await owner.ok('draft-copies')).json()).copies,[])
+})
+
+test('replacement reviews bind actor, source and version and concurrent confirmations save exactly one copy',async t=>{
+  const {owner,member,visible}=await setup(t)
+  const other=await member('administrator'),editor=await member('editor')
+  await owner.publish(await owner.state())
+  const draft=await owner.state()
+  const post=article('saved-once')
+  draft.site.pages.push(post)
+  await owner.ok('draft',{version:draft.version,site:draft.site,intent:'edit'})
+  const saved=await owner.state()
+  const path='releases/1/restore'
+  const {review,version,impact}=await (await owner.ok('releases/1?review=1')).json()
+  assert.equal(impact.removed,1)
+  assert.equal(impact.unpublished,1)
+  assert.equal((await other.call(path,{version,review})).status,409)
+  assert.equal((await editor.call(path,{version,review})).status,403)
+  const attempts=await Promise.all([owner.call(path,{version,review}),owner.call(path,{version,review})])
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409])
+  assert.equal((await (await owner.ok('draft-copies')).json()).copies.length,1)
+  for(const route of ['releases/1?review=1','draft-copies','draft-copies/1?review=1']) {
+    const response=await editor.call(route)
+    assert.equal(response.status,403)
+    assert.doesNotMatch(await response.text(),/saved-once/)
+  }
+  const copy=await (await owner.ok('draft-copies/1?review=1')).json()
+  assert.deepEqual(copy.site,saved.site)
+  const approval={version:copy.version,review:copy.review}
+  assert.equal((await owner.call(path,approval)).status,409)
+  assert.equal((await other.call('draft-copies/1/restore',approval)).status,409)
+  await owner.ok('draft-copies/1/restore',approval)
+  const recovered=await owner.state()
+  assert.deepEqual(recovered.site,saved.site)
+  assert.equal(recovered.releases.length,1)
+  await visible(post,404)
+  assert.equal((await owner.call('publish',{version:recovered.version,site:recovered.site,review:copy.review})).status,409)
+  const publish=await editor.review({version:recovered.version,site:recovered.site})
+  assert.equal(publish.entries.find(row=>row.id===post.id)?.kind,'public')
+  await editor.ok('publish',{version:recovered.version,site:recovered.site,review:publish.review})
+  await visible(post,200)
+  const before=await owner.state()
+  const discarded=await (await owner.ok('draft-copies/2?review=1')).json()
+  const policy={keepRecoveries:0}
+  const {stamp}=await (await owner.ok('retention',{policy})).json()
+  await owner.ok('retention',{policy,stamp,confirm:true})
+  const request={version:discarded.version,review:discarded.review}
+  assert.equal((await owner.call('draft-copies/2/restore',request)).status,404)
+  assert.deepEqual((await owner.state()).site,before.site)
+  assert.deepEqual((await (await owner.ok('draft-copies')).json()).copies,[])
+})
 
 test('an editor reviews an administrator’s restored posts alongside unrelated work before publishing',async t=>{
   const {owner,member,visible,visit}=await setup(t)
@@ -76,7 +155,9 @@ test('an editor reviews an administrator’s restored posts alongside unrelated 
   await owner.publish(current)
   for(const post of posts) await visible(post,404)
 
-  await owner.ok('v1/releases/'+release+'/restore',{version:(await owner.state()).version})
+  const path='v1/releases/'+release+'/restore'
+  const {item,version:restoreVersion}=await (await owner.ok(path+'?context=edit')).json()
+  await owner.ok(path,{version:restoreVersion,review:item.review})
   const {site,version}=await editor.state()
   const home={...site.pages[0],title:'Unrelated front page edit'}
   const payload={version,patch:{entries:[home]}}
@@ -149,7 +230,7 @@ test('native replacement shows protected and absent posts, a scheduled return an
   await visible(added,404)
 
   const changed={...site.pages[0],title:'A later edit'}
-  await owner.ok('draft',{patch:{entries:[changed]},version})
+  await owner.ok('draft',{intent:'edit',patch:{entries:[changed]},version})
   assert.equal((await owner.call('publish',{site,version:version+1,review:result.review})).status,409)
   const saved=await owner.state()
   assert.equal(saved.version,version+1)

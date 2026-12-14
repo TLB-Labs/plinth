@@ -43,6 +43,10 @@ export function publicationChanges(live:Site|null,next:Site,now:number) {
     entries.push({id,title:ready?page.title:old!.title,path,previous:prior,kind,visibility,
       previousPath:from!==path?from:undefined,publishAt:scheduled?page.publishAt:undefined})
   }
+  return {entries,total,...sharedChanges(live,next),timezone:next.settings?.timezone||'UTC',expiresAt:new Date(expiry).toISOString()}
+}
+
+export function sharedChanges(live:Site|null,next:Site) {
   const shared:string[]=[]
   function changed(label:string,...keys:(keyof Site)[]) {
     if(keys.some(key=>!equal(live?.[key],next[key]))) shared.push(label)
@@ -57,8 +61,11 @@ export function publicationChanges(live:Site|null,next:Site,now:number) {
   changed('Patterns','patterns')
   changed('Content types','types')
   changed('Taxonomies','categories','tags','taxonomies')
-  const order=(pages:Entry[])=>pages.filter(p=>before.has(p.id) && after.has(p.id)).map(p=>p.id)
-  if(live && !equal(order(live.pages),order(next.pages))) shared.push('Entry order')
+  const order=(pages:Entry[],other:Entry[])=>{
+    const ids=new Set(other.map(p=>p.id))
+    return pages.filter(p=>ids.has(p.id)).map(p=>p.id)
+  }
+  if(live && !equal(order(live.pages,next.pages),order(next.pages,live.pages))) shared.push('Entry order')
   const past=new Map(live?.templates?.map(t=>[t.id,t]))
   const proposed=new Map(next.templates?.map(t=>[t.id,t]))
   const templates:string[]=[]
@@ -66,5 +73,5 @@ export function publicationChanges(live:Site|null,next:Site,now:number) {
     const a=past.get(id),b=proposed.get(id)
     if(!equal(a,b)) templates.push((b||a)!.title)
   }
-  return {entries,total,shared,templates,timezone:next.settings?.timezone||'UTC',expiresAt:new Date(expiry).toISOString()}
+  return {shared,templates}
 }

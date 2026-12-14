@@ -50,7 +50,7 @@ Choose **Manage → Remove account** for a permanent departure. Use deactivation
 
 Reassignment and account retirement happen in the same database transaction. Plinth revokes sessions, application passwords and outstanding account links, removes the sign-in email, password, authenticator enrolment, recovery codes, website, biography and profile image reference, and makes the email available for a new account with a different ID. The changes apply to this site only.
 
-**Removal preserves the editorial record.** The original account ID and display name remain for earlier bylines and revision history. Old releases, comments and editorial notes remain intact. If someone requests anonymization, use [Tools → Privacy](privacy.md) **before removing the account**. After removal, the original email no longer identifies that account for privacy requests. Anonymization preserves content ownership, so reassign entries first if needed.
+**Removal preserves the editorial record.** The original account ID and display name remain for earlier bylines and revision history. Old releases, [draft recovery copies](../publishing/revisions.md#recover-a-saved-draft), comments and editorial notes remain intact. A replacement that would assign an entry back to an inactive author is blocked. If someone requests anonymization, use [Tools → Privacy](privacy.md) **before removing the account**. After removal, the original email no longer identifies that account for privacy requests. Anonymization preserves content ownership, so reassign entries first if needed.
 
 ## Subscriber registration
 

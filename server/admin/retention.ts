@@ -5,26 +5,28 @@ import type {DB,Input,User} from '../types.ts'
 import type {RetentionPolicy,RetentionReport,RetentionItem} from '../../types/retention.ts'
 
 function parsePolicy(value:unknown):RetentionPolicy {
-  check(record(value) && Object.keys(value).every(key=>['keepReleases','keepRevisions','responseDays'].includes(key)),
+  check(record(value) && Object.keys(value).every(key=>['keepReleases','keepRecoveries','keepRevisions','responseDays'].includes(key)),
     'Invalid retention policy.')
   const read=(key:keyof RetentionPolicy)=>{
     const count=value[key]
     if(count===undefined) return
-    check(typeof count==='number' && Number.isSafeInteger(count) && count>=1 && (key!=='responseDays'||count<=36500),
-      'Choose positive whole numbers and at most 36,500 days.')
+    check(typeof count==='number' && Number.isSafeInteger(count) && count>=(key==='keepRecoveries'?0:1) && (key!=='responseDays'||count<=36500),
+      key==='keepRecoveries'?'Choose a whole number of recovery copies, zero or more.':'Choose positive whole numbers and at most 36,500 days.')
     return count
   }
-  return {keepReleases:read('keepReleases'),keepRevisions:read('keepRevisions'),responseDays:read('responseDays')}
+  return {keepReleases:read('keepReleases'),keepRecoveries:read('keepRecoveries'),keepRevisions:read('keepRevisions'),responseDays:read('responseDays')}
 }
 
 const item={id:'number',created:'text',bytes:'number'} as const
 
 function inspect(db:DB,policy:RetentionPolicy):RetentionReport {
-  const forms=!!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='form_responses'").get()
+  const table=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?")
+  const forms=table.get('form_responses'),copies=table.get('draft_copies')
   const totals=(table:string,column:string)=>select(db,`SELECT count(*) AS count, coalesce(sum(${column}),0) AS bytes FROM ${table}`,
     {count:'number',bytes:'number'}).one()
   const storage={
     draft:totals('site','octet_length(draft)'),
+    recoveries:copies?totals('draft_copies','octet_length(content)'):{count:0,bytes:0},
     releases:totals('releases','octet_length(content)'),
     revisions:totals("revisions WHERE pageId<>'@styles'",'octet_length(content)'),
     styles:totals("revisions WHERE pageId='@styles'",'octet_length(content)'),
@@ -39,6 +41,11 @@ function inspect(db:DB,policy:RetentionPolicy):RetentionReport {
   if(policy.keepReleases) {
     const rows=select(db,'SELECT id,created,octet_length(content) AS bytes FROM releases ORDER BY id DESC LIMIT -1 OFFSET ?',item)
     for(const row of rows.iterate(policy.keepReleases)) candidates.push({kind:'release',...row})
+  }
+  if(copies && policy.keepRecoveries!==undefined) {
+    const rows=select(db,'SELECT id,version,created,octet_length(content) AS bytes FROM draft_copies ORDER BY id DESC LIMIT -1 OFFSET ?',
+      {...item,version:'number'})
+    for(const row of rows.iterate(policy.keepRecoveries)) candidates.push({kind:'recovery',...row})
   }
   if(policy.keepRevisions) {
     const rows=select(db,`SELECT id,created,pageId,bytes FROM (
@@ -79,7 +86,7 @@ export function createRetention(db:DB) {
         return {...report,stamp}
       }
       check(input.stamp===stamp && report.candidates.length,'Storage or policy changed. Preview cleanup again.',409)
-      for(const [kind,table] of [['release','releases'],['revision','revisions'],['response','form_responses']] as const) {
+      for(const [kind,table] of [['release','releases'],['recovery','draft_copies'],['revision','revisions'],['response','form_responses']] as const) {
         const ids=report.candidates.filter(row=>row.kind===kind).map(row=>row.id)
         if(!ids.length) continue
         const {changes}=db.prepare(`DELETE FROM ${table} WHERE id IN (SELECT value FROM json_each(?))`).run(JSON.stringify(ids))

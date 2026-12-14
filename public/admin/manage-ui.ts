@@ -3,8 +3,14 @@ import {t} from './admin-i18n.ts'
 import {appendErrorDetails} from '../editor/error-details.ts'
 import type {ReplacementImpact} from '../../types/transfer.ts'
 
-export function replacementSummary({removed,overwritten,unpublished}:ReplacementImpact) {
-  return 'Current draft entries removed: '+removed+' · overwritten: '+overwritten+' · affected entries with unpublished work: '+unpublished+'.'
+export function replacementSummary({removed,overwritten,unpublished,bytes,shared,templates,downgrades}:ReplacementImpact) {
+  return [
+    'Current draft entries removed: '+removed+' · overwritten: '+overwritten+' · affected entries with unpublished work: '+unpublished+'.',
+    shared.length && 'Shared changes: '+shared.join(', ')+'.',
+    templates.length && 'Site templates: '+templates.join(', ')+'.',
+    downgrades.length && 'Package downgrades: '+downgrades.map(pkg=>pkg.kind+' '+pkg.id+' '+pkg.from+' → '+pkg.to).join(', ')+'.',
+    'Plinth will keep the current saved draft as a recovery copy ('+bytes.toLocaleString()+' bytes). Unsaved edits in other tabs can be lost. Ask everyone to save before you continue.'
+  ].filter(Boolean).join(' ')
 }
 
 export function required<T extends Element=HTMLElement>(scope:ParentNode,selector:string) {

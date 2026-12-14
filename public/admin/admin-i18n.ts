@@ -596,6 +596,8 @@ const messages:Record<string,string[]>={
   "Registration is closed.":["Les inscriptions sont fermées.","El registro está cerrado.","Die Registrierung ist geschlossen."],
   "This link is invalid or has expired. Ask an administrator for a new one.":["Ce lien est invalide ou a expiré. Demandez-en un nouveau à l’administration du site.","El enlace no es válido o ha caducado. Solicita uno nuevo a la administración del sitio.","Dieser Link ist ungültig oder abgelaufen. Bitte die Website-Administration um einen neuen Link."],
 
+  "Recovery copy #{id} · draft version {version}":["Copie de récupération nº {id} · brouillon version {version}","Copia de recuperación n.º {id} · versión del borrador {version}","Wiederherstellungskopie Nr. {id} · Entwurfsversion {version}"],
+
   // Dashboard panels
   "Site overview":["Aperçu du site","Resumen del sitio","Website-Übersicht"],
   "At a glance":["D’un coup d’œil","De un vistazo","Auf einen Blick"],

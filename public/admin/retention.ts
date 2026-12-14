@@ -6,11 +6,12 @@ import {t} from './retention-i18n.ts'
 import type {RetentionPolicy,RetentionReport,RetentionItem,StorageArea} from '../../types/retention.ts'
 
 const areas:Record<StorageArea,string>={
-  draft:'Current draft',releases:'Releases',revisions:'Entry revisions',styles:'Style history',
+  draft:'Current draft',recoveries:'Draft recovery copies',releases:'Releases',revisions:'Entry revisions',styles:'Style history',
   packages:'Package rollbacks',responses:'Form responses',uploads:'Active originals',trash:'Trashed originals'
 }
 const fields:Record<keyof RetentionPolicy,string>={
-  keepReleases:'Releases to keep',keepRevisions:'Revisions to keep per entry',responseDays:'Days of responses to keep'
+  keepReleases:'Releases to keep',keepRecoveries:'Recovery copies to keep',
+  keepRevisions:'Revisions to keep per entry',responseDays:'Days of responses to keep'
 }
 const number=(n:number)=>n.toLocaleString(adminLanguage())
 const size=(n:number)=>n<1024?number(n)+' B':n<1048576?number(Math.ceil(n/1024))+' KiB':
@@ -28,7 +29,9 @@ function overview(report:RetentionReport) {
 function row(item:RetentionItem) {
   const name=item.kind==='release'?t('Release'):item.kind==='revision'?t('Revision'):t('Response')
   const source=item.kind==='revision'?item.pageId:item.kind==='response'?item.plugin:''
-  return `<li><span>${esc(name)} #${item.id}${source?' · '+esc(source):''}</span>
+  const label=item.kind==='recovery'?t('Recovery copy #{id} · draft version {version}',{id:String(item.id),version:String(item.version)}):
+    name+' #'+item.id+(source?' · '+source:'')
+  return `<li><span>${esc(label)}</span>
     <small>${esc(new Date(item.created).toLocaleString(adminLanguage()))} · ${number(item.bytes)} B</small></li>`
 }
 
@@ -36,9 +39,10 @@ export function mountRetention(root:HTMLElement) {
   root.innerHTML=`<section class="m-card sh-tool" aria-labelledby="retention-title">
     <h2 id="retention-title">${icon('database',19)}${esc(t('Storage and retention'))}</h2>
     <p>${esc(t('Leave fields blank to keep everything. Preview a one-time cleanup. The live release, draft and media stay.'))}</p>
+    <p>${esc(t('Enter 0 for recovery copies to select them all for deletion.'))}</p>
     <form class="m-form">
       <div class="sh-policy">${Object.entries(fields).map(([key,label])=>
-        input(key,t(label),'','type="number" min="1" step="1" placeholder="'+esc(t('Keep all'))+'"'+(key==='responseDays'?' max="36500"':''))).join('')}</div>
+        input(key,t(label),'','type="number" min="'+(key==='keepRecoveries'?0:1)+'" step="1" placeholder="'+esc(t('Keep all'))+'"'+(key==='responseDays'?' max="36500"':''))).join('')}</div>
       <div class="m-row"><button class="mb" type="submit">${esc(t('Preview cleanup'))}</button></div>
     </form>
     <p role="status"></p><div class="sh-retention m-form"></div>
@@ -80,6 +84,7 @@ export function mountRetention(root:HTMLElement) {
       result.insertAdjacentHTML('beforeend',`<ul tabindex="0" aria-label="${esc(t('Records to delete'))}"></ul>
         <button type="button" class="mb" data-more>${esc(t('Show more'))}</button>
         <p>${esc(t('Check your backup first. Deleting history and responses cannot be undone.'))}</p>
+        ${candidates.some(item=>item.kind==='recovery')?`<p>${esc(t('You will lose the option to restore the listed draft copies.'))}</p>`:''}
         ${flag('confirm',t('I have reviewed these records and approve their permanent deletion.'))}
         <button type="button" class="mb danger" disabled>${esc(t('Delete listed records'))}</button>`)
       const list=required(result,'ul'),more=required<HTMLButtonElement>(result,'[data-more]')

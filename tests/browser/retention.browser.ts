@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
+import {DatabaseSync} from 'node:sqlite'
 import {join} from 'node:path'
 import test from 'node:test'
 import {chromium} from 'playwright'
@@ -24,6 +25,11 @@ test('Tools previews without deleting, cancels changed choices and cleans only a
     assert.equal(response.status,200,await response.text())
   }
   await publish(0)
+  const db=new DatabaseSync(join(dir,'plinth.sqlite'))
+  try {
+    db.prepare(`INSERT INTO draft_copies(version,created,actor,source,content)
+      SELECT version,?,'local','import',draft FROM site WHERE id=1`).run(new Date().toISOString())
+  } finally {db.close()}
   await publish(1)
   const browser=await chromium.launch()
   t.after(()=>browser.close())
@@ -68,4 +74,21 @@ test('Tools previews without deleting, cancels changed choices and cleans only a
   await release.fill('1')
   await inspect.click()
   await tool.getByText('No records selected for deletion.').waitFor()
+  const copies=tool.getByLabel('Recovery copies to keep')
+  await copies.fill('0')
+  await inspect.click()
+  await tool.getByText('Recovery copy #1 · draft version 1',{exact:true}).waitFor()
+  await tool.getByText('You will lose the option to restore the listed draft copies.').waitFor()
+  assert.equal(await remove.isDisabled(),true)
+  assert.ok(await tool.evaluate(element=>element.scrollWidth<=element.clientWidth+1))
+  await tool.getByRole('checkbox').check()
+  await copies.clear()
+  assert.equal(await remove.count(),0)
+  await copies.fill('0')
+  await inspect.click()
+  await tool.getByRole('checkbox').check()
+  await remove.click()
+  await tool.getByText(/Deleted 1 record/).waitFor()
+  assert.equal(await copies.inputValue(),'')
+  assert.match(await (await fetch(origin+'/')).text(),/Edition 3/)
 })

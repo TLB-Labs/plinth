@@ -4,7 +4,7 @@ In **Tools → Site health**, select **Run checks**. Results describe this site 
 
 The read-only `GET /api/health` endpoint requires administrator access. Application passwords cannot use it. In local setup mode the report warns when the site has no owner. **Copy system info** copies only Plinth, Node.js and SQLite versions, the database journal mode, counts and sizes. It omits example paths, personal information, site addresses, plugin values and filesystem locations.
 
-To inspect the size of the draft, releases, revisions, form responses and original uploads, open [Storage and retention](limits.md#storage-and-retention). Leave every field blank and select **Preview cleanup** for a read-only count.
+To inspect the size of the draft, recovery copies, releases, revisions, form responses and original uploads, open [Storage and retention](limits.md#storage-and-retention). Leave every field blank and select **Preview cleanup** for a read-only count.
 
 ## Traffic checks
 

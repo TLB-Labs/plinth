@@ -36,6 +36,7 @@ test('CSS diagnostics retain source coordinates, identifiers and unknown server 
   assert.equal(designError('Check the CSS on line 1, column 8.'),'Prüfe das CSS in Zeile 1, Spalte 8.')
   assert.equal(designError('Unexpected server response'),'Unexpected server response')
   assert.match(designError('This family is used in a revision. Referenced fonts must stay installed.'),/in einer Revision/)
+  assert.match(designError('This family is used in a draft recovery copy. Referenced fonts must stay installed.'),/in einer Wiederherstellungskopie/)
 })
 
 test('font library translates specimens and controls without translating a family name or style value',async ctx=>{

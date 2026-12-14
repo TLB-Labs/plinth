@@ -641,7 +641,7 @@ test('the live Trackback receiver only follows published settings and leaves ord
   const save=async(path:string,site:Site)=>{
     const {version}=await current()
     const response=path==='publish'?await publishSite(origin,{version,site},auth):
-      await fetch(origin+'/api/'+path,{method:'POST',headers:{...auth,origin,'x-plinth':'editor'},body:JSON.stringify({version,site})})
+      await fetch(origin+'/api/'+path,{method:'POST',headers:{...auth,origin,'x-plinth':'editor'},body:JSON.stringify({version,site,intent:'edit'})})
     assert.equal(response.status,200,await response.text())
   }
   const {site}=await current()

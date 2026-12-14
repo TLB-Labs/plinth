@@ -171,7 +171,7 @@ For a working build pipeline, try [Tailwind CSS with a theme and TypeScript plug
 .site .button { font-weight: 700; }
 ```
 
-Keep the exact versions of operator-managed code with backups. Rolling back a site release restores package data and active module names. The executable files remain under operator control.
+Keep the exact versions of operator-managed code with backups. Restoring a site release or a [draft recovery copy](../publishing/revisions.md#recover-a-saved-draft) restores package data and active module names. Check package downgrades in the comparison before confirming. The executable files remain under operator control.
 
 ### Choose where to store block data
 

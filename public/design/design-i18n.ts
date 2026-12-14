@@ -234,13 +234,14 @@ const messages={
   "the draft":["le brouillon","el borrador","im Entwurf"],
   "a release":["une publication","una publicación","in einer Veröffentlichung"],
   "a revision":["une révision","una revisión","in einer Revision"],
+  "a draft recovery copy":["une copie de récupération du brouillon","una copia de recuperación del borrador","in einer Wiederherstellungskopie des Entwurfs"],
   "a previous package":["un ancien paquet","un paquete anterior","in einem früheren Paket"],
 }
 
 export const dt=(key:string,values?:Labels)=>translateAdmin(adminLanguage(),key,values,messages)
 
 export function designError(message:string) {
-  const used=message.match(/^This family is used in (the draft|a release|a revision|a previous package)\. Referenced fonts must stay installed\.$/)
+  const used=message.match(/^This family is used in (the draft|a release|a revision|a previous package|a draft recovery copy)\. Referenced fonts must stay installed\.$/)
   if(used) return dt('This family is used in {where}. Referenced fonts must stay installed.',{where:dt(used[1])})
   const syntax=message.match(/^Check the CSS on line (\d+), column (\d+)\.$/)
   if(syntax) return dt('Check the CSS on line {line}, column {column}.',{line:syntax[1],column:syntax[2]})

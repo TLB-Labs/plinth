@@ -21,7 +21,7 @@ async function workshop(t:TestContext) {
   const origin='http://127.0.0.1:'+port(server)
   const state=async():Promise<EditorState>=>(await fetch(origin+'/api/site')).json()
   const save=async({site,version}:EditorState)=>{
-    const response=await fetch(origin+'/api/draft',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+    const response=await fetch(origin+'/api/draft',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version,intent:'edit'})})
     assert.equal(response.status,200,await response.text())
   }
   const {site,version}=await state()

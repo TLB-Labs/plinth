@@ -23,7 +23,7 @@ Open [the documentation preview](http://127.0.0.1:4092/). The local preview serv
 A normal build displays **Development** beside the logo. The online handbook follows `main` and can include work ahead of a release. In a checkout of a tagged release, use that tag for a matching static build.
 
 ```sh
-PLINTH_DOCS_VERSION=v0.4.0 npm test
+PLINTH_DOCS_VERSION=v0.5.0 npm test
 ```
 
 The version appears on every guide and the home page. The release build pins the installer commands in the guides and workshops to that release. Check the upgrade example in `content/operations/hosting.md` and the repeatable install in `content/start/quickstart.md` when preparing a new version. The tests check the built download paths. GitHub Actions supplies the tag for the release ZIP. The build never reads the parent project. Unset the variable for development builds.
@@ -75,6 +75,7 @@ The linked WebVTT files contain the complete scripts and timings. The cues liste
 
 | Workshop chapter | Script and timings | Track to replace |
 | --- | --- | --- |
+| [Practice site · Recover a saved draft](content/tutorials/practice-site.md#recover-a-saved-draft) | [17 cues](content/videos/recover-draft.vtt) | [recover-draft.mp4](content/videos/recover-draft.mp4) |
 | [Practice site · Review a site before publishing](content/tutorials/practice-site.md#review-a-site-before-publishing) | [13 cues](content/videos/review-publication.vtt) | [review-publication.mp4](content/videos/review-publication.mp4) |
 | [Tide Table · Chart a public field with a project plugin](content/tutorials/tide-table.md#chart-a-public-field-with-a-project-plugin) | [29 cues](content/videos/tide-table-plugin.vtt) | [tide-table-plugin.mp4](content/videos/tide-table-plugin.mp4) |
 | [Romy Park · Practice a keyboard edit](content/tutorials/romy-park.md#practice-a-keyboard-edit) | [18 cues](content/videos/romy-keyboard.vtt) | [romy-keyboard.mp4](content/videos/romy-keyboard.mp4) |

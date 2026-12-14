@@ -83,6 +83,15 @@ function inspectSnapshot(path:string,revoke:boolean) {
     const release = db.prepare("SELECT CASE WHEN json_valid(content) THEN json_type(content,'$.pages') END AS pages FROM releases ORDER BY id DESC LIMIT 1").get()
     check(draft?.pages==='array','Missing or invalid Plinth draft.')
     check(!release || release.pages==='array','Invalid latest Plinth release.')
+    if (db.prepare('PRAGMA user_version').get()?.user_version===2) {
+      check(hasTable.get('draft_copies'),'Missing Plinth draft copies table.')
+      const invalid=db.prepare(`SELECT 1 FROM draft_copies WHERE
+        typeof(id)!='integer' OR id<1 OR typeof(version)!='integer' OR version<0 OR
+        typeof(actor)!='text' OR actor='' OR typeof(created)!='text' OR datetime(created) IS NULL OR
+        source NOT IN ('release','recovery','import') OR typeof(content)!='text' OR
+        CASE WHEN json_valid(content) THEN json_type(content,'$.pages') END IS NOT 'array' LIMIT 1`).get()
+      check(!invalid,'Invalid Plinth draft copy.')
+    }
     const files = new Map<string,{size:number;name:string}>()
     for (const {src,size,name} of db.prepare('SELECT src,size,name FROM media WHERE starter=0 ORDER BY src').iterate()) {
       check(typeof src==='string' && src.startsWith('/') && uploadName.test(src.slice(1)),'Unsafe media path in database.')

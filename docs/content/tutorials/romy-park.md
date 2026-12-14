@@ -92,7 +92,7 @@ Choose **Preview**, then **Mobile**. You should see the title and introduction a
 
 Try swapping the pictures using **Move image up** in the gallery. Check the titles and alternative text travelled with them. You can [preview changes](../publishing/publishing.md) before publishing a new version.
 
-After your first release, try the [filmed publication review](practice-site.md#review-a-site-before-publishing) on a separate practice copy. You’ll spot a private page about to become public and fix its visibility before publishing.
+After your first release, [recover an unpublished heading](practice-site.md#recover-a-saved-draft) from a saved copy. For another exercise, try the [filmed publication review](practice-site.md#review-a-site-before-publishing) on a separate practice copy. You’ll spot a private page about to become public and fix its visibility before publishing.
 
 ## Practice a keyboard edit
 

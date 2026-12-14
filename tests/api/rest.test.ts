@@ -165,6 +165,7 @@ test('ownership, contributor review, version conflicts, revisions, individual pu
   await write(path,{version:6},'editor','DELETE')
   assert.equal(detail(await write(path,{version:7,force:true},'editor','DELETE')).deleted,true)
   assert.equal((await edit(path)).status,404)
+  assert.deepEqual(detail(await edit('/draft-copies')).copies,[])
 })
 
 test('taxonomy, custom type, settings, media and comment routes share Plinth permissions',async t=>{
@@ -353,7 +354,7 @@ test('design REST requires explicit confirmation before downgrading a plugin or 
 
 test('the authenticated design REST API installs, previews, publishes and restores a release without leaking a draft',async t=>{
   const {call,edit,write,store}=await setup(t)
-  for(const name of ['plugins','catalog','themes','templates','patterns','menus','styles','releases','publish']) {
+  for(const name of ['plugins','catalog','themes','templates','patterns','menus','styles','releases','draft-copies','publish']) {
     assert.equal((await call('/'+name)).status,401,name)
     assert.equal((await edit('/'+name,'editor')).status,403,name)
   }
@@ -399,7 +400,11 @@ test('the authenticated design REST API installs, previews, publishes and restor
   assert.equal(object(detail(await edit('/releases/1')).styles).paper,'#110055')
   const logs:string[]=[]
   t.mock.method(console,'error',(line:string)=>logs.push(line))
-  const restore=await write('/releases/1/restore',{version:8})
+  const originalStyles=detail(await edit('/styles'))
+  const before=detail(await edit('/releases/1/restore'))
+  assert.ok(array(object(before.impact).shared).includes('Styles'))
+  const restore=await write('/releases/1/restore',{version:8,review:before.review})
+  assert.equal(detail(restore).copyId,1)
   assert.equal(restore.version,9,restore.error)
   assert.equal((await write('/releases/1/restore',{version:8})).status,409)
   const events=logs.map(line=>JSON.parse(line)).filter(row=>row.operation==='REST release restore')
@@ -410,6 +415,27 @@ test('the authenticated design REST API installs, previews, publishes and restor
   assert.equal(detail(await edit('/styles')).paper,'#110055')
   assert.equal((await write('/publish',{version:9,review:await review()})).status,200)
   assert.match(html(),/--paper:#110055/)
+  const copies=detail(await edit('/draft-copies'))
+  assert.equal(copies.before,null)
+  assert.equal(object(array(copies.copies)[0]).source,'release')
+  assert.equal((await edit('/draft-copies?before=bad')).status,400)
+  const path='/draft-copies/1/restore'
+  assert.equal((await call(path)).status,401)
+  assert.equal((await edit(path,'editor')).status,403)
+  const copy=detail(await edit(path))
+  assert.deepEqual(object(copy.site).styles,originalStyles)
+  const approval={version:10,review:copy.review}
+  assert.equal((await write(path,approval,'editor')).status,403)
+  assert.equal((await write(path,{version:10})).status,409)
+  const recovered=await write(path,approval)
+  assert.equal(recovered.version,11,recovered.error)
+  assert.equal(detail(recovered).copyId,2)
+  assert.deepEqual(detail(await edit('/styles')),originalStyles)
+  assert.equal((await write(path,approval)).status,409)
+  assert.match(html(),/--paper:#110055/)
+  assert.equal((await edit('/releases')).total,3)
+  assert.equal(object(array(detail(await edit('/draft-copies')).copies)[0]).source,'recovery')
+  assert.doesNotMatch(logs.join(' '),/Testimonial|@example|#110055/)
 })
 
 test('template, pattern and navigation CRUD enforce valid block trees, update replicas and keep revision history',async t=>{

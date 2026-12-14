@@ -25,7 +25,7 @@ async function workshop(t:TestContext,extra=0) {
   const about=site.pages.find(p=>p.slug==='about')!
   about.children.splice(1,0,...Array.from({length:extra},(_,i)=>block('paragraph',{text:'Study '+i})))
   const {version}=await (await fetch(origin+'/api/site')).json()
-  const draft=await fetch(origin+'/api/draft',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version})})
+  const draft=await fetch(origin+'/api/draft',{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify({site,version,intent:'edit'})})
   assert.equal(draft.status,200,await draft.text())
   const browser=await chromium.launch()
   t.after(()=>browser.close())

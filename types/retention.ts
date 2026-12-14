@@ -1,12 +1,13 @@
 export interface RetentionPolicy {
   keepReleases?:number
+  keepRecoveries?:number
   keepRevisions?:number
   responseDays?:number
 }
 
-export type StorageArea='draft'|'releases'|'revisions'|'styles'|'packages'|'responses'|'uploads'|'trash'
+export type StorageArea='draft'|'recoveries'|'releases'|'revisions'|'styles'|'packages'|'responses'|'uploads'|'trash'
 export type RetentionItem={id:number,created:string,bytes:number} & (
-  {kind:'release'} | {kind:'revision',pageId:string} | {kind:'response',plugin:string}
+  {kind:'release'} | {kind:'recovery',version:number} | {kind:'revision',pageId:string} | {kind:'response',plugin:string}
 )
 
 export interface RetentionReport {

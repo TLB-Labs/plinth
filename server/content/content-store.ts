@@ -1,10 +1,11 @@
 import type {DB,Entry,Site,SiteSettings,User,Block,Pattern,Publication,Extensions,SiteSetup} from '../types.ts'
 import type {Package} from '../../types/extensions.ts'
-import type {PluginIssue,PluginRecovery,PublicationReview} from '../../types/admin.ts'
-import {publicationChanges} from './publication-review.ts'
+import type {DraftPatch,PluginIssue,PluginRecovery,PublicationReview} from '../../types/admin.ts'
+import {publicationChanges,sharedChanges} from './publication-review.ts'
+import type {DraftCopy,ReplacementImpact,ReplacementReview} from '../../types/transfer.ts'
 import {PluginFailure,repairStep} from '../extensions/plugin-recovery.ts'
 import {logOperation} from '../operations.ts'
-import {select} from '../sqlite.ts'
+import {createDraftCopies,select} from '../sqlite.ts'
 import {localMedia} from '../../public/blocks/blocks.ts'
 import {validLoop} from '../../public/blocks/loop.ts'
 import {validBindings} from '../../public/blocks/bindings.ts'
@@ -24,7 +25,7 @@ import { nextSlug, permalink, relink, reserved, slugKey, slugs, publishable, ava
 import {canonicalURL} from '../../public/site/search-metadata.ts'
 import { can, requirePermission } from '../admin/accounts.ts'
 import {fontKey} from '../../public/design/fonts.ts'
-import { reservedPluginId, resolveExtensions, validatePluginBlock } from '../../public/extensions/extensions.ts'
+import { comparePackageVersions, reservedPluginId, resolveExtensions, validatePluginBlock } from '../../public/extensions/extensions.ts'
 import { validateTemplates, isTemplate, layoutOnly, missingSlot } from '../../public/design/layouts.ts'
 import {check,errorStatus} from '../input.ts'
 import {validateConsent} from './consent.ts'
@@ -34,10 +35,9 @@ export {check}
 type Known=Set<Entry>|null|undefined
 type ContentNode=(Entry|Block|Pattern) & {type?:string;footnotesHidden?:boolean;contentOnly?:boolean}
 type ContentAccounts={byId(id:string):User|null|undefined}
-type DraftPatch={entries:Entry[];metadata?:Omit<Site,'pages'>;order?:string[]}
-export type SaveInput={version:number;site?:Site;patch?:DraftPatch;pageId?:string}
+export type SaveInput={version:number;site?:Site;patch?:DraftPatch;pageId?:string;removed?:string[]}
 type HistoryRow={id:number;created:string}
-type SaveResult={version:number;time:string;releases:HistoryRow[]}
+type SaveResult={version:number;time:string;releases:HistoryRow[];copyId?:number}
 type FullState={view?:undefined;cover?:undefined;version:number;hasRelease:boolean;site:Site;releases:HistoryRow[];publishedPages:(Pick<Entry,'id'|'updatedAt'|'publishAt'|'visibility'> & {url:string})[]}
 type CompactState=Pick<FullState,'version'|'hasRelease'> & {
   cover?:string;site:Pick<Site,'name'|'types'|'tags'|'categories'|'taxonomies'|'settings'> & {pages:Omit<Entry,'children'>[]}
@@ -388,6 +388,11 @@ function mergePermissions(before:Site,input:Site,user:User,accounts:ContentAccou
 
 export function createContentStore<P extends Partial<Publication>=Publication>(db:DB, accounts:ContentAccounts, extensions:Extensions,
   compile:(site:Site,mode:CompileOptions<P>)=>P|Promise<P>|null,setup:SiteSetup & {origin?:string;child?:boolean}={}) {
+  // Standalone stores used by embedders can start with an empty, unversioned database.
+  if(!db.prepare("SELECT 1 FROM sqlite_schema WHERE name='draft_copies'").get()) {
+    check(db.prepare('PRAGMA user_version').get()?.user_version===0,'Draft recovery storage is missing. Restore a verified backup.',503)
+    db.exec(createDraftCopies)
+  }
   db.exec(`CREATE TABLE IF NOT EXISTS site (id INTEGER PRIMARY KEY, version INTEGER, draft TEXT);
     CREATE TABLE IF NOT EXISTS releases (id INTEGER PRIMARY KEY, created TEXT, content TEXT);
     CREATE TABLE IF NOT EXISTS package_history (kind TEXT, id TEXT, content TEXT NOT NULL, PRIMARY KEY(kind,id));
@@ -632,9 +637,9 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
   // This per-site key also invalidates open reviews on restart. Sign the unmodified request,
   // before normalisation supplies server timestamps and resolves the author's permissions.
   const reviewKey=randomBytes(32)
-  function signature(user:User,{version,site,patch}:SaveInput,expires:number) {
+  function signature(user:User,{version,site,patch,removed}:SaveInput,expires:number) {
     return expires+'.'+createHmac('sha256',reviewKey)
-      .update(JSON.stringify([user.id,user.role,version,site,patch,expires])).digest('hex')
+      .update(JSON.stringify([user.id,user.role,version,site,patch,removed,expires])).digest('hex')
   }
   function reviewPublication(user:User,input:SaveInput):PublicationReview {
     requirePermission(user,'site')
@@ -676,7 +681,7 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       return result instanceof Promise?result.catch(failed):result
     } catch(error) {return failed(error)}
   }
-  function prepareChange(user:User,input:SaveInput,publish:boolean,removing:boolean) {
+  function prepareChange(user:User,input:SaveInput,publish:boolean,removing:boolean,replacing?:DraftCopy['source']) {
     requirePermission(user,'write')
     check(input?.version===version,'A newer draft exists. Reload before editing further.',409)
     check(!publish || !recovery?.safeMode,'Restart outside safe mode and review the draft before publishing.',422)
@@ -688,10 +693,23 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     check(site)
     const next=mergePermissions(draft,site,user,accounts,extensions,unchanged)
     const previous=new Map(draft.pages.map(p=>[p.id,p]))
+    // A normal edit must account for every saved entry. Undoing a creation and a
+    // deliberate permanent deletion identify the specific IDs being removed.
+    if(!replacing && version>0 && (!input.patch || input.patch.order || input.removed)) {
+      const retained=new Set(next.pages.map(p=>p.id))
+      const missing=draft.pages.filter(p=>!retained.has(p.id)).map(p=>p.id)
+      check(equal(missing,input.removed??[]),'This save would remove entries. Review the draft and use a replacement action instead.',409)
+    }
     const changed:Entry[]=[]
     const time=new Date().toISOString()
     for(const [i,p] of next.pages.entries()) {
       const old=previous.get(p.id)
+      if(replacing==='release' || replacing==='recovery') {
+        // An existing snapshot already has the intended dates, author and taxonomy choices.
+        if(old && !equal(old,p)) changed.push(old)
+        if(p.visibility==='password') check(validID(p.passwordId) && db.prepare('SELECT 1 FROM protections WHERE id=?').get(p.passwordId),'The saved page password is no longer available.',409)
+        continue
+      }
       if(unchanged?.has(p)) {
         if(publish && (!input.pageId || input.pageId===p.id) && publishable(p) && !p.publishedAt) {
           next.pages[i]={...p,publishedAt:p.publishAt||time}
@@ -726,10 +744,10 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     // A release restore can bring back an exact package removed from the current draft.
     for(const pkg of next.packages||[]) {
       if(pkg.kind!=='plugin' || !reservedPluginId(pkg.id) || draft.packages?.some(p=>p.kind==='plugin' && p.id===pkg.id)) continue
-      check(db.prepare("SELECT 1 FROM releases, json_each(releases.content,'$.packages') AS package WHERE package.value=? LIMIT 1").get(JSON.stringify(pkg)),
+      check(replacing==='recovery' || db.prepare("SELECT 1 FROM releases, json_each(releases.content,'$.packages') AS package WHERE package.value=? LIMIT 1").get(JSON.stringify(pkg)),
         pkg.id+' is reserved. Choose a plugin ID that does not start with Plinth.')
     }
-    detachUnmatched(changedTrees(next,unchanged))
+    if(replacing!=='release' && replacing!=='recovery') detachUnmatched(changedTrees(next,unchanged))
     for(const item of next.templates||[]) {
       const old=draft.templates?.find(t=>t.id===item.id)
       if(old && !equal(item,old)) changed.push(old)
@@ -749,8 +767,8 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     check(Buffer.byteLength(content)<32*1024*1024,'The draft exceeds the site storage limit',413)
     return {content,next,release,bodyEdit,changed,time,unchanged}
   }
-  function saveChange(user:User,input:SaveInput,publish:boolean,beforeCommit:(()=>void)|undefined,removing:boolean) {
-    const {content,next,release,bodyEdit,changed,time,unchanged}=prepareChange(user,input,publish,removing)
+  function saveChange(user:User,input:SaveInput,publish:boolean,beforeCommit:(()=>void)|undefined,removing:boolean,replacing?:DraftCopy['source']) {
+    const {content,next,release,bodyEdit,changed,time,unchanged}=prepareChange(user,input,publish,removing,replacing)
     extensions.hooks?.validate(next,'validateDraft',user)
     if(release) extensions.hooks?.validate(release,'validatePublication',user)
     const generation=refreshCount
@@ -766,8 +784,18 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
         }
         for(const path of moved.keys()) if(compiled.files.has(path)) moves.push([path,null])
       }
+      let copyId:number|undefined
       db.exec('BEGIN IMMEDIATE')
       try {
+        if(replacing) {
+          // Copy the actual saved bytes under the same write lock as the draft update.
+          const copy=db.prepare(`INSERT INTO draft_copies(version,created,actor,source,content)
+            SELECT version,?,?,?,draft FROM site WHERE id=1 AND version=?`).run(time,user.id,replacing,version)
+          check(copy.changes===1,'Could not protect the previous draft. Reload and review the replacement again.',409)
+          copyId=Number(copy.lastInsertRowid)
+          check(db.prepare('SELECT 1 FROM draft_copies c JOIN site s ON c.version=s.version AND c.content=s.draft WHERE s.id=1 AND c.id=?').get(copyId),
+            'Could not verify the recovery copy. The saved draft is unchanged.',500)
+        }
         const result=db.prepare('UPDATE site SET version=version+1,draft=? WHERE id=1 AND version=?').run(content,version)
         check(result.changes,'The site was updated by another process. Reload the server.',409)
         if (!unchanged && draft.packages?.length && !equal(draft.packages,next.packages)) rememberPackages(next)
@@ -797,7 +825,7 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       }
       if(recovery && (removing || issues.length && release)) issues=recovery.inspect(draft,live)
       extensions.hooks?.committed(draft,release,prior,user,version)
-      return {version,releases:releases(user),time}
+      return {version,releases:releases(user),time,...(copyId===undefined?{}:{copyId})}
     }
   }
   function revisions(user:User,pageId:string):(HistoryRow & {actor:string})[]
@@ -826,7 +854,14 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     requirePermission(user,'admin')
     const selected=new Map(replacement.pages.map(p=>[p.id,p]))
     const committed=new Map(live?.pages.map(p=>[p.id,p]))
-    const impact={removed:0,overwritten:0,unpublished:0}
+    const {bytes}=select(db,'SELECT octet_length(draft) AS bytes FROM site WHERE id=1',{bytes:'number'}).one()
+    const impact:ReplacementImpact={removed:0,overwritten:0,unpublished:0,bytes,downgrades:[],...sharedChanges(draft,replacement)}
+    for(const pkg of replacement.packages||[]) {
+      const current=draft.packages?.find(p=>p.id===pkg.id && p.kind===pkg.kind)
+      if(current && comparePackageVersions(pkg.version,current.version)<0) {
+        impact.downgrades.push({kind:pkg.kind,id:pkg.id,from:current.version,to:pkg.version})
+      }
+    }
     function content({createdAt,updatedAt,publishedAt,...entry}:Entry) {return entry}
     for(const page of draft.pages) {
       const next=selected.get(page.id)
@@ -838,12 +873,51 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
     }
     return {version,impact}
   }
+  function draftCopies(user:User,before:string|null=null) {
+    requirePermission(user,'admin')
+    check(before===null || (/^[1-9]\d*$/.test(before) && Number.isSafeInteger(Number(before))),'Invalid copy cursor.')
+    const copies=select(db,`SELECT id,created,version,source,octet_length(content) AS bytes
+      FROM draft_copies WHERE id<? ORDER BY id DESC LIMIT 31`,{id:'number',created:'text',version:'number',source:'text',bytes:'number'})
+      .all(before===null?Number.MAX_SAFE_INTEGER:Number(before))
+    const more=copies.length>30
+    if(more) copies.pop()
+    return {copies,before:more?copies[copies.length-1].id:null}
+  }
+  function reviewRestore(user:User,source:'release'|'recovery',id:number):ReplacementReview {
+    requirePermission(user,'admin')
+    check(Number.isSafeInteger(id) && id>0,'Choose a saved version.')
+    const row=select(db,source==='release'?'SELECT content FROM releases WHERE id=?':'SELECT content FROM draft_copies WHERE id=?',
+      {content:'text'}).get(id)
+    check(row,source==='release'?'Release not found':'Draft recovery copy not found',404)
+    const site:Site=JSON.parse(row.content)
+    const review=createHmac('sha256',reviewKey).update(JSON.stringify(['restore',user.id,version,source,id])).update(row.content).digest('hex')
+    return {site,review,...reviewReplacement(user,site)}
+  }
+  function replace(user:User,site:Site,expected:number,source:DraftCopy['source'],verify:()=>void) {
+    requirePermission(user,'admin')
+    verify()
+    const saved=saveChange(user,{site,version:expected},false,verify,false,source)
+    check(!(saved instanceof Promise) && saved.copyId!==undefined,'The replacement could not be confirmed.',500)
+    return {version:saved.version,copyId:saved.copyId}
+  }
+  function restore(user:User,source:'release'|'recovery',id:number,input:{version?:unknown,review?:unknown},verify:()=>void) {
+    requirePermission(user,'admin')
+    const message='Review the current draft and the selected version again before replacing.'
+    check(input.version===version && typeof input.review==='string',message,409)
+    const proposed=reviewRestore(user,source,id)
+    check(proposed.review===input.review,message,409)
+    return replace(user,proposed.site,version,source,verify)
+  }
+  function replaceImport(user:User,site:Site,expected:number,verify:()=>void) {
+    return replace(user,site,expected,'import',verify)
+  }
   function addProtection(hash:string) {
     const id=randomUUID()
     db.prepare('INSERT INTO protections VALUES (?,?)').run(id,hash)
     return id
   }
-  return {state,save,publish,reviewPublication,checkBlocks,release,reviewReplacement,releaseHistory,packageHistory,styleHistory,revisions,addProtection,refresh,diagnostics,removePlugin,
+  return {state,save,publish,reviewPublication,checkBlocks,release,reviewReplacement,reviewRestore,draftCopies,restore,replaceImport,
+    releaseHistory,packageHistory,styleHistory,revisions,addProtection,refresh,diagnostics,removePlugin,
     nextSlug:(title:string)=>nextSlug(draft,title),
     movedPath(path:string){const id=moved.get(path);return id && published?.paths?.get(id)},
     editing(id:string){return {page:draft.pages.find(p=>p.id===id) || draft.templates?.find(t=>t.id===id),version}},

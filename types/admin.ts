@@ -2,6 +2,7 @@ import type {Site,Entry,FeedSource,ImageVariant} from './content.ts'
 import type {Themes,PackageCatalog} from './extensions.ts'
 import type {Font} from './design.ts'
 
+export type DraftPatch={entries:Entry[];metadata?:Omit<Site,'pages'>;order?:string[]}
 export type Role='administrator'|'editor'|'author'|'contributor'|'subscriber'
 export interface Author {
   id:string
@@ -23,6 +24,7 @@ export interface User extends Author {
 export type MediaKind='image'|'audio'|'video'|'document'|'track'|'model'
 export type MediaBlocker={locations:string[]} & (
   {kind:'draft';version:number} |
+  {kind:'recovery';id:number;version:number;created:string} |
   {kind:'release';id:number;created:string;latest:boolean} |
   {kind:'revision';id:number;pageId:string;created:string|null} |
   {kind:'package';packageKind:string;id:string;version:string} |

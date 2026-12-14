@@ -569,7 +569,7 @@ test('removal reassigns current content and retires access together while preser
   const old=await request('/api/site')
   const modified=old.site.pages.find(p=>p.id===post.id)!
   modified.title='Pending new title'
-  await request('/api/draft',{site:old.site,version:old.version})
+  await request('/api/draft',{intent:'edit',site:old.site,version:old.version})
   assert.equal((await remove({})).status,409)
   data.version=(await call(route+'removal')).version
   db.exec(`CREATE TRIGGER deny_removal BEFORE UPDATE ON accounts
@@ -620,7 +620,7 @@ test('removal supports post-only and empty accounts, blocks inactive recipients 
   assert.equal((await call('/users/'+ownerId+'/removal',undefined,admin.cookie)).status,403)
   const {site,version}=await request('/api/site')
   site.pages.find(p=>p.type==='post')!.authorId='contributor'
-  await request('/api/draft',{site,version})
+  await request('/api/draft',{intent:'edit',site,version})
   const preview=await call('/users/contributor/removal')
   assert.ok(preview.authors.some(row=>row.id==='author'))
   const data={confirm:'contributor@example.test',version:preview.version,reassignTo:'author'}

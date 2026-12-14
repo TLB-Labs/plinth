@@ -109,7 +109,7 @@ The [performance guide](../operations/performance.md) explains how to compare fu
 
 ## Build a release
 
-Run `npm run package` to produce the installer and runtime archives in `output/release/`. Run `npm run test:package` to install both starters in temporary folders using those archives. The check needs npm registry access for dependencies. It exercises strict plugin types, browser assets, publishing, backup, restore, an owner with two-step sign-in and an original upload. The restored project must retain an unpublished draft, settings, a rendered block and a server hook. A disposable project also exercises a missing module, a broken import and a missing settings dependency.
+Run `npm run package` to produce the installer and runtime archives in `output/release/`. Run `npm run test:package` to install both starters in temporary folders using those archives. The check needs npm registry access for dependencies. It exercises strict plugin types, browser assets, publishing, backup, restore, an owner with two-step sign-in and an original upload. The restored project must retain an unpublished draft, settings, a rendered block and a server hook. A disposable project also exercises missing files with and without settings, a broken import or browser build, a duplicate ID, a missing companion, safe mode and a throwing publication validator. Verify that an administrator can inspect the problem and that a successful repair brings back the original release.
 
 To rehearse an upgrade, download the prior version’s `create-plinth-cms.tgz` and `plinth-cms.tgz` from the same trusted GitHub release. Verify both against that release’s `SHA256SUMS`. Pass their directory after building the candidate.
 
@@ -117,9 +117,9 @@ To rehearse an upgrade, download the prior version’s `create-plinth-cms.tgz` a
 npm run test:package -- /path/to/verified-prior-release
 ```
 
-The test creates sites with the prior installer and runtime. It upgrades separate project copies from the local candidate archive, runs clean installs and checks the restored sites. It also verifies the previous installation against fresh restores of the original snapshots. Use the [operator checklist](../operations/troubleshooting.md#a-plugin-prevents-startup) for your own files and data.
+The test creates sites with the prior installer and runtime. It upgrades separate project copies from the local candidate archive, runs clean installs and checks the restored sites. For v0.2.0 and v0.2.1 it checks the transition from schema 0 to 1, compares saved drafts and releases, reopens the candidate and verifies the previous installation against fresh restores of the original snapshots. Use the [operator checklist](../operations/troubleshooting.md#a-plugin-prevents-startup) for your own files and data.
 
-GitHub Actions tests pull requests and pushes to main on Node.js 24 and 26. Successful main builds publish the standalone handbook labelled **Development**. For a release ZIP, the workflow sets `PLINTH_DOCS_VERSION` to the verified tag so the handbook labels every page and pins installer commands to the release. A pushed version tag matching the root manifest, such as `v0.2.1`, runs the same checks and publishes the two archives, static docs ZIP and SHA-256 checksums as a [GitHub release](https://github.com/TLB-Labs/plinth/releases). The installer and runtime are distributed through GitHub only.
+GitHub Actions tests pull requests and pushes to main on Node.js 24 and 26. Successful main builds publish the standalone handbook labelled **Development**. For a release ZIP, the workflow sets `PLINTH_DOCS_VERSION` to the verified tag so the handbook labels every page and pins installer commands to the release. A pushed version tag matching the root manifest, such as `v0.2.2`, runs the same checks and publishes the two archives, static docs ZIP and SHA-256 checksums as a [GitHub release](https://github.com/TLB-Labs/plinth/releases). The installer and runtime are distributed through GitHub only.
 
 ## Build the documentation separately
 

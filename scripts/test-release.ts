@@ -4,6 +4,7 @@ import {execFileSync,spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
+import {DatabaseSync} from 'node:sqlite'
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import type {HealthReport} from '../public/admin/health.ts'
@@ -26,8 +27,8 @@ function installedVersion(cwd:string) {
   return manifest.version
 }
 
-async function running<T>(cwd:string,data:string,inspect:(origin:string)=>Promise<T>) {
-  const server=spawn(process.execPath,['node_modules/plinth-cms/server.js'],{cwd,env:{...env,PORT:'0',PLINTH_DATA:data},stdio:['ignore','pipe','pipe']})
+async function running<T>(cwd:string,data:string,inspect:(origin:string)=>Promise<T>,safeMode=false) {
+  const server=spawn(process.execPath,['node_modules/plinth-cms/server.js'],{cwd,env:{...env,PORT:'0',PLINTH_DATA:data,PLINTH_SAFE_MODE:safeMode?'1':'0'},stdio:['ignore','pipe','pipe']})
   let diagnostics=''
   server.stderr.on('data',chunk=>{diagnostics+=chunk})
   const done=once(server,'exit')
@@ -76,9 +77,10 @@ function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean) {
     assert.equal((await get('/icons/plus.svg')).status,200)
     assert.equal((await get('/plugins/ReadingTime.server.js')).status,404)
     const site=state.site
-    site.plugins.push('StudioNote','ReadingTime')
+    site.plugins.push('StudioNote','ReadingTime','PlinthForms')
     site.pluginSettings={ReadingTime:settings}
-    site.pages[0].children.push(block('plugin-StudioNote',{text:note}))
+    const form=block('plugin-PlinthForms')
+    site.pages[0].children.push(form,block('plugin-StudioNote',{text:note}))
     const published=await post('publish',{version:state.version,site})
     assert.equal(published.status,200,await published.text())
     assert.ok((await (await get('/')).text()).includes(note))
@@ -97,8 +99,16 @@ function verify(cwd:string,starter:'blank'|'studio',tailwind:boolean) {
       assert.equal((await post('account/two-factor/enable',{code:authenticator(secret)},cookie)).status,200)
     }
     npm(cwd,'run','backup','--','create','../backup')
-    return {secret,upload:upload.src}
+    return {secret,upload:upload.src,entry:site.pages[0].id,form:form.id}
   })
+}
+
+function savedContent(dir:string,schema:number) {
+  const db=new DatabaseSync(join(dir,'plinth.sqlite'),{readOnly:true})
+  try {
+    assert.equal(db.prepare('PRAGMA user_version').get()?.user_version,schema)
+    return {draft:db.prepare('SELECT version,draft FROM site').get(),releases:db.prepare('SELECT id,content FROM releases ORDER BY id').all()}
+  } finally {db.close()}
 }
 
 async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typeof verify>>,prior?:string) {
@@ -112,15 +122,31 @@ async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typ
       writeFileSync(join(dir,key),readFileSync(join(prior || cwd,'data',key)),{flag:'wx',mode:0o600})
     }
   }
+  const schema=prior && ['0.2.0','0.2.1'].includes(installedVersion(prior))?0:1
+  const saved=savedContent(join(prior||cwd,'data'),schema)
+  assert.deepEqual(savedContent(resolve(cwd,'../backup'),schema),saved)
   restore(cwd,data)
+  assert.deepEqual(savedContent(data,schema),saved)
   const plugin=join(cwd,'plugins/StudioNote.ts')
   const original=readFileSync(join(data,'extensions/plugins/StudioNote.ts.txt'))
   assert.deepEqual(original,readFileSync(plugin))
-  const check=(project=cwd,dir=data)=>running(project,dir,async origin=>{
+  const check=(project=cwd,dir=data,problem?:{id:string;phase:string})=>running(project,dir,async origin=>{
     const page=await fetch(origin,{redirect:'error'})
-    assert.equal(page.status,200)
-    assert.ok((await page.text()).includes(note),'Missing published StudioNote output.')
-    assert.deepEqual(Buffer.from(await (await fetch(origin+fixture.upload)).arrayBuffer()),image)
+    if(project===cwd) {
+      assert.equal((await fetch(origin+'/api/live')).status,200)
+      assert.equal((await fetch(origin+'/api/ready')).status,problem?503:200)
+      assert.equal((await fetch(origin+'/api/site')).status,401)
+    }
+    if(problem) {
+      assert.equal(page.status,503)
+      assert.equal(page.headers.get('cache-control'),'no-store')
+      assert.ok(page.headers.get('retry-after'))
+      assert.doesNotMatch(await page.text(),/StudioNote|ReadingTime|MissingDependency|\.ts/)
+    } else {
+      assert.equal(page.status,200)
+      assert.ok((await page.text()).includes(note),'Missing published StudioNote output.')
+    }
+    assert.ok(Buffer.from(await (await fetch(origin+fixture.upload)).arrayBuffer()).equals(image))
     const account=(path:string,data:object)=>fetch(origin+'/api/account/'+path,{method:'POST',headers:{origin,'x-plinth':'editor'},body:JSON.stringify(data)})
     let login=await account('login',owner)
     if(fixture.secret) {
@@ -135,31 +161,85 @@ async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typ
     const state:EditorState=await (await fetch(origin+'/api/site',{headers:{cookie}})).json()
     assert.equal(state.site.name,'Unpublished studio')
     assert.equal(state.hasRelease,true)
-    for(const id of ['StudioNote','ReadingTime']) assert.ok(state.plugins.includes(id) && state.site.plugins.includes(id),id)
+    for(const id of ['StudioNote','ReadingTime']) assert.ok((problem || state.plugins.includes(id)) && state.site.plugins.includes(id),id)
     assert.deepEqual(state.site.pluginSettings?.ReadingTime,settings)
+    assert.equal(state.site.pages[0].children.at(-1)?.text,note)
+    if(problem) {
+      assert.equal(state.recovery?.status,'maintenance')
+      assert.ok(state.recovery.issues.some(i=>i.id===problem.id && i.phase===problem.phase && i.live),JSON.stringify(state.recovery))
+      assert.equal((await fetch(origin+'/admin/plugins',{headers:{cookie},redirect:'manual'})).status,200)
+      const report:HealthReport=await (await fetch(origin+'/api/health',{headers:{cookie}})).json()
+      assert.ok(report.checks.some(row=>row.id==='plugins' && row.level==='issue'))
+      return
+    }
     if(studio) {
       const post=await (await fetch(origin+'/designing-for-light')).text()
       assert.ok(post.includes(settings.label) && post.includes('name="reading-time"'))
     }
-  })
+  },problem?.phase==='safe mode')
   await check()
+  assert.deepEqual(savedContent(data,1),saved)
+  await running(cwd,data,async origin=>{
+    assert.equal((await fetch(origin+'/api/ready')).status,200)
+    assert.ok((await (await fetch(origin)).text()).includes(note))
+    const submitted=await fetch(origin+'/api/forms/PlinthForms',{method:'POST',
+      headers:{origin,'x-plinth':'form','content-type':'application/json'},
+      body:JSON.stringify({entry:fixture.entry,block:fixture.form,answers:{'How will you join?':'Online'}})})
+    assert.equal(submitted.status,201,await submitted.text())
+  })
+  assert.deepEqual(savedContent(data,1),saved)
   if(studio) {
-    // Exercise all three failure modes only in this disposable installation.
+    // Exercise failures only in the candidate installation, with the previous project intact.
+    const unavailable=(phase:string,id='StudioNote')=>check(cwd,data,{id,phase})
+    const directory=join(cwd,'plugins')
+    renameSync(directory,directory+'.disabled')
+    await unavailable('missing browser module')
+    renameSync(directory+'.disabled',directory)
     rmSync(plugin)
-    await assert.rejects(check(),/Missing published StudioNote output/)
+    await unavailable('missing browser module')
     writeFileSync(plugin,"import './MissingDependency.ts'\n")
-    await assert.rejects(check(),/Cannot find module .*MissingDependency/)
+    await unavailable('browser import')
+    writeFileSync(plugin,"import {readFileSync} from 'node:fs'\nexport default {render(){return typeof readFileSync}}\n")
+    await unavailable('browser build')
     writeFileSync(plugin,original)
+    const duplicate=join(cwd,'plugins/StudioNote.js')
+    writeFileSync(duplicate,'export default {}',{flag:'wx'})
+    await unavailable('duplicate ID')
+    rmSync(duplicate)
     const reading=join(cwd,'plugins/ReadingTime.ts')
     renameSync(reading,reading+'.disabled')
-    await assert.rejects(check(),/Choose an installed plugin/)
+    await unavailable('missing browser module','ReadingTime')
     renameSync(reading+'.disabled',reading)
+    const companion=join(cwd,'plugins/ReadingTime.server.ts')
+    renameSync(companion,companion+'.disabled')
+    await unavailable('missing server companion','ReadingTime')
+    renameSync(companion+'.disabled',companion)
+    await unavailable('safe mode')
+    const validator=join(cwd,'plugins/StudioNote.server.ts')
+    writeFileSync(validator,"export default {validatePublication(){throw Error('private rejection')}}",{flag:'wx'})
+    await running(cwd,data,async origin=>{
+      const post=(path:string,body:object,cookie='')=>fetch(origin+'/api/'+path,{method:'POST',headers:{origin,cookie,'x-plinth':'editor'},body:JSON.stringify(body)})
+      const login=await post('account/login',owner)
+      const cookie=login.headers.get('set-cookie')?.split(';')[0]
+      assert.ok(cookie)
+      const {site,version}:EditorState=await (await fetch(origin+'/api/site',{headers:{cookie}})).json()
+      const result=await post('publish',{site,version},cookie)
+      assert.equal(result.status,422)
+      const message=await result.text()
+      assert.match(message,/StudioNote.*publication validation/)
+      assert.doesNotMatch(message,/private rejection/)
+      assert.ok((await (await fetch(origin)).text()).includes(note))
+    })
+    assert.deepEqual(savedContent(data,1),saved)
+    writeFileSync(validator,'export default {validatePublication(){return true}}')
     await check()
   }
   if(prior) {
     const rollback=resolve(cwd,'../rollback')
     restore(prior,rollback)
     await check(prior,rollback)
+    assert.deepEqual(savedContent(rollback,schema),saved)
+    assert.deepEqual(savedContent(join(prior,'data'),schema),saved)
     console.log('Rehearsed upgrade from v'+installedVersion(prior)+' to v'+version+' and rollback from the original snapshot.')
   }
 }

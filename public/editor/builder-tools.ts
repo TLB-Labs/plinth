@@ -4,7 +4,7 @@ import { blockChoices } from './inserter.ts'
 import { copy,elements } from '../blocks/model.ts'
 import { escape as esc } from '../site/render.ts'
 import { cleanHTML } from '../site/html.ts'
-import { walkBlocks } from '../site/content.ts'
+import { permalink, walkBlocks } from '../site/content.ts'
 import { styleKeys } from '../design/responsive.ts'
 
 import type {Block,BlockStyle,Icon} from '../../types/blocks.ts'
@@ -174,7 +174,7 @@ export function commandItems(context:CommandContext,label:Describe,symbol:Descri
   nav((preferences?.distractionFree?'Exit':'Enter')+' distraction-free mode','scan','distraction-free')
   add('Commands',bt('Editor help'),'circle-help','help',bt('Keyboard shortcuts'))
   for (const p of site.pages) {
-    if (!p.trashedAt) add('Pages and posts',p.title,p.type==='post'?'newspaper':'file','page:'+p.id,p.slug?'/'+p.slug:'/')
+    if (!p.trashedAt) add('Pages and posts',p.title,p.type==='post'?'newspaper':'file','page:'+p.id,permalink(site,p))
   }
   walkBlocks(page,b=>{
     const detail=String(b.type==='post-title'?page.title:b.text || b.summary || b.caption || '').replace(/\s+/g,' ').trim()

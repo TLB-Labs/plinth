@@ -11,6 +11,45 @@ const original='Visit our studio this Saturday.'
 const revision='Visit our studio this Sunday.'
 const quote='Make space for good ideas.'
 
+test('authors can create two Team pages and choose the correct branch for a child',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'plinth-page-paths-'))
+  const server=createCMS(dir,{starter:'blank'})
+  t.after(async()=>{
+    if(server.listening) await new Promise<void>(done=>server.close(()=>done()))
+    rmSync(dir,{recursive:true,force:true})
+  })
+  await new Promise<void>(done=>server.listen(0,'127.0.0.1',done))
+  const origin='http://127.0.0.1:'+port(server)
+  const browser=await chromium.launch()
+  t.after(()=>browser.close())
+  const editor=await browser.newPage({viewport:{width:1440,height:900}})
+  editor.setDefaultTimeout(6000)
+  await editor.goto(origin+'/admin')
+  const button=(name:string)=>editor.getByRole('button',{name,exact:true})
+  async function create(title:string,parent?:string) {
+    await button('Pages').click()
+    await button('New page').click()
+    await editor.getByRole('textbox',{name:'Title',exact:true}).fill(title)
+    if(parent) await editor.getByLabel('Parent page').selectOption({label:parent})
+    await button('Save').click()
+    await editor.getByText('Saved',{exact:true}).waitFor()
+  }
+  await create('About')
+  await create('Careers')
+  await create('Team','About')
+  await create('Team','Careers')
+  await create('Openings','Team · /careers/team')
+  await button('Pages').click()
+  await button('Page settings for Team · /careers/team').click()
+  await editor.getByLabel('Parent page').selectOption({label:'About'})
+  await button('Save').click()
+  await editor.getByRole('alert').filter({hasText:'Choose a unique URL'}).waitFor()
+  await button('Cancel').click()
+  await editor.goto(origin+'/admin/pages')
+  for(const path of ['/about/team','/careers/team','/careers/team/openings'])
+    await editor.getByText(path,{exact:true}).waitFor()
+})
+
 async function checkPage(page:Page) {
   await page.getByRole('heading',{name:'Open studio'}).waitFor()
   await page.getByText(original,{exact:true}).waitFor()

@@ -12,7 +12,14 @@ In **Settings → Writing**, choose the initial category and format for new post
 
 Change **Post format** under **Details**. Choose Standard, Aside, Gallery, Link, Image, Quote, Status, Video, Audio or Chat. Add a **Post format** block to show the label and link to its archive. A **Post list** can filter by format. An archive such as `/archive/format/quote` is created when the format has a public post. WordPress XML transfers supported formats as `post_format` terms.
 
-The default post URL uses the slug. **Settings → Permalinks** supports literal segments and the tokens `:year`, `:month`, `:day`, `:slug`, `:id`, `:category` and `:author`. A structure must include the slug or ID. Child pages use their ancestors’ slugs. Keep slugs unique across content. Latin accents are simplified when generating a slug. Other scripts such as Arabic and Japanese are supported.
+The default post URL uses the slug. **Settings → Permalinks** supports literal segments and the tokens `:year`, `:month`, `:day`, `:slug`, `:id`, `:category` and `:author`. A structure must include the slug or ID. Top-level pages, posts and custom entries share one set of slugs. Child pages can reuse a slug under different parents. Every complete URL must remain unique. Latin accents are simplified when generating a slug. Other scripts such as Arabic and Japanese are supported.
+
+## Create two Team pages
+
+1. In the editor, open **Pages → New page**. Enter **About** and save. Repeat for **Careers**.
+2. Create a page titled **Team**, choose **About** under **Parent page** and leave **URL slug** empty. Save, then repeat with **Careers** as the parent.
+3. Create **Openings** and choose **Team · /careers/team** as its parent. In the dashboard, open **Pages** and check for `/about/team`, `/careers/team` and `/careers/team/openings`.
+4. Mark the pages **Ready for publication** and publish the site when ready. To try a rename, use **Quick edit** on the `/careers/team` row and change **URL slug** to `people`. Publish again. The old Openings link now redirects to `/careers/people/openings`. The other Team page stays at `/about/team`.
 
 Renaming an entry in the editor updates known internal paths while retaining queries and anchors. On publication, previous public entry addresses redirect directly to the latest public URL. Redirects survive restart and preserve query parameters. They stop working while an entry is private or offline. Another entry can take over an old address. This history belongs to the installation and is included in a full backup.
 

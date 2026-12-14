@@ -26,6 +26,8 @@ GET and HEAD default to the public release, even when you include credentials. D
 
 Single resources use `{item}`. Collections use `{items,total,page,pages,perPage}` with one-based `page` and `per_page` from 1 to 100 (default 20). Public comment threads accept `page`, ignore `per_page` and omit `perPage`. Entry lists accept `search` or `q`, `slug`, `author` (ID), `category` and `tag` (slugs), `orderby=date|updated|title` and `order=asc|desc`. The default is newest first.
 
+A page slug can match several children. For example, `GET /api/v1/pages?slug=team` can return both `/about/team` and `/careers/team`. Check the public `url` or the draft’s `parentId` and use the selected entry’s `id` for reads and edits. When you create a page with a `parentId` and omit `slug`, Plinth generates a slug unique under that parent.
+
 ## Authentication and draft versions
 
 [Email draft submissions](../publishing/post-by-email.md#http-delivery) have a dedicated message endpoint with delivery tracking and application-password authentication.

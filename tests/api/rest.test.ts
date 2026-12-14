@@ -232,6 +232,27 @@ test('search overrides and publisher identity stay in edit context until publish
   assert.equal(detail(await call(path)).focusPhrase,undefined)
 })
 
+test('page creation and edits use the parent for generated slugs and the entry ID for changes',async t=>{
+  const {publish,call,edit,write}=await setup(t)
+  await publish()
+  const parents=listing(await edit('/pages'))
+  const projects=required(parents.find(p=>p.slug==='projects')),studio=required(parents.find(p=>p.slug==='studio'))
+  const first=await write('/pages',{version:1,parentId:projects.id,title:'Team',publish:true})
+  const second=await write('/pages',{version:2,parentId:studio.id,title:'Team',publish:true})
+  assert.equal(second.status,201,second.error)
+  assert.equal(detail(second).slug,'team')
+  assert.deepEqual(listing(await call('/pages?slug=team')).map(p=>p.url).sort(),['/projects/team','/studio/team'])
+  const path='/pages/'+detail(second).id
+  const conflict=await write(path,{version:3,parentId:projects.id},'editor','PATCH')
+  assert.equal(conflict.status,400)
+  assert.match(conflict.error || '',/URL/)
+  assert.equal((await write(path,{version:3,parentId:'',publish:true},'editor','PATCH')).status,200)
+  assert.equal(detail(await call(path)).url,'/team')
+  assert.equal(detail(await edit(path)).parentId,'')
+  assert.equal(detail(await call('/pages/'+detail(first).id)).url,'/projects/team')
+  assert.equal((await write('/posts',{version:4,slug:'team',title:'Flat collision'})).status,400)
+})
+
 test('REST entry and permalink updates relink existing menus and content in the draft',async t=>{
   const {publish,edit,write}=await setup(t)
   await publish(site=>{

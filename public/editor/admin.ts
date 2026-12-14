@@ -38,7 +38,7 @@ import { isList, listCaret } from '../blocks/lists.ts'
 import { linkSearch } from './writing.ts'
 import { pickMedia } from '../media/media.ts'
 import { installMediaDrop } from './drop-media.ts'
-import { permalink, relink, publishable, postsIndex, postFormats, dateLabel, status as pageStatus } from '../site/content.ts'
+import { pageLabel, permalink, relink, publishable, postsIndex, postFormats, dateLabel, status as pageStatus } from '../site/content.ts'
 import { api as request, entryDialog, revisionDialog, localDate, utcDate } from '../content/entry.ts'
 import {attached,taxonomyFor} from '../content/taxonomies.ts'
 
@@ -326,9 +326,9 @@ function renderLeft() {
       html += '<div><div class="line-between sub">'+esc(['post','page'].includes(type)?bt(name):name)+btn('new:'+type,'plus','Add '+type)+'</div>'
       html += site.pages.filter(p=>p.type===type && !p.trashedAt).map(p => `<div class="entry page-row ${p===page?'active':''}">
         <button type="button" data-action="page:${p.id}" ${p===page?'aria-current="page"':''}>
-        ${icon(p.slug?type==='post'?'newspaper':'file':'house',15)}<span class="truncate">${esc(p.title)}</span>
+        ${icon(p.slug?type==='post'?'newspaper':'file':'house',15)}<span class="truncate">${esc(pageLabel(site,p))}</span>
         ${pageStatus(p)!=='Ready'?'<span class="sub">'+bt(pageStatus(p))+'</span>':''}</button>
-        ${btn('page-options:'+p.id,'ellipsis',bt('Page settings for {title}',{title:p.title}),'',16)}</div>`).join('')+'</div>'
+        ${btn('page-options:'+p.id,'ellipsis',bt('Page settings for {title}',{title:pageLabel(site,p)}),'',16)}</div>`).join('')+'</div>'
     }
     html += '</div>'
   } else if (panel === 'Insert') {
@@ -1402,8 +1402,9 @@ async function act(command:string) {
           return
         }
         const index=next.pages.findIndex(p=>p.id===page.id)
-        if(next.pages.some(p=>p.id!==page.id && p.slug===previous.slug)) throw Error('That URL is already in use.')
         next.pages[index]=previous
+        const url=permalink(next,previous)
+        if(next.pages.some(p=>p.id!==page.id && permalink(next,p)===url)) throw Error('That URL is already in use.')
         relink(next,site)
         remember()
         site=next

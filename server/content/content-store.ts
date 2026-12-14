@@ -19,7 +19,7 @@ import { isDeepStrictEqual as equal } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import { blankStarter, starter, elements } from '../../public/blocks/model.ts'
 import { coverImage, mediaURL, safeURL } from '../../public/site/render.ts'
-import { nextSlug, permalink, relink, reserved, slugs, publishable, available, validPostFormat, walkBlocks } from '../../public/site/content.ts'
+import { nextSlug, permalink, relink, reserved, slugKey, slugs, publishable, available, validPostFormat, walkBlocks } from '../../public/site/content.ts'
 import {canonicalURL} from '../../public/site/search-metadata.ts'
 import { can, requirePermission } from '../admin/accounts.ts'
 import {fontKey} from '../../public/design/fonts.ts'
@@ -238,11 +238,12 @@ export function validate(site:Site,extensions:Extensions,unchanged?:Known) {
     validatePatterns(designs,validateNode,check)
     ids.clear()
   }
-  const slugsUsed=new Set(reserved)
+  const slugsUsed=new Set<string>()
   for(const p of site.pages) {
     check(record(p) && text(p.title,300) && p.title.trim() && types.has(p.type),'Enter a title and choose a valid content type')
-    check((p.slug==='' || validSlug(p.slug)) && !slugsUsed.has(p.slug),'Choose a unique, non-reserved URL')
-    slugsUsed.add(p.slug)
+    if(p.parentId) check(p.type==='page' && validID(p.parentId),'Choose a valid parent page')
+    check((p.slug==='' || validSlug(p.slug)) && !reserved.has(p.slug) && !slugsUsed.has(slugKey(p)),'Choose a unique, non-reserved URL')
+    slugsUsed.add(slugKey(p))
     check(!p.authorId || validID(p.authorId),'Invalid author')
     check(!p.visibility || ['public','private','password'].includes(p.visibility),'Invalid visibility')
     check(!('password' in p),'Set page passwords using the protection control')
@@ -252,7 +253,6 @@ export function validate(site:Site,extensions:Extensions,unchanged?:Known) {
     if(p.canonicalUrl!==undefined) check(p.canonicalUrl==='' || canonicalURL(p.canonicalUrl),'Enter a full HTTP or HTTPS canonical URL without credentials or a fragment.')
     for(const key of ['noIndex','noFollow'] as const) if(p[key]!==undefined) check(typeof p[key]==='boolean','Choose valid search preferences.')
     if(p.featuredImage) check(mediaURL(p.featuredImage),'Choose a featured image from the library')
-    if(p.parentId) check(p.type==='page' && validID(p.parentId),'Choose a valid parent page')
     if(p.postFormat!=null) check(p.type==='post' && validPostFormat(p.postFormat),'Choose a valid post format.')
     if(p.layoutId) check(validID(p.layoutId),'Choose a valid template ID')
     if(p.fields) check(record(p.fields) && Object.entries(p.fields).every(([key,value])=>/^[\w-]+$/.test(key) && text(value,30000)),'Custom fields must have simple keys and text values')

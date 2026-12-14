@@ -13,7 +13,9 @@ Administrators can open **Tools** at `/admin/tools` to download or import the cu
 
 The export carries the site's draft, including editable blocks, settings, terms and media references. It excludes uploaded binaries, accounts, passwords, release history and revisions. Use the same installed themes and plugins at the destination. Restore referenced uploads separately.
 
-**Merge** skips entries with matching Plinth IDs or existing slugs. New child pages use the matching destination parent. Native merges add missing terms, content types, field names and compatible taxonomy definitions. Shared taxonomies keep the destination’s labels and existing terms. Matching hierarchies gain missing terms and content type associations. If one definition is flat and the other hierarchical, the preview lists the conflict and imported entries lose those assignments.
+**Merge** keeps an existing entry with the same Plinth ID. Otherwise it checks the slug under the matching destination parent. For example, having `/about/team` still lets you merge `/careers/team` and its children. If `/careers/team` already exists, new pages beneath it join that branch. Top-level pages, posts and custom entries share one set of slugs.
+
+Native merges add missing terms, content types, field names and compatible taxonomy definitions. Shared taxonomies keep the destination’s labels and existing terms. Matching hierarchies gain missing terms and content type associations. If one definition is flat and the other hierarchical, the preview lists the conflict and imported entries lose those assignments.
 
 **Replace** keeps imported [cookie categories and services](../admin/consent.md) as editable content, removes the imported Tag Manager container ID and switches consent and [page counts](../admin/page-counts.md) off in the draft. Review the policy, settings and tags before publishing. The JSON file does not carry page totals or individual visitors’ choices.
 

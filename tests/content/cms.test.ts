@@ -478,6 +478,40 @@ test('two visitors behind the same trusted proxy have independent limits on one 
   assert.equal(connections,1)
 })
 
+test('same-name child pages keep distinct layouts, links and redirects when one branch moves',async t=>{
+  const {get,post}=await start(t,undefined,{starter:'blank'})
+  const {site}:EditorState=await (await get('/api/site')).json()
+  const add=(slug:string,title:string,parentId?:string)=>{
+    const page:Entry={id:id(),type:'page',slug,title,parentId,children:[block('paragraph',{text:title})]}
+    site.pages.push(page)
+    return page
+  }
+  const about=add('about','About'),careers=add('careers','Careers'),jobs=add('jobs','Jobs')
+  const people=add('team','About our team',about.id),hiring=add('team','Hiring team',careers.id)
+  const roles=add('openings','Open roles',hiring.id)
+  const layout=newLayout(site,'custom','Recruitment')
+  layout.children.unshift(block('heading',{text:'Join us'}))
+  site.templates=[layout]
+  hiring.layoutId=layout.id
+  site.pages[0].children=[block('link',{text:'People',url:'/about/team'}),block('link',{text:'Jobs',url:'/careers/team/openings#roles'})]
+  site.menus=[{id:'nav',name:'Links',items:[{id:'roles',text:'Roles',entryId:roles.id,url:'/careers/team/openings?q=1'}]}]
+  assert.equal((await post('publish',{site,version:0})).status,200)
+  assert.doesNotMatch(await (await get('/about/team')).text(),/Join us/)
+  assert.match(await (await get('/careers/team')).text(),/Join us/)
+  hiring.parentId=jobs.id
+  hiring.slug='people'
+  assert.equal((await post('publish',{site,version:1,pageId:hiring.id})).status,200)
+  assert.equal((await get('/careers/team')).headers.get('location'),'/jobs/people')
+  assert.equal((await get('/careers/team/openings?old=1')).headers.get('location'),'/jobs/people/openings?old=1')
+  assert.match(await (await get('/jobs/people')).text(),/Join us/)
+  assert.match(await (await get('/jobs/people/openings')).text(),/Open roles/)
+  assert.match(await (await get('/')).text(),/href="\/about\/team".*href="\/jobs\/people\/openings#roles"/s)
+  assert.equal((await (await get('/api/v1/pages/'+people.id)).json()).item.url,'/about/team')
+  add('team','New recruiting team',careers.id)
+  assert.equal((await post('publish',{site,version:2})).status,200)
+  assert.match(await (await get('/careers/team')).text(),/New recruiting team/)
+})
+
 test('renamed public URLs resolve directly to the latest release, respect privacy and survive restart',async t=>{
   const {get,post,dir,close}=await start(t)
   const {site}:EditorState=await (await get('/api/site')).json()

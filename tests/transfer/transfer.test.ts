@@ -198,6 +198,26 @@ test('native merge keeps existing parents matched by Plinth ID or slug when addi
   assert.deepEqual(state().site.pages.slice(-2).map(p=>p.parentId),ids)
 })
 
+test('native merge resolves repeated child slugs through their own parents even when children arrive first',async t=>{
+  const {preview,apply,state,save}=await setup(t)
+  const {site}=state()
+  const page=(id:string,slug:string,parentId='')=>({id,slug,parentId,type:'page',title:id,authorId:'local',children:[]})
+  site.pages.push(page('about','about'),page('about-team','team','about'),page('jobs','careers'))
+  save(site)
+  const file=JSON.stringify({format:'plinth-draft',version:1,site:{pages:[
+    page('openings','openings','source-jobs-team'),page('people','people','source-about-team'),
+    page('source-jobs-team','team','source-jobs'),page('source-about-team','team','source-about'),
+    page('source-about','about'),page('source-jobs','careers')
+  ]}})
+  const plan=await preview(file)
+  assert.equal(plan.added,3,plan.error)
+  assert.deepEqual(plan.entries.map(p=>p.url),['/careers/team/openings','/about/team/people','/careers/team'])
+  assert.equal((await apply(file,plan.token)).status,200)
+  assert.deepEqual(state().site.pages.slice(-3).map(p=>p.parentId),['source-jobs-team','about-team','jobs'])
+  const again=await preview(file)
+  assert.equal(again.skipped,6,again.error)
+})
+
 test('invalid draft and a failing SQLite write leave the previous state intact',async t=>{
   const {call,preview,apply,state,db} = await setup(t,'studio')
   const before = state()

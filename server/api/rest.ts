@@ -427,7 +427,7 @@ export function createREST({db,store,accounts,extensions,media,discussion}:Optio
     method(id ? req.method==='PATCH' : req.method==='POST')
     const data = await input(req,body,[...pageFields,'content','publish'],version)
     if (!page) check(typeof data.title==='string' && data.title.trim(),'Enter a title.')
-    const item = page || blankEntry(site,type,String(data.title),user.id)
+    const item = page || blankEntry(site,type,String(data.title),user.id,typeof data.parentId==='string'?data.parentId:undefined)
     const previous=page && {...site,pages:site.pages.map(p=>p===page?{...page}:p)}
     updateEntry(item,data,user)
     if (!page) site.pages.push(item)

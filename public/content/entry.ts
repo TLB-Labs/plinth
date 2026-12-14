@@ -9,7 +9,7 @@ import {block,section,copy,id} from '../blocks/model.ts'
 import {escape as esc} from '../site/render.ts'
 import {pickMedia} from '../media/media.ts'
 import {appendErrorDetails} from '../editor/error-details.ts'
-import {nextSlug,relink,slugs,reserved,slugify,postFormats} from '../site/content.ts'
+import {nextSlug,pageLabel,relink,slugKey,slugs,reserved,slugify,postFormats} from '../site/content.ts'
 
 export function api(path:'site'):Promise<EditorState>
 export function api<T=unknown>(path:string,data?:object,method?:string):Promise<T>
@@ -70,7 +70,7 @@ function termValues(site:Site,name:string,raw:string,editable:boolean) {
   }
   return terms
 }
-export function blankEntry(site:Site,type:string,title:string,authorId:string) {
+export function blankEntry(site:Site,type:string,title:string,authorId:string,parentId?:string) {
   const home=site.pages.find(p=>!p.slug)
   const header=home?.children.find(b=>b.kind==='header')
   const footer=home?.children.find(b=>b.kind==='footer' || b.name==='Footer')
@@ -80,7 +80,7 @@ export function blankEntry(site:Site,type:string,title:string,authorId:string) {
     block('paragraph',{text:'Add your text here.',size:18})
   ])
   const time=new Date().toISOString()
-  const page:Entry={id:id(),title,slug:nextSlug(site,title),type,draft:true,authorId,description:'',createdAt:time,
+  const page:Entry={id:id(),title,slug:nextSlug(site,title,parentId),type,draft:true,authorId,description:'',createdAt:time,
     children:[...(header?[copy(header)]:[]),body,...(footer?[copy(footer)]:[])]}
   if(type==='post') {
     page.comments=site.settings?.discussion?.posts ?? true
@@ -117,7 +117,7 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
       <div data-section="general">
         ${input('title',tr('Title'),existing?.title,'maxlength="300" autofocus required')}
         ${home?'<small>'+esc(tr('This is your home page.'))+'</small>':input('slug',tr('URL slug'),existing?.slug,'placeholder="'+esc(tr('Generated from title'))+'" maxlength="250"')}
-        ${!home && type==='page'?'<label>'+esc(tr('Parent page'))+'<select name="parentId">'+option('',tr('None'),p.parentId)+parents.map(row=>option(row.id,row.title,p.parentId)).join('')+'</select></label>':''}
+        ${!home && type==='page'?'<label>'+esc(tr('Parent page'))+'<select name="parentId">'+option('',tr('None'),p.parentId)+parents.map(row=>option(row.id,pageLabel(site,row),p.parentId)).join('')+'</select></label>':''}
         ${!existing?templateSelect(site,template):''}
         ${site.templates?.length?'<label>'+esc(tr('Site layout'))+'<select name="layoutId">'+option('',tr('Automatic'),p.layoutId||'')+option('standalone',tr('Use this entry alone'),p.layoutId)+site.templates.filter(t=>t.slug==='custom').map(t=>option(t.id,t.title+(t.enabled?'':' '+tr('(inactive)')),p.layoutId)).join('')+'</select></label>':''}
         ${textArea('excerpt',tr('Excerpt'),p.excerpt)}
@@ -170,7 +170,7 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
       try {if(values.publishAt!==undefined) publishAt=utcDate(values.publishAt,timezone)} catch {}
       const category=values.categories?.split(',')[0].trim()
       const slug=category && (site.categories?.find(t=>t.name.toLowerCase()===category.toLowerCase() || t.slug===category)?.slug || slugify(category))
-      searchPanel({...p,title,publishAt,slug:home?'':values.slug.trim() || nextSlug(site,title),parentId:values.parentId,
+      searchPanel({...p,title,publishAt,slug:home?'':values.slug.trim() || nextSlug(site,title,values.parentId),parentId:values.parentId,
         authorId:values.authorId || p.authorId,categories:slug?[slug]:site.settings?.defaultCategory?[site.settings.defaultCategory]:[],
         visibility:values.visibility==='password'||values.visibility==='private'?values.visibility:'public',
         excerpt:values.excerpt.trim(),featuredImage:image,imageAlt:alt})
@@ -218,13 +218,13 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
         entry.title=values.title.trim()
         if(!entry.title) throw Error(tr('Enter a title.'))
         if(!home) {
-          entry.slug=values.slug.trim() || nextSlug(next,entry.title)
-          if(!slugs.test(entry.slug) || reserved.has(entry.slug) || next.pages.some(row=>row.id!==p.id && row.slug===entry.slug)) throw Error(tr('Choose a unique URL using lower-case letters, numbers and hyphens.'))
+          if(type==='page') entry.parentId=values.parentId||''
+          entry.slug=values.slug.trim() || nextSlug(next,entry.title,entry.parentId)
+          if(!slugs.test(entry.slug) || reserved.has(entry.slug) || next.pages.some(row=>row.id!==p.id && slugKey(row)===slugKey(entry))) throw Error(tr('Choose a unique URL using lower-case letters, numbers and hyphens.'))
           entry.draft=values.state!=='ready'
           entry.pending=values.state==='pending'
           entry.visibility=values.visibility==='password'||values.visibility==='private'?values.visibility:'public'
           entry.publishAt=utcDate(values.publishAt,timezone)
-          if(type==='page') entry.parentId=values.parentId||''
           let parent=entry.parentId
           while(parent) {
             if(parent===entry.id) throw Error(tr('This would create a circular parent relationship.'))

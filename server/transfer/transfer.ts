@@ -3,7 +3,7 @@ import {requestOrigin} from '../api/request-origin.ts'
 import {check,record,checkDraftKeys} from '../input.ts'
 import {validate} from '../content/content-store.ts'
 import {can,requirePermission} from '../admin/accounts.ts'
-import {permalink} from '../../public/site/content.ts'
+import {permalink,slugKey} from '../../public/site/content.ts'
 import {validTaxonomySlug} from '../../public/content/taxonomies.ts'
 import {protect} from './fields.ts'
 import {fromWordPress,previewWordPressPattern} from './wordpress-import.ts'
@@ -32,14 +32,26 @@ function importNative(source:string,site:Site,mode:string,user:User,accounts:Tra
   for(const group of incoming.taxonomies || []) check(validTaxonomySlug(group.slug),'Invalid taxonomy URL.')
   const replace = mode==='replace'
   const ids = new Map(site.pages.map(p=>[p.id,p]))
-  const slugs = new Map(site.pages.map(p=>[p.slug,p]))
-  const parents = new Map<string,string>(), added:Entry[] = []
+  const slugs = new Map(site.pages.map(p=>[slugKey(p),p]))
+  const sourcePages=new Map<string,Entry>(), added:Entry[] = []
   for (const page of incoming.pages) {
-    check(page && typeof page==='object' && typeof page.id==='string' && typeof page.slug==='string','Invalid page in export.')
-    const previous = ids.get(page.id) || slugs.get(page.slug)
-    if (!replace && previous) {
+    check(page && typeof page==='object' && typeof page.id==='string' && !sourcePages.has(page.id) && typeof page.slug==='string','Invalid page in export.')
+    sourcePages.set(page.id,page)
+  }
+  // A child can precede its parent in the file. Match in the destination parent's scope.
+  const matches=new Map<string,Entry|undefined>()
+  function match(page:Entry,depth=0):Entry|undefined {
+    if(matches.has(page.id)) return matches.get(page.id)
+    check(depth<32,'Choose a valid parent without circular references')
+    const parent=page.parentId && sourcePages.get(page.parentId)
+    if(parent) page.parentId=match(parent,depth+1)?.id || parent.id
+    const previous=ids.get(page.id) || slugs.get(slugKey(page))
+    matches.set(page.id,previous)
+    return previous
+  }
+  for (const page of incoming.pages) {
+    if (!replace && match(page)) {
       report.skipped++
-      parents.set(page.id,previous.id)
       continue
     }
     if (!can(accounts.byId(page.authorId),'write')) {
@@ -66,7 +78,6 @@ function importNative(source:string,site:Site,mode:string,user:User,accounts:Tra
     report.replaced = site.pages.length
     return incoming
   }
-  for (const page of added) if (page.parentId && parents.has(page.parentId)) page.parentId = parents.get(page.parentId)
   site.pages.push(...added)
   function mergeTerms(target:Term[],source:Term[]) {
     check(Array.isArray(source),'Invalid term library.')

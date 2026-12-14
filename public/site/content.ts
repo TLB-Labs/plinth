@@ -17,10 +17,12 @@ export function slugify(value:unknown) {
   return String(value).toLowerCase().normalize('NFKD').replace(/(\p{Script=Latin})\p{M}+/gu,'$1').normalize('NFC')
     .replace(/[^\p{Ll}\p{Lo}\p{Lm}\p{N}\p{M}]+/gu,'-').replace(/(^|-)\p{M}+/gu,'$1').replace(/-+/g,'-').replace(/^-|-$/g,'')
 }
-export function nextSlug(site:PageSet, title:string) {
+// Only child pages have a parent. All other entries share the flat slug namespace.
+export const slugKey=({slug,parentId}:Pick<Entry,'slug'|'parentId'>)=>parentId?parentId+'/'+slug:slug
+export function nextSlug(site:PageSet, title:string, parentId?:string) {
   const root = slugify(title) || 'entry'
   let slug=root, n=2
-  while (reserved.has(slug) || site.pages.some(p=>p.slug===slug)) slug=root+'-'+n++
+  while (reserved.has(slug) || site.pages.some(p=>p.slug===slug && (p.parentId||'')===(parentId||''))) slug=root+'-'+n++
   return slug
 }
 export function publishable(p:Partial<Entry>) {
@@ -93,6 +95,7 @@ export function permalink(site:PageSet,p:Entry):string {
   const values:Record<string,string>={...parts,slug:p.slug,id:p.id,category:p.categories?.[0]||'uncategorized',author:p.authorId || 'local'}
   return structure.replace(/:([a-z]+)/g,(_,key)=>values[key])
 }
+export const pageLabel=(site:PageSet,p:Entry)=>p.parentId?p.title+' · '+permalink(site,p):p.title
 export function walkBlocks(root:{children?:Block[]}, fn:(block:Block)=>void):void {
   for (const child of root.children || []) {
     fn(child)

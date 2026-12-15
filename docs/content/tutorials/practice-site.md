@@ -15,7 +15,7 @@ Use a fresh copy of Plinth to follow a complete build or open a finished project
 
 Each tutorial includes a working site preview, a download and short narrated chapters. If you downloaded the handbook ZIP, [serve the extracted handbook over HTTP](../start/quickstart.md#choose-the-matching-handbook) before opening **View site**. Plugin previews need a local server.
 
-Watch full screen to see the inspector. In **Transcript**, choose a timestamp to replay a step. The captions are also visible when the sound is off. The recordings use synthetic narration. The [draft recovery](#recover-a-saved-draft), [publication review](#review-a-site-before-publishing), [page addresses](#give-two-team-pages-different-addresses), [project chart](tide-table.md#chart-a-public-field-with-a-project-plugin), [keyboard editing](romy-park.md#practice-a-keyboard-edit), [nesting a layer](romy-park.md#nest-a-layer-with-the-keyboard), [festival privacy](low-signal.md#give-festival-visitors-a-choice), [bakery form repair](morrow.md#repair-the-bakery-form), [bakery spam protection](morrow.md#protect-the-bakery-form), [bakery storage checks](morrow.md#check-the-bakerys-storage) and [storage review](morrow.md#review-storage-and-keep-recent-responses) chapters use temporary voices, as do three new steps in [bakery enquiries](morrow.md#take-bakery-enquiries).
+Watch full screen to see the inspector. In **Transcript**, choose a timestamp to replay a step. The captions are also visible when the sound is off. All chapters use Alice, a synthetic voice from ElevenLabs.
 
 The rest of this guide covers the three projects that use prepared layouts. You can build along with the recordings or import a complete draft in a separate practice site.
 

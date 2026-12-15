@@ -1,82 +1,82 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:05.417
+00:00:00.000 --> 00:00:06.625
 Can two pages called Team share the same site? Let’s give each one a different address.
 
-00:00:05.417 --> 00:00:09.917
+00:00:06.625 --> 00:00:12.042
 On a fresh blank practice site, open Pages and choose New page.
 
-00:00:09.917 --> 00:00:14.208
+00:00:12.042 --> 00:00:17.958
 Enter About. Leave the slug empty and Parent page set to None.
 
-00:00:14.208 --> 00:00:19.750
+00:00:17.958 --> 00:00:25.083
 Open Publishing. Set the status to Ready for publication, keep it public and save.
 
-00:00:19.750 --> 00:00:24.875
+00:00:25.083 --> 00:00:30.875
 Create another top-level page called Careers. Leave the slug empty again.
 
-00:00:24.875 --> 00:00:29.042
+00:00:30.875 --> 00:00:36.000
 Under Publishing, mark Careers ready for publication and save.
 
-00:00:29.042 --> 00:00:33.500
+00:00:36.000 --> 00:00:41.750
 Now choose Pages, then New page. Give this one the title Team.
 
-00:00:33.500 --> 00:00:38.667
+00:00:41.750 --> 00:00:49.208
 Under Parent page, choose About. Look just below the list for /about/team.
 
-00:00:38.667 --> 00:00:42.125
+00:00:49.208 --> 00:00:53.333
 Open Publishing, mark the page ready and save it.
 
-00:00:42.125 --> 00:00:47.125
+00:00:53.333 --> 00:00:59.292
 Create a second page called Team. This time choose Careers as the parent.
 
-00:00:47.125 --> 00:00:52.375
+00:00:59.292 --> 00:01:05.458
 The last part stays the same, but the full address is now /careers/team.
 
-00:00:52.375 --> 00:00:56.708
+00:01:05.458 --> 00:01:10.417
 Set the status to Ready for publication and save this page too.
 
-00:00:56.708 --> 00:01:00.375
+00:01:10.417 --> 00:01:15.333
 One more page. Choose New page and call it Openings.
 
-00:01:00.375 --> 00:01:05.083
+00:01:15.333 --> 00:01:20.750
 Both Team pages can be parents. Choose the one with the Careers address.
 
-00:01:05.083 --> 00:01:10.792
+00:01:20.750 --> 00:01:28.375
 Read the full path below the field. It should say /careers/team/openings.
 
-00:01:10.792 --> 00:01:15.583
+00:01:28.375 --> 00:01:34.417
 Under Publishing, mark Openings ready and save. Then open Publish.
 
-00:01:15.583 --> 00:01:21.458
+00:01:34.417 --> 00:01:41.792
 Review all six pages, including Home. Check both Team paths and the address for Openings.
 
-00:01:21.458 --> 00:01:26.375
+00:01:41.792 --> 00:01:48.083
 Check the shared changes too. On this local practice site, choose Publish site.
 
-00:01:26.375 --> 00:01:30.500
+00:01:48.083 --> 00:01:52.625
 Once the site is published, open Dashboard and choose Pages.
 
-00:01:30.500 --> 00:01:35.458
+00:01:52.625 --> 00:01:59.292
 Find Careers. Open More actions and choose Move to Trash to read the warning.
 
-00:01:35.458 --> 00:01:40.708
+00:01:59.292 --> 00:02:05.875
 Stop here. Team and Openings would stay public, with Careers still in their addresses.
 
-00:01:40.708 --> 00:01:45.625
+00:02:05.875 --> 00:02:12.000
 Choose Cancel to keep the parent. Let’s check what happens if two paths match.
 
-00:01:45.625 --> 00:01:50.542
+00:02:12.000 --> 00:02:18.417
 Find Team under Careers by its full address. Choose Quick edit on that row.
 
-00:01:50.542 --> 00:01:55.958
+00:02:18.417 --> 00:02:25.208
 Change Parent page to About. The proposed address now matches the other Team page.
 
-00:01:55.958 --> 00:02:00.833
+00:02:25.208 --> 00:02:32.375
 Choose Save. The editor tells us that Team already uses /about/team.
 
-00:02:00.833 --> 00:02:06.208
+00:02:32.375 --> 00:02:38.875
 We could change the slug or choose another parent. For this exercise, select Cancel.
 
-00:02:06.208 --> 00:02:11.625
+00:02:38.875 --> 00:02:45.542
 Check the list. Both Team pages and Openings still have their original addresses.

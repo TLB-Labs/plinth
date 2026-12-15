@@ -1,55 +1,55 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:03.750
+00:00:00.000 --> 00:00:03.792
 Can we check the bakery’s storage without deleting anything?
 
-00:00:03.750 --> 00:00:08.833
+00:00:03.792 --> 00:00:09.667
 On a practice copy of Morrow Bakehouse, open Tools and scroll to Site health.
 
-00:00:08.833 --> 00:00:12.917
+00:00:09.667 --> 00:00:14.875
 Choose Run checks. This report describes the site right now.
 
-00:00:12.917 --> 00:00:17.500
+00:00:14.875 --> 00:00:20.333
 Find Saved draft. That byte count covers the whole working site.
 
-00:00:17.500 --> 00:00:23.167
+00:00:20.333 --> 00:00:27.167
 The draft must stay under 32 MiB. Deleting history won’t make the draft smaller.
 
-00:00:23.167 --> 00:00:29.083
+00:00:27.167 --> 00:00:34.333
 Release history shows two full snapshots. Even publishing one page saves a full snapshot.
 
-00:00:29.083 --> 00:00:35.125
+00:00:34.333 --> 00:00:40.875
 Compare the total with the last 30 days and the latest release to see how quickly history grows.
 
-00:00:35.125 --> 00:00:40.917
+00:00:40.875 --> 00:00:48.292
 Expand Passed. Look for Backup originals, or check Needs attention if a file is missing.
 
-00:00:40.917 --> 00:00:47.292
+00:00:48.292 --> 00:00:55.792
 All three photographs match their recorded sizes. Backups also need unused uploads in Trash.
 
-00:00:47.292 --> 00:00:53.583
+00:00:55.792 --> 00:01:03.042
 Check the draft and public references separately. A working page alone can’t prove a backup is ready.
 
-00:00:53.583 --> 00:00:59.042
+00:01:03.042 --> 00:01:09.958
 Restore missing originals. Before any cleanup, make a backup and test a separate restore.
 
-00:00:59.042 --> 00:01:03.083
+00:01:09.958 --> 00:01:14.458
 Return to Release history and follow Storage and retention.
 
-00:01:03.083 --> 00:01:08.333
+00:01:14.458 --> 00:01:20.917
 Leave all four fields blank and choose Preview cleanup. No records are selected.
 
-00:01:08.333 --> 00:01:14.292
+00:01:20.917 --> 00:01:28.500
 We renamed Bake list twice. Enter one under Revisions to keep per entry and preview again.
 
-00:01:14.292 --> 00:01:18.792
+00:01:28.500 --> 00:01:33.958
 Check the list below the totals. Here’s the earlier title, Bake list.
 
-00:01:18.792 --> 00:01:25.042
+00:01:33.958 --> 00:01:41.250
 The revision number identifies this saved version. The entry ID stays the same through a rename.
 
-00:01:25.042 --> 00:01:29.333
+00:01:41.250 --> 00:01:46.208
 Check the date and size too. Leave the approval box empty.
 
-00:01:29.333 --> 00:01:35.292
+00:01:46.208 --> 00:01:53.333
 Clear the number and preview again. No records are selected, and we’ve kept all our history.

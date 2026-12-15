@@ -1,46 +1,46 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:04.500
+00:00:00.000 --> 00:00:05.250
 Let’s move Romy’s biography out of a column and back using the keyboard.
 
-00:00:04.500 --> 00:00:08.875
+00:00:05.250 --> 00:00:11.458
 Open About. Press Command K on a Mac, or Control K elsewhere.
 
-00:00:08.875 --> 00:00:11.750
+00:00:11.458 --> 00:00:15.042
 Type “bright little room” and press Enter.
 
-00:00:11.750 --> 00:00:16.417
+00:00:15.042 --> 00:00:20.792
 In Layers, find the focused paragraph between Heading and Button in Column two.
 
-00:00:16.417 --> 00:00:21.458
+00:00:20.792 --> 00:00:27.292
 Use Option on a Mac, or Alt elsewhere. Hold it with Shift and press Left.
 
-00:00:21.458 --> 00:00:27.042
+00:00:27.292 --> 00:00:33.542
 The paragraph now sits beside Column two. Notice that the focus ring moved with it.
 
-00:00:27.042 --> 00:00:30.750
+00:00:33.542 --> 00:00:38.083
 Press Command Z or Control Z to undo that move.
 
-00:00:30.750 --> 00:00:34.417
+00:00:38.083 --> 00:00:42.167
 Check the paragraph is back above Button, still focused.
 
-00:00:34.417 --> 00:00:39.625
+00:00:42.167 --> 00:00:48.750
 Try the same move through the menu. Press Shift and F10 to open Block actions.
 
-00:00:39.625 --> 00:00:43.750
+00:00:48.750 --> 00:00:54.250
 Press Down until you reach Move out of container. Press Enter.
 
-00:00:43.750 --> 00:00:49.458
+00:00:54.250 --> 00:01:01.125
 To put the paragraph inside the previous container, press Option or Alt with Shift and Right.
 
-00:00:49.458 --> 00:00:54.250
+00:01:01.125 --> 00:01:06.917
 Look closely. It’s inside Column two again, but it now comes after Button.
 
-00:00:54.250 --> 00:00:58.583
+00:01:06.917 --> 00:01:12.250
 Press Option or Alt with Up to move the paragraph one place earlier.
 
-00:00:58.583 --> 00:01:04.125
+00:01:12.250 --> 00:01:20.000
 Check the order in Layers. Heading, Paragraph, Button. Focus is still on the paragraph.
 
-00:01:04.125 --> 00:01:08.875
+00:01:20.000 --> 00:01:25.792
 Wait for Saved. We’ve restored the original layout without publishing.

@@ -1,5 +1,9 @@
 # Plinth changes
 
+## Unreleased
+
+- Alice now narrates all [workshop videos](docs/content/tutorials/practice-site.md). Eleven chapters and three lines in *Take bakery enquiries* have new audio. The captions and transcript links follow the updated timing.
+
 ## v0.6.0
 
 ### Upgrade and rollback
@@ -24,7 +28,7 @@
 ### Handbook and workshops
 
 - Search for common operator tasks, scroll long examples with the keyboard and follow the [static hosting instructions](docs/content/start/quickstart.md#choose-the-matching-handbook) for interactive previews. Older recordings have targeted caption and overlay corrections.
-- Practise [keyboard nesting](docs/content/tutorials/romy-park.md#nest-a-layer-with-the-keyboard), [form repair](docs/content/tutorials/morrow.md#repair-the-bakery-form), [storage review](docs/content/tutorials/morrow.md#check-the-bakerys-storage) and [giving two Team pages different addresses](docs/content/tutorials/practice-site.md#give-two-team-pages-different-addresses). See [temporary narration](docs/README.md#temporary-workshop-narration) for the replacement list.
+- Practise [keyboard nesting](docs/content/tutorials/romy-park.md#nest-a-layer-with-the-keyboard), [form repair](docs/content/tutorials/morrow.md#repair-the-bakery-form), [storage review](docs/content/tutorials/morrow.md#check-the-bakerys-storage) and [giving two Team pages different addresses](docs/content/tutorials/practice-site.md#give-two-team-pages-different-addresses). The [v0.6.0 handbook](https://github.com/TLB-Labs/plinth/blob/v0.6.0/docs/README.md#temporary-workshop-narration) lists the temporary voices in that download.
 
 ## v0.5.0
 

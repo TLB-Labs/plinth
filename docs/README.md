@@ -63,7 +63,7 @@ The builder processes trusted project Markdown. Review source changes before dep
 
 ## Update a workshop
 
-The four projects are fictional. The bakery photographs and the journal and portfolio illustrations were generated for these tutorials. The festival uses original graphic prints. The videos show scripted sessions in real, disposable Plinth installations. They use a workshop terminal for the command output and synthetic English narration. Most chapters use Alice from ElevenLabs. The exceptions are listed below. Playback and search work entirely from the static files.
+The four projects are fictional. The bakery photographs and the journal and portfolio illustrations were generated for these tutorials. The festival uses original graphic prints. The videos show scripted sessions in real, disposable Plinth installations. They use a workshop terminal for the command output. Alice, a synthetic English voice from ElevenLabs, narrates every chapter. Playback and search work entirely from the static files.
 
 1. Keep the native draft in `content/projects/<project>/site.json` and the filenames in `uploads/` in sync. Romy Park’s draft captures the result of building through the editor. It drives only the preview. Its ZIP includes the artwork and licence. The other three projects also offer the finished draft and copyable layouts. Low Signal adds `themes/tailwind/theme.css`. Reconnect site-specific references, including shared sections and query cards, in the order shown in the guide.
 2. When a project, renderer or theme changes, run `npm ci` and `npm --prefix themes/tailwind ci` from the CMS root, then `npm run docs:previews`. Review the changed snapshots in `docs/content/previews/`. CI runs `npm run docs:previews -- --check`. The standalone build uses these snapshots directly. Keep `site.json` as the base lesson for the three layout kits and update `with-plugins.json` for their additional chapters. Romy Park uses `site.json` for its extended preview and still ships only artwork. Serve previews over HTTP so the browser can import the local plugin modules. The static site never accepts form submissions.
@@ -71,23 +71,8 @@ The four projects are fictional. The bakery photographs and the journal and port
 4. After recording changes, run `npm run check:videos` inside `docs/` with `ffmpeg` (including libx264) and `ffprobe` on your path. It decodes each chapter, checks the 1440×900 capture plus 88-pixel caption bar, looks for grey padding around a smaller viewport in every frame and compares both track durations with the final caption to within one frame at 24 fps. The standalone build and `npm test` do not require FFmpeg.
 5. Run `npm test` inside `docs/`. Try the kit in a fresh project. Check that the whole editor is visible in each recording, including the inspector and bottom controls. Play a chapter from a transcript timestamp and follow the published links on a phone.
 
-## Temporary workshop narration
+## Narration and captions
 
-The linked WebVTT files contain the complete scripts and timings. The cues listed below use the local Kokoro voice (`bf_emma`) while final narration is on hold. Keep the existing Alice narration in the other cues and chapters.
+Use each chapter’s WebVTT file as the script. Match the existing Alice voice and leave a short pause between sentences. Allow time to complete each action on screen. Keep paths, shortcuts and field labels exact in the captions even when the narration spells them out.
 
-| Workshop chapter | Script and timings | Track to replace |
-| --- | --- | --- |
-| [Practice site · Recover a saved draft](content/tutorials/practice-site.md#recover-a-saved-draft) | [17 cues](content/videos/recover-draft.vtt) | [recover-draft.mp4](content/videos/recover-draft.mp4) |
-| [Practice site · Review a site before publishing](content/tutorials/practice-site.md#review-a-site-before-publishing) | [13 cues](content/videos/review-publication.vtt) | [review-publication.mp4](content/videos/review-publication.mp4) |
-| [Practice site · Give two Team pages different addresses](content/tutorials/practice-site.md#give-two-team-pages-different-addresses) | [27 cues](content/videos/practice-addresses.vtt) | [practice-addresses.mp4](content/videos/practice-addresses.mp4) |
-| [Tide Table · Chart a public field with a project plugin](content/tutorials/tide-table.md#chart-a-public-field-with-a-project-plugin) | [29 cues](content/videos/tide-table-plugin.vtt) | [tide-table-plugin.mp4](content/videos/tide-table-plugin.mp4) |
-| [Romy Park · Practice a keyboard edit](content/tutorials/romy-park.md#practice-a-keyboard-edit) | [18 cues](content/videos/romy-keyboard.vtt) | [romy-keyboard.mp4](content/videos/romy-keyboard.mp4) |
-| [Romy Park · Nest a layer with the keyboard](content/tutorials/romy-park.md#nest-a-layer-with-the-keyboard) | [15 cues](content/videos/romy-nesting.vtt) | [romy-nesting.mp4](content/videos/romy-nesting.mp4) |
-| [Low Signal · Give festival visitors a choice](content/tutorials/low-signal.md#give-festival-visitors-a-choice) | [20 cues](content/videos/low-signal-privacy.vtt) | [low-signal-privacy.mp4](content/videos/low-signal-privacy.mp4) |
-| [Morrow · Take bakery enquiries](content/tutorials/morrow.md#take-bakery-enquiries) | [Cues 3, 18 and 19 only](content/videos/morrow-forms.vtt) | [morrow-forms.mp4](content/videos/morrow-forms.mp4) |
-| [Morrow · Repair the bakery form](content/tutorials/morrow.md#repair-the-bakery-form) | [17 cues](content/videos/morrow-repair.vtt) | [morrow-repair.mp4](content/videos/morrow-repair.mp4) |
-| [Morrow · Review storage and keep recent responses](content/tutorials/morrow.md#review-storage-and-keep-recent-responses) | [16 cues](content/videos/morrow-retention.vtt) | [morrow-retention.mp4](content/videos/morrow-retention.mp4) |
-| [Morrow · Check the bakery’s storage](content/tutorials/morrow.md#check-the-bakerys-storage) | [18 cues](content/videos/morrow-health.vtt) | [morrow-health.mp4](content/videos/morrow-health.mp4) |
-| [Morrow · Protect the bakery form](content/tutorials/morrow.md#protect-the-bakery-form) | [20 cues](content/videos/morrow-protection.vtt) | [morrow-protection.mp4](content/videos/morrow-protection.mp4) |
-
-When narration resumes, replace the temporary audio with Alice. Keep a short pause between sentences and align each cue with the action on screen. Retain the complete 1440×900 picture above the 88-pixel caption bar. If timings change, update the burned-in captions and WebVTT together. Check the transcript links, listen through the chapter, then run `npm run check:videos` and `npm test` in this folder. Remove the row only after the replacement passes.
+When replacing a line, keep the surrounding narration. If a step needs more time, extend the screen recording for that step and update the visible captions and WebVTT together. Listen through the finished chapter and test a transcript timestamp near the end. Run the recording and handbook checks above before publishing.

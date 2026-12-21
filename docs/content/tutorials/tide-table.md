@@ -32,11 +32,18 @@ Open [the local builder](http://127.0.0.1:4097/admin). Click the Plinth logo at 
 3. Copy **Additional CSS** from **Copy the layouts** into the **Additional CSS** box. Wait for the check to finish and choose **Save changes**. These rules give the masthead its double line and each story its coloured initial.
 4. Open **Media**. Check for a wave mark, a cove, two birds, seaweed and shells. The layouts use the supplied filenames.
 
-If you bring your own stylesheet, leave out `@import`. The check names the unsupported rule and points to its location. For a different typeface, add a local file through the [font library](../design/fonts.md) and select it in **Global styles**.
-
 The supplied masthead describes the wave mark as “An orange sun above three blue waves.” The journal name sits beside it, so the description can focus on the artwork. Each story illustration has its own description.
 
 Leave **Home** empty for now. Plinth copies its header and footer into new entries. You’ll share those parts once the stories are in place.
+
+### Fix a font import
+
+[Find an unsupported rule and install a local font](../videos/tide-table-fonts.mp4)
+
+1. In your practice copy, put `@import "fonts.css";` on a new first line in **Additional CSS**. Check the message below the box. It should name the rule and point to line 1. Delete just that line and wait for the check to pass.
+2. Open **Font library → Install font**. Use a web font you have permission to serve. The film uses `assets/inter.woff2` from the [extracted handbook](../start/quickstart.md#choose-the-matching-handbook). Its licence is in `assets/inter-license.txt`.
+3. For that file, enter `Inter Latin` as the family name. Choose **Normal** and set the weight range to `100` through `900`. Check the licence confirmation and install the font.
+4. Try `Tide Table · A whistle on the rocks` in **Sample text**. In **Global styles**, try **Inter Latin** as the heading font. Return it to **Georgia** and save. The journal’s own CSS also specifies Georgia. See the [font library guide](../design/fonts.md) to use a different face across a site.
 
 ## Write the first field note
 
@@ -86,9 +93,29 @@ Use the Plinth logo to return to the dashboard. Repeat **Posts → New post** fo
 
 Choose **Pages → New page**. Set **Title** to `About` and **URL slug** to `about`. Keep **Parent page** at **None**. Under **Publishing**, choose **Ready for publication**, **Public** and **Close comments**. Under **SEO → SEO description**, enter “Meet Mara Bell and Kit Orr, the two notebook keepers behind Tide Table.” Save and apply the **About** layout.
 
-The cove print should appear beside “One bay, two notebooks” on desktop. Double-click the opening paragraph to try an edit, press Escape and use **Undo** to restore the original. On a phone, double-tap the paragraph and choose **Done** in the top bar before you undo. The [responsive canvas](../editor/responsive.md) opens in **Mobile** at widths up to 580 px.
+The cove print should appear beside “One bay, two notebooks” on desktop. Double-click the opening paragraph to try an edit, press Escape and use **Undo** to restore the original. For the touch version, follow the short exercise below.
 
-For a real two-writer journal, give each writer an [Author account](../admin/accounts.md). As an administrator, open **Posts → Quick edit** for a field note and choose **Publishing → Author**. If a writer leaves, deactivate their account to keep the credit. You can still filter **Posts** by the name marked **(deactivated)**.
+### Try a change on a phone
+
+[Try a change on a phone](../videos/tide-table-touch.mp4)
+
+The film uses a 390 × 844 px touch simulation on Plinth v0.7.0. The [responsive canvas](../editor/responsive.md) starts in **Mobile** at widths up to 580 px.
+
+1. Open **Pages → About**. Double-tap the first paragraph below “One bay, two notebooks”.
+2. Select the whole paragraph. Try “Every Thursday, we sketch the same stretch of shore.” Tap **Done** and check where the next section starts.
+3. Tap **Undo** in the top bar. If the formatting controls return, choose **Done** again. Wait for **Saved** and check the original introduction is back.
+
+### Keep a writer’s credit
+
+[Keep a writer’s credit](../videos/tide-table-authors.mp4)
+
+Use a separate practice copy after publishing the first edition. Sign in as an administrator. The film starts with an editor and one [Author account](../admin/accounts.md#manage-access) for Mara.
+
+1. Open **People → Add person**. Use `Kit Orr`, `kit@example.test`, **Author** and a unique practice password. Choose **Add person**. For real teammates, use **Invite** to let each writer choose a password privately.
+2. In **Posts**, choose **Quick edit** beside **The floating forest**. Set **Publishing → Author** to **Kit Orr**. Under **Details**, check the separate `byline` field. This journal’s template prints “By Kit Orr” from that field.
+3. Save the post. In **Dashboard**, choose **Publish site**, review the change and confirm.
+4. To practise a departure, open **People → Manage** beside the test account. Check **Deactivate account** and save. This signs Kit out and revokes his application passwords. His existing credit remains.
+5. In **Posts → All authors**, choose **Kit Orr (deactivated)**. Open **Quick edit → Publishing** to check the credit. Choose **Cancel** to keep it. New assignments require an active writer.
 
 ## Give every post the same opening
 
@@ -213,10 +240,12 @@ Check the picture in the preview and resolve the note once you’re happy with i
 
 ### Invite a reader to comment
 
+[Review a reader’s comment](../videos/tide-table-comments.mp4)
+
 Try this optional exercise on the practice journal after publishing. In **Posts**, open **Quick edit** on a field note. Under **Publishing → Discussion**, choose **Allow comments**. Save and publish the site. Keep the default moderation setting on.
 
 1. Open the story in a private window and post “I counted three birds by the cove.” Check that the form explains the comment is awaiting moderation.
-2. Back in **Comments → Pending**, choose the story under **Entry**, search for `cove` and choose **Filter**.
+2. Back in **Comments → Pending**, check the queue. The film uses 21 extra practice comments to show a second page. If you have several pages, select **Approve** in **Bulk actions**, choose **Review all** with the matching count, then **Cancel** without confirming. To find the one you want, choose the story under **Entry**, search for `cove` and choose **Filter**.
 3. Tick the reader’s comment, choose **Approve** from **Bulk actions** and click **Apply**. Check the name and message in the preview before confirming. Reload the public story to see the comment.
 4. For a busy journal, [review matching comments across pages](../publishing/discussion.md#review-a-busy-queue). To finish the exercise, move the test comment to **Trash**, restore **Close comments** on the story and publish again.
 
@@ -281,9 +310,11 @@ A reader looking for oystercatchers might pass over a title like *A whistle on t
 
 ### Try a second sharing card
 
-After the film, give the pages without artwork a picture for social networks. In **Settings → General → Search identity**, choose `tide-table-cove.webp` as the **Default sharing image**. For **Sharing image description**, enter “A red boat beside the cottages below the lighthouse at Inish Bay.” Save the settings.
+[Give every story a sharing card](../videos/tide-table-sharing.mp4)
 
-Compare **About** and **A whistle on the rocks** in **SEO → Social share**. About should show the cove. The post keeps its own oystercatchers. Use **Publish site** to release the default. It is included in `with-plugins.json`.
+Give pages without artwork a picture for social networks. In **Settings → General → Search identity**, choose `tide-table-cove.webp` as the **Default sharing image**. For **Sharing image description**, enter “A red boat beside the cottages below the lighthouse at Inish Bay.” Save the settings.
+
+Compare **About** and **A whistle on the rocks** in **SEO → Social share**. About should show the cove. The post keeps its own oystercatchers. Choose **Publish** and review the settings change, then **Publish site** to release the default. It is included in `with-plugins.json`.
 
 ## Chart a public field with a project plugin
 
@@ -321,11 +352,25 @@ When the prompt returns without errors, run `PORT=4097 npm start`. Open [Plugins
 5. Change **Data source** to **Public entries**. Leave **Content type slug** at `post` and enter `minutes` in **Numeric field key**. Look for two bars. The shell story has no time to plot.
 6. Choose **Publish → Publish site** to release the plugin, both post edits and the About page together. Open **View live site** and scroll to **Sketch time**. Select the second bar for **The floating forest**. Press **Left arrow** to move to the bird story. Open **View data table** and check that the two rows show 12 and 20 minutes.
 
-On Plinth v0.7.0 or later, open the browser’s Network panel and reload **About**. Look for `StudioChart.css` under the versioned `plugins/` path. A page without the chart won’t request its stylesheet. Leave browser caching enabled to see the file reused on later visits.
+### Check the chart stylesheet
+
+[Measure the first download and the return visit](../videos/tide-table-network.mp4)
+
+1. On Plinth v0.7.0 or later, open the published homepage in a fresh private window. In your browser’s developer tools, open **Network**. Leave **Disable cache** unticked, keep the log across navigations and filter by `StudioChart.css`. The film shows the browser’s resource timings in a workshop panel.
+2. Open **About**. Look for the file under the versioned `plugins/` path. Note the transferred size. Choose **Latest** to return home. This page has no chart, so it doesn’t request the stylesheet.
+3. Follow **About** again without forcing a reload. Check for the same path with a cache label or zero bytes transferred. Select the second bar to confirm the chart still responds.
 
 ### Read the story links
 
-For a developer exercise on v0.7.0 or later, open the [public entries example](../developers/plugin-api.md#read-public-entries). In the practice project’s `plugins/` folder, open `StudioChart.ts` and add `details: true` to its `publicEntries` query. Run `npm run typecheck`, restart the server and inspect the first returned row in your debugger. Check that its `url` opens the public story and that its `date` reflects publication. The chart still reads the same numeric field. Undo the exercise before checking recovery with the supplied files.
+[Trace the first bar to its story and date](../videos/tide-table-links.mp4)
+
+Try this on the practice project with v0.7.0 or later. The film uses a workshop editor and terminal. Use your usual editor for the same changes.
+
+1. Read the [public entries example](../developers/plugin-api.md#read-public-entries). Stop the server. In the practice project’s `plugins/` folder, open `StudioChart.ts` and find `publicEntries` in `chartData`. Inside the query object, add `, details: true` after `fields:keys`.
+2. In the `for(const row of rows)` loop, insert `if (!data.length) console.log(row.url, row.date, row.fields.minutes)` on a new line before `const values=row.fields`. This prints the row while the chart has no points. You can also inspect the first row in your debugger.
+3. Save and run `npm run typecheck` from the project folder. Restart with `npm start`. In the terminal, look for `/a-whistle-on-the-rocks`, the publication date and `12`. The supplied draft uses 18 June 2026. Your own dates and order may differ.
+4. Open the printed path on your local site. Check the story title and date. On **About**, the first bar should still show 12 minutes for that story.
+5. Stop the server, remove the temporary line and the extra query option, then save. Run `npm run typecheck` and start the server again. The printed row should be gone.
 
 ### Recover the chart without publishing the next edit
 

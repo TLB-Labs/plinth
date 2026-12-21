@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.460
+Which venue does the public API show while an editor is making changes?
+
+00:00:05.460 --> 00:00:12.200
+The published poll links to Open studio in the print room. Let’s check the same note with curl.
+
+00:00:12.200 --> 00:00:17.460
+Request the venue route on your own site, with the post slug in the query.
+
+00:00:17.460 --> 00:00:24.540
+Inside item, look for the site name, title, venue, public path and publication date.
+
+00:00:24.540 --> 00:00:31.480
+Try a slug that doesn’t exist. A 404 means no matching public venue was found.
+
+00:00:31.480 --> 00:00:38.940
+Back in Posts, choose Quick edit for Open studio. Under Details, find the venue field.
+
+00:00:38.940 --> 00:00:44.340
+Change it to Courtyard and save. Leave this change in the draft.
+
+00:00:44.340 --> 00:00:51.740
+Repeat the first request. The answer is still Print room. Saving didn’t change the public site.
+
+00:00:51.740 --> 00:00:58.409
+Put Print room back in the draft before the next exercise. Save once more.

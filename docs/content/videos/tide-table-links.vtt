@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.240
+Can we trace twelve minutes on the chart back to the story that supplied it?
+
+00:00:05.240 --> 00:00:12.300
+In the plugin guide, find the details option. It adds the public link, slug and date.
+
+00:00:12.300 --> 00:00:19.480
+Stop your local server. Open StudioChart.ts and find the publicEntries call.
+
+00:00:19.480 --> 00:00:24.120
+After the fields, add a comma and set details to true.
+
+00:00:24.120 --> 00:00:30.400
+Inside the loop, print the path, the date and the minutes before the first point is added.
+
+00:00:30.400 --> 00:00:37.260
+Save the file. In the project folder, check your changes with npm run typecheck.
+
+00:00:37.260 --> 00:00:43.614
+Once that passes, restart the server with npm start. Watch the terminal.
+
+00:00:43.614 --> 00:00:50.380
+Here’s our first result. A whistle on the rocks, the eighteenth of June, and twelve minutes.
+
+00:00:50.380 --> 00:00:56.060
+Open that path on the local site. Check the story title and the date under it.
+
+00:00:56.060 --> 00:01:00.620
+Back on About, the first bar still shows twelve minutes.
+
+00:01:00.620 --> 00:01:06.300
+Stop the server again. Delete the temporary print line and the details option.
+
+00:01:06.300 --> 00:01:13.708
+Save, check the types again, then restart. The extra printout is gone.

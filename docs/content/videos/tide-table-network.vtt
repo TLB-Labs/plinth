@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.020
+Does every page pay for the chart? Let’s follow one stylesheet around the journal.
+
+00:00:06.020 --> 00:00:13.320
+This panel shows real browser measurements. In Network, leave caching on and filter by filename.
+
+00:00:13.320 --> 00:00:20.060
+Home has no chart. Open About and watch for StudioChart.css.
+
+00:00:20.060 --> 00:00:25.560
+There’s a version in the path, and the last column shows the bytes that crossed the network.
+
+00:00:25.560 --> 00:00:31.360
+Choose Latest to go back home. There’s no request for the chart stylesheet here.
+
+00:00:31.360 --> 00:00:36.140
+Open About again. Compare the last line with the first visit.
+
+00:00:36.140 --> 00:00:43.260
+Same file, same size, zero bytes transferred. The browser used its cached copy.
+
+00:00:43.260 --> 00:00:50.506
+Select the second bar. The chart still works, and the forest still took twenty minutes.

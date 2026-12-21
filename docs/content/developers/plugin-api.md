@@ -70,6 +70,8 @@ export function readingList(site: Site) {
 }
 ```
 
+To follow a result back to its story, [read the story links in Tide Table](../tutorials/tide-table.md#read-the-story-links). The film traces the published date and path without changing the chart’s numeric fields.
+
 A public field name starts with an ASCII letter and continues with letters, digits, underscores or hyphens. Private keys such as `_notes`, `prototype` and names inherited from `Object.prototype` are excluded. Only request values intended for everyone. A valid key says nothing about whether a value is appropriate to publish.
 
 **Which version will visitors see?** The helper reads the site supplied to your hook. Public rendering uses the release. The editor can show unsaved changes to eligible entries. Both exclude drafts, pending reviews, scheduled entries before their publication time, private or password-protected entries and the trash. The projection omits the body, author and every field you did not request. It does not restrict what trusted code can read from the rest of its context.
@@ -78,14 +80,74 @@ A public field name starts with an ASCII letter and continues with letters, digi
 
 [Download Studio Events for Plinth v0.7.0 and later](assets/studio-events.zip)
 
-This API 1 example combines a browser block, a server companion and a project inbox. Use a practice project with either native CSS or Tailwind. Older runtimes lack the required helpers.
+This API 1 example combines a browser block, a server companion and a project inbox. Use a practice project with either native CSS or Tailwind. Older runtimes lack the required helpers. The films below start on a blank native CSS site. To use the same plugin on a Tailwind site, follow the [Low Signal poll exercise](../tutorials/low-signal.md#ask-visitors-to-choose-a-workshop) after installation.
 
-1. Stop the development server. Review the two TypeScript files in the download. Check that `StudioEvents.ts` and `StudioEvents.server.ts` are free names in the project’s `plugins/` folder. Extract both there. Keep the licence with your copy. Run `npm run typecheck` and restart with `npm start`.
-2. In **Posts**, create a public post called **Open studio**, with slug `open-studio`. In **Details → Custom fields**, set `venue` to `Print room`. Save it as **Ready for publication**.
-3. Activate **Studio events** under **Plugins**. Add its block to **Home**. Optionally choose a decorative photo. Under **Content → Workshops**, name the two workshops. Turn on **Collect votes**. Try the poll in **Preview**. It should confirm that no vote was saved.
-4. Publish the whole site. On the live homepage, follow the venue link, go back and vote. Check the answer in **Plugins → Studio events → Responses**. This is an informal poll. It does not reserve places or restrict each person to one vote.
-5. Visit `/api/v1/extensions/StudioEvents/venue?slug=open-studio` on that site. Expect the site name, title, venue, public path and date. Try a missing slug for a 404. Change the venue in the draft and reload the endpoint. It still returns the published value.
-6. Keep the original live page open in one tab. Rename an option and publish from a second tab. Try the old choice in the first tab. It should fail. Reload to see the new option. Turn off **Collect votes** and publish again to close the poll. Earlier votes stay in the inbox until an administrator removes them.
+### Install Studio Events
+
+[Review the download and activate Studio Events](../videos/studio-install.mp4)
+
+Start with a disposable [site project](site-project.md). The film calls it Print Room. Stop the development server. Save the ZIP next to the project folder. From inside the project, list the download and check the existing files.
+
+```sh
+unzip -Z1 ../studio-events.zip
+ls plugins
+```
+
+Review both TypeScript files before installing them. They run as trusted project code. Stop if `StudioEvents.ts`, `StudioEvents.server.ts` or `studio-events/LICENSE.txt` already exists under `plugins/`. Keep the browser and server files from the same download.
+
+```sh
+unzip -n ../studio-events.zip 'plugins/*'
+unzip -n ../studio-events.zip LICENSE.txt -d plugins/studio-events
+npm run typecheck
+```
+
+If the check passes, run `npm start`. Open the dashboard at the address it prints. In **Plugins**, choose **Activate** on the **Studio events** row marked **Project file**.
+
+### Add a venue note
+
+[Write a venue announcement in the builder](../videos/studio-post.mp4)
+
+1. Open **Posts → New post**. Enter `Open studio` as the title and `open-studio` as the **URL slug**.
+2. Under **Details → Custom fields → Add a field**, use `venue` for the name and `Print room` for the value. The block will link to the post and display the venue alongside it.
+3. Under **Publishing**, set **Status** to **Ready for publication**. Keep **Visibility** on **Public** and choose **Save**.
+4. The builder opens on the new post. Double-click the paragraph, select the placeholder and replace it with “Meet in the print room on Saturday. Follow the signs from the courtyard.” Press Escape and wait for **Saved**. Leave the post unpublished until the poll is ready.
+
+### Publish a workshop poll
+
+[Compare a preview vote with a live response](../videos/studio-poll.mp4)
+
+1. From the dashboard, open **Pages → Home**. Choose **Insert**, search for `Studio events` and add the block. Look for the **Open studio** link with the venue and date.
+2. Under **Content → Workshops**, expand the second row. Keep `Field recording` and `Screen printing` for this exercise. You can add a decorative photo. Turn on **Collect votes**.
+3. Choose **Preview**. Select **Field recording** and **Send vote**. Look for “Preview only. Your vote was not saved.”
+4. Exit preview and choose **Publish**. Review Home, Open studio and the shared changes, then choose **Publish site**. Open **View live site**, follow the venue link and check the directions.
+5. Go back, select **Screen printing** and send the vote. In the dashboard, open **Plugins** and choose **Responses** on the **Studio events** row. On a fresh site you should see one response for Screen printing.
+
+This is an informal poll. It does not reserve places or restrict each person to one vote.
+
+### Check the published venue
+
+[Compare the public API with a saved draft](../videos/studio-venue.mp4)
+
+1. Open `/api/v1/extensions/StudioEvents/venue?slug=open-studio` on the published site. Alternatively, use the command below with your server’s port. The workshop terminal formats the JSON for readability.
+
+```sh
+curl -sS -w '\nHTTP %{http_code}\n' \
+  'http://127.0.0.1:4090/api/v1/extensions/StudioEvents/venue?slug=open-studio'
+```
+
+2. Expect HTTP 200. Under `item`, check `site`, `title`, `venue`, `url` and `date`. Replace `open-studio` with `missing` and try again. If that post doesn’t exist, expect HTTP 404 and “Venue note not found.”
+3. In **Posts → Open studio → Quick edit → Details**, change the venue to `Courtyard`. Save without publishing. Repeat the first request with `open-studio`. It should still return `Print room`.
+4. Change the draft venue back to `Print room` and save before the next exercise.
+
+### Change and close the poll
+
+[Test an older tab and close voting](../videos/studio-close.mp4)
+
+1. In one tab, open the live homepage and select **Screen printing**. Leave the vote unsent.
+2. In a second tab, open **Pages → Home** in the dashboard. Select **Studio events → Content**, expand the second workshop and rename it `Poster printing`. Review and publish the site.
+3. Return to the first tab without reloading. Choose **Send vote**. The server should reject the old choice. Reload, then check that **Poster printing** is available.
+4. Back in the builder, turn off **Collect votes** and publish again. Reload Home. The venue link should remain and the voting form should disappear.
+5. Open **Plugins → Studio events → Responses**. The earlier vote still says **Screen printing**. Responses stay in the inbox until an administrator removes them.
 
 Read `workshops()` in the browser file first. The same function checks the editor’s rows during publication and rebuilds the allowed choices from the released block when a reader votes. The server receives a separate submission and checks each answer. See [choices from a published block](extensions.md#collect-choices-from-a-published-block) for the request format.
 

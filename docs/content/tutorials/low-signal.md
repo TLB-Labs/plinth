@@ -161,7 +161,7 @@ Before adapting this project for a real audience, replace the sample details and
 
 ## Plan a festival route
 
-The extra chapters use [plugins included with Plinth](../developers/extensions.md#included-plugins) from v0.2.0 onwards. If you started with v0.1.1, [upgrade your practice project](../operations/hosting.md#updates) before continuing.
+The map, motion and privacy chapters use [plugins included with Plinth](../developers/extensions.md#included-plugins) from v0.2.0 onwards. If you started with v0.1.1, [upgrade your practice project](../operations/hosting.md#updates) before continuing.
 
 [Plan a festival route](../videos/low-signal-map.mp4)
 
@@ -184,9 +184,24 @@ Start with the finished Low Signal draft and its compiled Tailwind theme. Use [P
 7. Choose **Preview**. Select pin 2, zoom in and choose **Reset view**. Select **Main hall** from the list and check pin 4 is highlighted. Switch to **Mobile** to check the numbered directions below the plan. Scroll the page through all four stops and tap **Main hall**. You should reach it without scrolling a separate list.
 8. Return to **Desktop**, exit Preview and wait for **Saved**. Choose **Publish → Publish site → View live site**. On Visit, follow **Check set times** to Programme.
 
+### Walk the route on a phone
+
+[Walk the route on a phone](../videos/low-signal-stops.mp4)
+
+Try the published **Visit** page on a phone. The film uses a 390 × 844 px touch simulation with the festival’s Tailwind theme. From the **Yard gate**, scroll down past **Box office** and **Quiet room**. All four directions should follow the page as you scroll. Tap **Main hall**, check that pin four lights up, then follow **Check set times** to **Programme**.
+
 ### Ask visitors to choose a workshop
 
-For a separate developer exercise, [install Studio Events](../developers/plugin-api.md#build-a-workshop-poll) in a practice copy. Add the poll after the map on **Visit**. Offer `Field recording` and `Screen printing` as the two workshop names. Set the venue field on the workshop’s announcement post to `Line Works`. Preview the poll before publishing. On the live page, vote and check the plugin’s **Responses** inbox. Turn off **Collect votes** and publish to close it. The included map and this project plugin use the same Tailwind theme.
+[Vote for a festival workshop below the map](../videos/low-signal-poll.mp4)
+
+This optional exercise starts with the published map and the compiled Low Signal theme. On Plinth v0.7.0 or later, [install and activate Studio Events](../developers/plugin-api.md#install-studio-events) in a separate practice copy. The poll is a project plugin and comes in its own download. Keep the existing Tailwind theme.
+
+1. In **Posts → New post**, enter `Open studio` with the slug `open-studio`. In **Details → Custom fields**, add `venue` with the value `Line Works`. Under **Publishing**, keep the post public, choose **Ready for publication** and save.
+2. In the builder, replace the placeholder paragraph with “Meet at the Line Works box office before the workshop.” Press Escape and wait for **Saved**.
+3. Open **Pages → Visit**. In **Layers**, select **Plinth Maps** under **Visit intro**. Choose **Insert** and check **Block placement** says **After Plinth Maps**. Search for `Studio events` and add the block.
+4. Check that **Open studio** shows **Line Works**. In **Content**, keep **Field recording** and **Screen printing** and turn on **Collect votes**. In **Preview**, vote for Screen printing. Check the message that no vote was saved.
+5. Exit preview. Review Visit, Open studio and the shared changes, then publish the site. On the live **Visit** page, vote for Field recording. Check **Plugins → Studio events → Responses** for that choice.
+6. Return to **Visit**. Select **Studio events** in **Layers**, open **Content** and turn off **Collect votes**. Publish again. The map and venue link remain after voting closes. For more tests, [try changing a workshop with an older tab open](../developers/plugin-api.md#change-and-close-the-poll).
 
 ## Make a moving sculpture
 

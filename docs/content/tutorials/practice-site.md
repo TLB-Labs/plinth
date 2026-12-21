@@ -52,7 +52,7 @@ The installer downloads the matching CMS from GitHub. You should see `package.js
 
 ## Add the project files
 
-1. Choose **Download project** at the top of your tutorial. Unzip the file separately. The ZIP contains the base project (`site.json`), a copy with the extra chapters (`with-plugins.json`), the original `uploads` folder and a licence. The Low Signal kit also has a Tailwind source file.
+1. Choose **Download project** at the top of your tutorial. Unzip the file separately. The ZIP contains the base project (`site.json`), a copy with the included plugins (`with-plugins.json`), the original `uploads` folder and a licence. The Low Signal kit also has a Tailwind source file.
 2. If you started the editor to look around, press **Ctrl + C** in its terminal. In your new project, create a folder called `data` if necessary. Put the kit’s `uploads` folder inside it. If Plinth already made an empty `data/uploads` folder, copy the files into that folder. Keep their original names. For example, the bakery loaf should be at `data/uploads/morrow-loaf.webp`.
 3. **For Low Signal only**, copy the supplied `themes/tailwind/theme.css` over the default stylesheet at that path in the new project. Run `npm run build:css` from the project folder. You should now have `themes/Tailwind.css`.
 
@@ -66,7 +66,7 @@ Run `npm run dev` to use the default [editor on port 4090](http://127.0.0.1:4090
 PORT=4095 npm run dev
 ```
 
-Leave the terminal running. Open the editor address printed there. The recordings use [4095](http://127.0.0.1:4095/admin) for Morrow, [4096](http://127.0.0.1:4096/admin) for Low Signal and [4097](http://127.0.0.1:4097/admin) for Tide Table. Keep each project in its own folder with its own data. Open **Media** from the dashboard. Expect three images for the bakery, seven for the festival or five for the journal.
+Leave the terminal running. Open the editor address printed there. Most recordings use [4095](http://127.0.0.1:4095/admin) for Morrow, [4096](http://127.0.0.1:4096/admin) for Low Signal and [4097](http://127.0.0.1:4097/admin) for Tide Table. Some exercises use a temporary port. Always follow the address printed by your own server. Keep each project in its own folder with its own data. Open **Media** from the dashboard. Expect three images for the bakery, seven for the festival or five for the journal.
 
 > Anyone who can reach this unconfigured editor can administer the site. Keep it local. [Create an owner](../start/quickstart.md#create-an-owner) before you share access or configure a public address.
 
@@ -107,6 +107,18 @@ Each time you open **Pages → New page**, leave **URL slug** empty. After enter
 
 To try a rename and check the redirect, follow [Create two Team pages](../publishing/publishing.md#create-two-team-pages) from step 4.
 
+## Edit a heading by touch
+
+[Edit a heading by touch](../videos/practice-touch.mp4)
+
+This optional phone exercise starts with the published [Romy Park portfolio](romy-park.md) on Plinth v0.7.0 or later. The film uses a 390 × 844 px touch simulation. Your keyboard and text selection controls can look different.
+
+1. Open **Home** in the builder. At this width it starts in **Mobile**. Tap **Desktop** to see the wider canvas, then return to **Mobile**.
+2. Double-tap “I cut stories out of paper.” Select the full heading, type “Paper stories in colour.” and tap **Done**. Wait for **Saved**.
+3. Reload the editor to check that the new heading is still there. Visit the public home page to check that the original heading is still live. Return to the builder without publishing.
+
+You’ve completed step 1 of the [recovery exercise](#recover-a-saved-draft). Continue at step 2.
+
 ## Recover a saved draft
 
 [Recover a saved draft](../videos/recover-draft.mp4)
@@ -125,7 +137,9 @@ Each restore saves the draft it replaces. Learn how to [compare and recover copi
 
 Use this route to inspect the result before you build or to compare your version in a separate practice project. **View site** opens the extended version in the handbook. The controls work locally. Morrow’s practice form never sends your answers.
 
-For the original lessons or an installation of v0.1.1, use `site.json`. For the [Tide Table project plugin](tide-table.md#chart-a-public-field-with-a-project-plugin), start from `site.json` on Plinth v0.4.0 or later and download the [example code](../developers/plugin-api.md#install-the-chart) separately. To inspect the included plugin chapters, choose `with-plugins.json` in step 2. Use [Plinth v0.3.0 or later](../start/quickstart.md#choose-the-matching-handbook) for keyboard editing and storage review. The bakery inbox controls require v0.2.2 or later. The other plugin lessons require v0.2.0 or later. The practice file includes the blocks and their settings. It carries no inbox entries, account credentials or delivery configuration. Morrow uses local form protection and a fictional fallback address. Replace that address before using the form on a real site. You can follow its questions in the static preview without loading a provider. Romy Park remains an artwork-only download so you can follow every editing step by hand.
+For the original lessons or an installation of v0.1.1, use `site.json`. For the [Tide Table project plugin](tide-table.md#chart-a-public-field-with-a-project-plugin), start from `site.json` on Plinth v0.4.0 or later and download the [example code](../developers/plugin-api.md#install-the-chart) separately. To inspect the included plugin chapters, choose `with-plugins.json` in step 2. Use [Plinth v0.3.0 or later](../start/quickstart.md#choose-the-matching-handbook) for keyboard editing and storage review. The bakery inbox controls require v0.2.2 or later. The other included plugins require v0.2.0 or later. Use v0.7.0 or later for the touch exercises, the chart’s network and story checks, and the [workshop poll](../developers/plugin-api.md#build-a-workshop-poll). The poll uses a separate Studio Events download. Follow the [Low Signal variation](low-signal.md#ask-visitors-to-choose-a-workshop) to add it to the Tailwind site.
+
+The practice file includes the built-in plugin blocks and their settings. It carries no inbox entries, account credentials or delivery configuration. Morrow uses local form protection and a fictional fallback address. Replace that address before using the form on a real site. You can follow its questions in the static preview without loading a provider. Romy Park remains an artwork-only download so you can follow every editing step by hand.
 
 1. Install the project and add the files as described above. Use a fresh project for this copy. **Replace draft** overwrites its draft pages and settings. Check the entries marked for removal or replacement in the preview. From v0.5.0, note the recovery copy number after importing. If you recognise your own work there, cancel and start with a separate project.
 2. In **Dashboard → Tools**, find the content import. Choose the extracted `site.json` and select **Replace entire draft**. Choose **Preview import**. Expect three entries for Morrow, four for Low Signal or five for Tide Table. Low Signal’s `with-plugins.json` adds a fifth entry for the policy page. Import switches consent and local counts off. Follow the [privacy lesson](low-signal.md#give-festival-visitors-a-choice) to try them. If you see skipped entries, check you chose the right mode. Review the [Plinth JSON rules](../operations/transfer.md#plinth-json), tick the confirmation box and choose **Replace draft**.

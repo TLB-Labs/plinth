@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.460
+The poll needs a venue. Let’s write an announcement that visitors can open.
+
+00:00:05.460 --> 00:00:11.020
+Open Posts and choose New post. This is where the poll gets its venue.
+
+00:00:11.020 --> 00:00:17.500
+Call it Open studio. Enter the same words in lower case with a hyphen for the slug.
+
+00:00:17.500 --> 00:00:25.580
+In Details, add a custom field. Name it venue, in lower case. Enter Print room as the value.
+
+00:00:25.580 --> 00:00:32.360
+Under Publishing, choose Ready for publication. Leave visibility on Public and save.
+
+00:00:32.360 --> 00:00:38.300
+The builder opens the new post. Double click the paragraph and select the placeholder.
+
+00:00:38.300 --> 00:00:44.320
+Give visitors a day and directions. Here, the way in is through the courtyard.
+
+00:00:44.320 --> 00:00:50.689
+Wait for Saved. We’ll publish the announcement together with the poll on Home.

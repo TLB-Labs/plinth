@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.160
+Let’s put the poll below the festival map, using the Tailwind theme we built for Low Signal.
+
+00:00:06.160 --> 00:00:13.000
+After installing Studio Events, add a post called Open studio. Use a hyphen in the slug.
+
+00:00:13.000 --> 00:00:18.500
+In Details, add the venue field. This time, enter Line Works.
+
+00:00:18.500 --> 00:00:24.860
+Set the post to Ready for publication and save. Give visitors a place to meet.
+
+00:00:24.860 --> 00:00:31.480
+Switch to Visit in Pages. Find Plinth Maps in the layers under Visit intro.
+
+00:00:31.480 --> 00:00:36.380
+Choose Insert and check the placement says After Plinth Maps.
+
+00:00:36.380 --> 00:00:42.460
+Search for Studio events and add it. Check the location alongside the announcement.
+
+00:00:42.460 --> 00:00:48.760
+In Content, keep Field recording and Screen printing. Turn on Collect votes.
+
+00:00:48.760 --> 00:00:54.580
+In Preview, send a test vote. Look for the message confirming it wasn’t saved.
+
+00:00:54.580 --> 00:01:00.940
+Exit preview and review the changes to Visit and Open studio. Publish the site.
+
+00:01:00.940 --> 00:01:07.480
+Open the live Visit page. Scroll past the map to the poll and vote for Field recording.
+
+00:01:07.480 --> 00:01:13.760
+In Plugins, check Responses for Studio events. There’s the vote for Field recording.
+
+00:01:13.760 --> 00:01:20.280
+To finish, go back to Visit. Select Studio events in Layers and open Content.
+
+00:01:20.280 --> 00:01:25.220
+Turn off Collect votes. Review the update and publish again.
+
+00:01:25.220 --> 00:01:32.454
+Check Visit once more. The venue link and map remain, and the voting form has gone.

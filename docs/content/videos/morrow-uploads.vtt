@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.240
+A bakery photo stopped partway through an upload. Should we send it again?
+
+00:00:05.240 --> 00:00:09.740
+This is a test copy of the loaf photo. The original is safe.
+
+00:00:09.740 --> 00:00:14.480
+Open Tools. In Site health, choose Run checks.
+
+00:00:14.480 --> 00:00:19.620
+Find Temporary uploads. The file is still outside the media library.
+
+00:00:19.620 --> 00:00:25.320
+Give active uploads time to finish. Don’t delete a file while someone is writing it.
+
+00:00:25.320 --> 00:00:29.120
+Now the connection has dropped. Choose Run again.
+
+00:00:29.120 --> 00:00:35.580
+The warning has cleared. If it stays, ask the operator to inspect it with Plinth stopped.
+
+00:00:35.580 --> 00:00:41.640
+Open Media and search for morning. We need to check for a completed copy first.
+
+00:00:41.640 --> 00:00:47.940
+There’s no match. Clear the search, choose Upload files and pick the original once.
+
+00:00:47.940 --> 00:00:54.166
+There’s the loaf. Check the name and the preview before using it on a page.

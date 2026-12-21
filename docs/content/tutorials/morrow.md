@@ -228,7 +228,15 @@ In **Pages → Quick edit**, change **Bake list** to **Saturday bakes**. Keep th
 5. Look below the totals for **Bake list**. Its revision number identifies the saved version. The entry ID, `morrow-bake-list` in the video, stays with the page through both renames. Check the time and size. Your revision number and totals may differ.
 6. Leave the approval box empty. Clear the number and choose **Preview cleanup** again. Check for **No records selected for deletion**. The live page, draft and history are unchanged.
 
-If **Temporary uploads** appears, let the bakery photos finish uploading and run the checks again. An interrupted transfer can leave a partial file. Check [temporary uploads](../operations/health.md#temporary-uploads) before retrying the missing photo.
+### Check an interrupted upload
+
+[Check an interrupted upload](../videos/morrow-uploads.mp4)
+
+The film uses an extra copy of the loaf photo called `morning-loaf.webp`. A test transfer pauses after 64 KiB and then disconnects. The three project originals stay in place. You can follow the checks without interrupting a real upload.
+
+1. Open **Tools → Site health → Run checks**. If **Temporary uploads** appears, let active transfers finish, then choose **Run again**. A partial file is outside the media library.
+2. If the warning stays, ask the operator to [inspect temporary uploads with Plinth stopped](../operations/health.md#temporary-uploads). Leave files alone while anyone could still be uploading.
+3. Open **Media** and search for the missing filename. In the film, `morning` finds no completed copy. If the photo is missing, clear the search, choose **Upload files** and select the original once. Check the name and preview before adding it to a page.
 
 ## Copy the layouts
 

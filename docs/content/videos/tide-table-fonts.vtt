@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.620
+A stylesheet brings in a font that Plinth won’t load. Let’s find the rule and fix it.
+
+00:00:06.620 --> 00:00:13.420
+Open Appearance and scroll down to Additional CSS. Keep the journal’s rules in place.
+
+00:00:13.420 --> 00:00:18.020
+In this practice copy, try adding an import at the very top.
+
+00:00:18.020 --> 00:00:23.040
+Read the message below. It names the rule and points to the first line.
+
+00:00:23.040 --> 00:00:29.280
+Remove just the import. When the check passes, the original styles are intact.
+
+00:00:29.280 --> 00:00:34.260
+Use the Font library for a local file. Choose Install font.
+
+00:00:34.260 --> 00:00:40.220
+Select a licensed web font. I’m using the handbook’s Latin subset of Inter.
+
+00:00:40.220 --> 00:00:46.620
+Leave Style on Normal. This variable font has weights from one hundred to nine hundred.
+
+00:00:46.620 --> 00:00:51.000
+Confirm you have permission to serve the font, then install it.
+
+00:00:51.000 --> 00:00:56.620
+Try the journal title in Sample text. The file is now on this site.
+
+00:00:56.620 --> 00:01:02.000
+Under Global styles, choose Inter Latin as the heading font to try it.
+
+00:01:02.000 --> 00:01:09.241
+Switch back to Georgia for this project. The journal also sets Georgia in its own rules.

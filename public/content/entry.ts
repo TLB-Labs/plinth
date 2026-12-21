@@ -1,6 +1,6 @@
 import type {Site,Entry} from '../../types/content.ts'
 import {required,errorMessage,formValues} from '../admin/manage-ui.ts'
-import type {EditorState} from '../../types/admin.ts'
+import type {Author,EditorState} from '../../types/admin.ts'
 import {t as tr} from '../admin/admin-i18n.ts'
 import {rememberImages} from '../editor/editor-images.ts'
 import {applyTemplate,templateSelect} from '../design/patterns.ts'
@@ -112,11 +112,17 @@ function fieldRow(key='',value='') {
   return '<div class="entry-field-row"><input aria-label="'+esc(tr('Field name'))+'" name="fieldName" placeholder="'+esc(tr('Key'))+'" value="'+esc(key)+'"><input aria-label="'+esc(tr('Field value'))+'" name="fieldValue" placeholder="'+esc(tr('Value'))+'" value="'+esc(value)+'"><button type="button" data-remove aria-label="'+esc(tr('Remove field'))+'">×</button></div>'
 }
 
+export function authorLabel(person:Pick<Author,'name'|'disabled'>) {
+  return person.disabled?tr('{name} (deactivated)',{name:person.name}):person.name
+}
+
 export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'|'user'|'authors'>&{template?:string},type:string,existing?:Entry) {
   const canReview=['administrator','editor'].includes(user.role)
   const canPublish=user.role!=='contributor'
   const home=existing?.slug===''
   const p=existing || blankEntry(site,type,'',user.id)
+  const choices=authors.filter(a=>!a.disabled || a.id===p.authorId)
+  if(p.authorId && !choices.some(a=>a.id===p.authorId)) choices.push({id:p.authorId,name:p.authorId==='local'?tr('Site owner'):tr('Former author')})
   const timezone=site.settings?.timezone || 'UTC'
   const dialog=document.createElement('dialog')
   dialog.className='entry-dialog'
@@ -145,7 +151,7 @@ export function entryDialog({site,user,authors,template}:Pick<EditorState,'site'
       </div>
       <div data-section="publish" hidden>
         ${!home?`<label>${esc(tr('Status'))}<select name="state">${option('draft',tr('Draft'),defaultStatus)}${option('pending',tr('In review'),defaultStatus)}${canPublish?option('ready',tr('Ready for publication'),defaultStatus):''}</select></label>`:'<small>'+esc(tr('The home page is always included when publishing.'))+'</small>'}
-        ${canReview?'<label>'+esc(tr('Author'))+'<select name="authorId">'+[...authors,...(authors.some(a=>a.id===p.authorId)?[]:[{id:p.authorId,name:p.authorId==='local'?tr('Site owner'):tr('Former author')}])].map(a=>option(a.id,a.name,p.authorId)).join('')+'</select></label>':''}
+        ${canReview?'<label>'+esc(tr('Author'))+'<select name="authorId">'+choices.map(a=>option(a.id,authorLabel(a),p.authorId)).join('')+'</select></label>':''}
         ${canPublish && !home?`<label>${esc(tr('Visibility'))}<select name="visibility">${option('public',tr('Public'),visibility)}${option('private',tr('Private'),visibility)}${option('password',tr('Password protected'),visibility)}</select></label>
         <div data-password ${visibility==='password'?'':'hidden'}>${input('password',p.passwordId?tr('New password (blank keeps existing)'):tr('Page password'),'','type="password" maxlength="256" autocomplete="new-password"')}</div>
         ${input('publishAt',tr('Publish date')+' ('+timezone+')',localDate(p.publishAt,timezone),'type="datetime-local"')}

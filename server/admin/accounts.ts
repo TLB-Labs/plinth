@@ -258,9 +258,14 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
     return {id,name:user.name,...(user.local?{local:true}:{}),bio:user.disabled?'':user.bio,url:user.disabled?'':user.url,
       ...(!user.disabled && user.avatar ? {avatar:user.avatar} : {})}
   }
-  function listAuthors() {
+  function listAuthors(pages:Pick<Entry,'authorId'>[]=[]):{id:string;name:string;role:Role;disabled?:boolean}[] {
     if (!owner.get()) return [{id:local.id,name:local.name,role:local.role}]
-    return select(db,"SELECT id,name,role FROM accounts WHERE disabled=0 AND role!='subscriber' ORDER BY name COLLATE NOCASE",{id:'text',name:'text',role:'role'}).all()
+    // Keep existing bylines available to reviewers without listing removed or unrelated accounts.
+    const referenced=[...new Set(pages.map(page=>page.authorId).filter(Boolean))]
+    return select(db,`SELECT id,name,role,disabled FROM accounts WHERE (disabled=0 AND role!='subscriber')
+      OR (disabled=1 AND password!='' AND id IN (SELECT value FROM json_each(?))) ORDER BY name COLLATE NOCASE`,
+      {id:'text',name:'text',role:'role',disabled:'number'}).all(JSON.stringify(referenced))
+      .map(({disabled,...person})=>disabled?{...person,disabled:true}:person)
   }
   function issueLink(actor:{id:string},kind:'invite'|'reset',person:Recipient) {
     const secret = token()

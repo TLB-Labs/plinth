@@ -1,5 +1,6 @@
 import { createServer, type Server } from 'node:http'
 import type {Request, Send, Extensions, MediaPolicy, Store, Accounts, SiteSetup} from './server/types.ts'
+import type {Author} from './types/admin.ts'
 import type {MailOptions} from './server/admin/mail.ts'
 import {record,errorStatus,message} from './server/input.ts'
 import {logOperation} from './server/operations.ts'
@@ -38,6 +39,7 @@ import { createCollaboration } from './server/content/collaboration.ts'
 import { createContentStore, check } from './server/content/content-store.ts'
 import { validBlock } from './public/blocks/blocks.ts'
 import {escape} from './public/site/render.ts'
+import {adminLanguages,translateAdmin} from './public/admin/admin-i18n.ts'
 import {locale,translate} from './public/site/i18n.ts'
 import {validateCSS} from './server/extensions/additional-css.ts'
 import { compilePublication, previewPage, pageAccess, prepare, serve as serveFile, acceptedEncoding } from './server/content/publication.ts'
@@ -363,8 +365,17 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
         }
         if(path.startsWith('/admin/') && Object.hasOwn(sections,path.slice(7))) {
           const permission=sections[path.slice(7)]
-          if(path==='/admin/network') check(network?.allowed(user),'Only the network owner can access this page.',403)
-          if(permission) requirePermission(user,permission)
+          if((permission && !can(user,permission)) || (path==='/admin/network' && !network?.allowed(user))) {
+            const lang=user.adminLanguage && Object.hasOwn(adminLanguages,user.adminLanguage)?user.adminLanguage:'en'
+            const t=(key:string)=>escape(translateAdmin(lang,key))
+            const title=t('Access denied')
+            const dashboard=can(user,'write')
+            return send(403,`<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title></head>
+              <body><main><h1>${title}</h1><p>${t('Your account does not have permission to open this page.')}</p>
+              <a href="${dashboard?'/admin/dashboard':'/admin/people#profile'}">${t(dashboard?'Dashboard':'My profile')}</a>
+              </main></body></html>`,'text/html; charset=utf-8','private, no-store')
+          }
           return serve(req,res,send,management)
         }
         if(path==='/admin') {
@@ -382,7 +393,8 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
             formCount:view==='entries' && can(user,'admin') && forms.plugins.includes('PlinthForms')?forms.formCount():undefined,
             comments:can(user,'review')?discussion.counts():undefined}
           if(state.view==='navigation') return send(200,common)
-          const authors=accounts.listAuthors().map(person=>state.view?{id:person.id,name:person.name}:{...person,...accounts.publicProfile(person.id)})
+          const authors:Author[]=accounts.listAuthors(can(user,'review')?state.site.pages:undefined).map(person=>state.view?
+            {id:person.id,name:person.name,disabled:person.disabled}:{...person,...accounts.publicProfile(person.id)})
           if(!authors.some(a=>a.id==='local') && state.site.pages.some(p=>p.authorId==='local')) {
             const local=accounts.publicProfile('local')
             if(local) authors.push(local)

@@ -53,7 +53,9 @@ export function validateCSS(source:unknown) {
       const fail=(message:string)=>invalid(message,node.loc)
       switch(node.type) {
         case 'Atrule': {
-          if(this.rule || this.atrule || !node.block || !['container','media'].includes(node.name)) fail('Use a width query or media preference here.')
+          if(!['container','media'].includes(node.name)) fail('Unsupported rule @'+node.name+'. Only @media and @container are allowed in Additional CSS.')
+          if(this.rule || this.atrule) fail('Move @'+node.name+' outside the enclosing rule.')
+          if(!node.block) fail('Add a block of styles in braces after the query.')
           const condition=node.prelude?generate(node.prelude):''
           if(!/^\((?:min|max)-width:\d{1,4}(?:\.\d+)?(?:px|em|rem)\)$/.test(condition) &&
             !(node.name==='media' && /^\(prefers-(?:reduced-motion:(?:reduce|no-preference)|color-scheme:(?:dark|light))\)$/.test(condition))) {

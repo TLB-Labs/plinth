@@ -72,6 +72,8 @@ Rules use [CSS scope](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference
 
 Use up to 16,384 characters. Supported rules include typography, color, borders, shadows, spacing, layout, transforms and transitions. You can use common interactive and structural selectors, single min-width or max-width queries, color scheme and reduced motion preferences. Theme variables include `--paper`, `--ink`, `--accent`, `--display`, `--body` and `--swatch-<id>`.
 
+If the check flags `@import` or another unsupported rule, use the reported line and column to find it. Only `@media` and `@container` are supported at the top level. Put each query in its own block with complete selectors inside.
+
 The parser rules (`server/extensions/additional-css.ts`) exclude imports, resource URLs, font files, attribute selectors, escapes, custom properties and nested selectors. Use the [font library](fonts.md) for local typefaces. An operator can install a full [theme stylesheet](../developers/extensions.md#operator-extensions) on disk.
 
 ## Named colors

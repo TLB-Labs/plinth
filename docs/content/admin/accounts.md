@@ -30,6 +30,8 @@ Administrators can **Add person** with an initial password or **Invite** someone
 
 Choose **Manage** beside a teammate to change their display name, email, role or password. **Deactivate account** removes access and keeps their bylines intact. Clear the checkbox to reactivate the account.
 
+From v0.7.0, administrators and editors can find those entries in **Posts → All authors** by the writer’s name followed by **(deactivated)**. Quick edit lets you keep the existing credit or choose an active writer. New entries and bulk edits can only assign active writers. Visitors still see the byline, with the deactivated writer’s bio, avatar and website hidden.
+
 Search by name or email, then narrow the list by role or active status. Select people and choose **Change access** to change roles, deactivate accounts or reactivate them. **Select all** includes eligible people on the current page of 25. Changing filters clears the selection. Review the names before applying. A role change preserves each account’s active status. Administrators must be managed individually. If someone’s access changed since the page loaded, the entire selection is left unchanged.
 
 | Role | Server permissions |
@@ -39,6 +41,8 @@ Search by name or email, then narrow the list by role or active status. Select p
 | Author | Uploads media and edits, publishes or deletes their own posts. Can read their own private posts. |
 | Contributor | Writes, edits and deletes their own public-visibility drafts and submits them for review. Cannot publish, upload, or edit scheduled, private, password-protected or trashed content. |
 | Subscriber | Manages their own profile and sign-in credentials. |
+
+If a bookmark leads to a screen your role cannot open, **Access denied** gives you a way back to **Dashboard** or, for a subscriber, **My profile**. Ask an administrator to check your role if you need access.
 
 The owner is an administrator. Other administrators cannot change the owner’s credentials, role or status. Nobody can change their own role or deactivate themselves. All accounts can open **My profile** at `/admin/people#profile` to edit their display name, change their email or password, manage application passwords, or sign out. Changing your email or password requires your current password.
 

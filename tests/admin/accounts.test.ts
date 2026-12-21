@@ -172,7 +172,11 @@ test('profile and admin updates cannot bypass roles, lock out the owner or leave
   assert.equal((await call('',undefined,second.cookie)).user,null)
   assert.equal((await call('/login',{...writer,password:next})).status,401)
   assert.equal(accounts.listAuthors().length,1)
+  assert.equal(accounts.listAuthors([{authorId:'local'}]).length,1)
+  assert.deepEqual(accounts.listAuthors([{authorId:add.user!.id}]).find(a=>a.id===add.user!.id),
+    {id:add.user!.id,name:writer.name,role:writer.role,disabled:true})
   assert.equal(accounts.byId(add.user!.id)?.disabled,true)
+  assert.equal(accounts.publicProfile(add.user!.id)?.bio,'')
   assert.equal((await call(route,{...writer,password:'',disabled:false},first.cookie)).status,200)
   assert.equal((await call('/login',writer)).status,401)
   assert.equal((await call('/login',{...writer,password:next})).status,200)

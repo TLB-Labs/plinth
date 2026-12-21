@@ -61,6 +61,43 @@ async function dashboard(t:TestContext) {
   return {origin,page,button,pages,leave,confirm,owner}
 }
 
+test('reviewers can find and retain a deactivated byline without assigning it to another post',async t=>{
+  const {origin,page,button,owner}=await dashboard(t)
+  await owner()
+  const post=(path:string,data:object)=>page.request.post(origin+'/api/'+path,{headers:{origin,'x-plinth':'editor'},data})
+  const {user}=await (await post('account/users',{name:'Field writer',role:'author',email:'writer@example.test',password:'Long practice password'})).json()
+  const {site,version}:EditorState=await (await page.request.get(origin+'/api/site')).json()
+  const article=site.pages.find(p=>p.type==='post')!
+  article.authorId=user.id
+  assert.equal((await post('draft',{site,version,intent:'edit'})).status(),200)
+  assert.equal((await post('account/users/'+user.id,{...user,disabled:true,password:''})).status(),200)
+  await page.goto(origin+'/admin/posts')
+  const filter=page.locator('#by-author')
+  await filter.selectOption({label:'Field writer (deactivated)'})
+  assert.equal(await filter.inputValue(),user.id)
+  assert.equal(await page.locator('#results tbody tr').count(),1)
+  assert.equal(await page.locator('#results td[data-label="Author"]').textContent(),'Field writer (deactivated)')
+  await button('Quick edit '+article.title).click()
+  await button('Publishing').click()
+  const select=page.locator('dialog select[name=authorId]')
+  assert.equal(await select.inputValue(),user.id)
+  assert.equal(await select.locator('option:checked').textContent(),'Field writer (deactivated)')
+  await button('General').click()
+  await page.locator('dialog input[name=title]').fill('Edited field note')
+  await button('Save').click()
+  await button('Quick edit Edited field note').waitFor()
+  await button('New post').click()
+  await button('Publishing').click()
+  await select.waitFor()
+  assert.equal(await select.locator('option[value="'+user.id+'"]').count(),0)
+  const current:EditorState=await (await page.request.get(origin+'/api/site')).json()
+  assert.equal(current.site.pages.find(p=>p.id===article.id)!.authorId,user.id)
+  current.site.pages.find(p=>p.id!==article.id)!.authorId=user.id
+  const result=await post('draft',{site:current.site,version:current.version,intent:'edit'})
+  assert.equal(result.status(),400)
+  assert.match((await result.json()).error,/active author/)
+})
+
 test('Settings protects tab switches, preserves failed saves and retires the warning after saving or reverting',async t=>{
   const {page,origin,button,leave,pages,confirm}=await dashboard(t)
   await page.goto(origin+'/admin/settings')

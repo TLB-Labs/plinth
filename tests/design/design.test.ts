@@ -102,6 +102,9 @@ test('additional CSS rejects outside loads, hidden imports and unbalanced, unsaf
   ]
   for(const value of errors) assert.throws(()=>validateCSS(value),{status:400},JSON.stringify(value).slice(0,55))
   assert.throws(()=>validateCSS('p {color:blue;}\nh1 { width: nonsense }'),/Line 2/)
+  assert.throws(()=>validateCSS('\n  @import url(x.css);'),/Line 2, column 3\. Unsupported rule @import\. Only @media and @container/)
+  assert.throws(()=>validateCSS('@supports(display:grid){p{color:red}}'),/Unsupported rule @supports/)
+  assert.throws(()=>validateCSS('@media (max-width:600px){@container (min-width:400px){p{color:red}}}'),/Move @container outside/)
   const site=starter()
   site.styles={customCSS:'p {background:url(https://example.org)}'}
   assert.throws(()=>validate(site,extensions),{status:400})

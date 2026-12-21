@@ -32,6 +32,8 @@ Open [the local builder](http://127.0.0.1:4097/admin). Click the Plinth logo at 
 3. Copy **Additional CSS** from **Copy the layouts** into the **Additional CSS** box. Wait for the check to finish and choose **Save changes**. These rules give the masthead its double line and each story its coloured initial.
 4. Open **Media**. Check for a wave mark, a cove, two birds, seaweed and shells. The layouts use the supplied filenames.
 
+If you bring your own stylesheet, leave out `@import`. The check names the unsupported rule and points to its location. For a different typeface, add a local file through the [font library](../design/fonts.md) and select it in **Global styles**.
+
 The supplied masthead describes the wave mark as “An orange sun above three blue waves.” The journal name sits beside it, so the description can focus on the artwork. Each story illustration has its own description.
 
 Leave **Home** empty for now. Plinth copies its header and footer into new entries. You’ll share those parts once the stories are in place.
@@ -85,6 +87,8 @@ Use the Plinth logo to return to the dashboard. Repeat **Posts → New post** fo
 Choose **Pages → New page**. Set **Title** to `About` and **URL slug** to `about`. Keep **Parent page** at **None**. Under **Publishing**, choose **Ready for publication**, **Public** and **Close comments**. Under **SEO → SEO description**, enter “Meet Mara Bell and Kit Orr, the two notebook keepers behind Tide Table.” Save and apply the **About** layout.
 
 The cove print should appear beside “One bay, two notebooks” on desktop. Double-click the opening paragraph to try an edit, press Escape and use **Undo** to restore the original.
+
+For a real two-writer journal, give each writer an [Author account](../admin/accounts.md). As an administrator, open **Posts → Quick edit** for a field note and choose **Publishing → Author**. If a writer leaves, deactivate their account to keep the credit. You can still filter **Posts** by the name marked **(deactivated)**.
 
 ## Give every post the same opening
 

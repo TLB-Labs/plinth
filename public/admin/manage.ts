@@ -6,7 +6,7 @@ import {draftPayload} from '../editor/changes.ts'
 import {assigned,taxonomyFor} from '../content/taxonomies.ts'
 import {bulkChanges,bulkEdit,listGroups,listPreferences,screenOptions,selectableEntry} from '../content/entry-list.ts'
 import {termBranch} from '../site/content.ts'
-import {api,entryDialog,revisionDialog} from '../content/entry.ts'
+import {api,authorLabel,entryDialog,revisionDialog} from '../content/entry.ts'
 import {entryWarnings,publicationPayload,reviewPlaceholder,reviewPublication} from '../content/publication-review.ts'
 import {addressError,childNotice,childPaths,pageParents} from '../content/entry-address.ts'
 import {escape as esc,mediaURL,coverImage} from '../site/render.ts'
@@ -69,7 +69,10 @@ const menu:NavItem[]=[
 ]
 const editorLink=(p:Entry)=>'/admin?page='+p.id
 const getPage=(id:string)=>site.pages.find(p=>p.id===id)
-const getAuthor=(id?:string)=>current.authors.find(a=>a.id===id)?.name || (id==='local'?t('Site owner'):t('Former author'))
+function getAuthor(id?:string) {
+  const person=current.authors.find(a=>a.id===id)
+  return person?authorLabel(person):id==='local'?t('Site owner'):t('Former author')
+}
 const published=(p:Entry)=>publication.get(p.id)
 const typeName=(type:string)=>type==='page'?t('Page'):type==='post'?t('Post'):site.types?.find(item=>item.slug===type)?.singular || t('Entry')
 const title=(type:string)=>type==='page'?t('Pages'):type==='post'?t('Posts'):site.types?.find(item=>item.slug===type)?.name || t('Entries')
@@ -216,7 +219,7 @@ function listScreen() {
     '<input type="search" placeholder="'+esc(search)+'" aria-label="'+esc(t('Search entries'))+'" value="'+esc(query)+'"></label>'+
     (type!=='page' && site.categories?.length?'<select id="by-category" aria-label="'+esc(t('Category'))+'">'+option('',t('All categories'),category)+site.categories.map(c=>option(c.slug,c.name,category)).join('')+'</select>':'')+
     (groups?.length?'<select id="by-term" aria-label="'+esc(t('Custom term'))+'">'+option('',t('All terms'),term)+groups.map(t=>'<optgroup label="'+esc(t.name)+'">'+t.terms.map(c=>option(t.slug+':'+c.slug,c.name,term)).join('')+'</optgroup>').join('')+'</select>':'')+
-    (current.authors.length>1 && review?'<select id="by-author" aria-label="'+esc(t('Author'))+'">'+option('',t('All authors'),author)+current.authors.map(a=>option(a.id,a.name,author)).join('')+'</select>':'')+
+    (current.authors.length>1 && review?'<select id="by-author" aria-label="'+esc(t('Author'))+'">'+option('',t('All authors'),author)+current.authors.map(a=>option(a.id,authorLabel(a),author)).join('')+'</select>':'')+
     '<select id="sort" aria-label="'+esc(t('Sort entries'))+'">'+[['recent','Last edited'],['oldest','Oldest first'],['title','Title A–Z'],['date','Publish date']].map(([k,name])=>option(k,t(name),order)).join('')+'</select></div>'+
     '<div id="results"></div></section>'
   const reset=()=>{pageNum=1;checked.clear();results(rows)}

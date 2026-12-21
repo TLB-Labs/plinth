@@ -39,7 +39,7 @@ import { linkSearch } from './writing.ts'
 import { pickMedia } from '../media/media.ts'
 import { installMediaDrop } from './drop-media.ts'
 import { pageLabel, permalink, relink, publishable, postsIndex, postFormats, dateLabel, status as pageStatus } from '../site/content.ts'
-import { api as request, entryDialog, revisionDialog, localDate, utcDate } from '../content/entry.ts'
+import { api as request, authorLabel, entryDialog, revisionDialog, localDate, utcDate } from '../content/entry.ts'
 import {entryWarnings,reviewPlaceholder,reviewPublication} from '../content/publication-review.ts'
 import {attached,taxonomyFor} from '../content/taxonomies.ts'
 
@@ -790,7 +790,7 @@ function dynamicInspector(b:Block) {
     dropdown('tag','Tag',[['','All tags'],...(site.tags||[]).map(t=>[t.slug,t.name])])+
     (attached(site,b.postType||'post').length?dropdown('taxonomy','Taxonomy',[['','No filter'],...attached(site,b.postType||'post').map(t=>[t.slug,t.name])]):'')+
     (b.taxonomy?dropdown('term','Term',[['','All terms'],...(taxonomyFor(site,b.taxonomy)?.terms||[]).map(t=>[t.slug,t.name])]):'')+
-    dropdown('authorId','Author',[['','All authors'],...authors.map(a=>[a.id,a.name])])+
+    dropdown('authorId','Author',[['','All authors'],...authors.map(a=>[a.id,authorLabel(a)])])+
     dropdown('sort','Order',[['recent','Newest first'],['oldest','Oldest first'],['title','Title A–Z']])+field('Limit',num('limit',b.limit,'',100))+
     (b.pager==='tabs' || b.pager==='carousel'?'':dropdown('visitorFilter','Visitor filters',[
       ['',bt('Off')],['search',bt('Search and sort')],['categories',bt('Categories')],['tags',bt('Tags')],

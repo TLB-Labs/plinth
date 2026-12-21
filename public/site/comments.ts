@@ -198,7 +198,7 @@ function mountThread(thread:HTMLElement,first:boolean) {
       form.querySelector('textarea')!.value = ''
       replyTo(null)
       const approved = result.status==='approved'
-      thread.querySelector('[role=status]')!.textContent = t(approved ? 'Your comment was published.' : 'Thanks. Your comment was received.')
+      thread.querySelector('[role=status]')!.textContent = t(approved ? 'Your comment was published.' : 'Thanks. Your comment is awaiting moderation.')
       if (approved) {
         await move(1,result.id)
         for (const root of recent) latest(root)

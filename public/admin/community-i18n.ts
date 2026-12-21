@@ -3,6 +3,15 @@ import {adminLanguage,translateAdmin} from './admin-i18n.ts'
 // Fixed controls for Comments, Network and personal data requests.
 const messages={
   // Comments
+  "Search comments":["Rechercher des commentaires","Buscar comentarios","Kommentare suchen"],
+  "Exact author name":["Nom exact de l’auteur","Nombre exacto del autor","Genauer Autorenname"],
+  "All entries":["Toutes les publications","Todas las entradas","Alle Einträge"],
+  "Per page":["Par page","Por página","Pro Seite"],
+  "Filter":["Filtrer","Filtrar","Filtern"],
+  "Review all {count} matches":["Vérifier les {count} résultats","Revisar los {count} resultados","Alle {count} Treffer prüfen"],
+  "Review newest {count} matches":["Vérifier les {count} résultats les plus récents","Revisar los {count} resultados más recientes","Die neuesten {count} Treffer prüfen"],
+  "Selected comments":["Commentaires sélectionnés","Comentarios seleccionados","Ausgewählte Kommentare"],
+  "No matching comments":["Aucun commentaire correspondant","No hay comentarios que coincidan","Keine passenden Kommentare"],
   "New Trackback":["Nouveau rétrolien","Nuevo trackback","Neuer Trackback"],
   "Published entry":["Contenu publié","Contenido publicado","Veröffentlichter Eintrag"],
   "Trackback URL":["URL du rétrolien","URL de trackback","Trackback-URL"],

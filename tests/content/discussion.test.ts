@@ -5,7 +5,7 @@ import type {DiscussionSettings} from '../../types/content.ts'
 import type {EditorState} from '../../types/admin.ts'
 import {errorStatus,message} from '../../server/input.ts'
 import {body,port,request,response,publishSite} from '../helpers/http.ts'
-import {object,rows,required,text} from '../helpers/values.ts'
+import {array,object,rows,required,text} from '../helpers/values.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
@@ -207,6 +207,62 @@ test('rate limits, public page boundaries and moderator status filters',async t=
   assert.equal(rows(queue.comments).length,1)
   assert.equal(object(queue.counts).approved,21)
   assert.equal((await call('/manage?status=spam',undefined,editor)).total,0)
+})
+
+test('review filters, bounded snapshots and stale checks protect cross-page comment moderation',async t=>{
+  const {db,call,manage,discussion}=start(t)
+  const add=db.prepare('INSERT INTO comments(id,pageId,name,email,text,created,status) VALUES (?,?,?,?,?,?,?)')
+  for(let i=0;i<205;i++) add.run('c'+i,i===151?'second':'first',i===152?'Fiona West':'Fiona','secret@example.test',
+    i<150 || i===151 || i===152?'A 10% rise in _birds':'A different subject',new Date(1000*i).toISOString(),i===150?'approved':'pending')
+  const list=(query:string)=>call('/manage?'+query,undefined,editor)
+  const all=await list('status=pending')
+  assert.equal(all.total,204)
+  assert.equal(array(all.matching).length,200)
+  assert.equal(array(all.matching)[0],'c204')
+  assert.equal(array(all.matching).at(-1),'c4')
+  assert.equal((await list('perPage=201')).code,400)
+  assert.equal((await list('perPage=1.1')).code,400)
+  assert.equal((await list('search='+'s'.repeat(201))).code,400)
+  assert.equal((await list('search=secret')).total,0)
+  assert.equal((await list('search=%25')).total,152)
+  const query='status=pending&search=_BIRDS&author=fiona&pageId=first&perPage=50'
+  const result=await list(query+'&page=2')
+  assert.equal(result.total,150)
+  assert.equal(result.pages,3)
+  assert.equal(rows(result.comments).length,50)
+  assert.equal(rows(result.comments)[0].id,'c99')
+  assert.equal(object(result.counts).pending,150)
+  assert.deepEqual(rows(result.entries).map(p=>p.title),['First','Second'])
+  assert.doesNotMatch(JSON.stringify(result),/secret|example.test/)
+  const ids=array(result.matching)
+  assert.equal(ids.length,150)
+  const action='approved'
+  assert.equal((await manage({action,ids})).code,409)
+  assert.equal((await manage({action,ids,preview:true},author)).code,403)
+  assert.equal((await manage({action,ids:[...ids,...ids],preview:true})).code,400)
+  assert.equal((await manage({action,ids:[ids[0],ids[0]],preview:true})).code,409)
+  const preview=await manage({action,ids,preview:true})
+  assert.equal(rows(preview.comments).length,150)
+  assert.doesNotMatch(JSON.stringify(preview),/secret|example.test/)
+  assert.equal(discussion.counts().pending,204)
+  assert.equal((await manage({action:'trash',ids,revision:preview.revision})).code,409)
+  await manage({action:'edit',id:ids[0],text:'Changed while under review'})
+  assert.equal((await manage({action,ids,revision:preview.revision})).code,409)
+  assert.equal(discussion.counts().pending,204)
+  const newer=await manage({action,ids,preview:true})
+  add.run('late','first','Fiona','secret@example.test','More _birds',new Date().toISOString(),'pending')
+  assert.equal((await manage({action,ids,revision:newer.revision})).changed,150)
+  assert.equal((await list(query)).total,1)
+  assert.equal(discussion.counts().approved,151)
+  assert.equal((await manage({action,ids,revision:newer.revision})).code,409)
+  assert.equal((await manage({action:'delete',ids,preview:true})).code,400)
+  const trash=await manage({action:'trash',ids,preview:true})
+  assert.equal((await manage({action:'trash',ids,revision:trash.revision})).changed,150)
+  const removal=await manage({action:'delete',ids,preview:true})
+  assert.equal(discussion.counts().trash,150)
+  await manage({action:'pending',ids:[ids[0]]})
+  assert.equal((await manage({action:'delete',ids,revision:removal.revision})).code,400)
+  assert.equal(discussion.counts().all,206)
 })
 
 test('returning accounts need a prior approval and flagged text or names always need review',async t=>{

@@ -1,6 +1,16 @@
 # Discussion
 
-Open **Comments** at `/admin/comments` to review submissions. Administrators and editors can approve comments, move them back to pending, mark them as spam, move them to trash, edit text and publish replies. A selection applies to the current page of up to 20 comments. Use **Approve** or **Move to pending** to restore a comment. Permanent deletion is available from trash. Remove replies first or select the trashed replies with their parent.
+Open **Comments** at `/admin/comments` to review submissions. Administrators and editors can approve comments, move them back to pending, mark them as spam, move them to trash, edit text and publish replies. Use **Approve** or **Move to pending** to restore a comment.
+
+## Review a busy queue
+
+From v0.7.0, you can review a burst of comments across multiple pages.
+
+1. Choose a status such as **Pending**. Enter words in **Search comments** to match text or display names. **Exact author name** matches the whole display name. Two readers can use the same name. Email addresses stay private.
+2. Choose an **Entry** and **20**, **50** or **100** per page, then **Filter**. The status counts reflect your filters. **Clear filters** returns to the full queue.
+3. Choose a bulk action. For particular rows, tick them or use **Select all on page** and choose **Apply**. Changing pages or filters clears those ticks. To act across pages, choose **Review all 150 matches** for a 150-comment queue. That button includes all matching comments regardless of the ticks. For more than 200 matches, it reviews the newest 200. Narrow the filter or work through batches by status.
+4. Read the list in the dialog. **Cancel** leaves the queue unchanged. The named action applies to those comments together. New arrivals stay outside that selection. If another moderator changed a reviewed item, refresh and review the selection again.
+5. To remove comments permanently, first move them to **Trash**, then choose **Delete permanently** there. Remove replies first or select the trashed replies with their parent. Check the list before confirming. This operation cannot be undone.
 
 ## Publication settings
 
@@ -17,7 +27,7 @@ Open **Settings → Discussion** to configure a site. Publish the site to apply 
 | `requireName` | `true` | Ask guests for a name. When optional, blank names appear as **Anonymous**. |
 | `requireEmail` | `true` | Require a private guest email. Supplied addresses must still be valid when optional. |
 | `threadDepth` | `2` | Allow 1–10 levels, counting a top-level comment as level 1. Choose 1 to disable new replies. |
-| `perPage` | `20` | Show 1–100 comments per reader page, including replies. The moderation queue stays at 20 per page. |
+| `perPage` | `20` | Show 1–100 comments per reader page, including replies. Moderators choose their own queue size. |
 | `order` | `newest` | Choose `newest` or `oldest` for top-level comments. Replies follow each parent in chronological order. |
 | `moderate` | `true` | Hold comments and replies for review unless a signed-in administrator or editor posts them. |
 | `approveReturning` | `false` | Automatically approve a returning account or a consenting guest with an approved comment. |
@@ -26,7 +36,7 @@ Open **Settings → Discussion** to configure a site. Publish the site to apply 
 | `blockedKeywords` | Empty | Move matches directly to Trash. A moderator can restore them. |
 | `closeAfterDays` | `0` | Stop accepting new comments and replies after 1–3,650 days. Zero disables automatic closure. |
 
-Enter one term per line, up to 4,000 characters per list. Matches ignore case and include partial words in the name, email address or comment. The Trash rule takes priority over the pending queue. Both lists and the link limit apply to returning readers and when general moderation is off. Signed-in administrators and editors can publish directly. The public form gives the same acknowledgement for held and blocked submissions. Optional [owner notices](../admin/mail.md#owner-notices) apply only to new pending comments.
+Enter one term per line, up to 4,000 characters per list. Matches ignore case and include partial words in the name, email address or comment. The Trash rule takes priority over the pending queue. Both lists and the link limit apply to returning readers and when general moderation is off. Signed-in administrators and editors can publish directly. Readers see “Thanks. Your comment is awaiting moderation.” in the site language when their comment does not appear immediately. The same message covers held and blocked submissions so the form does not disclose the matching rule. Optional [owner notices](../admin/mail.md#owner-notices) apply only to new pending comments.
 
 Only currently published, public posts and pages qualify. Draft, scheduled, trashed, pending, private and password-protected content has no public discussion. Disabling discussion on an entry hides existing comments and prevents new ones. Reopening it restores approved comments. Automatic closure after a set number of days keeps the thread readable. The age is measured from the scheduled publication date, actual publication date or, for older records, the creation date.
 
@@ -112,6 +122,6 @@ Public comments accept up to 4,000 characters. The server limits public submissi
 | `POST /api/trackbacks` | Administrator review with `action: "preview"`, `pageId` and `endpoint`. After review submit the same choices with `action: "send"` and the returned `token`. Requires a browser session and same-origin editor headers. |
 | `POST /api/pingback` | XML-RPC `pingback.ping` only. Requires published opt-in and an approved source. Up to 16 KiB per request, ten requests per source network and 120 total per minute, four concurrent checks. |
 | `POST {permalink}/trackback/` | Receive an anonymous form submission when enabled. The final slash is optional. |
-| `GET /api/comments/manage?status=all&page=1` | Moderator queue with counts for all, pending, approved, spam and trash. |
-| `POST /api/comments/manage` | Send `action` and `ids` to change status or delete trashed comments. For `edit` or `reply`, send `id` and `text`. |
+| `GET /api/comments/manage?status=all&page=1` | Moderator queue with filtered counts, entry choices and up to 200 matching IDs when results span multiple pages. Optional filters are `search`, `author` (exact display name), `pageId` and `perPage` (20, 50 or 100). |
+| `POST /api/comments/manage` | For status changes or deletion, send `action`, up to 200 `ids` and `preview: true`. Review the returned comments and submit the same action and IDs with the returned `revision`, omitting `preview`. A revision is required above 20 items. For `edit` or `reply`, send `id` and `text`. |
 | `GET /api/comments/export` | Administrator download of all comment records, including email. |

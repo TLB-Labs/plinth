@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
+import {DatabaseSync} from 'node:sqlite'
 import {join} from 'node:path'
 import test,{type TestContext} from 'node:test'
 import {chromium,type Locator} from 'playwright'
@@ -58,7 +59,7 @@ async function dashboard(t:TestContext) {
     await button('Create owner account').click()
     await button('Save profile').waitFor()
   }
-  return {origin,page,button,pages,leave,confirm,owner}
+  return {origin,dir,page,button,pages,leave,confirm,owner}
 }
 
 test('reviewers can find and retain a deactivated byline without assigning it to another post',async t=>{
@@ -196,6 +197,83 @@ test('People guards profile changes and dialog cancellation but leaves search an
   await confirm(()=>button('Cancel').click(),true)
   await pages.click()
   await page.waitForURL('**/admin/pages')
+})
+
+test('moderators preview a filtered queue, refuse changed comments and approve all 150 in one batch',async t=>{
+  const {page,origin,dir,button}=await dashboard(t)
+  const {site,version}:EditorState=await (await fetch(origin+'/api/site')).json()
+  const post=site.pages.find(p=>p.type==='post')!
+  post.comments=true
+  assert.equal((await publishSite(origin,{site,version})).status,200)
+  const db=new DatabaseSync(join(dir,'plinth.sqlite'))
+  t.after(()=>db.close())
+  const insert=db.prepare("INSERT INTO comments(id,pageId,name,email,text,created,status) VALUES (?,?,?,'private@example.test',?,?,'pending')")
+  for(let i=0;i<=150;i++) insert.run('item-'+i,post.id,i===150?'Another person':'Reader','Bird count '+i,new Date(1000*i).toISOString())
+  await page.goto(origin+'/admin/comments')
+  const list=page.locator('.plinth-discussion article')
+  await list.first().waitFor()
+  assert.equal(await list.count(),20)
+  await page.getByLabel('Select all on page').check()
+  await page.getByLabel('Search comments').fill('bird')
+  await page.getByLabel('Exact author name').fill('Reader')
+  await page.getByRole('combobox',{name:'Entry',exact:true}).selectOption(post.id)
+  await page.getByRole('combobox',{name:'Per page',exact:true}).selectOption('100')
+  await button('Filter').click()
+  await list.nth(99).waitFor()
+  assert.equal(await list.count(),100)
+  assert.equal(await page.locator('article input:checked').count(),0)
+  await page.getByLabel('Bulk actions').selectOption('approved')
+  const review=button('Review all 150 matches')
+  await review.click()
+  const dialog=page.getByRole('dialog')
+  await dialog.waitFor()
+  assert.equal(await dialog.locator('li').count(),150)
+  assert.doesNotMatch(await dialog.innerText(),/Another person|private@example/)
+  await dialog.getByText('Cancel',{exact:true}).click()
+  assert.equal(db.prepare("SELECT count(*) AS n FROM comments WHERE status='pending'").get()!.n,151)
+  await review.click()
+  await dialog.waitFor()
+  db.exec("UPDATE comments SET text='Updated bird count' WHERE id='item-1'")
+  await dialog.getByRole('button',{name:'Approve'}).click()
+  await dialog.getByText(/selection changed/).waitFor()
+  assert.equal(db.prepare("SELECT count(*) AS n FROM comments WHERE status='pending'").get()!.n,151)
+  await dialog.getByText('Cancel',{exact:true}).click()
+  await review.click()
+  await dialog.getByText('Updated bird count').waitFor({state:'attached'})
+  await dialog.getByRole('button',{name:'Approve'}).click()
+  await page.getByText('150 comments updated.').waitFor()
+  assert.equal(db.prepare("SELECT count(*) AS n FROM comments WHERE status='approved'").get()!.n,150)
+  await page.setViewportSize({width:375,height:785})
+  await button('Clear filters').click()
+  await page.locator('article').getByText('Another person',{exact:true}).waitFor()
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+  await page.locator('article').first().getByRole('button',{name:'Move to Trash'}).click()
+  await dialog.getByText('Another person',{exact:true}).waitFor()
+  await dialog.getByRole('button',{name:'Move to Trash'}).click()
+  await page.getByText('Comment updated.').waitFor()
+  await page.locator('[data-comment-action="filter:trash"]').click()
+  await button('Delete permanently').click()
+  await dialog.getByText(/cannot be undone/).waitFor()
+  await dialog.getByRole('button',{name:'Delete permanently'}).click()
+  await page.getByText('No comments here').waitFor()
+  assert.equal(db.prepare('SELECT count(*) AS n FROM comments').get()!.n,150)
+})
+
+test('public comments explain moderation in the publication language',async t=>{
+  const {page,origin}=await dashboard(t)
+  const {site,version}:EditorState=await (await fetch(origin+'/api/site')).json()
+  const post=site.pages.find(p=>p.type==='post')!
+  post.comments=true
+  site.settings={...site.settings,language:'fr'}
+  assert.equal((await publishSite(origin,{site,version})).status,200)
+  await page.goto(origin+'/'+post.slug+'#comments')
+  const form=page.locator('.comment-compose form')
+  await form.locator('input[name=name]').fill('Camille')
+  await form.locator('input[name=email]').fill('camille@example.test')
+  await form.locator('textarea').fill('Belle observation.')
+  await form.locator('button[type=submit]').click()
+  await page.getByText('Merci. Votre commentaire est en attente de modération.').waitFor()
+  assert.equal(await page.locator('.comment-list').getByText('Belle observation.').count(),0)
 })
 
 test('comments, template deletion and privacy erasure keep focus after redraw',async t=>{

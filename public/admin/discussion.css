@@ -51,7 +51,20 @@
 .plinth-discussion label {gap:7px;width:100%;font-weight:550}
 .plinth-discussion blockquote {margin:0;max-height:170px;overflow:auto;border-inline-start:3px solid #dde4f2;padding-inline-start:14px;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--dc-muted)}
 .plinth-discussion textarea,.plinth-discussion input[type=email] {width:100%;resize:vertical;color:inherit;background:white;font:400 14px/1.6 Inter,Arial,sans-serif;padding:9px 11px;border:1px solid #d6dbe4;border-radius:8px}
+.plinth-discussion .dc-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto auto auto;align-items:end;gap:10px;margin-bottom:20px}
+.plinth-discussion .dc-filters label {min-width:0}
+.plinth-discussion .dc-filters :is(input,select) {min-width:0;width:100%;font:inherit;color:inherit;padding:7px 10px;border-radius:7px;border:1px solid #dcdfe6;background:white;min-height:36px}
+.plinth-discussion .dc-filters button {justify-content:center;min-height:36px}
+.m-dialog .dc-preview {margin:0;max-height:45dvh;overflow:auto;padding-inline-start:32px;overflow-wrap:anywhere}
+.m-dialog .dc-preview li {padding:10px 0;border-bottom:1px solid #e3e6ec}
+.m-dialog .dc-preview p {margin:4px 0;white-space:pre-wrap}
+.m-dialog .dc-preview time {display:block;font-size:12px;color:var(--muted)}
+@container (max-width:820px) {
+  .plinth-discussion .dc-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .plinth-discussion .dc-filters :is(input,select) {font-size:16px}
+}
 @container (max-width:520px) {
+  .plinth-discussion .dc-filters {grid-template-columns:minmax(0,1fr)}
   .plinth-discussion article,.plinth-discussion .dc-bulk {padding:14px;gap:11px}
   .plinth-discussion time {width:100%;margin:0}
   .plinth-discussion .dc-line {gap:6px 10px}

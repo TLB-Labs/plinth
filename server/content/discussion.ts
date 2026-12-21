@@ -20,6 +20,9 @@ type Comment=Row<typeof commentColumns>
 const states = ['pending','approved','spam','trash']
 const validState=(state:unknown):state is 'pending'|'approved'|'spam'|'trash'=>typeof state==='string' && states.includes(state)
 const pageSize = 20
+const reviewLimit = 200
+const reviewFields = 'id,pageId,parentId,name,text,created,status,erased,trackback,pingback'
+const reviewColumns = {...commentColumns,trackback:'text?'} as const
 const guestLifetime = 90*86400
 const guestToken = (req:Request)=>req.headers.cookie?.match(/(?:^|;\s*)plinth_guest=([\w-]{43})(?:;|$)/)?.[1]
 const guestHash = (req:Request,token:string,email:string)=>createHash('sha256').update(requestOrigin(req)+'\0'+token+'\0'+email).digest('hex')
@@ -143,10 +146,10 @@ export function createDiscussion(db:DB,accounts:Partial<Pick<Accounts,'current'|
     {id:'text',pageId:'text',name:'text',text:'text',created:'text'})
   const approvedBefore = db.prepare("SELECT 1 FROM comments WHERE userId=? AND status='approved' AND erased=0 LIMIT 1")
   const approvedGuest = db.prepare("SELECT 1 FROM comments WHERE guestHash=? AND userId IS NULL AND erased=0 AND status='approved' AND created>=? LIMIT 1")
-  function counts() {
+  function counts(filter='',values:string[]=[]) {
     const result = {all:0,pending:0,approved:0,spam:0,trash:0}
-    const totals=select(db,'SELECT status,count(*) AS total FROM comments GROUP BY status',{status:'text',total:'number'})
-    for (const row of totals.all()) {
+    const totals=select(db,'SELECT status,count(*) AS total FROM comments'+filter+' GROUP BY status',{status:'text',total:'number'})
+    for (const row of totals.all(...values)) {
       check(validState(row.status),'Invalid comment state.',500)
       result[row.status] = row.total
       result.all += row.total
@@ -291,9 +294,36 @@ export function createDiscussion(db:DB,accounts:Partial<Pick<Accounts,'current'|
         canReply:!!(active && !isClosed && !row.erased && depth && depth<depthLimit(site))}
     })
   }
+  function queue(params:URLSearchParams,site:Published) {
+    const status=params.get('status') || 'all'
+    const size=Number(params.get('perPage') || pageSize)
+    check(status==='all' || validState(status),'Choose a comment status.')
+    check([20,50,100].includes(size),'Choose 20, 50 or 100 comments per page.')
+    const search=clean(params.get('search')),author=clean(params.get('author')),pageId=clean(params.get('pageId'))
+    check(search.length<=200 && author.length<=100 && pageId.length<=128,'Shorten the comment filters.')
+    const conditions:string[]=[], values:string[]=[]
+    if(search) {
+      conditions.push('(instr(lower(name),lower(?)) OR instr(lower(text),lower(?)))')
+      values.push(search,search)
+    }
+    if(author) {conditions.push('name=? COLLATE NOCASE');values.push(author)}
+    if(pageId) {conditions.push('pageId=?');values.push(pageId)}
+    const where=()=>conditions.length?' WHERE '+conditions.join(' AND '):''
+    const totals=counts(where(),values)
+    const nav=pagination(params,totals[status],size)
+    if(status!=='all') {conditions.push('status=?');values.push(status)}
+    const source=' FROM comments'+where()+' ORDER BY created DESC,id LIMIT ?'
+    const rows=select(db,'SELECT '+reviewFields+source+' OFFSET ?',reviewColumns).all(...values,size,(nav.page-1)*size)
+    // Freeze the matching IDs when the list is shown. New arrivals must never join a bulk action.
+    const matching=nav.total>size?select(db,'SELECT id'+source,{id:'text'}).all(...values,reviewLimit).map(row=>row.id):[]
+    const withComments=new Set(select(db,'SELECT DISTINCT pageId FROM comments',{pageId:'text'}).all().map(row=>row.pageId))
+    const entries=site?.pages.filter(p=>withComments.has(p.id) || p.id===pageId).map(p=>({id:p.id,title:p.title})) || []
+    return {...nav,matching,entries,comments:reviewRows(rows,site),counts:totals}
+  }
   function moderate(actor:User,input:Input,req?:Request) {
     requirePermission(actor,'review')
     if (input.action==='edit' || input.action==='reply') {
+      check(input.preview===undefined && input.revision===undefined,'Review a status change or deletion.')
       const row = typeof input.id === 'string' && find.get(input.id)
       check(row && !row.erased,'Comment not found.',404)
       if (input.action==='reply') {
@@ -303,19 +333,24 @@ export function createDiscussion(db:DB,accounts:Partial<Pick<Accounts,'current'|
       return {changed:1}
     }
     const {ids,action} = input
-    check(Array.isArray(ids) && ids.length && ids.length<=pageSize && ids.every(id=>typeof id==='string'),'Select comments on this page.')
+    check(validState(action) || action==='delete','Choose a moderation action.')
+    check(Array.isArray(ids) && ids.length && ids.length<=reviewLimit && ids.every(id=>typeof id==='string'),'Select up to 200 comments.')
     const match = 'id IN ('+ids.map(()=>'?').join(',')+')'
-    const rows = db.prepare('SELECT id,status FROM comments WHERE '+match).all(...ids)
+    const rows = select(db,'SELECT '+reviewFields+' FROM comments WHERE '+match+' ORDER BY created DESC,id',reviewColumns).all(...ids)
     check(rows.length===ids.length,'Refresh the list and select existing comments.',409)
     if (action==='delete') {
       check(rows.every(row=>row.status==='trash'),'Only trashed comments can be permanently deleted.')
       const replies = select(db,'SELECT id FROM comments WHERE parentId IN ('+ids.map(()=>'?').join(',')+')',{id:'text'}).all(...ids)
       check(replies.every(row=>ids.includes(row.id)),'Delete the replies first or select them too.',409)
-      db.prepare('DELETE FROM comments WHERE '+match).run(...ids)
-    } else {
-      check(validState(action),'Choose a moderation action.')
-      db.prepare('UPDATE comments SET status=? WHERE '+match).run(action,...ids)
     }
+    if(input.preview===true || input.revision!==undefined || ids.length>pageSize) {
+      const comments=reviewRows(rows)
+      const revision=createHash('sha256').update(JSON.stringify([action,comments])).digest('base64url')
+      if(input.preview===true) return {comments,revision}
+      check(revision===input.revision,'The selection changed. Refresh the list and review it again.',409)
+    }
+    if(action==='delete') db.prepare('DELETE FROM comments WHERE '+match).run(...ids)
+    else db.prepare('UPDATE comments SET status=? WHERE '+match).run(action,...ids)
     return {changed:ids.length}
   }
   async function handle(req:Request,res:Response,path:string,send:Send,body:Body) {
@@ -373,16 +408,16 @@ export function createDiscussion(db:DB,accounts:Partial<Pick<Accounts,'current'|
     requirePermission(actor,'review')
     const privacy = can(actor,'admin') && (!actor.local || !!process.env.PLINTH_PASSWORD)
     if (route==='/manage') {
-      if (!read) return reply(moderate(actor,input,req))
-      const status = params.get('status') || 'all'
-      check(status==='all' || validState(status),'Choose a comment status.')
-      const totals = counts()
-      const nav = pagination(params,totals[status])
-      const filter = status==='all' ? '' : ' WHERE status=?'
-      const rows = select(db,'SELECT id,pageId,parentId,name,text,created,status,erased,trackback,pingback FROM comments'+filter+
-        ' ORDER BY created DESC,id LIMIT ? OFFSET ?',{...commentColumns,trackback:'text?'}).all(...(filter?[status]:[]),pageSize,(nav.page-1)*pageSize)
-      const comments = reviewRows(rows,site)
-      return reply({...nav,comments,counts:totals,privacy})
+      if (read) return reply({...queue(params,site),privacy})
+      if(input.revision===undefined || input.preview===true) return reply(moderate(actor,input,req))
+      // Keep the revision check and the complete batch in one write transaction.
+      db.exec('BEGIN IMMEDIATE')
+      let result
+      try {
+        result=moderate(actor,input,req)
+        db.exec('COMMIT')
+      } catch(error) {db.exec('ROLLBACK');throw error}
+      return reply(result)
     }
     check(privacy,'Sign in as a site administrator to manage personal data.',403)
     if (read && route==='/export') {

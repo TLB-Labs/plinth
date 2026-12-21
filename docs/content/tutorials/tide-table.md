@@ -211,6 +211,15 @@ Save and open **The vanishing light**. The copied shell essay is still in the bo
 
 Check the picture in the preview and resolve the note once you’re happy with it. In **Pages**, choose the settings beside **The vanishing light**. Under **Publishing**, set **Status** to **Ready for publication** once approved and save. Choose **Publish → Publish post**. Open the live story and follow **Latest**. The cove should lead and the oystercatchers should have moved into **Earlier notes**.
 
+### Invite a reader to comment
+
+Try this optional exercise on the practice journal after publishing. In **Posts**, open **Quick edit** on a field note. Under **Publishing → Discussion**, choose **Allow comments**. Save and publish the site. Keep the default moderation setting on.
+
+1. Open the story in a private window and post “I counted three birds by the cove.” Check that the form explains the comment is awaiting moderation.
+2. Back in **Comments → Pending**, choose the story under **Entry**, search for `cove` and choose **Filter**.
+3. Tick the reader’s comment, choose **Approve** from **Bulk actions** and click **Apply**. Check the name and message in the preview before confirming. Reload the public story to see the comment.
+4. For a busy journal, [review matching comments across pages](../publishing/discussion.md#review-a-busy-queue). To finish the exercise, move the test comment to **Trash**, restore **Close comments** on the story and publish again.
+
 ## Compare three bird counts
 
 The extra chapters use [plugins included with Plinth](../developers/extensions.md#included-plugins) from v0.2.0 onwards. If you started with v0.1.1, [upgrade your practice project](../operations/hosting.md#updates) before continuing.

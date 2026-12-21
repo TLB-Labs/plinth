@@ -33,8 +33,11 @@ test('comment and network screens localize controls while keeping action codes, 
   const site={available:true,origin:'https://example.test',slug:'draft',name:'Dashboard & <Pages>',owner:'Owner',members:2}
   ctx.mock.method(globalThis,'fetch',async (path:string)=>{
     if (path==='/api/network') return Response.json({sites:[site]})
-    assert.equal(path,'/api/comments/manage?status=all&page=1')
-    return Response.json({page:1,pages:2,total:21,comments:[comment],counts:{all:21,pending:21,approved:0,spam:0,trash:0}})
+    const url=new URL(path,'https://example.test')
+    assert.equal(url.pathname,'/api/comments/manage')
+    assert.deepEqual(Object.fromEntries(url.searchParams),{status:'all',page:'1',perPage:'20',search:'',author:'',pageId:''})
+    return Response.json({page:1,pages:2,total:21,matching:Array.from({length:21},(_,i)=>String(i)),
+      entries:[{id:'entry',title:'People & <Guests>'}],comments:[comment],counts:{all:21,pending:21,approved:0,spam:0,trash:0}})
   })
   setAdminLanguage('fr')
   await mountDiscussion(main,{role:'editor'})
@@ -46,6 +49,10 @@ test('comment and network screens localize controls while keeping action codes, 
   assert.match(html,/Comments &lt;script&gt;/)
   assert.match(html,/Source du rétrolien non vérifiée/)
   assert.match(html,/21 commentaires/)
+  assert.match(html,/Rechercher des commentaires/)
+  assert.match(html,/Nom exact de l’auteur/)
+  assert.match(html,/Vérifier les 21 résultats/)
+  assert.match(html,/People &amp; &lt;Guests&gt;/)
   assert.match(html,/Page 1 sur 2/)
   setAdminLanguage('es')
   await mountNetwork(main)

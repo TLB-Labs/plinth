@@ -1,4 +1,5 @@
 import type {MediaItem,MediaPolicy} from '../../server/types.ts'
+import type {Plugins} from '../../types/extensions.ts'
 import type {ImageInfo} from '../../types/content.ts'
 import type {Usage} from '../../public/media/media.ts'
 import {createDraftCopies,isRole} from '../../server/sqlite.ts'
@@ -23,14 +24,14 @@ import sharp from 'sharp'
 const image = readFileSync(new URL('../../public/images/coast.webp', import.meta.url))
 const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==','base64')
 
-async function start(t:TestContext,policy?:()=>MediaPolicy) {
+async function start(t:TestContext,policy?:()=>MediaPolicy,plugins?:Plugins) {
   const dir = mkdtempSync(join(tmpdir(),'plinth-media-'))
   const db = new DatabaseSync(':memory:')
   db.exec(`CREATE TABLE site(draft TEXT);
     CREATE TABLE releases(id INTEGER PRIMARY KEY,created TEXT,content TEXT);
     CREATE TABLE revisions(id INTEGER PRIMARY KEY,pageId TEXT,created TEXT,content TEXT)`)
   writeFileSync(join(dir,'old.webp'),image)
-  let handle = createMedia(db,dir,policy)
+  let handle = createMedia(db,dir,policy,true,plugins)
   const server = createServer(async (req,res) => {
     const send = (status:number,value:unknown) => {
       res.writeHead(status,{'Content-Type':'application/json'})
@@ -319,6 +320,21 @@ test('bulk Trash and Restore are atomic and work only for privileged users and u
   assert.equal((await move([a.id,b.id])).status,409)
   assert.equal((await move([a.id,b.id],'restore','administrator')).status,200)
   assert.equal((await list('trash=1')).total,0)
+})
+
+test('file usage recognizes declared project image and model fields without returning arbitrary field labels',async t=>{
+  const {db,post,request}=await start(t,undefined,{StudioEvents:{fields:[
+    {key:'picture',label:'Project artwork',type:'image'},
+    {key:'scene',label:'Project scene',type:'model'},
+    {key:'notes',label:'Project notes',type:'text'}]}})
+  const file=await (await post('uploads',gif)).json()
+  const pages=['picture','scene','notes'].map(key=>({id:key,title:key,
+    children:[{type:'plugin-StudioEvents',values:{[key]:file.src}}]}))
+  db.prepare('INSERT INTO site VALUES(?)').run(JSON.stringify({pages}))
+  const response=await request('/api/media/'+file.id+'/usage',{headers:{role:'editor'}})
+  const usage:Usage=await response.json()
+  assert.deepEqual(usage.entries.map(entry=>entry.roles),[['Image'],['3D model'],[]])
+  assert.doesNotMatch(JSON.stringify(usage),/Project/)
 })
 
 test('usage and unused filters protect private entries, distinguish saved history and exclude profile pictures',async t=>{

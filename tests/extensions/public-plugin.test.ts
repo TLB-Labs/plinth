@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {pluginRows,publicEntries,validFieldValue,type Entry,type PluginField,type Site} from 'plinth-cms'
+import {imageAttrs,pluginRows,publicEntries,record,RouteError,validFieldValue,walkBlocks,type Entry,type PluginField,type Site} from 'plinth-cms'
+import {block} from '../../public/blocks/model.ts'
 import {indexPublication} from '../../public/site/content.ts'
 
 function article(title:string,props:Partial<Entry>={}):Entry {
@@ -24,6 +25,32 @@ test('publicEntries projects named public fields on both the editor and indexed 
     rows[0].fields.visits='99'
     assert.equal(site.pages[1].fields?.visits,'12')
   }
+})
+
+test('project plugins can opt into public permalinks and dates and use shared tree and image helpers',()=>{
+  const publishedAt='2026-02-20T10:00:00.000Z'
+  const site:Site={theme:'Forma',plugins:[],name:'Reading room',settings:{permalink:'/notes/:year/:slug'},
+    pages:[article('open',{publishedAt,createdAt:'2025-12-31'}),article('parent',{type:'page'}),
+      article('nested',{type:'page',parentId:'parent'}),article('hidden',{visibility:'private'})]}
+  for(const indexed of [false,true]) {
+    if(indexed) indexPublication(site)
+    const rows=[...publicEntries(site,{details:true,fields:['visits','_hidden']})]
+    assert.deepEqual(rows,[{id:'open',title:'open',slug:'open',url:'/notes/2026/open',date:publishedAt,fields:{visits:'12'}}])
+    const nested=[...publicEntries(site,{details:true,type:'page'})].find(row=>row.id==='nested')!
+    assert.equal(nested.url,'/parent/nested')
+    assert.equal(nested.date,'')
+  }
+  const found:string[]=[]
+  walkBlocks({children:[block('section',{children:[block('image')]})]},item=>found.push(item.type))
+  assert.deepEqual(found,['section','image'])
+  const image={src:'/uploads/venue.webp',width:640,height:400,variants:[{width:240,height:150,src:'/uploads/sizes/240/uploads/venue.webp.webp'}]}
+  assert.match(imageAttrs(image,'50vw'),/width="640" height="400" srcset=".*240w, .*640w" sizes="50vw"/)
+  assert.equal(imageAttrs(undefined),'')
+  assert.equal(record('{"name":"Reader"}'),false)
+  assert.equal(record({name:'Reader'}),true)
+  for(const status of [200,302,399,400.5,500]) assert.throws(()=>new RouteError(status,'Invalid status'),TypeError)
+  assert.throws(()=>new RouteError(422,''),TypeError)
+  assert.throws(()=>new RouteError(422,'a'.repeat(501)),TypeError)
 })
 
 test('chart rows and numeric checks are available from the package entry point',()=>{

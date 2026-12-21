@@ -26,7 +26,7 @@ Moving a file to Trash preserves its assignment. Restore it before making change
 
 ## Check file usage
 
-Administrators and editors can open **File usage** in a file’s details to compare its saved draft and latest release references. Entries identify uses such as featured images, gallery items, video posters, text tracks and backgrounds. Site templates, patterns, navigation menus, settings and installed packages appear when they reference a file. Links open the saved draft or management screen when your role can access it. Trashed entries link to the content Trash. Editors see a general indication when a profile picture uses the file.
+Administrators and editors can open **File usage** in a file’s details to compare its saved draft and latest release references. Entries identify uses such as featured images, gallery items, video posters, text tracks and backgrounds. For an installed project plugin, a saved block’s declared image and model fields appear as **Image** and **3D model**. Site templates, patterns, navigation menus, settings and installed packages appear when they reference a file. Links open the saved draft or management screen when your role can access it. Trashed entries link to the content Trash. Editors see a general indication when a profile picture uses the file.
 
 **Latest release only** means the saved draft no longer has that reference or the entry has changed. A release can contain private, scheduled or inactive material, so inclusion does not imply public visibility. Check the saved draft and publish your changes to update the release.
 

@@ -323,6 +323,10 @@ When the prompt returns without errors, run `PORT=4097 npm start`. Open [Plugins
 
 On Plinth v0.7.0 or later, open the browser’s Network panel and reload **About**. Look for `StudioChart.css` under the versioned `plugins/` path. A page without the chart won’t request its stylesheet. Leave browser caching enabled to see the file reused on later visits.
 
+### Read the story links
+
+For a developer exercise on v0.7.0 or later, open the [public entries example](../developers/plugin-api.md#read-public-entries). In the practice project’s `plugins/` folder, open `StudioChart.ts` and add `details: true` to its `publicEntries` query. Run `npm run typecheck`, restart the server and inspect the first returned row in your debugger. Check that its `url` opens the public story and that its `date` reflects publication. The chart still reads the same numeric field. Undo the exercise before checking recovery with the supplied files.
+
 ### Recover the chart without publishing the next edit
 
 Try this only on the disposable local copy from the previous lesson. You’ll take the journal offline briefly. Keep the original ZIP and leave the included chart inactive.

@@ -117,7 +117,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
     throw Error('Create an owner account locally before starting with PLINTH_ORIGIN.')
   }
   const feeds=createFeedReader(db,accounts,()=>store,safeMode)
-  const media=createMedia(db,uploads,options.mediaPolicy,options.starter!=='blank')
+  const media=createMedia(db,uploads,options.mediaPolicy,options.starter!=='blank',plugins)
   const fonts=createFonts(db)
   const hooks=createServerExtensions(db,serverPlugins,plugins,options.origin)
   const recovery=createPluginRecovery(db,plugins,serverPlugins,pluginFailures,safeMode)

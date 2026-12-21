@@ -248,6 +248,12 @@ export default {
 
 Use a literal path. Plinth builds the helper and its dependencies as a separate versioned browser module. The browser requests it when a block mounts in Preview or on a visitor page. Changing the helper also changes the asset version. Use the Network panel to confirm the editing canvas can stay on its initial HTML until Preview opens.
 
+### Use a packaged dependency
+
+A project can keep a trusted plugin in an installed dependency. Review the code, licence and dependency tree before installing it. For a tarball from your team, keep it in the project and use `npm install --save-exact ./vendor/studio-events.tgz`. Commit the matching lockfile and keep the archive available when running `npm ci`. Plinth itself is distributed through GitHub releases.
+
+For a dependency named `@studio/events` with separate browser and server exports, create two files in the project’s `plugins/` directory. Put `export {default} from '@studio/events/browser'` in `StudioEvents.ts` and `export {default} from '@studio/events/server'` in `StudioEvents.server.ts`. The project filenames set the plugin ID. Use a package with types that works with the project's installed `plinth-cms` version. Run `npm run typecheck`, restart the server, then test both editor and visitor pages on a practice site. Keep server imports out of the browser entry.
+
 ## Server-only code
 
 Register [discoverable actions](abilities.md#register-an-operator-action) on server modules when clients need declared permissions and machine-readable schemas. Ordinary extension routes are also available.
@@ -290,6 +296,8 @@ export default {
 
 All hooks receive `id`, `siteName`, resolved `settings`, `escape` and `getOption(key, fallback)` in their context. Post-commit hooks also receive `setOption(key, value)` and may return promises. Post-commit failures are logged. They cannot roll back a stored release. These callbacks do not form a durable job queue.
 
+From v0.7.0, **activated**, **published** and **deactivated** also receive the same `site` summary and `entries` reader as routes and abilities. Deactivation uses the previous release. The summary has `name`, `url`, `tagline`, `language` and `timezone`. The URL is the configured site address, then the hosted origin, or an empty string for an unconfigured local site. Draft saves keep their existing context. Full site copies remain confined to the two validation hooks on the server.
+
 ### Extension endpoints
 
 Discover routes with `GET /api/v1`. Activate Reading time and publish the site with at least one public post. On Forma Studio, try `/api/v1/extensions/ReadingTime/estimate?slug=designing-for-light`. On your own site, replace `designing-for-light` with a published post’s slug. The result is wrapped in `{item}`. Missing items return 404. Deactivating a plugin removes its routes on publication.
@@ -298,7 +306,9 @@ Declare a route as an object under `routes` with `method`, `permission` and `han
 
 Authenticated routes and plugin [abilities](abilities.md#register-an-operator-action) accept `write` for contributors and above, `site` for editors and administrators, or `admin` for administrators. The `account` permission is reserved for built-in actions. See the [REST authentication rules](api.md).
 
-Handlers receive `params` as URLSearchParams, the authenticated `actor` ID and role when required, and `entries(type)` for summaries of public entries of the chosen type, defaulting to posts. Each summary includes `text()`. POST handlers additionally receive a JSON `input` object up to 1 MiB and `setOption`. Each site and plugin has its own SQLite key space. Keep each JSON value within 256 KiB. Pass `undefined` to delete a key. Options are independent of draft revisions and included in database backups. Avoid putting personal data or secrets in these options.
+Handlers receive `params` as URLSearchParams, the authenticated `actor` ID and role when required, and `entries(type)` for summaries of public entries of the chosen type, defaulting to posts. Each summary includes `id`, `type`, `title`, `slug`, `url`, `date`, `summary`, `text()` and an independent `fields` object. Use `entries('post', ['visits'])` to copy selected [public fields](plugin-api.md#read-public-entries). Without the second argument the field object is empty. POST handlers additionally receive a JSON `input` object up to 1 MiB and `setOption`. Each site and plugin has its own SQLite key space. Keep each JSON value within 256 KiB. Pass `undefined` to delete a key. Options are independent of draft revisions and included in database backups. Avoid putting personal data or secrets in these options.
+
+To return an expected error, throw `new RouteError(404, 'Event not found.')` from a route handler. Import `RouteError` from `plinth-cms`. Choose an integer from 400 to 499 and a public message of 1–500 characters. The response contains `{"error":"Event not found."}`. Keep private input and stack traces out of that message. Ordinary exceptions receive a generic response.
 
 ### Collect a fixed set of choices
 

@@ -1,4 +1,5 @@
 import type {OutgoingHttpHeaders} from 'node:http'
+import type {Plugins} from '../../types/extensions.ts'
 import type {MediaBlocker} from '../../types/admin.ts'
 import type {DB,Request,Response,Send,User,MediaItem,MediaPolicy,Site,SiteSettings,Entry,Block,Input} from '../types.ts'
 import {record,jsonObject} from '../input.ts'
@@ -295,7 +296,7 @@ function mediaPaths(content:string,src:string) {
 
 // Return fixed usage labels only. A link, custom field or plugin setting can
 // reference the same file without exposing the surrounding text or its value.
-function mediaLocations(tree:UsageSource,src:string,section:string) {
+function mediaLocations(tree:UsageSource,src:string,section:string,plugins:Plugins) {
   const uses=new Set<string>()
   if(section==='settings') {
     if(tree.logo===src) uses.add('Site logo')
@@ -307,8 +308,11 @@ function mediaLocations(tree:UsageSource,src:string,section:string) {
   if(tree.featuredImage===src) uses.add('Featured image')
   if(Array.isArray(tree.children)) walkBlocks(tree,b=>{
     if(b.src===src) uses.add('Image')
-    if(b.type==='plugin-PlinthMotion' && b.values?.model===src) uses.add('3D model')
-    if(b.type==='plugin-PlinthMotion' && b.values?.poster===src || b.type==='plugin-PlinthMaps' && b.values?.image===src) uses.add('Image')
+    if(b.type?.startsWith('plugin-')) for(const field of plugins[b.type.slice(7)]?.fields || []) {
+      if(b.values?.[field.key]!==src) continue
+      if(field.type==='image') uses.add('Image')
+      if(field.type==='model') uses.add('3D model')
+    }
     if(b.poster===src) uses.add('Video poster')
     if(b.coverVideo===src) uses.add('Background video')
     if(b.source===src) uses.add(b.type==='audio'?'Audio':b.type==='video'?'Video':b.type==='file'?'Document':'Image')
@@ -319,7 +323,7 @@ function mediaLocations(tree:UsageSource,src:string,section:string) {
   return [...uses]
 }
 
-export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,includeSamples=true) {
+export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,includeSamples=true,plugins:Plugins={}) {
   const images=fileURLToPath(new URL('../../public/images/',import.meta.url))
   const sizes=createImageSizes(uploads,images)
   const newLibrary=!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='media'").get()
@@ -533,7 +537,7 @@ export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,
         const named=['pages','templates','patterns','menus','packages'].includes(section)
         const id=named?node.id||'':''
         const title=named?node.title || node.name || '':''
-        const roles=mediaLocations(node,item.src,section)
+        const roles=mediaLocations(node,item.src,section,plugins)
         const trashed=section==='pages'?node.trashedAt || null:null
         let kind=groups[section],href=''
         if(section==='packages' && node.kind==='plugin') kind='Plugin'

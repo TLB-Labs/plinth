@@ -2,11 +2,11 @@ import type {DB,Site,User,Entry,Input} from '../types.ts'
 import type {Plugins} from '../../types/extensions.ts'
 import {select} from '../sqlite.ts'
 import {logOperation} from '../operations.ts'
-import {errorStatus} from '../input.ts'
+import {errorStatus,RouteError} from '../input.ts'
 import {can,requirePermission} from '../admin/accounts.ts'
 import {check} from '../content/content-store.ts'
 import {fieldValues} from '../../public/extensions/extensions.ts'
-import {permalink,textContent,excerpt} from '../../public/site/content.ts'
+import {permalink,textContent,excerpt,entryFields,pageDate,isPublic,type PublicEntryDetails} from '../../public/site/content.ts'
 import {escape} from '../../public/site/render.ts'
 import {safeName,validateRoutes} from './plugin-registration.ts'
 import {PluginFailure,renderPlugin} from './plugin-recovery.ts'
@@ -20,9 +20,12 @@ export interface ExtensionContext {
 }
 type SetOption=(key:string,value?:unknown)=>void
 type ChangeContext=ExtensionContext & {actorId:string;version:number;setOption:SetOption}
-type ClientContext=ExtensionContext & {
+export interface PublicationContext {
+  site:Readonly<{name:string;url:string;tagline:string;language:string;timezone:string}>
+  entries:(type?:string,fields?:readonly string[])=>(PublicEntryDetails & {type:string;summary:string;text:()=>string})[]
+}
+type ClientContext=ExtensionContext & PublicationContext & {
   actor:Pick<User,'id'|'role'>|null
-  entries:(type?:string)=>{id:string;type:string;title:string;slug:string;url:string;summary:string;text:()=>string}[]
   setOption?:SetOption
 }
 type AbilityContext=ClientContext & {input:unknown}
@@ -41,9 +44,10 @@ export interface ServerAbility {
   handle:(context:AbilityContext)=>unknown
 }
 type Validation='validateDraft'|'validatePublication'
-type Notification='activated'|'deactivated'|'published'|'draftSaved'
+type Notification='activated'|'deactivated'|'published'
 export type ServerPlugin=Partial<Record<Validation,(c:ExtensionContext & {site:Site;actorId:string})=>unknown>> &
-  Partial<Record<Notification,(c:ChangeContext)=>unknown>> & {
+  Partial<Record<Notification,(c:ChangeContext & PublicationContext)=>unknown>> & {
+    draftSaved?:(c:ChangeContext)=>unknown
     apiVersion?:1
     formChoices?:Record<string,readonly string[]>
     abilities?:Record<string,ServerAbility>
@@ -108,14 +112,15 @@ export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>
       }
     }
   }
-  function notify(site:Site|null,hook:Notification,actorId:string,version:number,ids=active(site)) {
+  function notify(site:Site|null,hook:Notification|'draftSaved',actorId:string,version:number,ids=active(site)) {
     if(!site) return
     for(const id of ids) {
       const fn=installed[id][hook]
       if(!fn) continue
       const failed=()=>logOperation(origin,'notification','failed after commit',{plugin:id,phase:hook,next:'Check the plugin before relying on its side effects.'})
       try {
-        const result=fn({...context(site,id),actorId,version,setOption:writer(id)})
+        const base={...context(site,id),actorId,version,setOption:writer(id)}
+        const result=hook==='draftSaved'?installed[id].draftSaved?.(base):fn({...base,...publicationContext(site)})
         if(result && typeof result==='object' && 'then' in result) Promise.resolve(result).catch(failed)
       } catch {failed()}
     }
@@ -149,15 +154,24 @@ export function createServerExtensions(db:DB,modules:Record<string,ServerPlugin>
     }
     return routes
   }
+  function publicationContext(site:Site):PublicationContext {
+    const settings=site.settings
+    return {
+      site:Object.freeze({name:site.name,url:settings?.url || origin || '',tagline:settings?.tagline || '',
+        language:settings?.language || 'en-GB',timezone:settings?.timezone || 'UTC'}),
+      entries(type='post',fields=[]) {
+        return site.pages.filter(p=>p.type===type && isPublic(p)).map(p=>({id:p.id,type:p.type,title:p.title,slug:p.slug,
+          url:permalink(site,p),date:pageDate(p),fields:entryFields(p,fields),summary:excerpt(p),text:()=>textContent(p)}))
+      }
+    }
+  }
   function clientContext(site:Site,id:string,user:User|null) {
-    return {...context(site,id),actor:user && {id:user.id,role:user.role},entries(type='post'){
-      return site.pages.filter(p=>p.type===type).map(p=>({id:p.id,type:p.type,title:p.title,slug:p.slug,url:permalink(site,p),
-        summary:excerpt(p),text:()=>textContent(p)}))
-    }}
+    return {...context(site,id),...publicationContext(site),actor:user && {id:user.id,role:user.role}}
   }
   async function runHandler(id:string,phase:string,run:()=>unknown) {
     try {return await run()}
     catch(error) {
+      if(phase==='route' && error instanceof RouteError) throw error
       logOperation(origin,'plugin request','failed',{plugin:id,phase,next:'Check the server companion.'})
       // Preserve failures from the option writer and its authentication check.
       const status=errorStatus(error)

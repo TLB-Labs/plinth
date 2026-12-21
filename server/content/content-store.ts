@@ -867,7 +867,7 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
       draft=next
       draftChecked=true
       version++
-      const prior=live
+      const prior=published?.site || live
       if(release) {
         for(const [path,id] of moves) id?moved.set(path,id):moved.delete(path)
         live=release
@@ -879,7 +879,7 @@ export function createContentStore<P extends Partial<Publication>=Publication>(d
         extensions.pingbacks?.published(published,previous)
       }
       if(recovery && (removing || issues.length && release)) issues=recovery.inspect(draft,live)
-      extensions.hooks?.committed(draft,release,prior,user,version)
+      extensions.hooks?.committed(draft,compiled?.site || release,prior,user,version)
       return {version,releases:releases(user),time,...(copyId===undefined?{}:{copyId})}
     }
   }

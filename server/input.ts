@@ -24,6 +24,19 @@ export function jsonObject(text:string|Buffer):Input {
   if(!record(value)) throw Object.assign(new Error('Expected an object.'),{status:400})
   return value
 }
+// A deliberate client response from a trusted route. Other exceptions stay private.
+export class RouteError extends Error {
+  readonly status:number
+  constructor(status:number,message:string) {
+    if(!Number.isInteger(status) || status<400 || status>499 || typeof message!=='string' || !message.trim() || message.length>500)
+      throw new TypeError('Use a 4xx status and a public message of 1 to 500 characters.')
+    super(message)
+    this.name='RouteError'
+    this.status=status
+    Object.freeze(this)
+  }
+}
+
 export function errorStatus(error:unknown,defaultStatus=500) {
   return record(error) && typeof error.status==='number' ? error.status : defaultStatus
 }

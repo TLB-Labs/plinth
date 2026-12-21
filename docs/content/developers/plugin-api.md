@@ -56,6 +56,19 @@ export default {
 | `category` | Restricts results to a category slug and its descendants. |
 | `sort` | Accepts `newest` (default), `oldest` or `title`. |
 | `fields` | Lists the keys to copy. Omit it for titles and IDs with an empty field object. |
+| `details: true` | From v0.7.0, adds `url`, `slug` and `date`. The default shape stays unchanged. |
+
+Use `url` for links. It follows the site’s permalink settings and parent pages. It begins with a slash. The date string uses the scheduled publication time once public, then the publication time, then the creation time. A legacy entry with no date returns an empty string.
+
+```ts
+import {publicEntries, type Site} from 'plinth-cms'
+
+export function readingList(site: Site) {
+  return Array.from(publicEntries(site, {details: true, sort: 'oldest'}), row => ({
+    title: row.title, href: row.url, published: row.date || undefined
+  }))
+}
+```
 
 A public field name starts with an ASCII letter and continues with letters, digits, underscores or hyphens. Private keys such as `_notes`, `prototype` and names inherited from `Object.prototype` are excluded. Only request values intended for everyone. A valid key says nothing about whether a value is appropriate to publish.
 
@@ -73,7 +86,21 @@ Import runtime helpers and types from `plinth-cms`. Internal file paths, editor 
 | `Escape` | Type the escape function passed into a rendering helper. Escape each text or attribute value and use the context’s URL helpers for links and media. |
 | `validFieldValue(field, value)` | Check a string against the field’s control and limits. The decimal check accepts `-3.5` and rejects `3 kg`. |
 | `pluginRows(field, value)` | Parse a rows control’s stored JSON string. A valid empty list is `[]`. Invalid rows, missing or extra columns and invalid values return `undefined`. |
-| `record(value)` | Narrow an unknown value to a non-null, non-array object. Check the individual properties next. |
+| `publicEntries`, `PublicEntryQuery`, `PublicEntry`, `PublicEntryDetails` | Iterate public rows, with optional link and date details. |
+| `PublicationContext` | Type a server helper that needs released site details and an entry reader. |
+| `RouteError` | Throw a reviewed, visitor-safe 4xx message from an [extension endpoint](extensions.md#extension-endpoints). |
+| `walkBlocks(root, visit)` | Visit each child in document order, recursively. In validation this includes hidden layers. The root itself is skipped. |
+| `imageAttrs(image, sizes)`, `ImageInfo` | Generate width, height and, where available, responsive image attributes. Use `imageAttrs(site.image?.(src), '50vw')` after checking the image path with `mediaURL`. Supply the escaped `src` and alternative text yourself. |
+| `record(value)` | Type guard for a non-null, non-array object. It returns a boolean. Parse JSON text first and check each required property. |
+
+```ts
+import {record} from 'plinth-cms'
+
+export function readTitle(input: unknown) {
+  if (!record(input) || typeof input.title !== 'string') return ''
+  return input.title.trim()
+}
+```
 
 `Site`, `Entry`, `Block` and the other exported content types describe the data passed into a hook. See the [theme CSS reference](theme-api.md) for stable styling hooks. Use `mount(element, signal)` for browser behaviour. Release event listeners and timers when the signal aborts. Keep `render` synchronous and usable without JavaScript.
 

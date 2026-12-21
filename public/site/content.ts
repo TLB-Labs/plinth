@@ -184,19 +184,29 @@ export interface PublicEntryQuery {
   category?:string
   sort?:'newest'|'oldest'|'title'
   fields?:readonly string[]
+  details?:boolean
+}
+
+export type PublicEntry=Pick<Entry,'id'|'title'> & {fields:Partial<Record<string,string>>}
+export type PublicEntryDetails=PublicEntry & {slug:string;url:string;date:string}
+
+export function entryFields(page:Entry,keys:readonly string[]) {
+  const values:PublicEntry['fields']={}
+  for(const key of keys) {
+    if(page.fields && publicFieldKey(key) && Object.hasOwn(page.fields,key)) values[key]=page.fields[key]
+  }
+  return values
 }
 
 // Keep the projection independent of the mutable draft and the release index.
 // Callers can stop after enough usable rows, even when some values are missing.
-export function* publicEntries(site:PageSet,{type,category,sort,fields=[]}:PublicEntryQuery={}) {
-  const keys=fields.filter(publicFieldKey)
+export function publicEntries(site:PageSet,query:PublicEntryQuery & {details:true}):Generator<PublicEntryDetails>
+export function publicEntries(site:PageSet,query?:PublicEntryQuery):Generator<PublicEntry>
+export function* publicEntries(site:PageSet,{type,category,sort,fields=[],details}:PublicEntryQuery={}) {
   for(const page of queryPosts(site,{postType:type,category,sort})) {
     if(!isPublic(page)) continue
-    const values:Partial<Record<string,string>>={}
-    for(const key of keys) {
-      if(page.fields && Object.hasOwn(page.fields,key)) values[key]=page.fields[key]
-    }
-    yield {id:page.id,title:page.title,fields:values}
+    const row={id:page.id,title:page.title,fields:entryFields(page,fields)}
+    yield details?{...row,slug:page.slug,url:permalink(site,page),date:pageDate(page)}:row
   }
 }
 

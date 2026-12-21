@@ -813,6 +813,61 @@ test('startup identifies invalid settings without echoing values, paths or stack
   }
 })
 
+test('server plugins see released metadata, chosen public fields and deliberate route errors only',async t=>{
+  const {RouteError}=await import('plinth-cms')
+  const {serverPlugins}=await import('../../server/extensions/installed.ts')
+  const events:unknown[]=[]
+  serverPlugins.Quote={
+    activated({site,entries}) {events.push([site.name,entries().map(row=>row.id)])},
+    published({site,entries}) {events.push([site.name,entries('post',['visits']).map(row=>row.fields.visits)])},
+    deactivated({site,entries}) {events.push([site.name,entries().map(row=>row.title)])},
+    routes:{
+      events:{method:'GET',permission:'public',handle({site,entries,params}) {
+        if(!params.has('list')) throw new RouteError(422,'Choose an event list.')
+        const rows=entries('post',['visits','constructor','_draft'])
+        const listed=rows.map(row=>({...row,body:row.text()}))
+        if(rows.length) rows[0].fields.visits='changed'
+        return {site,listed,fresh:entries('post',['visits']).map(row=>row.fields),bare:entries().map(row=>row.fields)}
+      }},
+      missing:{method:'GET',permission:'public',async handle(){throw new RouteError(404,'Event not found.')}}
+    }
+  }
+  t.after(()=>{delete serverPlugins.Quote})
+  const {get,post}=await start(t)
+  const {site}:EditorState=await (await get('/api/site')).json()
+  site.name='Events'
+  site.settings={...site.settings,tagline:'Local dates',language:'fr',timezone:'Europe/Paris'}
+  const article=required(site.pages.find(p=>p.type==='post'))
+  for(const entry of site.pages) if(entry.type==='post' && entry!==article) entry.visibility='private'
+  article.fields={visits:'28',notes:'Not requested'}
+  article.children.push(block('paragraph',{hidden:true,text:'Unpublished paragraph'}))
+  const published=await post('publish',{site,version:0})
+  assert.equal(published.status,200,await published.text())
+  assert.deepEqual(events,[['Events',[article.id]],['Events',['28']]])
+  site.name='Unreleased project'
+  article.fields.visits='99'
+  assert.equal((await post('draft',{site,version:1,intent:'edit'})).status,200)
+  const path='/api/v1/extensions/Quote/'
+  const response=await get(path+'events?list=all')
+  assert.equal(response.status,200)
+  const {item}=await response.json()
+  assert.deepEqual(item.site,{name:'Events',tagline:'Local dates',language:'fr',timezone:'Europe/Paris',url:''})
+  assert.deepEqual(item.fresh,[{visits:'28'}])
+  assert.deepEqual(item.bare,[{}])
+  assert.equal(item.listed[0].url,'/'+article.slug)
+  assert.ok(item.listed[0].date)
+  assert.doesNotMatch(JSON.stringify(item),/Unreleased project|Not requested|Unpublished paragraph|pluginSettings/)
+  for(const [name,status,error] of [['events',422,'Choose an event list.'],['missing',404,'Event not found.']] as const) {
+    const refused=await get(path+name)
+    assert.equal(refused.status,status)
+    assert.deepEqual(await refused.json(),{error})
+  }
+  site.plugins=site.plugins.filter(id=>id!=='Quote')
+  assert.equal((await post('publish',{site,version:2})).status,200)
+  assert.deepEqual(events.at(-1),['Events',[article.title]])
+  assert.equal((await get(path+'events?list=all')).status,404)
+})
+
 test('failed plugin hooks log safe phases and only administrators receive technical publication details',async t=>{
   const {serverPlugins}=await import('../../server/extensions/installed.ts')
   const logs:string[]=[]

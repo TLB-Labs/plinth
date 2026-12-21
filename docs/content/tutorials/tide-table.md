@@ -266,6 +266,12 @@ A reader looking for oystercatchers might pass over a title like *A whistle on t
 7. Choose **Save**, then **Preview → Mobile**. The original heading and excerpt still appear beneath the print. Return to **Desktop**, exit Preview and choose **Publish → Publish site** to release the publisher details alongside the post.
 8. Open **View live site**. Check the new title in your browser tab and the original title on the page. See [Search previews and structured data](../publishing/seo.md#check-the-published-result) to verify the canonical address and publisher in the published source.
 
+### Try a second sharing card
+
+After the film, give the pages without artwork a picture for social networks. In **Settings → General → Search identity**, choose `tide-table-cove.webp` as the **Default sharing image**. For **Sharing image description**, enter “A red boat beside the cottages below the lighthouse at Inish Bay.” Save the settings.
+
+Compare **About** and **A whistle on the rocks** in **SEO → Social share**. About should show the cove. The post keeps its own oystercatchers. Use **Publish site** to release the default. It is included in `with-plugins.json`.
+
 ## Chart a public field with a project plugin
 
 [Chart a public field with a project plugin](../videos/tide-table-plugin.mp4)

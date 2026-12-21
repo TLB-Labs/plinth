@@ -52,6 +52,7 @@ function scanContent(site:Site,live:Publication|null) {
   }
   media(site.settings?.icon,settings)
   media(site.settings?.logo,settings)
+  media(site.settings?.shareImage,settings)
   function link(value:string|undefined,from:Source,path?:string|null) {
     if (typeof value!=='string') return
     let url=value

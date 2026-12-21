@@ -95,6 +95,8 @@ export interface SiteSettings {
   tagline?:string
   publisherType?:'Organization'|'Person'
   publisherName?:string
+  shareImage?:string
+  shareImageAlt?:string
   logo?:string
   icon?:string
   url?:string

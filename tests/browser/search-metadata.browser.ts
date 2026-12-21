@@ -27,6 +27,9 @@ test('a writer previews metadata, resolves checks, saves a nested page and publi
   await page.goto(origin+'/admin/settings')
   await page.getByLabel('Publisher type').selectOption('Person')
   await page.getByLabel('Publisher name').fill('Jules Marin')
+  await page.locator('[data-picture="shareImage"]').getByRole('button',{name:'Choose image'}).click()
+  await page.locator('.ml-tile').nth(1).click()
+  await page.getByLabel('Sharing image description').fill('Dusk by the bay')
   await page.getByLabel('Public URL').fill('https://studio.example')
   await button('Save changes').click()
   await page.getByText('Settings saved to draft',{exact:true}).waitFor()
@@ -48,7 +51,9 @@ test('a writer previews metadata, resolves checks, saves a nested page and publi
   const url='https://studio.example/projects/open-studio'
   assert.equal(await preview.locator('small').innerText(),url)
   assert.equal(await preview.locator('span').innerText(),'Visit the courtyard this Saturday.')
-  assert.match(await checks.innerText(),/featured image/)
+  await button('Social share').click()
+  assert.ok(await preview.getByRole('img',{name:'Dusk by the bay'}).isVisible())
+  await button('Search preview').click()
   await field('Search title').fill('Studio — Forma Studio')
   assert.match(await checks.innerText(),/Another entry uses this search title/)
   const title='Open studio day · Forma Studio'

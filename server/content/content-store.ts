@@ -90,6 +90,8 @@ function validateSettings(s?:SiteSettings) {
   if(s.weekStarts!==undefined) check(Number.isInteger(s.weekStarts) && s.weekStarts>=0 && s.weekStarts<=6,'Choose a day of the week.')
   for(const field of ['notifySignups','notifyModeration','notifyForms','notifyNotes','registration','rtl','discourageSearch','fullFeed','postByEmail'] as const) if(s[field]!=null) check(typeof s[field]==='boolean','Check the site preferences.')
   if(s.publisherType!==undefined) check(s.publisherType==='Organization' || s.publisherType==='Person','Choose a publisher type.')
+  if(s.shareImage!==undefined && s.shareImage!=='') check(localMedia(s.shareImage,'image',mediaURL),'Choose a sharing image from the library.')
+  if(s.shareImageAlt!==undefined) check(text(s.shareImageAlt,500),'Describe the sharing image in up to 500 characters.')
   if(s.publisherName!==undefined) check(text(s.publisherName,120),'Choose a publisher name of up to 120 characters.')
   if(s.homeMode!=null) check(['static','latest'].includes(s.homeMode),'Choose how to display the home page.')
   if(s.defaultFormat!=null) check(validPostFormat(s.defaultFormat),'Choose a valid default post format.')

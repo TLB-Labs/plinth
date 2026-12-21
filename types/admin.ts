@@ -8,6 +8,7 @@ export interface Author {
   id:string
   name:string
   disabled?:boolean
+  local?:boolean
   role?:Role
   bio?:string
   url?:string
@@ -18,7 +19,6 @@ export interface User extends Author {
   email?:string
   adminLanguage?:string
   owner?:boolean
-  local?:boolean
   application?:boolean
 }
 export type MediaKind='image'|'audio'|'video'|'document'|'track'|'model'

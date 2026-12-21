@@ -115,11 +115,12 @@ export function mountSearchPanel(root:HTMLElement,site:Site,entry:Entry) {
     for(const key of ['title','description'] as const) {
       required(root,'[data-length='+key+']').textContent=tr('{count} characters',{count:Array.from(meta[key]).length})
     }
-    const image=latest?'':localMedia(page.featuredImage,'image',mediaURL)
+    const featured=latest?'':localMedia(page.featuredImage,'image',mediaURL)
+    const image=featured || localMedia(settings?.shareImage,'image',mediaURL)
     preview.classList.toggle('is-share',share)
     photo.hidden=!share || !image
     if(!photo.hidden && photo.getAttribute('src')!==image) photo.src=image
-    photo.alt=page.imageAlt || ''
+    photo.alt=(featured?page.imageAlt:settings?.shareImageAlt) || ''
     required(preview,'small').textContent=share?site.name:meta.canonical
     heading.textContent=share && socialTitle.value.trim() || meta.title
     summaryText.textContent=share && socialDescription.value.trim() || meta.description
@@ -146,7 +147,7 @@ export function mountSearchPanel(root:HTMLElement,site:Site,entry:Entry) {
       else if(descriptions.has(normal(meta.description))) notes.push(tr('Another entry uses this description. Summarise what makes this one different.'))
       else if(!description.value.trim()) notes.push(tr(page.excerpt?'The description comes from your excerpt.':'The description comes from your content. Enter your own summary to replace it.'))
       if(!image) notes.push(tr('Add a featured image in General for social sharing.'))
-      else if(!page.imageAlt?.trim()) notes.push(tr('Describe the featured image in General for people using screen readers.'))
+      else if(featured && !page.imageAlt?.trim()) notes.push(tr('Describe the featured image in General for people using screen readers.'))
     }
     const schema=page.type==='post'?'BlogPosting':index?'CollectionPage':'WebPage'
     const status=[meta.noIndex?'noindex':'index',meta.noFollow?'nofollow':'follow']

@@ -126,6 +126,45 @@ test('unpublished or restricted content, private previews, search and 404 pages 
   }
 })
 
+test('error pages omit canonical addresses, empty summaries disappear and later pages get localised titles',()=>{
+  const site=blankStarter()
+  site.settings={url:origin,language:'de-DE',postsPerPage:1}
+  const initial=compile(site)
+  assert.doesNotMatch(html(initial,'/'),/name="description"|property="og:description"/)
+  assert.doesNotMatch(initial.notFound.content.toString(),/rel="canonical"|property="og:url"/)
+  site.pages.push(newPage('North','north',[],'post'),newPage('South','south',[],'post'))
+  site.settings.homeMode='latest'
+  const live=compile(site)
+  for(const path of ['','/archive']) {
+    const second=html(live,path+'/page/2')
+    assert.match(second,/<title>[^<]* · Seite 2<\/title>/)
+    assert.doesNotMatch(html(live,path||'/'),/ · Seite 2/)
+    assert.ok(second.includes('rel="canonical" href="'+origin+path+'/page/2"'))
+  }
+})
+
+test('social cards use the shared picture only when needed and omit the setup identity from schema',()=>{
+  const site=blankStarter()
+  site.settings={url:origin,shareImage:images[0],shareImageAlt:'A "bay" & lighthouse'}
+  const post={...newPage('Low tide','low-tide',[],'post'),authorId:'local'}
+  site.pages.push(post)
+  const source=html(compilePublication(site,{...extensions,origin,accounts:{
+    byId:()=>null,publicProfile:id=>({id,name:'Local administrator',local:true})
+  }}),'/low-tide')
+  assert.ok(source.includes('property="og:image" content="'+origin+images[0]+'"'))
+  assert.match(source,/property="og:image:alt" content="A &quot;bay&quot; &amp; lighthouse"/)
+  const article=required(schema(source).find(row=>row['@type']==='BlogPosting'))
+  assert.equal(article.author,undefined)
+  assert.equal(article.image,undefined)
+  post.featuredImage=images[1]
+  const featured=html(compile(site),'/low-tide')
+  assert.ok(featured.includes('property="og:image" content="'+origin+images[1]+'"'))
+  assert.doesNotMatch(featured,/property="og:image:alt"/)
+  for(const value of [{shareImage:'https://example.com/wrong.jpg'},{shareImage:'/uploads/audio.wav'},{shareImageAlt:'a'.repeat(501)}]) {
+    assert.throws(()=>validate({...site,settings:value},extensions),/sharing image/)
+  }
+})
+
 test('canonical overrides and publisher settings are validated on the server',()=>{
   const site=blankStarter()
   const page=site.pages[0]

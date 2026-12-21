@@ -255,7 +255,7 @@ export function createAccounts(db:DB,registration=()=>false,profileChanged:()=>v
   function publicProfile(id:string) {
     const user = byId(id)
     if (!user) return null
-    return {id,name:user.name,bio:user.disabled?'':user.bio,url:user.disabled?'':user.url,
+    return {id,name:user.name,...(user.local?{local:true}:{}),bio:user.disabled?'':user.bio,url:user.disabled?'':user.url,
       ...(!user.disabled && user.avatar ? {avatar:user.avatar} : {})}
   }
   function listAuthors() {

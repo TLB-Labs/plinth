@@ -11,7 +11,9 @@
       "tagline": "An island field journal",
       "dateStyle": "long",
       "publisherType": "Person",
-      "publisherName": "Mara Bell"
+      "publisherName": "Mara Bell",
+      "shareImage": "/uploads/tide-table-cove.webp",
+      "shareImageAlt": "A red boat beside the cottages below the lighthouse at Inish Bay."
     },
     "styles": {
       "body": "Georgia",

@@ -223,12 +223,15 @@ test('search overrides and publisher identity stay in edit context until publish
   assert.equal(detail(await edit(path)).focusPhrase,'first story')
   assert.equal(detail(await edit(path)).socialTitle,'Open the book')
   assert.equal(detail(await call(path)).canonicalUrl,undefined)
-  const identity={version:result.version,publisherType:'Person',publisherName:'Alex Lake'}
+  const identity={version:result.version,publisherType:'Person',publisherName:'Alex Lake',shareImage:'/images/coast.webp',shareImageAlt:'Harbour'}
   assert.equal((await write('/settings',identity,'editor','PATCH')).status,403)
   assert.equal((await write('/settings',identity,'administrator','PATCH')).status,200)
   assert.equal(detail(await call('/settings')).publisherName,undefined)
+  assert.equal(detail(await call('/settings')).shareImage,undefined)
   await publish()
   assert.equal(detail(await call('/settings')).publisherName,'Alex Lake')
+  assert.equal(detail(await call('/settings')).shareImage,identity.shareImage)
+  assert.equal(detail(await call('/settings')).shareImageAlt,'Harbour')
   assert.equal(detail(await call(path)).noFollow,undefined)
   assert.equal(detail(await call(path)).focusPhrase,undefined)
 })

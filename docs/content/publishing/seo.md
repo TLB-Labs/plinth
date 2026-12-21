@@ -6,7 +6,8 @@ Use **SEO** in page or post settings to see how a link could look in search resu
 
 1. In **Settings → General**, check **Site name**, **Tagline** and **Site logo**. For **Public URL**, enter the site address, such as `https://studio.example`, without a path. Leave it blank to use the server address.
 2. Under **Search identity**, choose **Organisation** or **Person**. Enter a **Publisher name** if it differs from the site name. For example, a journal called *Tide Table* might have an individual publisher.
-3. Choose **Save changes**. Use **Publish site** when you are ready to release site settings. Publishing one entry uses the site's previously released settings.
+3. Choose a **Default sharing image** and enter a **Sharing image description** if you want a picture for pages without featured images. Use a library image you can share publicly. Leave it empty to omit the image on those pages.
+4. Choose **Save changes**. Use **Publish site** when you are ready to release site settings. Publishing one entry uses the site's previously released settings.
 
 ## Prepare an entry
 
@@ -15,7 +16,7 @@ Use **SEO** in page or post settings to see how a link could look in search resu
 3. Open **SEO**. **Search preview** shows the proposed address, title and description. Plinth includes the parent path for a child page and applies your [permalink structure](publishing.md#create-content) to posts.
 4. Try a **Search title** such as *Open studio day · Forma Studio*. Leave it blank to combine the entry title with the site name. A search title leaves the heading on the page alone.
 5. In **SEO description**, write a useful summary such as *Visit the drawing room, meet the architects and walk through our new courtyard garden.* A blank description uses the excerpt, then an extract from the content.
-6. Switch to **Social share**. Check the featured image, title and description together. Return to **General** to replace the picture or edit its description.
+6. Switch to **Social share**. Check the picture, title and description together. An entry's featured image and its description take precedence over the site default. The default only affects sharing cards. Return to **General** to replace the picture or edit its description.
 7. Review **Publishing checks**. These highlight issues such as duplicate titles among entries you can edit, missing image descriptions and text cut off in the preview. Character counts describe the displayed text. Search engines and social networks choose their own layouts and can change or shorten the text.
 8. Choose **Save**, then [publish](publishing.md#visibility-and-releases) when ready. An entry still in draft or scheduled for the future stays out of the public sitemap.
 
@@ -51,6 +52,8 @@ A canonical preference leaves the copy accessible at its own address. Plinth use
 ## Check the published result
 
 Open the published address and view the page source. Look for `rel="canonical"`, the description, Open Graph sharing fields and `application/ld+json`. Compare the preferred address with `/sitemap.xml`. A signed-in draft preview always discourages indexing and omits structured data.
+
+An empty description is omitted. Later pages in an archive or a split entry have their page number in the browser title. A missing page has no canonical link. A site with no user accounts omits the temporary local administrator from the article author field.
 
 Plinth writes linked JSON-LD into eligible public pages during publication. A `WebSite` points to the publisher. A `WebPage` describes an entry, and `CollectionPage` describes listings. A post also has a `BlogPosting` linked to the page, with the actual post title, public author and archive link, dates and featured image when available. Search results, errors and protected entries omit this data.
 

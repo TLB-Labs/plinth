@@ -303,7 +303,7 @@ const sameValue=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b)
 const changedKeys=(a:object,b:object)=>[...new Set([...Object.keys(a),...Object.keys(b)])].filter(key=>!sameValue(valueAt(a,key),valueAt(b,key)))
 const kindOf=(a:unknown,b:unknown):Change['kind']=>a===undefined?'Added':b===undefined?'Removed':'Edited'
 const hiddenValue=(value:unknown)=>value==null?'':'Value hidden'
-const settingFields=new Set(['tagline','publisherType','publisherName','url','language','timezone','dateStyle','clock','registration','rtl','discourageSearch',
+const settingFields=new Set(['tagline','publisherType','publisherName','shareImage','shareImageAlt','url','language','timezone','dateStyle','clock','registration','rtl','discourageSearch',
   'fullFeed','notifySignups','notifyModeration','notifyForms','notifyNotes','homeMode','defaultFormat','defaultCategory','postsPerPage','feedSize',
   'permalink','postsPageId','privacyPageId','pageCounts','consent','randomBase','allowRandom','logo','icon'])
 function readable(value:unknown) {

@@ -18,7 +18,7 @@ const base = '/api/v1'
 const resources = ['posts','pages','content/{type}','search','categories','tags','types','taxonomies','taxonomies/{slug}/terms','users','media','comments','settings','mail','abilities',...designRoutes]
 const pageFields = ['title','slug','authorId','children','description','excerpt','seoTitle','focusPhrase','socialTitle','socialDescription','canonicalUrl','parentId','featuredImage','imageAlt',
   'draft','pending','publishAt','visibility','comments','sticky','noIndex','noFollow','categories','tags','terms','fields','postFormat']
-const settingsFields = ['tagline','publisherType','publisherName','url','language','timezone','dateStyle','clock','weekStarts','rtl','logo','icon','postsPerPage','feedSize','permalink','homeMode','postsPageId','defaultFormat','defaultCategory']
+const settingsFields = ['tagline','publisherType','publisherName','shareImage','shareImageAlt','url','language','timezone','dateStyle','clock','weekStarts','rtl','logo','icon','postsPerPage','feedSize','permalink','homeMode','postsPageId','defaultFormat','defaultCategory']
 const builtIns = [{slug:'page',name:'Pages'},{slug:'post',name:'Posts'}]
 const lower = (value:unknown) => String(value || '').toLowerCase()
 const project = (value:object,keys:string[]):Input => Object.fromEntries(Object.entries(value).filter(([key])=>keys.includes(key)))
@@ -169,6 +169,7 @@ function publicMediaSources(site:Site) {
   }
   add(site.settings?.icon)
   add(site.settings?.logo)
+  add(site.settings?.shareImage)
   for (const page of site.pages) { add(page.featuredImage); visit(page,page) }
   return sources
 }

@@ -418,7 +418,7 @@ test('usage identifies matching draft and release locations without leaking sett
     pages:[shared,{id:'private',type:'post',title:'Private story',visibility:'private',children:[{type:'image',src}]}],
     patterns:[{id:'grid',name:'Grid & images',kind:'synced',children:[{type:'image',src}]}],
     templates:[{id:'archive',title:'Archive',children:[{type:'media-text',source:src}]}],
-    settings:{logo:src,icon:src,discussion:{blockedKeywords:'do not expose'}},
+    settings:{logo:src,icon:src,shareImage:src,discussion:{blockedKeywords:'do not expose'}},
     packages:[{id:'dawn',title:'Dawn',kind:'theme',patterns:[{name:'Banner',children:[{src}]}]}],
     pluginSettings:{notice:{message:'do not expose',url:src}},
     menus:[{name:'Downloads',id:'main',items:[{url:src}]}]
@@ -443,7 +443,7 @@ test('usage identifies matching draft and release locations without leaking sett
   assert.equal(find('archive').href,'/admin?template=archive')
   assert.equal(find('dawn').href,'/admin/design')
   assert.equal(find('main').href,'/admin/navigation#main')
-  assert.deepEqual(admin.entries.find(e=>e.href==='/admin/settings')!.roles,['Site logo','Browser icon'])
+  assert.deepEqual(admin.entries.find(e=>e.href==='/admin/settings')!.roles,['Site logo','Browser icon','Default sharing image'])
   assert.ok(admin.entries.some(e=>e.href==='/admin/plugins'))
   assert.doesNotMatch(JSON.stringify(admin),/do not expose|blockedKeywords|children/)
   const editor=await usage('editor')

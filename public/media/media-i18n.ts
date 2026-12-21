@@ -136,6 +136,7 @@ const messages={
   "Select Copy to copy the highlighted URL.":["Choisissez Copier pour copier l’URL sélectionnée.","Elige Copiar para copiar la URL seleccionada.","Wähle „Kopieren“, um die markierte URL zu kopieren."],
   "Untitled":["Sans titre","Sin título","Ohne Titel"],
   "Pattern":["Composition","Patrón","Vorlage für Blöcke"],
+  "Default sharing image":["Image de partage par défaut","Imagen predeterminada para compartir","Standardbild zum Teilen"],
   "Site logo":["Logo du site","Logotipo del sitio","Website-Logo"],
   "Browser icon":["Icône du navigateur","Icono del navegador","Browser-Symbol"],
   "Video poster":["Affiche vidéo","Portada de vídeo","Videovorschaubild"],

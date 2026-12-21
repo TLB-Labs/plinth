@@ -159,7 +159,7 @@ export function previewPage(draft:Site,params:URLSearchParams,user:User,{extensi
     content=renderPage(site,part,plugins,false,{landmarks:true,thread:navigation+discussion(site,part)})
   }
   const path=partURL(permalink(draft,page),number)
-  const html=documentHTML(site,page,plugins,themes[site.theme],{content,noIndex:true,origin:draft.settings?.url || origin,path})
+  const html=documentHTML(site,page,plugins,themes[site.theme],{content,noIndex:true,origin:draft.settings?.url || origin,path,pageNumber:number})
   const filter=extensions.hooks?.renderer(site)
   return filter?filter(html,page,path):html
 }
@@ -211,7 +211,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   const reuse=bodyEdit && previous && (!previous.next || previous.next>now) && !filterHTML &&
     !site.plugins.some(key=>plugins[key]?.beforeContent || plugins[key]?.afterContent) &&
     !site.templates?.some(t=>t.enabled) && equal(site.fonts,previous.site.fonts) && equal(authors,previous.site.authors)
-  function document(page:PageTitle,options:{path:string;origin?:string;content:string;noIndex?:boolean}) {
+  function document(page:PageTitle,options:{path:string;origin?:string;content:string;noIndex?:boolean;pageNumber?:number}) {
     const html=documentHTML(site,page,plugins,theme,{css,consent:options.noIndex?'':consent,...options})
     return filterHTML?filterHTML(html,page,options.path):html
   }
@@ -225,10 +225,10 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   const header=home.children.find(b=>b.kind==='header')
   const footer=home.children.find(b=>b.kind==='footer' || b.name==='Footer')
   const reuseLists=reuse && independent([header,footer].filter(block=>block!==undefined))
-  function frame(page:PageTitle,body:string,path:string,noIndex=false) {
+  function frame(page:PageTitle,body:string,path:string,noIndex=false,pageNumber=1) {
     const children=[header,footer].filter(block=>block!==undefined)
     const content=renderPage(site,{...page,children},plugins,false,{landmarks:true,listing:'<section class="listing">'+body+'</section>'})
-    return document(page,{content,origin,path,noIndex})
+    return document(page,{content,origin,path,noIndex,pageNumber})
   }
   function listing(path:string,title:string,rows:Entry[],n=1,query?:SearchQuery,description='',website='') {
     const count=Math.max(1,Math.ceil(rows.length/pageSize))
@@ -242,12 +242,12 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
     if(template) {
       const page={title,description,children:[]}
       const content=renderPage(site,page,plugins,false,{landmarks:true,template,rows:items,navigation,profile,query:query?.q,searchType:query?.type})
-      return document(page,{origin,path:location,content,noIndex:query!==undefined})
+      return document(page,{origin,path:location,content,noIndex:query!==undefined,pageNumber:n})
     }
     const result=postRows(site,items,{showImage:true,showDate:true,showExcerpt:true},escape,mediaURL)
     const body='<h1>'+escape(title)+'</h1>'+(description?'<p>'+escape(description)+'</p>':'')+profile+
       (query?searchForm(escape,query.q,'',site,query.type):'')+'<div class="posts">'+(result || '<p>'+t('No matches found.')+'</p>')+'</div>'+navigation
-    return frame({title,description},body,location,query!==undefined)
+    return frame({title,description},body,location,query!==undefined,n)
   }
   function* addListing(path:string,title:string,rows:Entry[],description?:string,website?:string) {
     archives.set(path,{title,rows,path})
@@ -269,7 +269,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
         const path=partURL(url,number)
         check(!files.has(path) && !guarded.has(path),'The posts page conflicts with another URL.')
         const content=renderPostsIndex(site,page,plugins,number)
-        files.set(path,prepare(document(page,{origin,path,content}),undefined,previous?.files.get(path)))
+        files.set(path,prepare(document(page,{origin,path,content,pageNumber:number}),undefined,previous?.files.get(path)))
         yield
       }
       continue
@@ -290,7 +290,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
       const thread=privatePage?'':discussion?.(site,part)||''
       const content=renderPage(site,part,plugins,false,{landmarks:true,thread:navigation+thread})
       const old=privatePage?previous?.guarded.get(path)?.html:previous?.files.get(path)
-      const html=prepare(document(page,{origin,path,content,noIndex:privatePage}),undefined,old)
+      const html=prepare(document(page,{origin,path,content,noIndex:privatePage,pageNumber:i+1}),undefined,old)
       if(privatePage) guarded.set(path,{page,html})
       else files.set(path,html)
       yield

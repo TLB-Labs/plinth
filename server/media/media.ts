@@ -46,7 +46,7 @@ const mediaColumns={...sizeColumns,id:'number',name:'text',kind:'mediaKind',mime
 type UploadInfo=Pick<MediaItem,'width'|'height'|'kind'|'mime'|'size'|'animated'> & {ext:string}
 type Insert=(src:string,name:string,info:UploadInfo,created:Date,starter:boolean,uploading?:boolean)=>MediaItem
 type Allowance=()=>MediaPolicy & {remaining:number|null}|undefined
-type UsageSource=Partial<Entry> & Pick<SiteSettings,'logo'|'icon'> & {name?:string;kind?:string}
+type UsageSource=Partial<Entry> & Pick<SiteSettings,'logo'|'icon'|'shareImage'> & {name?:string;kind?:string}
 type Reference={id:string;title:string;trashed:string|null;template:boolean;kind:string;roles:string[];releaseRoles?:string[];scope:'draft'|'release'|'both';href:string}
 type ImageSources=Pick<Site,'settings'|'templates'> & {pages:Partial<Pick<Entry,'featuredImage'|'trashedAt'|'children'>>[]}
 const extension=(ext?:string):ext is keyof typeof types=>!!ext && Object.hasOwn(types,ext)
@@ -275,7 +275,7 @@ function metadata(input:Input) {
 
 // Report stored field paths, never the surrounding text or arbitrary user keys.
 const mediaFields=new Set(('pages templates patterns menus settings styles packages pluginSettings children featuredImage '+
-  'items slides src source poster image model coverVideo tracks logo icon text url values fields customCSS').split(' '))
+  'items slides src source poster image model coverVideo tracks logo icon shareImage text url values fields customCSS').split(' '))
 function mediaPaths(content:string,src:string) {
   const paths:string[]=[]
   function visit(value:unknown,path:string) {
@@ -300,6 +300,7 @@ function mediaLocations(tree:UsageSource,src:string,section:string) {
   if(section==='settings') {
     if(tree.logo===src) uses.add('Site logo')
     if(tree.icon===src) uses.add('Browser icon')
+    if(tree.shareImage===src) uses.add('Default sharing image')
     return [...uses]
   }
   if(!['pages','templates','patterns'].includes(section)) return []

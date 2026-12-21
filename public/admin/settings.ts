@@ -132,8 +132,9 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
   const active=nav[index]
   const tabs='<div class="m-filters">'+nav.map(name=>'<button data-tab="'+slugify(name)+'" aria-pressed="'+(active===name)+'">'+esc(tr(name))+'</button>').join('')+'</div>'
   let content=''
-  const pictures={logo:s.logo||'',icon:s.icon||''}
-  function imageField(key:'logo'|'icon',label:string) {
+  const pictures={logo:s.logo||'',icon:s.icon||'',shareImage:s.shareImage||''}
+  function imageField(key:keyof typeof pictures) {
+    const label=tr(key==='logo'?'Site logo':key==='icon'?'Browser icon':'Default sharing image')
     const src=mediaURL(pictures[key])
     return '<div data-picture="'+key+'"><strong>'+esc(label)+'</strong><div class="m-row">'+(src?'<img src="'+src+'" alt="">':'')+action('choose:'+key,src?tr('Replace'):tr('Choose image'),'image')+(src?action('clear:'+key,tr('Remove'),'x','icon-only flat'):'')+'</div></div>'
   }
@@ -143,12 +144,14 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
     const weekdays=Array.from({length:7},(_,day)=>[String(day),weekday.format(Date.UTC(2023,0,1+day))])
     const formats=(['short','medium','long','full'] as const).map(value=>[value,dateLabel({...site,settings:{...s,dateStyle:value}},new Date())])
     content=card(tr('Site identity'),input('name',tr('Site name'),site.name,'required maxlength="120"')+input('tagline',tr('Tagline'),s.tagline)+
-      group(imageField('logo',tr('Site logo'))+imageField('icon',tr('Browser icon')))+
+      group(imageField('logo')+imageField('icon'))+
       input('url',tr('Public URL'),s.url,'type="url" placeholder="'+esc(location.origin)+'"')+
       hint('Used in canonical links, feeds and the sitemap. Leave blank for this local address.'))+
       card(tr('Search identity'),group(select('publisherType',tr('Publisher type'),s.publisherType||'Organization',[['Organization',tr('Organisation')],['Person',tr('Person')]])+
         input('publisherName',tr('Publisher name'),s.publisherName,'maxlength="120" placeholder="'+esc(site.name)+'"'))+
-        hint('Structured data uses the site name unless you specify a publisher. Your site logo represents the organisation.'))+
+        hint('Structured data uses the site name unless you specify a publisher. Your site logo represents the organisation.')+
+        group(imageField('shareImage')+input('shareImageAlt',tr('Sharing image description'),s.shareImageAlt,'maxlength="500"'))+
+        hint('Used for social sharing when the entry has no featured image.'))+
       card(tr('Language and time'),group(input('language',tr('Language code'),s.language || 'en-GB','required placeholder="en-GB" list="site-languages"')+select('timezone',tr('Time zone'),zone,zones.map(t=>[t,t])))+
         '<datalist id="site-languages"><option value="en-GB">English</option><option value="fr-FR">Français</option><option value="es-ES">Español</option><option value="de-DE">Deutsch</option></datalist>'+
         hint('Choose a language for reader controls and dates. Other valid locale codes use English labels and local date formats. Your content stays as written.')+
@@ -282,13 +285,14 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
       return
     }
     const [command,key]=button.dataset.do?.split(':')||[]
-    if((command==='choose'||command==='clear') && (key==='icon'||key==='logo')) {
+    if((command==='choose'||command==='clear') && (key==='icon'||key==='logo'||key==='shareImage')) {
       if(command==='choose') {
         const item=await pickMedia()
         if(!item) return
         pictures[key]=item.src
       } else pictures[key]=''
-      required(form,'[data-picture="'+key+'"]').outerHTML=imageField(key,key==='logo'?tr('Site logo'):tr('Browser icon'))
+      if(key==='shareImage') required<HTMLInputElement>(form,'[name=shareImageAlt]').value=''
+      required(form,'[data-picture="'+key+'"]').outerHTML=imageField(key)
     }
     const t=site.types?.find(t=>t.slug===key)
     const group=taxonomyFor(site,key)
@@ -321,6 +325,7 @@ function settings(root:HTMLElement,{site,mailEnabled,user,pingbacks}:Pick<Editor
       next.name=values.name.trim()
       next.settings.publisherType=values.publisherType==='Person'?'Person':'Organization'
       next.settings.publisherName=values.publisherName.trim()
+      next.settings.shareImageAlt=pictures.shareImage?values.shareImageAlt.trim():''
       if(mailEnabled) {
         Object.assign(next.settings,{notifySignups:!!values.notifySignups,notifyModeration:!!values.notifyModeration,notifyNotes:!!values.notifyNotes})
         if(site.plugins.includes('PlinthForms')) next.settings.notifyForms=!!values.notifyForms

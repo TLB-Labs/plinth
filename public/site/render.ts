@@ -417,6 +417,7 @@ interface DocumentOptions {
   origin?:string
   path?:string
   noIndex?:boolean
+  pageNumber?:number
   css?:string
 }
 export function documentHTML(site:Site,input:PageInput,plugins:Plugins,theme:string,options:DocumentOptions={}) {
@@ -426,10 +427,14 @@ export function documentHTML(site:Site,input:PageInput,plugins:Plugins,theme:str
   const preview=typeof site.previewPart==='function'
   const origin=settings.url || options.origin || ''
   const meta=searchMetadata(site,page,origin,options.path,options.noIndex)
+  if(options.pageNumber && options.pageNumber>1) meta.title+=' · '+translate(site,'Page')+' '+options.pageNumber
   const title=(preview?'Preview · ':'')+escape(meta.title)
   const description=escape(meta.description)
-  const url=escape(meta.canonical)
-  const image=localMedia(page.featuredImage,'image',mediaURL)
+  const socialDescription=escape(page.socialDescription?.trim() || meta.description)
+  const url=options.noIndex && options.path==='/404'?'':escape(meta.canonical)
+  const featured=localMedia(page.featuredImage,'image',mediaURL)
+  const image=featured || localMedia(settings.shareImage,'image',mediaURL)
+  const imageAlt=featured?page.imageAlt:settings.shareImageAlt
   const robots=[meta.noIndex?'noindex':'',meta.noFollow?'nofollow':''].filter(Boolean).join(', ')
   const icon=mediaURL(settings.icon)
   const root=site.assetRoot || ''
@@ -437,18 +442,18 @@ export function documentHTML(site:Site,input:PageInput,plugins:Plugins,theme:str
   const sheets=root?'<link rel="stylesheet" href="'+root+'/site.css"><link rel="modulepreload" href="'+root+'/navigation.js">':
     publicStyles.map(name=>'<link rel="stylesheet" href="/'+name+'.css">').join('')
   return `<!doctype html><html lang="${escape(locale(site))}" dir="${settings.rtl?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title><meta name="description" content="${description}">
-<link rel="canonical" href="${url}">
+<title>${title}</title>${description?'<meta name="description" content="'+description+'">':''}
+${url?'<link rel="canonical" href="'+url+'">':''}
 <link rel="alternate" type="application/rss+xml" title="${escape(site.name)}" href="/feed.xml">
 <link rel="alternate" type="application/atom+xml" title="${escape(site.name)}" href="/feed/atom">
 <link rel="alternate" type="application/rss+xml" title="${escape(translate(site,'Comments'))}" href="/feed/comments">
-<meta property="og:title" content="${escape(page.socialTitle?.trim() || meta.title)}"><meta property="og:description" content="${escape(page.socialDescription?.trim() || meta.description)}"><meta property="og:url" content="${url}">
+<meta property="og:title" content="${escape(page.socialTitle?.trim() || meta.title)}">${socialDescription?'<meta property="og:description" content="'+socialDescription+'">':''}${url?'<meta property="og:url" content="'+url+'">':''}
 <meta property="og:site_name" content="${escape(site.name)}"><meta property="og:type" content="${page.type==='post'?'article':'website'}">
 <meta name="twitter:card" content="${image?'summary_large_image':'summary'}">
-${image?'<meta property="og:image" content="'+escape(origin+image)+'">'+(page.imageAlt?'<meta property="og:image:alt" content="'+escape(page.imageAlt)+'">':''):''}
+${image?'<meta property="og:image" content="'+escape(origin+image)+'">'+(imageAlt?'<meta property="og:image:alt" content="'+escape(imageAlt)+'">':''):''}
 ${icon?'<link rel="icon" href="'+icon+'">':''}
 ${robots?'<meta name="robots" content="'+robots+'">':''}
-${structuredData(site,page,meta,origin,image,localMedia(settings.logo,'image',mediaURL))}
+${structuredData(site,page,meta,origin,featured,localMedia(settings.logo,'image',mediaURL))}
 ${font?'<link rel="preload" href="'+(font==='/inter.woff2'?root:'')+font+'" as="font" type="font/woff2" crossorigin>':''}
 ${sheets}${preview?'<link rel="stylesheet" href="'+root+'/comments.css">':''}<style>${options.css??themeCSS(site,theme)}</style></head><body style="margin:0">
 ${skipLink(site)}${options.consent || ''}<div class="site"${page.type==='post'?' data-format="'+escape(page.postFormat||'standard')+'"':''}>${content}</div><script type="module" src="${root}/site.js"></script></body></html>`

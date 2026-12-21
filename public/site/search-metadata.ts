@@ -53,7 +53,7 @@ export function structuredData(site:Site,page:Entry,meta:ReturnType<typeof searc
     ...(post?[{...article,'@type':'BlogPosting',headline:page.title,mainEntityOfPage:webpage,publisher,inLanguage:language,
       description:meta.description || undefined,image:image?photo:undefined,datePublished:published || undefined,
       dateModified:modified && (!published || Date.parse(modified)>=Date.parse(published))?modified:undefined,
-      author:author?{'@type':'Person',name:author.name,url:origin+'/author/'+author.id}:undefined}]:[])
+      author:author && !author.local?{'@type':'Person',name:author.name,url:origin+'/author/'+author.id}:undefined}]:[])
   ]
   // Keep data inside the inert script even when a title contains a closing tag.
   const data=JSON.stringify({'@context':'https://schema.org','@graph':graph}).replace(/</g,'\\u003c')

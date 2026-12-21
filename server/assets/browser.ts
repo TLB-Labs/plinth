@@ -94,6 +94,7 @@ for(const name of ['site.js','navigation.js','embeds.js','photo.js','cover.js','
   visitorFiles.set('/'+name,files.get('/'+name)!)
 }
 for(const [name,plugin] of Object.entries(plugins)) {
+  if(plugin.css) visitorFiles.set('/plugins/'+name+'.css',prepare(plugin.css,types['.css']))
   if(typeof plugin.mount!=='function') continue
   const path='/plugins/'+name+'.js'
   visitorFiles.set(path,files.get(path)!)

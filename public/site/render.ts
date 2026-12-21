@@ -179,6 +179,21 @@ function styles(b:BlockOptions, responsive=false, top=false, flow=false, inherit
   if (b.overlay != null) rules.push('--shade:' + Number(b.overlay) / 100)
   return responsive ? rules.map(rule => rule + '!important').join(';') : rules.join(';')
 }
+// CSS text deduplicates repeated blocks. Only installed plugin rules have a public asset name.
+export type BlockStyles=Map<string,string>
+export function blockStyleTags(styles:BlockStyles,root='') {
+  let tags='',inline=''
+  for(const [css,plugin] of styles) {
+    // Keep page-relative resource URLs and imports relative to the document.
+    if(root && plugin && !/@import\b|\burl\s*\(\s*['"]?(?!\/|[a-z][\w+.-]*:)[^\s'")]/i.test(css)) {
+      if(inline) tags+='<style>'+inline+'</style>'
+      inline=''
+      tags+='<link rel="stylesheet" href="'+escape(root+'/plugins/'+plugin+'.css')+'">'
+    } else inline+=css+'\n'
+  }
+  return tags+(inline?'<style>'+inline+'</style>':'')
+}
+
 interface RenderExtras {
   landmarks?:boolean
   listing?:string
@@ -193,7 +208,7 @@ interface RenderExtras {
   card?:boolean
   noteScopes?:{next:number}
   toneDefs?:Map<string,string>
-  blockStyles?:Set<string>
+  blockStyles?:BlockStyles
   coverSizes?:string
   staticCovers?:boolean
   thread?:string
@@ -212,7 +227,7 @@ function renderEntry(input:PageInput):Entry {
 export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = false, extras:RenderExtras = {}):string {
   let page=renderEntry(input)
   const toneDefs=extras.toneDefs || new Map<string,string>()
-  const blockStyles=extras.blockStyles || new Set<string>()
+  const blockStyles=extras.blockStyles || new Map<string,string>()
   const template=isTemplate(page)?page:extras.template || (!edit && !extras.fragment && layoutFor(site,page))
   const layout=template || page
   const staticCovers=edit || extras.staticCovers
@@ -318,16 +333,16 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
     if (tag === 'a') attrs += ' href="' + safeURL(b.url) + '"'+(b.external===true?' target="_blank" rel="noopener noreferrer"':'')
     const options={escape,mediaURL,safeURL,arrow,edit,image:site.image,imageHints,site,toneDefs,reference:notes.reference(b)}
     let html
-    if(type==='reading-preferences') blockStyles.add(readingCSS)
-    if(type==='cookie-details' && (edit || site.settings?.consent?.mode==='basic' || site.settings?.consent?.mode==='advanced')) blockStyles.add(cookieDetailsCSS)
-    if((type==='list'||type==='ordered-list') && b.checklist) blockStyles.add(checklistCSS)
+    if(type==='reading-preferences') blockStyles.set(readingCSS,'')
+    if(type==='cookie-details' && (edit || site.settings?.consent?.mode==='basic' || site.settings?.consent?.mode==='advanced')) blockStyles.set(cookieDetailsCSS,'')
+    if((type==='list'||type==='ordered-list') && b.checklist) blockStyles.set(checklistCSS,'')
     if(type==='footnotes') html=notes.section(item)
     else if(type==='post-content') {
       const children=template?page.children.filter(child=>!isEdge(child)):[]
       html=children.length ? renderPage(site,{...page,children},plugins,false,{fragment:true,toneDefs,noteScopes,staticCovers,blockStyles,imageOrder,ancestors:[...ancestors,b]}) :
         (edit?'<span class="empty-block">Entry content appears here</span>':'')
     } else if(type==='query-results' || type==='posts') {
-      if(type==='posts' && b.visitorFilter && b.pager!=='carousel' && b.pager!=='tabs') blockStyles.add(collectionCSS)
+      if(type==='posts' && b.visitorFilter && b.pager!=='carousel' && b.pager!=='tabs') blockStyles.set(collectionCSS,'')
       html=extras.card?'':loopContent(site,page,b,extras.rows,options,
         (item,card)=>renderPage(site,item,plugins,false,{template:card,fragment:true,card:true,toneDefs,noteScopes,staticCovers,blockStyles,
           imageOrder:b.limit===1?imageOrder:undefined,ancestors:[...ancestors,b]}))
@@ -370,7 +385,7 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
       const key = type.slice(7)
       if (!site.plugins.includes(key) || !plugins[key]) return edit ? '<div ' + attrs + '>Plugin disabled</div>' : ''
       html = plugins[key].render!(b, escape, context(key))
-      if(html && plugins[key].css) blockStyles.add(plugins[key].css)
+      if(html && plugins[key].css) blockStyles.set(plugins[key].css,key)
       if(!edit && html && typeof plugins[key].mount==='function') {
         attrs+=' data-plinth-mount="'+escape((site.assetRoot||'')+'/plugins/'+key+'.js')+'"'
       }
@@ -386,12 +401,13 @@ export function renderPage(site:Site, input:PageInput, plugins:Plugins, edit = f
   const body=placements('beforeContent')+(extras.listing ?? (emptyTitle+parts.join('')))+notes.append()+placements('afterContent')+(extras.thread||'')
   const html=(header||'')+(extras.landmarks?'<main id="plinth-content" tabindex="-1">'+body+'</main>':body)+(footer||'')
   const query=(condition:string,rules:string[])=>rules.length?'@container ('+condition+'){'+rules.join('')+'}':''
-  const css=(extras.blockStyles?'':[...blockStyles].join('\n'))+query('width > 900px',desktop)+query('max-width:900px',tablet)+
+  const css=query('width > 900px',desktop)+query('max-width:900px',tablet)+
     query('580px < width <= 900px',tabletOnly)+query('max-width:580px',mobile)
-  return html+(css?'<style>'+css+'</style>':'')+(!extras.toneDefs?toneDefinitions(toneDefs):'')
+  if(css) blockStyles.set(css,'')
+  return html+(extras.blockStyles?'':blockStyleTags(blockStyles))+(!extras.toneDefs?toneDefinitions(toneDefs):'')
 }
 
-export function renderPostsIndex(site:Site,page:Entry,plugins:Plugins,number=1,preview=false) {
+export function renderPostsIndex(site:Site,page:Entry,plugins:Plugins,number=1,preview=false,blockStyles?:BlockStyles) {
   const posts=queryPosts(site)
   const size=site.settings?.postsPerPage || 10
   const count=Math.max(1,Math.ceil(posts.length/size))
@@ -405,7 +421,7 @@ export function renderPostsIndex(site:Site,page:Entry,plugins:Plugins,number=1,p
     ...page.children.filter(b=>b.kind==='footer' || b.name==='Footer')
   ]}
   const heading=page.slug?page:{...page,title:translate(site,'Latest posts'),description:site.settings?.tagline || ''}
-  return renderPage(site,heading,plugins,false,{template,rows,navigation,landmarks:!preview})
+  return renderPage(site,heading,plugins,false,{template,rows,navigation,landmarks:!preview,blockStyles})
 }
 export function skipLink(site:Site) {
   return '<a class="plinth-skip" href="#plinth-content">'+escape(translate(site,'Skip to content'))+'</a>'
@@ -414,6 +430,7 @@ export const publicStyles=['site','navigation','grid','blocks','photo','embeds',
 interface DocumentOptions {
   consent?:string
   content?:string
+  blockStyles?:BlockStyles
   origin?:string
   path?:string
   noIndex?:boolean
@@ -422,7 +439,8 @@ interface DocumentOptions {
 }
 export function documentHTML(site:Site,input:PageInput,plugins:Plugins,theme:string,options:DocumentOptions={}) {
   const page=renderEntry(input)
-  const content=options.content ?? renderPage(site,page,plugins,false,{landmarks:true})
+  const blockStyles=options.blockStyles || new Map<string,string>()
+  const content=options.content ?? renderPage(site,page,plugins,false,{landmarks:true,blockStyles})
   const settings=site.settings || {}
   const preview=typeof site.previewPart==='function'
   const origin=settings.url || options.origin || ''
@@ -455,7 +473,7 @@ ${icon?'<link rel="icon" href="'+icon+'">':''}
 ${robots?'<meta name="robots" content="'+robots+'">':''}
 ${structuredData(site,page,meta,origin,featured,localMedia(settings.logo,'image',mediaURL))}
 ${font?'<link rel="preload" href="'+(font==='/inter.woff2'?root:'')+font+'" as="font" type="font/woff2" crossorigin>':''}
-${sheets}${preview?'<link rel="stylesheet" href="'+root+'/comments.css">':''}<style>${options.css??themeCSS(site,theme)}</style></head><body style="margin:0">
+${sheets}${preview?'<link rel="stylesheet" href="'+root+'/comments.css">':''}<style>${options.css??themeCSS(site,theme)}</style>${blockStyleTags(blockStyles,root)}</head><body style="margin:0">
 ${skipLink(site)}${options.consent || ''}<div class="site"${page.type==='post'?' data-format="'+escape(page.postFormat||'standard')+'"':''}>${content}</div><script type="module" src="${root}/site.js"></script></body></html>`
 }
 import { localMedia,renderBlock } from '../blocks/blocks.ts'

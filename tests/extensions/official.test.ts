@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {block,starter} from '../../public/blocks/model.ts'
-import {renderPage} from '../../public/site/render.ts'
+import {documentHTML,renderPage} from '../../public/site/render.ts'
 import {officialPlugins,validatePackage,validatePluginBlock} from '../../public/extensions/extensions.ts'
 import {pluginControl,pluginRows,validFieldValue} from '../../public/extensions/plugin-fields.ts'
 import {plugins} from '../../server/extensions/installed.ts'
@@ -76,4 +76,27 @@ test('block styles appear once per render and only with enabled, visible content
   }
   for(const item of page.children) item.hidden=true
   assert.doesNotMatch(renderPage(site,page,plugins),/widget|data-plinth-mount/)
+})
+
+test('full documents link visible plugin styles once and keep local rules in the head',()=>{
+  const site=starter(),page=site.pages[0]
+  const plugins={
+    Card:{css:'.card{color:red}',render:()=>'<div class="card">Card</div>'},
+    Plan:{css:'.plan{background:url("../local.png")}',render:()=>'<div class="plan">Plan</div>'},
+    Empty:{css:'.empty{}',render:()=>''}
+  }
+  site.plugins=Object.keys(plugins)
+  site.assetRoot='/_plinth/version'
+  page.children=[block('plugin-Card',{mobile:{width:50}}),block('plugin-Card'),block('plugin-Plan'),block('plugin-Empty')]
+  const [head,body]=documentHTML(site,page,plugins,'').split('</head>')
+  assert.equal(head.split('href="/_plinth/version/plugins/Card.css"').length,2)
+  assert.doesNotMatch(head,/\.card\{|Empty\.css|Plan\.css/)
+  assert.match(head,/\.plan\{background:url\("\.\.\/local.png"\)\}/)
+  assert.match(head,/@container/)
+  assert.doesNotMatch(body,/<style|\.css"/)
+  delete site.assetRoot
+  assert.match(documentHTML(site,page,plugins,''),/<style>\.card\{color:red\}/)
+  site.assetRoot='/_plinth/version'
+  for(const item of page.children) item.hidden=true
+  assert.doesNotMatch(documentHTML(site,page,plugins,''),/plugins\/Card\.css|\.plan\{/)
 })

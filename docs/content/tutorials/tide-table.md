@@ -308,6 +308,8 @@ When the prompt returns without errors, run `PORT=4097 npm start`. Open [Plugins
 5. Change **Data source** to **Public entries**. Leave **Content type slug** at `post` and enter `minutes` in **Numeric field key**. Look for two bars. The shell story has no time to plot.
 6. Choose **Publish → Publish site** to release the plugin, both post edits and the About page together. Open **View live site** and scroll to **Sketch time**. Select the second bar for **The floating forest**. Press **Left arrow** to move to the bird story. Open **View data table** and check that the two rows show 12 and 20 minutes.
 
+On Plinth v0.7.0 or later, open the browser’s Network panel and reload **About**. Look for `StudioChart.css` under the versioned `plugins/` path. A page without the chart won’t request its stylesheet. Leave browser caching enabled to see the file reused on later visits.
+
 ### Recover the chart without publishing the next edit
 
 Try this only on the disposable local copy from the previous lesson. You’ll take the journal offline briefly. Keep the original ZIP and leave the included chart inactive.

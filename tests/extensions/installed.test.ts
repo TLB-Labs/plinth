@@ -27,6 +27,22 @@ function project(t:TestContext,omitFormsServer=false) {
   }
 }
 
+test('a CSS-only change versions the public asset for a block without a browser interaction',async t=>{
+  const roots=new Set<string>()
+  for(const colour of ['red','blue']) {
+    const {write,assets}=project(t)
+    const css='.note{color:'+colour+'}'
+    write('Note.ts','export default {css:'+JSON.stringify(css)+',render(){return "<p>Note</p>"}}')
+    const {assetRoot,files}=await assets()
+    roots.add(assetRoot)
+    const file=files.get(assetRoot+'/plugins/Note.css')
+    assert.ok(file?.immutable)
+    assert.equal(file.content.toString(),css)
+    assert.equal(files.has(assetRoot+'/plugins/Note.js'),false)
+  }
+  assert.equal(roots.size,2)
+})
+
 test('a missing included Forms companion cannot stop unrelated sites or register a form without its validator',async t=>{
   const {installed,forms,assets}=project(t,true)
   await forms()

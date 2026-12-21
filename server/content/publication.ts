@@ -4,7 +4,7 @@ import { createHash, timingSafeEqual, randomBytes } from 'node:crypto'
 import {setImmediate as nextTurn} from 'node:timers/promises'
 import { gzipSync } from 'node:zlib'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { documentHTML, themeCSS, renderPage, renderPostsIndex, escape, mediaURL, safeURL } from '../../public/site/render.ts'
+import { type BlockStyles, documentHTML, themeCSS, renderPage, renderPostsIndex, escape, mediaURL, safeURL } from '../../public/site/render.ts'
 import { indexPublication,queryPosts,available, isPublic, publishable, permalink, pageDate, calendarParts, textContent, categoryBranch,postsIndex,termBranch,sortPosts,postFormats } from '../../public/site/content.ts'
 import {preferredURL} from '../../public/site/search-metadata.ts'
 import { postRows, searchForm, searchType } from '../../public/blocks/dynamic.ts'
@@ -145,21 +145,22 @@ export function previewPage(draft:Site,params:URLSearchParams,user:User,{extensi
   const authors=new Set([...pages,page].map(p=>p.authorId).filter((id):id is string=>!!id))
   site.authors=Array.from(authors,id=>accounts.publicProfile(id)).filter(author=>author!==null)
   indexPublication(site,{...draft,pages:[...draft.pages,...pages]})
+  const blockStyles:BlockStyles=new Map()
   let content
   if(context) {
     check(number===1,'Preview page not found',404)
-    content=renderPage(site,entry,plugins,false,{...context,landmarks:true})
+    content=renderPage(site,entry,plugins,false,{...context,landmarks:true,blockStyles})
   } else if(postsIndex(site,page)) {
     check(number<=Math.max(1,Math.ceil(queryPosts(site).length/(site.settings?.postsPerPage||10))),'Preview page not found',404)
-    content=renderPostsIndex(site,page,plugins,number)
+    content=renderPostsIndex(site,page,plugins,number,false,blockStyles)
   } else {
     const parts=splitEntry(page),part=parts[number-1]
     check(part,'Preview page not found',404)
     const navigation=partNavigation('',number,parts.length,false,false,site)
-    content=renderPage(site,part,plugins,false,{landmarks:true,thread:navigation+discussion(site,part)})
+    content=renderPage(site,part,plugins,false,{landmarks:true,thread:navigation+discussion(site,part),blockStyles})
   }
   const path=partURL(permalink(draft,page),number)
-  const html=documentHTML(site,page,plugins,themes[site.theme],{content,noIndex:true,origin:draft.settings?.url || origin,path,pageNumber:number})
+  const html=documentHTML(site,page,plugins,themes[site.theme],{content,blockStyles,noIndex:true,origin:draft.settings?.url || origin,path,pageNumber:number})
   const filter=extensions.hooks?.renderer(site)
   return filter?filter(html,page,path):html
 }
@@ -211,7 +212,7 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   const reuse=bodyEdit && previous && (!previous.next || previous.next>now) && !filterHTML &&
     !site.plugins.some(key=>plugins[key]?.beforeContent || plugins[key]?.afterContent) &&
     !site.templates?.some(t=>t.enabled) && equal(site.fonts,previous.site.fonts) && equal(authors,previous.site.authors)
-  function document(page:PageTitle,options:{path:string;origin?:string;content:string;noIndex?:boolean;pageNumber?:number}) {
+  function document(page:PageTitle,options:{path:string;origin?:string;content:string;blockStyles:BlockStyles;noIndex?:boolean;pageNumber?:number}) {
     const html=documentHTML(site,page,plugins,theme,{css,consent:options.noIndex?'':consent,...options})
     return filterHTML?filterHTML(html,page,options.path):html
   }
@@ -227,8 +228,9 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   const reuseLists=reuse && independent([header,footer].filter(block=>block!==undefined))
   function frame(page:PageTitle,body:string,path:string,noIndex=false,pageNumber=1) {
     const children=[header,footer].filter(block=>block!==undefined)
-    const content=renderPage(site,{...page,children},plugins,false,{landmarks:true,listing:'<section class="listing">'+body+'</section>'})
-    return document(page,{content,origin,path,noIndex,pageNumber})
+    const blockStyles:BlockStyles=new Map()
+    const content=renderPage(site,{...page,children},plugins,false,{landmarks:true,blockStyles,listing:'<section class="listing">'+body+'</section>'})
+    return document(page,{content,origin,path,noIndex,pageNumber,blockStyles})
   }
   function listing(path:string,title:string,rows:Entry[],n=1,query?:SearchQuery,description='',website='') {
     const count=Math.max(1,Math.ceil(rows.length/pageSize))
@@ -241,8 +243,9 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
     const navigation=pageLinks(path,n,count,query,t)
     if(template) {
       const page={title,description,children:[]}
-      const content=renderPage(site,page,plugins,false,{landmarks:true,template,rows:items,navigation,profile,query:query?.q,searchType:query?.type})
-      return document(page,{origin,path:location,content,noIndex:query!==undefined,pageNumber:n})
+      const blockStyles:BlockStyles=new Map()
+      const content=renderPage(site,page,plugins,false,{landmarks:true,blockStyles,template,rows:items,navigation,profile,query:query?.q,searchType:query?.type})
+      return document(page,{origin,path:location,content,blockStyles,noIndex:query!==undefined,pageNumber:n})
     }
     const result=postRows(site,items,{showImage:true,showDate:true,showExcerpt:true},escape,mediaURL)
     const body='<h1>'+escape(title)+'</h1>'+(description?'<p>'+escape(description)+'</p>':'')+profile+
@@ -268,8 +271,9 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
       for(let number=1;number<=count;number++) {
         const path=partURL(url,number)
         check(!files.has(path) && !guarded.has(path),'The posts page conflicts with another URL.')
-        const content=renderPostsIndex(site,page,plugins,number)
-        files.set(path,prepare(document(page,{origin,path,content,pageNumber:number}),undefined,previous?.files.get(path)))
+        const blockStyles:BlockStyles=new Map()
+        const content=renderPostsIndex(site,page,plugins,number,false,blockStyles)
+        files.set(path,prepare(document(page,{origin,path,content,pageNumber:number,blockStyles}),undefined,previous?.files.get(path)))
         yield
       }
       continue
@@ -288,9 +292,10 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
       }
       const navigation=partNavigation(url,i+1,parts.length,false,false,site)
       const thread=privatePage?'':discussion?.(site,part)||''
-      const content=renderPage(site,part,plugins,false,{landmarks:true,thread:navigation+thread})
+      const blockStyles:BlockStyles=new Map()
+      const content=renderPage(site,part,plugins,false,{landmarks:true,blockStyles,thread:navigation+thread})
       const old=privatePage?previous?.guarded.get(path)?.html:previous?.files.get(path)
-      const html=prepare(document(page,{origin,path,content,noIndex:privatePage,pageNumber:i+1}),undefined,old)
+      const html=prepare(document(page,{origin,path,content,blockStyles,noIndex:privatePage,pageNumber:i+1}),undefined,old)
       if(privatePage) guarded.set(path,{page,html})
       else files.set(path,html)
       yield
@@ -338,8 +343,9 @@ function* renderRelease(release:Site,{plugins:nativePlugins,themes:nativeThemes,
   files.set('/sitemap.xml',prepare(sitemap(site,origin),'application/xml; charset=utf-8'))
   const missing=archiveLayout(site,'not-found')
   const errorPage={title:t('Page not found'),children:[]}
-  const notFound=prepare(missing ? document(errorPage,{origin,path:'/404',noIndex:true,
-    content:renderPage(site,errorPage,plugins,false,{landmarks:true,template:missing})}) :
+  const errorStyles:BlockStyles=new Map()
+  const notFound=prepare(missing ? document(errorPage,{origin,path:'/404',noIndex:true,blockStyles:errorStyles,
+    content:renderPage(site,errorPage,plugins,false,{landmarks:true,template:missing,blockStyles:errorStyles})}) :
     frame(errorPage,'<h1>'+errorPage.title+'</h1><p>'+t('Try a search or')+' <a href="/">'+t('return home')+'</a>.</p>'+searchForm(escape,'','',site),'/404',true))
   function matches(q:string,type?:string) {
     const phrase=q.toLowerCase().trim()

@@ -56,6 +56,17 @@ for(const theme of ['Forma','Tailwind']) test('all five official plugins under '
   ],{cssClass:'field-note'})]
   const release=await publishSite(origin,{site,version})
   assert.equal(release.status,200,await release.text())
+  const [head,body]=(await (await fetch(origin)).text()).split('</head>')
+  assert.doesNotMatch(body,/<style[ >]/)
+  for(const key of officialPlugins) {
+    const path=head.match(new RegExp('href="(/_plinth/[\\w-]{22}/plugins/'+key+'\\.css)"'))?.[1]
+    assert.ok(path,key)
+    const sheet=await fetch(origin+path)
+    assert.equal(sheet.status,200)
+    assert.match(sheet.headers.get('cache-control')||'',/immutable/)
+    assert.match(sheet.headers.get('content-type')||'',/^text\/css/)
+    assert.ok((await sheet.text()).includes('.site'))
+  }
   const pageText=await (await fetch(origin+'/api/v1/pages/'+site.pages[0].id)).json()
   assert.match(pageText.item.content,/Observations from the coast/)
   assert.doesNotMatch(pageText.item.content,/unusedmarker/)

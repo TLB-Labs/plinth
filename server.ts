@@ -133,7 +133,7 @@ export function createCMS(dir:string,options:CMSOptions={}):Server {
   extensions.catalog=updates.catalog
   const transfer=createTransfer(store,accounts,extensions)
   const rest=createREST({db,store,accounts,extensions,media,discussion})
-  const forms=createForms(db,serverPlugins,()=>store.published()?.site,accounts.notifyForms)
+  const forms=createForms(db,serverPlugins,()=>store.published()?.site,accounts.notifyForms,options.origin)
   const collaboration=createCollaboration(db,accounts,store,mail)
   const pageCounts=createPageCounts(db)
   const retention=createRetention(db)

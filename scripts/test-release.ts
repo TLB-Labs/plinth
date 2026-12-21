@@ -13,6 +13,7 @@ import type {EditorState} from '../types/admin.ts'
 import {officialPlugins} from '../public/extensions/extensions.ts'
 import {block} from '../public/blocks/model.ts'
 import {authenticator} from '../tests/helpers/authenticator.ts'
+import {publishSite} from '../tests/helpers/http.ts'
 
 const root=resolve(import.meta.dirname,'..')
 const chartFiles={
@@ -393,6 +394,64 @@ async function rehearse(cwd:string,studio:boolean,fixture:Awaited<ReturnType<typ
   }
 }
 
+// Install the handbook sources only in the candidate. Earlier API 1 runtimes
+// must still pass the unchanged StudioChart upgrade and rollback checks.
+async function verifyEvents(cwd:string,tailwind:boolean) {
+  const names=['StudioEvents.ts','StudioEvents.server.ts']
+  for(const name of names) {
+    const source=readFileSync(join(root,'docs/content/examples/studio-events',name))
+    for(const path of imports(source.toString())) assert.ok(path==='plinth-cms' || path==='./StudioEvents.ts')
+    writeFileSync(join(cwd,'plugins',name),source,{flag:'wx'})
+  }
+  if(tailwind) npm(cwd,'run','build:css')
+  const checked=npm(cwd,'run','typecheck','--','--listFiles').replaceAll('\\','/').split(/\r?\n/)
+  for(const name of names) assert.ok(checked.some(path=>path.endsWith('/plugins/'+name)))
+  await running(cwd,join(cwd,'event-data'),async origin=>{
+    const get=(path:string)=>fetch(origin+path)
+    const {site,plugins,version}:EditorState=await (await get('/api/site')).json()
+    assert.ok(plugins.includes('StudioEvents'))
+    if(tailwind) site.theme='Tailwind'
+    site.plugins.push('StudioEvents')
+    const form=block('plugin-StudioEvents',{values:{open:'true',sessions:JSON.stringify([{name:'Screen printing'},{name:'Field recording'}])}})
+    const entry=site.pages[0]
+    entry.children.push(form)
+    site.pages.push({type:'post',id:'event-demo',slug:'open-studio',title:'Open studio',children:[],fields:{venue:'Print room',internal:'Unrequested'}})
+    const publish=async (version:number)=>{
+      const response=await publishSite(origin,{site,version})
+      assert.equal(response.status,200,await response.text())
+    }
+    await publish(version)
+    const live=await (await get('/')).text()
+    assert.match(live,/href="\/open-studio">Open studio<\/a> · Print room/)
+    assert.match(live,/data-plinth-mount="[^"]+\/plugins\/StudioEvents.js"/)
+    assert.equal((await get('/plugins/StudioEvents.js')).status,200)
+    assert.equal((await get('/plugins/StudioEvents.server.js')).status,404)
+    const route='/api/v1/extensions/StudioEvents/venue'
+    assert.equal((await get(route)).status,400)
+    const missing=await get(route+'?slug=unknown')
+    assert.equal(missing.status,404)
+    assert.deepEqual(await missing.json(),{error:'Venue note not found.'})
+    const {item}=await (await get(route+'?slug=open-studio')).json()
+    assert.equal(item.venue,'Print room')
+    assert.equal(item.url,'/open-studio')
+    assert.ok(item.date)
+    assert.doesNotMatch(JSON.stringify(item),/Unrequested/)
+    const vote=(Workshop:string)=>fetch(origin+'/api/forms/StudioEvents',{method:'POST',
+      headers:{origin,'x-plinth':'form','content-type':'application/json'},
+      body:JSON.stringify({entry:entry.id,block:form.id,website:'',answers:{Workshop}})})
+    assert.equal((await vote('Field recording')).status,201)
+    form.values.sessions=JSON.stringify([{name:'Screen printing'},{name:'Drawing'}])
+    await publish(version+1)
+    assert.equal((await vote('Field recording')).status,400)
+    assert.equal((await vote('Drawing')).status,201)
+    form.values.open='false'
+    await publish(version+2)
+    assert.equal((await vote('Drawing')).status,404)
+    const saved:{answers:string[][]}[]=await (await get('/api/form-inbox/StudioEvents')).json()
+    assert.deepEqual(saved.map(row=>row.answers),[[['Workshop','Drawing']],[['Workshop','Field recording']]])
+  })
+}
+
 for(const starter of ['blank','studio'] as const) {
   const stage=mkdtempSync(join(tmpdir(),'plinth-install-'))
   const cwd=join(stage,'test site')
@@ -455,6 +514,8 @@ for(const starter of ['blank','studio'] as const) {
       typecheck(candidate,candidateHash,chart)
     }
     await rehearse(candidate,tailwind,fixture,previous?cwd:undefined)
+    await verifyEvents(candidate,tailwind)
+    console.log('Verified StudioEvents links, routes and published choices on '+starter+'.')
     if(chart) console.log('Verified unchanged StudioChart sources, public entry data, browser modules and recovery on '+starter+'.')
     console.log('Verified '+starter+' with '+(tailwind?'Tailwind':'native CSS')+', typed extensions, publishing, restore and plugin output.')
   } finally {rmSync(stage,{recursive:true,force:true})}

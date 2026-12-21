@@ -49,7 +49,7 @@ function article(path:string,guide:Guide):Article {
   const markdown=new Marked({
     gfm:true,
     walkTokens(token) {
-      if(token.type!=='link' || /^(https?:|mailto:|#)/.test(token.href) || token.href==='assets/studio-chart.zip') return
+      if(token.type!=='link' || /^(https?:|mailto:|#)/.test(token.href) || ['assets/studio-chart.zip','assets/studio-events.zip'].includes(token.href)) return
       if(/^\.\.\/videos\/[a-z-]+\.mp4$/.test(token.href)) return
       if(/^\.\.\/previews\/[a-z-]+\/[a-z-]+\.html$/.test(token.href)) {
         token.href='assets/'+token.href.slice(3)

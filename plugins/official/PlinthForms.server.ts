@@ -1,27 +1,19 @@
-import type {Block} from '../../types/blocks.ts'
 import type {Site} from '../../types/content.ts'
 import type {Input} from '../../server/types.ts'
 import type {ServerPlugin} from '../../server/extensions/server-extensions.ts'
-import {check,record} from '../../server/input.ts'
-import {isPublic,postsIndex,publishable} from '../../public/site/content.ts'
-import {archiveLayout,isEdge,isSingle,layoutFor} from '../../public/design/layouts.ts'
+import {check} from '../../server/input.ts'
+import {formBlocks,publishedFormBlock} from '../../server/extensions/form-blocks.ts'
+import {publishable} from '../../public/site/content.ts'
+import {isSingle} from '../../public/design/layouts.ts'
 import {formSiteKey} from './forms/verify.ts'
 import {formDefinition,matches,resultFor,validAnswer,type Answers} from './forms/schema.ts'
-
-function* forms(blocks:Block[]):Generator<Block> {
-  for(const block of blocks) {
-    if(block.hidden) continue
-    if(block.type==='plugin-PlinthForms') yield block
-    if(block.children) yield* forms(block.children)
-  }
-}
 
 export default {
   apiVersion:1,
   validatePublication({site}) {
     for(const page of [...site.pages,...site.templates||[]]) {
       if(!publishable(page) || ('enabled' in page && !page.enabled)) continue
-      for(const block of forms(page.children)) {
+      for(const block of formBlocks(page.children,'PlinthForms')) {
         const form=formDefinition(block.values)
         if(typeof form==='string') return page.title+' · '+form
         if(form.collect && form.spam!=='local' && !formSiteKey(form.spam))
@@ -34,19 +26,9 @@ export default {
 } satisfies ServerPlugin
 
 export function publishedAnswers(site:Site,input:Input) {
-  const {entry,block,answers}=input
-  check(typeof entry==='string' && typeof block==='string' && record(answers) &&
-    Object.keys(input).every(key=>['entry','block','answers','website','challenge'].includes(key)),'Check the form submission.')
-  check(!Object.hasOwn(input,'website') || input.website==='','Check the form submission.',403)
+  const {page,item,answers}=publishedFormBlock(site,'PlinthForms',input)
   const {challenge,...base}=input
   check(Buffer.byteLength(JSON.stringify(base))<=16*1024,'The form submission is too large.',413)
-  const page=site.pages.find(p=>p.id===entry && isPublic(p))
-  check(page,'Form unavailable.',404)
-  const index=postsIndex(site,page)
-  const layout=index?archiveLayout(site,'posts-index'):layoutFor(site,page)
-  const children=index?(layout?[]:page.children.filter(isEdge)):layout?page.children.filter(b=>!isEdge(b)):page.children
-  const item=Array.from(forms([...children,...layout?.children||[]])).find(b=>b.id===block)
-  check(item,'Form unavailable.',404)
   const form=formDefinition(item.values)
   check(typeof form!=='string' && form.collect,'Form unavailable.',404)
   const accepted:Answers=Object.create(null)

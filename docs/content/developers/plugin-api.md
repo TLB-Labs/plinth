@@ -74,6 +74,21 @@ A public field name starts with an ASCII letter and continues with letters, digi
 
 **Which version will visitors see?** The helper reads the site supplied to your hook. Public rendering uses the release. The editor can show unsaved changes to eligible entries. Both exclude drafts, pending reviews, scheduled entries before their publication time, private or password-protected entries and the trash. The projection omits the body, author and every field you did not request. It does not restrict what trusted code can read from the rest of its context.
 
+## Build a workshop poll
+
+[Download Studio Events for Plinth v0.7.0 and later](assets/studio-events.zip)
+
+This API 1 example combines a browser block, a server companion and a project inbox. Use a practice project with either native CSS or Tailwind. Older runtimes lack the required helpers.
+
+1. Stop the development server. Review the two TypeScript files in the download. Check that `StudioEvents.ts` and `StudioEvents.server.ts` are free names in the project’s `plugins/` folder. Extract both there. Keep the licence with your copy. Run `npm run typecheck` and restart with `npm start`.
+2. In **Posts**, create a public post called **Open studio**, with slug `open-studio`. In **Details → Custom fields**, set `venue` to `Print room`. Save it as **Ready for publication**.
+3. Activate **Studio events** under **Plugins**. Add its block to **Home**. Optionally choose a decorative photo. Under **Content → Workshops**, name the two workshops. Turn on **Collect votes**. Try the poll in **Preview**. It should confirm that no vote was saved.
+4. Publish the whole site. On the live homepage, follow the venue link, go back and vote. Check the answer in **Plugins → Studio events → Responses**. This is an informal poll. It does not reserve places or restrict each person to one vote.
+5. Visit `/api/v1/extensions/StudioEvents/venue?slug=open-studio` on that site. Expect the site name, title, venue, public path and date. Try a missing slug for a 404. Change the venue in the draft and reload the endpoint. It still returns the published value.
+6. Keep the original live page open in one tab. Rename an option and publish from a second tab. Try the old choice in the first tab. It should fail. Reload to see the new option. Turn off **Collect votes** and publish again to close the poll. Earlier votes stay in the inbox until an administrator removes them.
+
+Read `workshops()` in the browser file first. The same function checks the editor’s rows during publication and rebuilds the allowed choices from the released block when a reader votes. The server receives a separate submission and checks each answer. See [choices from a published block](extensions.md#collect-choices-from-a-published-block) for the request format.
+
 ## Use the package entry point
 
 Import runtime helpers and types from `plinth-cms`. Internal file paths, editor state and database tables can change independently of API 1.
@@ -119,7 +134,7 @@ To [retire StudioChart](extensions.md#retire-a-project-plugin), choose **Review 
 
 ## Plan access to forms
 
-API 1 supports [fixed-choice submissions](extensions.md#collect-a-fixed-set-of-choices) under the plugin’s own ID. An administrator manages the inbox. The included [Forms](../plugins/forms.md) plugin handles free text, verification and notifications. Those capabilities are separate from public entry queries.
+API 1 supports [fixed choices](extensions.md#collect-a-fixed-set-of-choices) and [choices from an individual published block](extensions.md#collect-choices-from-a-published-block) under the plugin’s own ID. An administrator manages the inbox. The included [Forms](../plugins/forms.md) plugin handles free text, verification and notifications. Those capabilities are separate from public entry queries.
 
 The following is a design for future extensions. There are no grant names or settings to enable these operations in API 1.
 

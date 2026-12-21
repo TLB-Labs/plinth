@@ -11,12 +11,14 @@ export function copyProjects(assets:string) {
   cpSync(join(content,'videos'),join(assets,'videos'),{recursive:true})
   cpSync(join(content,'previews'),join(assets,'previews'),{recursive:true})
   const license=readFileSync(join(content,'../LICENSE'))
-  const example=join(content,'examples','studio-chart')
-  writeFileSync(join(assets,'studio-chart.zip'),zipSync({
-    'LICENSE.txt':license,
-    'plugins/StudioChart.ts':readFileSync(join(example,'StudioChart.ts')),
-    'plugins/charts/plot.ts':readFileSync(join(example,'charts/plot.ts'))
-  },{mtime:new Date(2026,0,1)}))
+  for(const [id,paths] of Object.entries({
+    'studio-chart':['StudioChart.ts','charts/plot.ts'],
+    'studio-events':['StudioEvents.ts','StudioEvents.server.ts']
+  })) {
+    const files:Record<string,Uint8Array>={'LICENSE.txt':license}
+    for(const path of paths) files['plugins/'+path]=readFileSync(join(content,'examples',id,path))
+    writeFileSync(join(assets,id+'.zip'),zipSync(files,{mtime:new Date(2026,0,1)}))
+  }
   for(const {id} of projects) {
     const dir=join(content,'projects',id)
     const files:Record<string,Uint8Array>={'LICENSE.txt':license}

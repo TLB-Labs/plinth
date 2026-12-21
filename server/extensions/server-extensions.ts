@@ -43,13 +43,18 @@ export interface ServerAbility {
   outputSchema:Input
   handle:(context:AbilityContext)=>unknown
 }
+export type FormChoices=Readonly<Record<string,readonly string[]>>
+export type FormChoiceContext={
+  entry:Pick<PublicEntryDetails,'id'|'title'|'slug'|'url'|'date'>
+  block:{id:string;values:Readonly<Record<string,string>>}
+}
 type Validation='validateDraft'|'validatePublication'
 type Notification='activated'|'deactivated'|'published'
 export type ServerPlugin=Partial<Record<Validation,(c:ExtensionContext & {site:Site;actorId:string})=>unknown>> &
   Partial<Record<Notification,(c:ChangeContext & PublicationContext)=>unknown>> & {
     draftSaved?:(c:ChangeContext)=>unknown
     apiVersion?:1
-    formChoices?:Record<string,readonly string[]>
+    formChoices?:FormChoices|((context:FormChoiceContext)=>FormChoices|null)
     abilities?:Record<string,ServerAbility>
     routes?:Record<string,Route>
     filterHTML?:(html:string,c:ExtensionContext & {path:string;entry:Partial<Entry>;text:()=>string})=>string

@@ -344,6 +344,38 @@ Each plugin has its own inbox of 100 responses shared across its blocks. A full 
 
 Administrators can open **Plugins → Responses** beside the plugin name. In v0.2.2 and later, **Export responses (JSON)** downloads the current inbox from the administrator-only route `GET /api/form-inbox/Brief` for this example. Each record has an `id`, a UTC timestamp in `created` and an ordered array of label and value pairs in `answers`. Select responses and choose **Delete selected** to remove them permanently. Deactivating and publishing closes the form. Review the inbox before removing the operator files. The inbox stores the answers and submission time in SQLite independently of releases. Database backups include these records. Keep choices free of personal data.
 
+### Collect choices from a published block
+
+From v0.7.0, a server companion can use a synchronous `formChoices` function instead of a fixed object. Try the [Studio Events workshop](plugin-api.md#build-a-workshop-poll). Use an explicit editor control to open or close the form.
+
+```ts
+import type {ServerPlugin} from 'plinth-cms'
+
+export default {
+  apiVersion: 1,
+  formChoices({block}) {
+    const {open, first, second} = block.values
+    if (open !== 'true' || !first?.trim() || !second?.trim()) return null
+    return {Session: [first.trim(), second.trim()]}
+  }
+} satisfies ServerPlugin
+```
+
+For that example, use a browser block with a boolean `open` control and text controls named `first` and `second`. Submit the same-origin request described above with a different body.
+
+```json
+{
+  "entry": "public-entry-id",
+  "block": "published-block-id",
+  "website": "",
+  "answers": {"Session": "Morning"}
+}
+```
+
+Use the actual page and block IDs from rendering. Leave the hidden `website` input empty. The server checks the current public entry, active layout, plugin ID, block and hidden ancestors before it calls the companion. A callback receives `entry` with ID, title, slug, URL and date, and `block` with ID and a read-only copy of the stored values. Share any missing-value defaults with your renderer. It receives no visitor answers. Return `null` to close the form or a `FormChoices` object with 1–20 labels of up to 100 characters each and non-empty string options of up to 180 characters.
+
+Only declared choices go into the plugin’s inbox. Changing the choices takes effect on publication. A stale value is rejected. This path also uses the local ten-minute submission limits of [Plinth Forms](../plugins/forms.md). A choice callback gives no access to other inboxes, verification tokens, email or arbitrary public POST routes. For an event that needs contact details, a challenge or mail notices, use an accompanying **Plinth Forms** block for registration.
+
 ### Retire a project plugin
 
 Use **Deactivate** to turn off a plugin temporarily and keep its settings. For permanent removal, keep the matching browser module, helpers and server companion installed while you prepare the draft. Work through each site sharing the project.

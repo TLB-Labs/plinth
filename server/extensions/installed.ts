@@ -76,7 +76,7 @@ for(const name of new Set([...operators,...officialPlugins])) {
       phase='server registration'
       check(record(server) &&
         [server.validateDraft,server.validatePublication,server.activated,server.deactivated,server.published,server.draftSaved,server.filterHTML].every(optionalHook) &&
-        [server.formChoices,server.routes,server.abilities].every(value=>value===undefined || record(value)))
+        [server.routes,server.abilities].every(value=>value===undefined || record(value)))
       validateServerPlugin(name,server)
       if(name==='PlinthForms') check(server.validatePublication && typeof imported.publishedAnswers==='function')
       serverPlugins[name]=server

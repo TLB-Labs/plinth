@@ -75,14 +75,16 @@ test('links, assets, search results and section anchors resolve inside the deplo
   for(const [,asset] of read('assets/site.css').matchAll(/url\(([^)]+)\)/g)) checkTarget('site.css','assets/'+asset)
 })
 
-test('the external chart download contains both project sources and their licence',()=>{
-  assert.ok(read('plugin-api.html').includes('href="assets/studio-chart.zip"'))
-  const zip=unzipSync(readFileSync(new URL('assets/studio-chart.zip',output)))
-  const files=['StudioChart.ts','charts/plot.ts']
+for(const [id,files] of Object.entries({
+  'studio-chart':['StudioChart.ts','charts/plot.ts'],
+  'studio-events':['StudioEvents.ts','StudioEvents.server.ts']
+})) test(id+' contains the original project sources and their licence',()=>{
+  assert.ok(read('plugin-api.html').includes('href="assets/'+id+'.zip"'))
+  const zip=unzipSync(readFileSync(new URL('assets/'+id+'.zip',output)))
   assert.deepEqual(Object.keys(zip).sort(),['LICENSE.txt',...files.map(file=>'plugins/'+file)].sort())
   assert.deepEqual(Buffer.from(zip['LICENSE.txt']),readFileSync(new URL('../LICENSE',content)))
   for(const path of files) {
-    assert.deepEqual(Buffer.from(zip['plugins/'+path]),readFileSync(new URL('examples/studio-chart/'+path,content)))
+    assert.deepEqual(Buffer.from(zip['plugins/'+path]),readFileSync(new URL('examples/'+id+'/'+path,content)))
   }
 })
 

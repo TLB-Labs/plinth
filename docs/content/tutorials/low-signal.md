@@ -184,6 +184,10 @@ Start with the finished Low Signal draft and its compiled Tailwind theme. Use [P
 7. Choose **Preview**. Select pin 2, zoom in and choose **Reset view**. Select **Main hall** from the list and check pin 4 is highlighted. Switch to **Mobile** to check the numbered directions below the plan. Scroll the page through all four stops and tap **Main hall**. You should reach it without scrolling a separate list.
 8. Return to **Desktop**, exit Preview and wait for **Saved**. Choose **Publish → Publish site → View live site**. On Visit, follow **Check set times** to Programme.
 
+### Ask visitors to choose a workshop
+
+For a separate developer exercise, [install Studio Events](../developers/plugin-api.md#build-a-workshop-poll) in a practice copy. Add the poll after the map on **Visit**. Offer `Field recording` and `Screen printing` as the two workshop names. Set the venue field on the workshop’s announcement post to `Line Works`. Preview the poll before publishing. On the live page, vote and check the plugin’s **Responses** inbox. Turn off **Collect votes** and publish to close it. The included map and this project plugin use the same Tailwind theme.
+
 ## Make a moving sculpture
 
 [Make a moving sculpture](../videos/low-signal-motion.mp4)

@@ -44,6 +44,7 @@ A rebuild removes obsolete generated guide pages from `site/`. Upload a complete
 | --- | --- |
 | `content/` | Markdown grouped by learning task. |
 | `content/examples/studio-chart/` | Reviewed source snapshots for the standalone API 1 download. Regenerate with `npm run docs:previews` in the CMS root after changing Charts or its plotting helper. |
+| `content/examples/studio-events/` | Browser block and server companion for the API 1 workshop poll. Edit these sources directly. The handbook checks the packaged files and the CMS release test installs them in both starters. |
 | `content/images/` | Screenshots from disposable sites. |
 | `content/tutorials/` | Practice setup, one fully visual build and three builds with editable layouts. |
 | `content/projects/` | Finished drafts, images and the festival’s Tailwind source. |

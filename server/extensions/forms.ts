@@ -1,5 +1,8 @@
 import type {DB,Input,Request,Site} from '../types.ts'
-import type {ServerPlugin} from './server-extensions.ts'
+import type {FormChoices,FormChoiceContext,ServerPlugin} from './server-extensions.ts'
+import {publishedFormBlock} from './form-blocks.ts'
+import {pageDate,permalink} from '../../public/site/content.ts'
+import {logOperation} from '../operations.ts'
 import {check} from '../input.ts'
 import {requestAddress,sourceGroup} from '../api/request-origin.ts'
 import {validateChoices} from './plugin-registration.ts'
@@ -7,21 +10,45 @@ import {select} from '../sqlite.ts'
 import {allowSubmission,type Submission} from '../content/discussion.ts'
 import {createFormVerifier} from '../../plugins/official/forms/verify.ts'
 
-// Operator plugins may only store choices declared by their server companion.
-// The built-in form resolves its own field contract from the public release.
-export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>Site|undefined,notifyForms?:(nearCapacity:boolean)=>void) {
+// Pass only a copy of the published instance to the operator. Visitor input
+// is checked separately so a callback cannot approve an arbitrary answer.
+function blockChoices(site:Site,id:string,fn:(context:FormChoiceContext)=>FormChoices|null,input:Input,origin?:string) {
+  const {page,item,answers}=publishedFormBlock(site,id,input)
+  let choices:FormChoices|null
+  try {
+    choices=fn({
+      entry:{id:page.id,title:page.title,slug:page.slug,url:permalink(site,page),date:pageDate(page)},
+      block:{id:item.id,values:Object.freeze({...item.values})}
+    })
+    if(choices instanceof Promise) {
+      void choices.catch(()=>{})
+      throw Error('Use a synchronous choice function.')
+    }
+    if(choices!==null) validateChoices(id,choices)
+  } catch {
+    logOperation(origin,'plugin request','failed',{plugin:id,phase:'form choices',next:'Check the server companion.'})
+    check(false,'Form unavailable.',503)
+  }
+  check(choices,'Form unavailable.',404)
+  return {choices,answers}
+}
+
+export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>Site|undefined,notifyForms?:(nearCapacity:boolean)=>void,origin?:string) {
   const recent:Submission[]=[]
-  const collected:{source:string;time:number;nearCapacity:boolean}[]=[]
+  const collected:{plugin:string;source:string;time:number;nearCapacity:boolean}[]=[]
   const verify=createFormVerifier()
   const plugins=Object.keys(modules).filter(id=>modules[id].formChoices)
-  for(const id of plugins) validateChoices(id,modules[id].formChoices!)
+  for(const id of plugins) {
+    const choices=modules[id].formChoices!
+    if(typeof choices!=='function') validateChoices(id,choices)
+  }
   if(modules.PlinthForms?.validatePublication) plugins.push('PlinthForms')
   function table() {
     db.exec('CREATE TABLE IF NOT EXISTS form_responses (id INTEGER PRIMARY KEY AUTOINCREMENT, plugin TEXT NOT NULL, created TEXT NOT NULL, answers TEXT NOT NULL)')
   }
-  function formCount() {
+  function formCount(id='PlinthForms') {
     if(!db.prepare("SELECT 1 FROM sqlite_schema WHERE name='form_responses'").get()) return 0
-    return select(db,"SELECT count(*) AS total FROM form_responses WHERE plugin='PlinthForms'",{total:'number'}).one().total
+    return select(db,'SELECT count(*) AS total FROM form_responses WHERE plugin=?',{total:'number'}).one(id).total
   }
   function active(id:string) {
     const site=live()
@@ -54,31 +81,34 @@ export function createForms(db:DB,modules:Record<string,ServerPlugin>,live:()=>S
       }
       answers=pairs
     } else {
-      answers=Object.entries(modules[id].formChoices!).map(([label,options])=>{
-        const value=input[label]
-        check(Object.hasOwn(input,label) && typeof value==='string' && options.includes(value),'Choose an option for each field.')
+      const declared=modules[id].formChoices!
+      const form=typeof declared==='function'?blockChoices(site,id,declared,input,origin):{choices:declared,answers:input}
+      local=typeof declared==='function'
+      answers=Object.entries(form.choices).map(([label,options])=>{
+        const value=form.answers[label]
+        check(Object.hasOwn(form.answers,label) && typeof value==='string' && options.includes(value),'Choose an option for each field.')
         return [label,value]
       })
-      check(Object.keys(input).length===answers.length,'Unexpected form fields.')
+      check(Object.keys(form.answers).length===answers.length,'Unexpected form fields.')
     }
     const encoded=JSON.stringify(answers)
     table()
     const contact=forms && site.pluginSettings?.PlinthForms?.fullContact?.trim()
     const time=Date.now()
     const source=sourceGroup(address)
-    const count=local?formCount():0
+    const count=local?formCount(id):0
     if(local && count<100) {
       // The minute budget bounds this short history. It stays out of answers,
       // database snapshots, notices and exports. Count only committed writes.
       while(collected.length && collected[0].time<=time-600000) collected.shift()
-      const prior=collected.filter(item=>item.source===source)
+      const prior=collected.filter(item=>item.plugin===id && item.source===source)
       check(prior.length<10 && (count<90 || !prior.some(item=>item.nearCapacity)),
         'Your response was not saved. Please wait ten minutes before trying again.'+(contact?' '+contact:''),429)
     }
     const added=db.prepare('INSERT INTO form_responses(plugin,created,answers) SELECT ?,?,? WHERE (SELECT count(*) FROM form_responses WHERE plugin=?) < 100')
       .run(id,new Date().toISOString(),encoded,id)
     check(added.changes,'The inbox is full. Your response was not saved. '+(contact || 'Please try again later.'),409)
-    if(local) collected.push({source,time,nearCapacity:count>=90})
+    if(local) collected.push({plugin:id,source,time,nearCapacity:count>=90})
     if(forms) notifyForms?.(formCount()>=90)
     return {received:true}
   }

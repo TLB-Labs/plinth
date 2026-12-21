@@ -86,7 +86,7 @@ Use the Plinth logo to return to the dashboard. Repeat **Posts → New post** fo
 
 Choose **Pages → New page**. Set **Title** to `About` and **URL slug** to `about`. Keep **Parent page** at **None**. Under **Publishing**, choose **Ready for publication**, **Public** and **Close comments**. Under **SEO → SEO description**, enter “Meet Mara Bell and Kit Orr, the two notebook keepers behind Tide Table.” Save and apply the **About** layout.
 
-The cove print should appear beside “One bay, two notebooks” on desktop. Double-click the opening paragraph to try an edit, press Escape and use **Undo** to restore the original.
+The cove print should appear beside “One bay, two notebooks” on desktop. Double-click the opening paragraph to try an edit, press Escape and use **Undo** to restore the original. On a phone, double-tap the paragraph and choose **Done** in the top bar before you undo. The [responsive canvas](../editor/responsive.md) opens in **Mobile** at widths up to 580 px.
 
 For a real two-writer journal, give each writer an [Author account](../admin/accounts.md). As an administrator, open **Posts → Quick edit** for a field note and choose **Publishing → Author**. If a writer leaves, deactivate their account to keep the credit. You can still filter **Posts** by the name marked **(deactivated)**.
 

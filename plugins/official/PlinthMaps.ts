@@ -67,6 +67,7 @@ const css=`
 .site .plinth-map [data-help] {display:block;margin-top:.65em}
 .site .plinth-map [role=status] {margin-top:.7em;font-weight:600}
 .site .plinth-map ol {margin:0;padding:0;list-style:none;max-height:clamp(20rem,54cqw,42rem);overflow:auto}
+@container plinth-map (width < 760px) {.site .plinth-map ol:not([tabindex]) {max-height:none;overflow:visible}}
 .site .plinth-map li {padding:.75em .6em;border-bottom:1px solid var(--edge)}
 .site .plinth-map li:has([aria-current]) {background:color-mix(in srgb,var(--map-pin) 8%,transparent)}
 .site .plinth-map [data-stop] {display:flex;align-items:center;gap:.8em;text-align:start;min-height:44px;font-weight:650;width:100%}

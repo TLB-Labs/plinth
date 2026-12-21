@@ -46,7 +46,7 @@ Tab enters the tree once, even on a long page. If [Safari on Mac](https://suppor
 | Enter | Select the focused layer and show it on the canvas. |
 | Space | Add or remove a sibling from the selection. |
 | F2 | Edit the focused layer’s text at the end of the passage. On a Mac you may need **Fn + F2**. |
-| Escape while writing | Finish the edit and return to Layers. |
+| Escape while writing | Finish editing. On touch screens, **Done** in the top bar finishes the edit and keeps the canvas in view. |
 | Shift + F10 | Open layer actions, including **Hide** or **Show** for that layer. |
 | Option/Alt + Shift + → | **Move into previous container** appends the selection to the container immediately above it at the same level. |
 | Option/Alt + Shift + ← | **Move out of container** places the selection immediately after its parent. |

@@ -113,7 +113,7 @@ To try a rename and check the redirect, follow [Create two Team pages](../publis
 
 Try this on a separate [Romy Park portfolio](romy-park.md) immediately after its first whole-site publication. Sign in as an administrator on v0.5.0 or later. Ask other editors to save and pause. A recovery copy contains the work saved on the server. Other tabs can still have unsaved changes.
 
-1. On **Home**, double-click “I cut stories out of paper.” Select the whole heading, type “Paper stories in colour.” and press Escape. Wait for **Saved**. Leave the change unpublished.
+1. On **Home**, double-click “I cut stories out of paper.” Select the whole heading, type “Paper stories in colour.” and press Escape. On a touch screen, double-tap to start writing and choose **Done** to finish. Wait for **Saved**. Leave the change unpublished.
 2. Open **History → Published versions** and choose **Compare** beside **Version 1**. Keep **Current draft** on the right. Open **Home** to check both headings. Expect one overwritten entry with unpublished work and none removed.
 3. Choose **Restore version 1** and confirm in your browser. The builder reloads. Note the recovery copy number and check that the original heading is back. The recording narrates the browser confirmations, which appear outside the captured page.
 4. Open **History → Draft recovery copies**. Find the copy marked **Before a release restore** by its number and time. Open **Home** and check that “Paper stories in colour.” appears on the left. This time one entry will be overwritten, none will be removed and none has unpublished work.

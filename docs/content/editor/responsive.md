@@ -8,6 +8,10 @@ Select a layer, open **Style**, then choose **Desktop**, **Tablet** or **Mobile*
 | Tablet | 768 px | Above 580 px through 900 px | Desktop |
 | Mobile | 390 px | Up to 580 px | Desktop and Tablet |
 
+From v0.7.0 the editor opens in the view matching the browser width. A 390 px phone starts in **Mobile** and an 820 px tablet starts in **Tablet**. You can switch views at any time. Rotating the screen or resizing the window keeps the selected view until you reload. Choose **Desktop** before editing base styles if you started in a narrower view.
+
+On a touch screen, double-tap a paragraph to write on the canvas. Choose **Done** in the top bar to finish editing and wait for **Saved**. You can also use **Content** to edit a selected layer. Finishing an edit leaves it in the draft.
+
 **Fit** scales the canvas down to the available space while preserving its layout width. Choose a percentage to zoom in or out and scroll around the design. The published page uses the actual width available to the site.
 
 ## Test any width

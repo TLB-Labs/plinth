@@ -24,8 +24,10 @@ test('wayfinding maps link pins to stops, pan, zoom and reset independently acro
   assert.match(image.src,/^\/uploads\//)
   const {site,version}:EditorState=await (await fetch(origin+'/api/site')).json()
   site.plugins=['PlinthMaps']
+  const places=Array.from({length:40},(_,index)=>({label:'Gallery '+(index+1),x:String(10+index%8*11),y:String(10+Math.floor(index/8)*20),
+    description:'Accessible entrance beside the courtyard.',url:'',linkLabel:''}))
   site.pages[0].children=[block('plugin-PlinthMaps'),
-    block('plugin-PlinthMaps',{values:{title:'Local plan',image:image.src,alt:'Venue plan',route:'false'}})]
+    block('plugin-PlinthMaps',{values:{title:'Local plan',image:image.src,alt:'Venue plan',route:'false',stops:JSON.stringify(places)}})]
   const release=await publishSite(origin,{site,version})
   assert.equal(release.status,200,await release.text())
   const browser=await chromium.launch()
@@ -114,7 +116,22 @@ test('wayfinding maps link pins to stops, pan, zoom and reset independently acro
   await local.getByRole('img',{name:'Venue plan'}).scrollIntoViewIfNeeded()
   await local.locator('img').evaluate((img:HTMLImageElement)=>img.decode())
 
+  const list=map.getByRole('list',{name:'Map stops'})
+  const fullList=()=>list.evaluate(el=>el.clientHeight>=el.scrollHeight)
+  assert.equal(await list.getAttribute('tabindex'),null)
+  const longList=local.getByRole('list',{name:'Map stops'})
+  assert.equal(await longList.getByRole('listitem').count(),40)
+  assert.ok(await longList.evaluate(el=>el.scrollHeight>el.clientHeight))
   await page.setViewportSize({width:360,height:800})
+  assert.ok(await longList.evaluate(el=>el.clientHeight>=el.scrollHeight))
+  const gallery=longList.getByRole('button',{name:/Gallery 40/})
+  await gallery.press('Enter')
+  assert.equal(await gallery.getAttribute('aria-current'),'location')
+  assert.ok(await fullList(),'narrow maps expose every stop without a nested scroll area')
+  const last=list.getByRole('button').last()
+  await last.press('Enter')
+  assert.equal(await last.getAttribute('aria-current'),'location')
+  assert.equal(await list.evaluate(el=>el.scrollTop),0)
   await viewport.press('=')
   await viewport.press('=')
   assert.equal(await map.locator('[data-scale]').textContent(),'200%')
@@ -123,10 +140,11 @@ test('wayfinding maps link pins to stops, pan, zoom and reset independently acro
   assert.ok(box && active && active.x>=box.x && active.x+active.width<=box.x+box.width)
   await map.getByRole('button',{name:'Reset view'}).click()
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360)
-  const simple=await browser.newPage({javaScriptEnabled:false})
+  const simple=await browser.newPage({javaScriptEnabled:false,viewport:{width:360,height:800}})
   await simple.goto(origin)
   const staticMap=simple.getByRole('region',{name:'Garden trail'})
   assert.equal(await staticMap.getByRole('listitem').count(),5)
+  assert.ok(await staticMap.getByRole('list').evaluate(el=>el.clientHeight>=el.scrollHeight))
   assert.equal(await staticMap.getByText(/From the south door/).isVisible(),true)
   assert.equal(await staticMap.locator('[data-tools]').isVisible(),false)
   assert.deepEqual(errors,[])

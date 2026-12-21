@@ -181,7 +181,7 @@ Start with the finished Low Signal draft and its compiled Tailwind theme. Use [P
 
 5. In **Main hall**, type `Programme` in **Public page URL** and select the matching page. Set **Link text** to `Check set times`. Open **Lakeside café** and choose **Remove stop 5**. Check that the route now ends at the main hall.
 6. Set **Pin colour** to `#0f0f0e`, **Pin text** to `#ceff1c` and **Route colour** to `#ff4c28`. These match the carbon, chartreuse and vermilion in the festival theme.
-7. Choose **Preview**. Select pin 2, zoom in and choose **Reset view**. Select **Main hall** from the list and check pin 4 is highlighted. Switch to **Mobile** to check the numbered directions below the plan.
+7. Choose **Preview**. Select pin 2, zoom in and choose **Reset view**. Select **Main hall** from the list and check pin 4 is highlighted. Switch to **Mobile** to check the numbered directions below the plan. Scroll the page through all four stops and tap **Main hall**. You should reach it without scrolling a separate list.
 8. Return to **Desktop**, exit Preview and wait for **Saved**. Choose **Publish → Publish site → View live site**. On Visit, follow **Check set times** to Programme.
 
 ## Make a moving sculpture

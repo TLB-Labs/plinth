@@ -11,6 +11,64 @@ const original='Visit our studio this Saturday.'
 const revision='Visit our studio this Sunday.'
 const quote='Make space for good ideas.'
 
+test('touch viewports open at the matching breakpoint, keep a manual choice and finish inline edits with Done',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'plinth-touch-'))
+  const server=createCMS(dir)
+  t.after(async()=>{
+    if(server.listening) await new Promise<void>(done=>server.close(()=>done()))
+    rmSync(dir,{recursive:true,force:true})
+  })
+  await new Promise<void>(done=>server.listen(0,'127.0.0.1',done))
+  const origin='http://127.0.0.1:'+port(server)
+  const browser=await chromium.launch()
+  t.after(()=>browser.close())
+  const editor=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+  editor.setDefaultTimeout(6000)
+  const button=(name:string)=>editor.getByRole('button',{name,exact:true})
+  const errors:string[]=[]
+  editor.on('pageerror',error=>errors.push(error.message))
+  const canvas=editor.locator('#canvas')
+  const device=async(name:string,width:number)=>{
+    await editor.locator('#views .active').waitFor()
+    assert.equal(await button(name).getAttribute('aria-pressed'),'true')
+    assert.equal(await canvas.evaluate(el=>el.clientWidth),width)
+    assert.ok(await editor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  }
+  await editor.goto(origin+'/admin')
+  await device('Mobile',390)
+  assert.equal(await button('Done').isVisible(),false)
+  const copy=canvas.locator('.copy').filter({hasText:'Architecture and interiors'}).first()
+  await copy.tap()
+  await copy.tap()
+  await canvas.locator('[contenteditable]').fill('A morning in the garden.')
+  await button('Done').tap()
+  await canvas.locator('[contenteditable]').waitFor({state:'detached'})
+  assert.equal(await button('Done').isVisible(),false)
+  assert.equal(await editor.locator('.format-bar').count(),0)
+  await editor.locator('#status').getByText('Saved',{exact:true}).waitFor()
+  await button('Desktop').tap()
+  await device('Desktop',1000)
+  await editor.setViewportSize({width:844,height:390})
+  await device('Desktop',1000)
+  await editor.setViewportSize({width:360,height:800})
+  await device('Desktop',1000)
+  await editor.reload()
+  await device('Mobile',390)
+  await canvas.getByText('A morning in the garden.').waitFor()
+  const caption=canvas.locator('.copy').filter({hasText:'Explore projects'}).first()
+  await caption.dblclick()
+  await canvas.locator('[contenteditable]').fill('Our projects')
+  await button('Done').press('Enter')
+  await canvas.locator('[contenteditable]').waitFor({state:'detached'})
+  await editor.locator('#status').getByText('Saved',{exact:true}).waitFor()
+  for(const [width,name,expected] of [[580,'Mobile',390],[581,'Tablet',768],[820,'Tablet',768],[901,'Desktop',1000]] as const) {
+    await editor.setViewportSize({width,height:1180})
+    await editor.reload()
+    await device(name,expected)
+  }
+  assert.deepEqual(errors,[])
+})
+
 test('authors can create two Team pages and choose the correct branch for a child',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'plinth-page-paths-'))
   const server=createCMS(dir,{starter:'blank'})

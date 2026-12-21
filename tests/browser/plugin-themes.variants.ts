@@ -221,6 +221,13 @@ for(const theme of ['Forma','Tailwind']) test('all five official plugins under '
     await activate(map.getByRole('button',{name:'Zoom in'}))
     assert.equal(await map.locator('[data-scale]').innerText(),'150%')
     await activate(map.getByRole('button',{name:'Reset view'}))
+    if(mobile) {
+      const stops=map.getByRole('list',{name:'Map stops'})
+      assert.ok(await stops.evaluate(list=>list.scrollHeight<=list.clientHeight))
+      const last=stops.getByRole('button').last()
+      await activate(last)
+      assert.equal(await last.getAttribute('aria-current'),'location')
+    }
 
     const motion=page.locator('.plinth-motion')
     await motion.scrollIntoViewIfNeeded()

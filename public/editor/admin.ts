@@ -25,7 +25,7 @@ import {pluginValue,pluginControl,pluginRows,validFieldValue} from '../extension
 import {rowControls,rowTitle,moveRow,formConditions} from './plugin-rows.ts'
 import {editing,installBuilderTools,isLocked,layerPathHTML} from './builder-tools.ts'
 import {arrangeLayers,layerIssue,nestingTarget,pickSiblings,protectedSection,selectionPanel} from './selection.ts'
-import {canvasSize,deviceStyle,deviceHidden,resizeHandles,installResize,installViewport} from '../design/responsive.ts'
+import {canvasSize,deviceStyle,deviceHidden,resizeHandles,installResize,installViewport,viewportSize} from '../design/responsive.ts'
 import {installPatterns,detachUnmatched} from '../design/patterns.ts'
 import {startCollaboration} from './collaboration.ts'
 import { block, elements } from '../blocks/model.ts'
@@ -137,7 +137,7 @@ function templateNote() {
 }
 let page:Entry = documentById(requestedPage) || site.pages.find(p=>!p.trashedAt) || site.pages[0]
 let selected:Block|undefined = page.children.find(b => b.slides) || page.children.find(b=>b.kind!=='header') || page.children[0]
-let panel = 'Layers', tab = 'Style', device = 'Desktop', zoom = 0, customWidth = 0, preview = false
+let panel = 'Layers', tab = 'Style', device = viewportSize(window.innerWidth).device, zoom = 0, customWidth = 0, preview = false
 let filter = '', search = false, afterSelection = false
 let picked=new Set<Block>(), pivot:Block|undefined, choosing=false
 const collapsed = new Set<string>(), closedGroups = new Set(['Spacing','Border & shadow']), linked = new Set<string>()
@@ -275,6 +275,10 @@ function updateHistory() {
   $<HTMLButtonElement>('[data-action="undo"]').disabled = !undo.length
   $<HTMLButtonElement>('[data-action="redo"]').disabled = !redo.length
 }
+const finishText=$('#finish-text')
+finishText.textContent=bt('Done')
+finishText.onpointerdown=event=>event.preventDefault()
+finishText.onclick=()=>stage.focus({preventScroll:true})
 function renderTop() {
   collab.refresh()
   $('#site-name').innerHTML = '<span class="truncate">' + esc(site.name) + '</span>' + icon('chevron-down',14)

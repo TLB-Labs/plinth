@@ -515,7 +515,7 @@ function editRun(span:HTMLElement,block:TextBlock,options:WritingOptions,caret?:
   on(window,'scroll',position,true)
   function outside(e:Event) {
     if(!(e.target instanceof Node)) return
-    if (menu?.el.contains(e.target)) return
+    if (menu?.el.contains(e.target) || e.target===document.getElementById('finish-text')) return
     if (!bar.contains(e.target) && !span.contains(e.target)) close()
     else if (menu) {menu.el.remove();menu=undefined}
     else if (!form.hidden && span.contains(e.target)) {

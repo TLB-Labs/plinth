@@ -18,6 +18,8 @@ This [included plugin](../developers/extensions.md#included-plugins) ships with 
 
 The map keeps the image’s original proportions. Pin positions use the image edges as reference points, so a narrower column keeps the same alignment. For a room one quarter of the way across and three quarters of the way down, enter 25 for **From left (%)** and 75 for **From top (%)**. The centre is 50 and 50. Decimal values are accepted. Check the phone preview for overlapping pins. Visitors can also select closely spaced places from the list.
 
+From v0.7.0, when the plan is narrower than 760 px, visitors can scroll down the page through the entire list of stops. This also works in a narrow column on a larger screen. Wider layouts put a scrollable list beside the map. In the builder, the list stays compact so you can place pins. Use **Preview** to check the visitor layout.
+
 Each map holds 1 to 40 named stops. The route draws straight segments between consecutive pins. Add a stop at a bend to keep the line on a path. Include directions such as “Take the left fork after the bridge” in **Directions or details**. Review the positions and directions if you change the plan image.
 
 ## Link to a page

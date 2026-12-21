@@ -25,7 +25,7 @@ Open [the documentation preview](http://127.0.0.1:4092/). The local preview serv
 A normal build displays **Development** beside the logo. The online handbook follows `main` and can include work ahead of a release. In a checkout of a tagged release, use that tag for a matching static build.
 
 ```sh
-PLINTH_DOCS_VERSION=v0.6.0 npm test
+PLINTH_DOCS_VERSION=v0.7.0 npm test
 ```
 
 The version appears on every guide and the home page. The release build pins the installer commands in the guides and workshops to that release. Check the upgrade example in `content/operations/hosting.md` and the repeatable install in `content/start/quickstart.md` when preparing a new version. The tests check the built download paths. GitHub Actions supplies the tag for the release ZIP. The build never reads the parent project. Unset the variable for development builds.

@@ -1,7 +1,30 @@
 # Plinth changes
 
-## Unreleased
+## v0.7.0
 
+### Upgrade and rollback
+
+- Database schema 2 and Plugin API 1 stay in place. [Close editor tabs, back up every site and test a private restore](docs/content/operations/hosting.md#updates). Keep the old runtime, project files, keys and matching snapshots for rollback. Studio Events and the new sharing image setting require v0.7.0 or newer.
+- After restarting, check a published page with plugin blocks and make sure your proxy serves the versioned stylesheets. Sites upgrading from before v0.5.0 should also follow the database and publishing client instructions below.
+
+### Editing and moderation
+
+- The [builder](docs/content/editor/responsive.md) opens in Mobile, Tablet or Desktop to match the browser width. It keeps manual changes on rotation. Touch users can finish inline text with **Done**.
+- [Search and filter comments](docs/content/publishing/discussion.md#review-a-busy-queue) by author, entry and status. Review up to 200 matches across pages before confirming. Changed items stop the batch and new arrivals stay outside it. Permanent deletion is limited to Trash. Readers get a translated receipt for comments awaiting review.
+- Deactivated writers keep their bylines and appear in author filters. Editors can preserve an existing credit or assign an active writer.
+- The CSS editor explains unsupported `@import` rules and points to their location. Dashboard permission errors return an accessible 403 page with a way back. API errors retain their JSON format.
+
+### Published sites and storage
+
+- On narrow screens the map lists all stops in the page. The editor keeps its keyboard-accessible scrolling list.
+- Pages can inherit a default social sharing image and alternative text. Search metadata distinguishes archive pages, skips empty descriptions and omits canonical and social URLs on missing pages.
+- Browsers can reuse versioned stylesheets for visible plugin blocks across pages. Page-specific styles go in the document head. Static exports and previews keep self-contained styles where needed.
+- At startup Plinth removes [temporary uploads](docs/content/operations/health.md#temporary-uploads) whose writer has exited. Site health reports older or uncertain files for manual inspection. A new regression test verifies that a failed benchmark cleans up its temporary site.
+
+### Plugins and workshops
+
+- [Build a workshop poll with Studio Events](docs/content/developers/plugin-api.md#build-a-workshop-poll) in a native CSS or Tailwind project. Plugin API 1 adds optional public entry links and dates, scoped reads in server callbacks, safe route errors, media helpers and validation against choices in a published block. Existing public entry results retain their default shape.
+- The workshops include practice with responsive editing, comment review, sharing images, plugin styles and upload checks.
 - Alice now narrates all [workshop videos](docs/content/tutorials/practice-site.md). Eleven chapters and three lines in *Take bakery enquiries* have new audio. The captions and transcript links follow the updated timing.
 
 ## v0.6.0

@@ -87,7 +87,9 @@ Rehearse on a disposable copy. Use two source networks and confirm that the prox
 
 ## Updates
 
-**Upgrading to v0.6.0.** Ask editors to save and close their tabs. Back up the database, uploads and project files for every site, then [restore each snapshot privately](backup.md#upgrade-and-roll-back). Version 0.6.0 keeps schema 2 and Plugin API 1. Check [visitor addresses](#visitor-addresses-behind-a-proxy), a shared-network sign-in and [Forms](../plugins/forms.md#review-and-remove-responses) before resuming traffic. Recheck existing [navigation links](../design/navigation.md). New Forma Studio sites use entry links by default.
+**Upgrading to v0.7.0.** Ask editors to save and close their tabs. Back up the database, uploads and project files for every site, then [restore each snapshot privately](backup.md#upgrade-and-roll-back). Version 0.7.0 keeps schema 2 and Plugin API 1. Restart the runtime and check a live page that uses plugin styles. Allow the new versioned CSS files through your proxy. Keep the previous project files and matching snapshots together for rollback. Earlier runtimes lack the new sharing image setting and Studio Events helpers.
+
+Check [visitor addresses](#visitor-addresses-behind-a-proxy), a shared-network sign-in and [Forms](../plugins/forms.md#review-and-remove-responses) before resuming traffic. Recheck existing [navigation links](../design/navigation.md). New Forma Studio sites use entry links by default.
 
 **Upgrading from before v0.5.0.** Update REST clients to review and confirm both [whole-site publication](../developers/api.md#review-and-publish-a-site) and [draft replacement](../developers/api.md#review-and-replace-a-draft). Version-only requests receive a conflict. Single-entry publication stays available. An older editor cannot save through the new draft endpoint. Download unsaved work before reloading it.
 
@@ -109,10 +111,10 @@ Version 0.5.0 and later [migrate each database](backup.md#upgrade-and-roll-back)
 
 Startup can change SQLite tables and rebuilds the published cache. Keep the previous application, lockfile, runtime version, environment and operator extensions together until the new installation is verified.
 
-For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In the project copy, update the runtime URL and lockfile with the following command, replacing `v0.6.0` with the target tag once its downloads are available.
+For an [installer-created project](../developers/site-project.md), copy the project files into a separate directory. Choose a version from [GitHub releases](https://github.com/TLB-Labs/plinth/releases). In the project copy, update the runtime URL and lockfile with the following command, replacing `v0.7.0` with the target tag once its downloads are available.
 
 ```sh
-npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.6.0/plinth-cms.tgz
+npm install --save-exact https://github.com/TLB-Labs/plinth/releases/download/v0.7.0/plinth-cms.tgz
 npm run typecheck
 ```
 

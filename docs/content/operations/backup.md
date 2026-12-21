@@ -71,7 +71,7 @@ A site without an owner account still needs its original access configuration, s
 
 Before upgrading, pause writes and take a matching set of snapshots and [authenticator keys](#authenticator-key). Keep the original installation, including its plugins and configuration. Rehearse the upgrade on a [separate restore](#restore-to-a-new-location) and leave the snapshots untouched.
 
-Plinth v0.6.0 uses the same schema 2 as v0.5.0, including draft recovery copies. It accepts schema 1 snapshots from v0.2.2 through v0.4.0 and unversioned snapshots from v0.2.0 and v0.2.1. The restore command leaves the original schema in the restored database. First startup upgrades older databases in a transaction. Older snapshots start with no recovery copies. Plinth v0.4.0 cannot open a schema 2 database.
+Plinth v0.7.0 uses the same schema 2 as v0.5.0 and v0.6.0, including draft recovery copies. It accepts schema 1 snapshots from v0.2.2 through v0.4.0 and unversioned snapshots from v0.2.0 and v0.2.1. The restore command leaves the original schema in the restored database. First startup upgrades older databases in a transaction. Older snapshots start with no recovery copies. Plinth v0.4.0 cannot open a schema 2 database.
 
 If the upgrade fails, leave traffic paused and address the reported cause before restarting. Visit each network child during rehearsal. A membership change from the primary site can also upgrade a child before its first visit. Restart and check sign-in, the draft, published pages, plugin settings and original uploads again.
 

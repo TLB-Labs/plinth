@@ -20,7 +20,13 @@ Open the [visual builder](http://127.0.0.1:4090/admin) or [dashboard](http://127
 
 **Anyone who can reach the initial loopback editor has administrator access.** Create an owner in [People](http://127.0.0.1:4090/admin/people) before sharing the site. Uploads, including those used on private pages, have publicly accessible file URLs. Read [hosting and storage](docs/content/operations/hosting.md) before configuring another origin.
 
-## What's new in v0.6.0
+## What's new in v0.7.0
+
+[Start editing at your screen size](https://tlb-labs.github.io/plinth/responsive.html), [moderate up to 200 comments across pages](https://tlb-labs.github.io/plinth/discussion.html#review-a-busy-queue) and choose a default image for social sharing. Published pages let browsers reuse plugin styles across visits.
+
+[Build a workshop poll with Studio Events](https://tlb-labs.github.io/plinth/plugin-api.html#build-a-workshop-poll) in a native CSS or Tailwind project. The download shows how a typed plugin can list published events and accept a vote for a visible choice. Read the [upgrade and rollback notes](CHANGELOG.md) before updating.
+
+## Changes in v0.6.0
 
 [Move a layer with the keyboard](https://tlb-labs.github.io/plinth/romy-park.html#nest-a-layer-with-the-keyboard), [repair a form after renaming a question](https://tlb-labs.github.io/plinth/morrow.html#repair-the-bakery-form) and [check storage before cleanup](https://tlb-labs.github.io/plinth/morrow.html#check-the-bakerys-storage). [Give two Team pages different addresses](https://tlb-labs.github.io/plinth/practice-site.html#give-two-team-pages-different-addresses) and review the effects of moving their parent. New Forma Studio menus follow the original pages when their addresses change.
 

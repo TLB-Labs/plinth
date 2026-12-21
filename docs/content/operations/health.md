@@ -8,6 +8,12 @@ The read-only `GET /api/health` endpoint requires administrator access. Applicat
 
 **Release history** counts retained full snapshots and shows their total size, the bytes retained from the last 30 days and the latest snapshot size. A single-entry publication also saves a full snapshot. Compare the figures after a few typical publications. Older releases you have deleted no longer count. Follow **[Storage and retention](limits.md#storage-and-retention)** and select **Preview cleanup** with every field blank to inspect all storage categories without removing anything.
 
+### Temporary uploads
+
+If the server stops during an upload, the unfinished file can still take up disk space. At startup Plinth removes its temporary uploads when the recorded writer process has exited. A running or reused process ID, an uncertain owner or a file from an earlier version can leave a temporary file behind.
+
+**Temporary uploads** shows a separate count and size while these files exist. Let current uploads finish, then run the checks again. If the warning persists, stop all writers before inspecting the site's `uploads/` directory. New temporary names start with `.plinth-upload-` followed by a process ID and a UUID. Older versions wrote a dot followed by a UUID. Verify that each file is an abandoned upload before removing it. Leave unrelated hidden files and folders alone. Restart and upload the original again. Backups include only indexed originals.
+
 ## Traffic checks
 
 From v0.2.2, use these read-only checks on each site's own address. Neither requires sign-in. They return no account, plugin or filesystem details.

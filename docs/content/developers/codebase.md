@@ -98,6 +98,8 @@ npm run test:browser
 npm run bench -- 1000
 ```
 
+The benchmark accepts 1 to 5,000 posts. It starts a disposable site on loopback and removes that site when the run completes or the benchmark client fails. It leaves your working site alone.
+
 Strict TypeScript covers the CMS, browser modules, shipped plugins, scripts, shared types and tests. The documentation project has its own strict configuration. Type checking emits no files. Starting the server runs the code without checking types. The full CMS suite runs one file at a time against temporary sites. It also checks the handbook’s source paths, validates its package examples and compiles its TypeScript examples against the project. Run `node --test tests/content/guides.test.ts` to check these separately.
 
 The separate browser suite in `tests/browser/` starts a temporary site and drives the real editor in headless Chromium. Install the headless shell once and repeat the install after a Playwright upgrade. On a clean Linux runner, add `--with-deps` to install system libraries. The tests exercise page creation, desktop and phone layouts, both preview modes, and the boundary between saved drafts and published pages.

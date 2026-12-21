@@ -5,7 +5,7 @@ import type {HealthCheck,HealthReport} from '../../public/admin/health.ts'
 import type {TestContext} from 'node:test'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
+import { createHash,randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { chmodSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -230,6 +230,23 @@ test('health counts saved UTF-8 bytes and full release growth including one-entr
   assert.match(checks['draft-size'].detail,/33,554,432 bytes/)
   assert.match(checks.releases.detail,/2 full snapshots/)
   assert.equal(checks.releases.href,'/admin/tools#retention')
+})
+
+test('health accounts for in-progress and legacy upload files separately without removing them',async t=>{
+  const {dir,report}=await setup(t,'blank')
+  assert.equal((await report()).checks['temporary-uploads'],undefined)
+  const old='.'+randomUUID()
+  for(const file of [old,'.plinth-upload-'+process.pid+'-'+randomUUID(),'.other']) {
+    writeFileSync(join(dir,'uploads',file),Buffer.alloc(1024))
+  }
+  const {info,checks}=await report()
+  assert.equal(info.uploadBytes,0)
+  assert.equal(checks['temporary-uploads'].level,'review')
+  assert.match(checks['temporary-uploads'].detail,/2 KiB in 2 temporary files/)
+  assert.ok(!JSON.stringify(checks).includes(old))
+  assert.equal((await report()).checks['temporary-uploads'].detail,checks['temporary-uploads'].detail)
+  rmSync(join(dir,'uploads'),{recursive:true})
+  assert.equal((await report()).checks['temporary-uploads'].level,'issue')
 })
 
 test('blank sites can use bundled images but still report missing files and unindexed uploads',async t=>{

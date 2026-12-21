@@ -21,6 +21,21 @@ const types = {
 }
 const limits = {image:8, audio:64, video:128, document:32}
 const headerLimit = 256 * 1024
+// The old dot-UUID format has no owner. Count it in Site health but never guess who wrote it.
+export const temporaryUpload=/^\.(?:plinth-upload-([1-9]\d{0,9})-)?[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+function discardInterruptedUpload(directory:string,name:string) {
+  const owner=temporaryUpload.exec(name)?.[1]
+  if(!owner) return
+  try {
+    process.kill(Number(owner),0)
+  } catch(error) {
+    // An existing or inaccessible process may still be streaming this upload.
+    if(record(error) && error.code==='ESRCH') {
+      try { unlinkSync(join(directory,name)) } catch { /* Site health reports remaining files. */ }
+    }
+  }
+}
 const usedSQL='SELECT coalesce(sum(size),0) AS bytes FROM media WHERE starter=0'
 const quotaError='This file exceeds the site’s remaining media space.'
 const kindError='The network owner has disabled this upload category.'
@@ -160,7 +175,7 @@ async function upload(req:Request, uploads:string, name:string, insert:Insert, s
   const remaining=start?.remaining ?? Infinity
   check(remaining>0 && !(Number(req.headers['content-length'])>remaining),quotaError,413)
   const id = randomUUID()
-  let path = join(uploads, '.' + id)
+  let path = join(uploads, '.plinth-upload-'+process.pid+'-'+id)
   const file = await open(path, 'wx')
   let info:(UploadInfo & {src:string})|undefined
   try {
@@ -350,6 +365,10 @@ export function createMedia(db:DB, uploads:string, mediaPolicy?:()=>MediaPolicy,
     try {
       for (let entry; (entry = dir.readSync());) {
         const {name} = entry
+        if(!starter && entry.isFile() && name.startsWith('.')) {
+          discardInterruptedUpload(directory,name)
+          continue
+        }
         const ext = /^[\w-]+\.(\w+)$/.exec(name)?.[1]
         if (!entry.isFile() || !extension(ext)) continue
         const src = (starter ? '/images/' : '/uploads/') + name

@@ -7,8 +7,10 @@ import type {TestContext} from 'node:test'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
+import { spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createMedia } from '../../server/media/media.ts'
@@ -50,6 +52,24 @@ async function start(t:TestContext,policy?:()=>MediaPolicy) {
   const list = async (params=''):Promise<{items:MediaItem[],total:number,page:number,pages:number,months?:string[]}> => (await request('/api/media?' + params)).json()
   return {db,dir,request,post,list,lookup:(src:string)=>handle.image(src),reindex:() => { handle = createMedia(db,dir) }}
 }
+
+test('startup removes only unfinished uploads whose writer has exited',async t=>{
+  const {dir,reindex,list}=await start(t)
+  const child=spawnSync(process.execPath,['-e',''])
+  assert.equal(child.status,0)
+  const prefix='.plinth-upload-'+child.pid+'-'
+  const abandoned=prefix+randomUUID()
+  for(const name of [abandoned,'.plinth-upload-'+process.pid+'-'+randomUUID(),'.'+randomUUID(),prefix+'notes','.keep']) {
+    writeFileSync(join(dir,name),'partial')
+  }
+  mkdirSync(join(dir,prefix+randomUUID()))
+  if(process.platform!=='win32') symlinkSync(join(dir,'old.webp'),join(dir,prefix+randomUUID()))
+  const before=readdirSync(dir)
+  const items=(await list()).total
+  reindex()
+  assert.deepEqual(readdirSync(dir),before.filter(name=>name!==abandoned))
+  assert.equal((await list()).total,items)
+})
 
 test('indexes old uploads once, retains metadata, and pages filtered results',async t => {
   const {list,post,reindex} = await start(t)

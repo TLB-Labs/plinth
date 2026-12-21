@@ -6,6 +6,20 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+test('a failed benchmark client leaves no temporary site behind',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'plinth-bench-failure-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const script=fileURLToPath(new URL('../../scripts/bench.ts',import.meta.url))
+  // Fail the forked client after the parent has created and opened its temporary site.
+  const fail='if(process.send) process.once("message",()=>process.exit(9))'
+  const {status,stderr}=spawnSync(process.execPath,['--import','data:text/javascript,'+encodeURIComponent(fail),script,'2'],{
+    encoding:'utf8',env:{...process.env,TMPDIR:dir,TEMP:dir,TMP:dir}
+  })
+  assert.equal(status,1,stderr)
+  assert.match(stderr,/Benchmark client failed with 9/)
+  assert.deepEqual(readdirSync(dir),[])
+})
+
 test('the benchmark verifies compressed, conditional and concurrent reads on a disposable site',t=>{
   const dir=mkdtempSync(join(tmpdir(),'plinth-bench-test-'))
   t.after(()=>rmSync(dir,{recursive:true,force:true}))

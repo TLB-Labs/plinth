@@ -4,7 +4,8 @@ import {select} from '../sqlite.ts'
 import {draftLimit} from '../input.ts'
 import {coreRoot,source} from '../paths.ts'
 import { readFileSync, statSync } from 'node:fs'
-import { lstat } from 'node:fs/promises'
+import { lstat,opendir } from 'node:fs/promises'
+import { temporaryUpload } from '../media/media.ts'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { requirePermission } from './accounts.ts'
@@ -237,6 +238,20 @@ export function createHealth({db,store,uploads}:{db:DB;store:Store;uploads:strin
     add('extensions','info','Extensions',count(info.plugins,'enabled plugin')+' · '+count(info.packages,'installed theme or plugin package')+'.',
       '/admin/plugins','Plugins')
     add('storage','info','Storage',`${size(dbBytes)} database · ${size(totals.bytes)} in ${count(totals.files,'upload')}, including Trash.`,
+      '/admin/media','Media')
+    let partials=0,partialBytes=0
+    const directory=await opendir(uploads).catch(()=>null)
+    if(!directory) add('temporary-uploads','issue','Temporary uploads',
+      'Could not inspect the uploads directory. Ask the operator to check its location and permissions.','/admin/media','Media')
+    for await (const entry of directory ?? []) {
+      if(!entry.isFile() || !temporaryUpload.test(entry.name)) continue
+      const file=await lstat(join(uploads,entry.name)).catch(error=>{
+        if(error.code!=='ENOENT') throw error
+      })
+      if(file?.isFile()) {partials++;partialBytes+=file.size}
+    }
+    if(partials) add('temporary-uploads','review','Temporary uploads',
+      `${size(partialBytes)} in ${count(partials,'temporary file')} outside the library. Wait for uploads to finish and check again. If files remain, ask the operator to check them with Plinth stopped.`,
       '/admin/media','Media')
     add('draft-size',draftBytes>=draftLimit*0.9?'review':'info','Saved draft',
       `${draftBytes.toLocaleString('en-GB')} bytes of UTF-8 JSON. The whole draft must stay below ${draftLimit.toLocaleString('en-GB')} bytes (32 MiB). Cleaning history won’t reduce it.`,

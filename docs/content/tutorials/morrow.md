@@ -228,6 +228,8 @@ In **Pages → Quick edit**, change **Bake list** to **Saturday bakes**. Keep th
 5. Look below the totals for **Bake list**. Its revision number identifies the saved version. The entry ID, `morrow-bake-list` in the video, stays with the page through both renames. Check the time and size. Your revision number and totals may differ.
 6. Leave the approval box empty. Clear the number and choose **Preview cleanup** again. Check for **No records selected for deletion**. The live page, draft and history are unchanged.
 
+If **Temporary uploads** appears, let the bakery photos finish uploading and run the checks again. An interrupted transfer can leave a partial file. Check [temporary uploads](../operations/health.md#temporary-uploads) before retrying the missing photo.
+
 ## Copy the layouts
 
 Start with **Home frame** for practice. **Home** contains the complete page for comparison. **Bake list** and **Visit us** leave room for a shared header and footer. Copy only one layout at a time.
